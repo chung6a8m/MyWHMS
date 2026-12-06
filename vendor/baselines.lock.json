@@ -45,6 +45,7 @@
       "tracked_bytes": 96516438,
       "license": "No explicit redistribution license located",
       "license_status": "BLOCKED",
+      "reference_mode": "LOCAL_ONLY",
       "required_notices": [],
       "status": "NOT_IMPORTED",
       "included_files": 0,
@@ -62,6 +63,7 @@
       "tracked_bytes": 123273605,
       "license": "Root CC BY 4.0 declaration; conflicting application redistribution terms; separate third-party terms",
       "license_status": "BLOCKED",
+      "reference_mode": "LOCAL_ONLY",
       "required_notices": [
         "LICENSE.txt",
         "Presentation/ASPNET/LICENSE.txt"

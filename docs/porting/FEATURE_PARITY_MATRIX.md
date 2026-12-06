@@ -1,6 +1,6 @@
 # Preliminary feature parity matrix
 
-The Indotalent source pin is `master` at `10d2fb5782cc1a371040a88f02de265c455dd643`. Import is blocked pending rights clarification. Paths below are research targets under Core/Domain/Entities and Core/Application/Features. Exact behavior and UI/test coverage are NOT_ANALYZED for every row. See [baseline lock](../../vendor/baselines.lock.json) and [rights review](../../vendor/THIRD-PARTY-NOTICES.md).
+The Indotalent source pin is `master` at `10d2fb5782cc1a371040a88f02de265c455dd643` and is available as an Owner-approved local-only reference. Paths below are research targets under Core/Domain/Entities and Core/Application/Features. Exact behavior and UI/test coverage are NOT_ANALYZED for every row. See [baseline lock](../../vendor/baselines.lock.json) and [rights review](../../vendor/THIRD-PARTY-NOTICES.md).
 
 | Source entity / feature manager | Target | Increment |
 |---|---|---|

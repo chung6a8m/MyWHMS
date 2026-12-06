@@ -4,7 +4,7 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 
 | ID | Question / recommended starting point | Due |
 |---|---|---|
-| Q-01 | Verify rights for Serenity Docs redistribution; if unclear do not commit it; obtain permission or owner-approved local-only/link alternative | 00A |
+| Q-01 | Owner-approved local-only pinned Serenity Docs reference on 2026-12-07. Public redistribution remains blocked. See the [vendor runbook](../../scripts/vendor/README.md#serenity-docs-local-only-reference). | 00A |
 | Q-02 | Exact NuGet template availability; no silent downgrade; verify template options/output and SDK/Node compatibility | 00B |
 | Q-03 | Minimum SQL Server version, migration compatibility, numeric limits and lock strategy | 00B/02A |
 | Q-04 | Negative stock precedence (default deny; warehouse/product override), authorization and protected reservations; zero/negative available semantics | 02B |

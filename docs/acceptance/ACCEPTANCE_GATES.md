@@ -2,7 +2,7 @@
 
 | Gate | Required evidence |
 |---|---|
-| G-VENDOR | Exact SHA, legal clearance, exclusions, checksum verification; build exclusion |
+| G-VENDOR | Serenity public snapshot at the exact pin, redistribution evidence and notices, exclusions and checksum verification. Owner-approved local-only pins for Serenity Docs and Indotalent WHMS, acquisition guidance and verification that neither reference has files, manifests or Git links in the tracked tree. Verify a present local checkout against its pin and allow its absence from a fresh MyWHMS checkout. Verify build exclusion for all vendor sources. |
 | G-BOOT | Exact template provenance, clean clone restore/build/run/login, TS and generated code |
 | G-MIG | Fresh and upgrade SQL migration receipts |
 | G-SEC | Permission/scope positive and negative matrix, revoke, indirect paths |

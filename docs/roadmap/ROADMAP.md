@@ -1,6 +1,6 @@
 # Roadmap
 
-WHMS-00A remains BLOCKED on draft PR #1. The Serenity source snapshot is imported. Serenity Docs and Indotalent WHMS are awaiting redistribution clearance. All subsequent increments are PLANNED. Owner decisions were approved 2026-12-06. See [increment contracts](INCREMENTS.md).
+WHMS-00A is in progress on draft PR #1. The Serenity source snapshot is imported. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. The uncommitted WHMS-00B candidate passed isolated build and publish exclusion checks and a LocalDB login and migration smoke. G-VENDOR is NOT_VERIFIED pending final-HEAD evidence. See [increment contracts](INCREMENTS.md).
 
 | Increment | Outcome | Depends |
 |---|---|---|
@@ -25,4 +25,4 @@ WHMS-00A remains BLOCKED on draft PR #1. The Serenity source snapshot is importe
 | WHMS-06A | Full parity and cross-module assurance | 05C |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
 
-Resolve both redistribution blockers on draft PR #1. Keep G-VENDOR blocked until the gate requirements are met. 00B may be prepared independently under its existing dependency and exception rules. See [WHMS-00A evidence](../acceptance/WHMS-00A.md).
+Record final-HEAD evidence before passing G-VENDOR. The separate WHMS-00B worktree holds the locally verified, uncommitted application candidate. See [WHMS-00A evidence](../acceptance/WHMS-00A.md).

@@ -119,6 +119,8 @@ def tree_hash(entries):
 
 
 def validate_review(source, review, entries):
+    require(source.get('reference_mode') != 'LOCAL_ONLY',
+            'Local-only reference cannot be imported: ' + source['id'])
     require(source['license_status'] == 'CLEARED', 'Source not cleared for redistribution: ' + source['id'])
     require(review['source'] == source['id'] and review['commit'] == source['commit'] and
             review['tree'] == source['tree'], 'Review pin mismatch')
@@ -182,8 +184,30 @@ def verify(root, allow_incomplete, ref=None):
     missing = []
     for s in rows.values():
         target = vendor / s['id']
-        prefix = 'vendor/' + s['id'] + '/'
-        tracked = git(root, 'ls-tree', '-r', '-z', tree, '--', prefix) if tree else None
+        relative = 'vendor/' + s['id']
+        prefix = relative + '/'
+        if s.get('reference_mode') == 'LOCAL_ONLY':
+            require(s['id'] in {'serenity-docs', 'indotalent-whms'} and
+                    s['status'] == 'NOT_IMPORTED' and s['manifest'] is None,
+                    'Invalid local-only reference status')
+            manifest = 'vendor/manifests/' + s['id'] + '.json'
+            tracked = git(root, 'ls-tree', '-r', '-z', tree, '--', relative, manifest) if tree else None
+            require(not tracked and not git(root, 'ls-files', '-z', '--', relative, manifest)
+                    and not (root / manifest).exists(), 'Local-only reference is tracked or has a manifest: ' + s['id'])
+            ignored = subprocess.run(['git', '-C', str(root), 'check-ignore', '-q', '--', prefix],
+                                     check=False, capture_output=True)
+            require(ignored.returncode == 0, 'Git ignore rule missing for local-only reference: ' + s['id'])
+            if target.exists() or target.is_symlink():
+                require(not target.is_symlink() and (target / '.git').is_dir(), 'Expected a standalone local-only clone')
+                pin, pinned_tree = git(target, 'rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
+                require((pin, pinned_tree) == (s['commit'], s['tree']), 'Local-only reference pin mismatch')
+                require(not git(target, 'status', '--porcelain=v1', '--untracked-files=all'),
+                        'Local-only reference has working-tree changes')
+                print(s['id'] + ': local-only clone matches pin')
+            else:
+                print(s['id'] + ': local-only clone absent (expected in a fresh MyWHMS checkout)')
+            continue
+        tracked = git(root, 'ls-tree', '-r', '-z', tree, '--', relative) if tree else None
         if s['status'] == 'NOT_IMPORTED':
             require(not tracked and not target.exists() and not (vendor / 'manifests' / (s['id'] + '.json')).exists(), 'Unexpected unregistered snapshot')
             missing.append(s['id'])
@@ -221,9 +245,9 @@ def verify(root, allow_incomplete, ref=None):
             print(s['id'] + ': verified committed paths, Git blobs and modes against ' + ref)
     if missing:
         print('INCOMPLETE: ' + ', '.join(missing))
-        require(allow_incomplete, 'G-VENDOR cannot pass while sources are missing')
+        require(allow_incomplete, 'Required public snapshots are missing')
     else:
-        print('Snapshot byte integrity verified; legal review and build exclusion require separate evidence.')
+        print('Required snapshots and local-only references verified. Build exclusion requires separate evidence.')
 
 
 def main():

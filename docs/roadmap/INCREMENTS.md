@@ -4,7 +4,7 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 
 | Increment | Deliverables and exit criteria | Gates |
 |---|---|---|
-| 00A | Refresh exact upstream HEADs; legal clearance per source; snapshot manifest, exclusions, integrity script and notices; no runtime dependencies | G-VENDOR |
+| 00A | Record exact upstream pins, publish the reviewed Serenity snapshot with its manifest and notices, document and verify the Serenity Docs and Indotalent WHMS local-only references, and verify build exclusion for all vendor sources | G-VENDOR |
 | 00B | Verify exact template install (no fallback); staging dotnet new serene -n MyWHMS, confirm options, disable demos if supported; move generated .Web to src; root dotnet new sln -n MyWHMS and add project; pin SDK/Node/runtime, lockfiles; fresh login, migration, compile TS/codegen; test installed SQL/container compatibility | G-BOOT,G-MIG |
 | 00C | Foundation skill use evidence, scaffold/research/validation and review; no business feature yet | G-BOOT |
 | 01A | Enumerate all upstream entities/routes/actions/tests; map source SHA/path/rules, resolve scope and dependent open decisions; parity register | G-PARITY (mapping only) |
