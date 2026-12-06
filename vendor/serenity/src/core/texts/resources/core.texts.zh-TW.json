@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "此請求已被拒絕！",
+  "Authorization.NotLoggedIn": "此請求需要授權！",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "線條",
+  "Enums.Serenity.GridStyle.NoCellBorders": "無儲存格框線",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "無表頭裝飾",
+  "Enums.Serenity.GridStyle.NoStripes": "無條紋",
+  "Enums.Serenity.GridStyle.Plain": "簡潔",
+  "Enums.Serenity.SummaryType.Avg": "平均",
+  "Enums.Serenity.SummaryType.Disabled": "已停用",
+  "Enums.Serenity.SummaryType.Max": "最大",
+  "Enums.Serenity.SummaryType.Min": "最小",
+  "Enums.Serenity.SummaryType.None": "無",
+  "Enums.Serenity.SummaryType.Sum": "總和",
+  "Services.GenericErrorMessage": "處理您的請求時發生錯誤。",
+  "Services.HttpError": "HTTP 錯誤 {0}。",
+  "Services.InternalServerError": "內部伺服器錯誤 (500)。",
+  "Services.SeeBrowserConsole": "請查看瀏覽器控制台 (F12) 以獲取更多資訊。",
+  "Services.UnknownConnectionError": "連接到伺服器時發生錯誤。"
+}

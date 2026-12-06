@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+/vendor/.vendor-stage-*/
+/vendor/*.tmp
+/vendor/serenity-docs/
+/vendor/indotalent-whms/

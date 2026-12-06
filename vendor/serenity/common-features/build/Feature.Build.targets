@@ -1,0 +1,39 @@
+<Project>
+  <ItemGroup>   
+    <TypeScriptCompile Remove="node_modules\**;obj\**;out\**;dist\**"></TypeScriptCompile>
+    <ProjectCapability Include="TypeScriptNuGet" />
+    <Content Update="$(MSBuildProjectDirectory)\coverage\**\*;$(MSBuildProjectDirectory)\out\**\*;$(MSBuildProjectDirectory)\package*.json;$(MSBuildProjectDirectory)\sergen*.json;$(MSBuildProjectDirectory)\ts*.json;$(MSBuildProjectDirectory)\test\**\*" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="false" />
+    <Content Update="$(MSBuildProjectDirectory)\package.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="true" PackagePath="" />
+    <None Update="$(MSBuildProjectDirectory)\coverage\**\*;$(MSBuildProjectDirectory)\out\**\*;$(MSBuildProjectDirectory)\jest*.js;$(MSBuildProjectDirectory)\tsbuild*.js;$(MSBuildProjectDirectory)\test\**\*" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="false" />
+    <None Include="$(MSBuildProjectDirectory)\dist\**" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="true" PackagePath="dist\" />
+    <!--
+      served / published / packed by Serenity static assets instead, see Serenity.Net.Web.StaticAssets.targets.
+      not using Content Update with Pack=false, as NuGet would then exclude these files from the package entirely
+    -->
+    <Content Remove="$(MSBuildProjectDirectory)\wwwroot\**" />
+    <None Include="$(MSBuildProjectDirectory)\wwwroot\**" Exclude="@(None)" />
+  </ItemGroup>
+  <Import Project="$(SerenitySrc)web\Serenity.Net.Web.targets" Condition="'$(AddAutoRefs)' != 'false'" />
+  <Import Project="$(SerenitySrc)web\Serenity.Net.Web.TSBuild.targets" Condition="'$(AddAutoRefs)' == 'false'" />
+  <Import Project="$(SerenitySrc)RestoreNpmPackages.targets" />
+  <Target Name="CompileProjectTSConfig" DependsOnTargets="NpmInstall;RestoreNodeTypes;CollectTSBuildInputs" AfterTargets="ResolveProjectReferences"
+          Inputs="@(TSBuildInput);$(TSBuildInputsFile)" Outputs="$(TSBuildStampFile)"
+          Condition="Exists('tsconfig.json') And '$(RunTSBuild)' == 'true'">
+    <Message Text="Executing TypeScript compiler for $(ProjectName)..." Importance="high"></Message>
+    <Exec Command="node &quot;$(TSJavaScriptFile.Replace('build\\..\tools\', 'tools\'))&quot; -p ./tsconfig.json" Condition="!Exists('tsbuild.js')" ContinueOnError="true" />
+    <Exec Command="node --run build" Condition="Exists('tsbuild.js')" ContinueOnError="true" />
+    <Touch Files="$(TSBuildStampFile)" AlwaysCreate="true" Condition="'$(MSBuildLastTaskResult)' == 'true'" />
+  </Target>
+  <!--
+    the texts in the code of a feature are written in English, see Serenity.ComponentModel.LocalTextLanguageAttribute;
+    a project may set LocalTextLanguage to another language, or to "none" for no attribute
+  -->
+  <PropertyGroup>
+    <LocalTextLanguage Condition="'$(LocalTextLanguage)' == '' And '$(IsRoslynComponent)' != 'true' And '$(TargetFramework)' != 'netstandard2.0'">en</LocalTextLanguage>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LocalTextLanguage)' != '' And '$(LocalTextLanguage)' != 'none'">
+    <AssemblyAttribute Include="Serenity.ComponentModel.LocalTextLanguageAttribute">
+      <_Parameter1>$(LocalTextLanguage)</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

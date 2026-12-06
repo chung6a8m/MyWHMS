@@ -1,0 +1,4 @@
+# Preserve imported upstream Git blob bytes. Nested upstream attributes are excluded.
+/vendor/serenity/** -text -filter -ident -working-tree-encoding
+/vendor/serenity-docs/** -text -filter -ident -working-tree-encoding
+/vendor/indotalent-whms/** -text -filter -ident -working-tree-encoding

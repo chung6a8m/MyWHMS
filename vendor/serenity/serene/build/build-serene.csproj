@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin</OutputPath>
+    <TargetFramework>net10.0</TargetFramework>
+    <SharedSrc>..\..\common-features\build\shared</SharedSrc>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**</DefaultItemExcludes>
+    <DefineConstants>$(DefineConstants);IsTemplateBuild</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="NuGet.Protocol" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SharedSrc)\**\*.cs">
+      <Link>shared\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+    <Compile Include="..\..\src\codegenerator\Helpers\ArgumentReader.cs" Link="shared\ArgumentReader.cs" />
+    <Compile Include="..\..\src\codegenerator\Models\IArgumentReader.cs" Link="shared\IArgumentReader.cs" />
+    <Compile Include="..\..\src\core\IO\GlobFilter.cs" Link="shared\GlobFilter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Text.RegularExpressions" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,57 @@
+test_block_and_unsafe (__main__.VendorTests.test_block_and_unsafe) ... ok
+test_initial_import_and_tamper (__main__.VendorTests.test_initial_import_and_tamper) ... warning: in the working copy of 'nested/run.sh', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitattributes', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/baselines.lock.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/manifests/serenity.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/baselines.lock.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '<TMP>\<FIXTURE>\target\replacement', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '<TMP>\<FIXTURE>\target\replacement', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '<TMP>\<FIXTURE>\target\replacement', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '<TMP>\<FIXTURE>\target\replacement', LF will be replaced by CRLF the next time Git touches it
+ok
+test_local_only_reference (__main__.VendorTests.test_local_only_reference) ... warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/baselines.lock.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vendor/baselines.lock.json', LF will be replaced by CRLF the next time Git touches it
+ok
+test_local_only_scope_requires_only_public_snapshot (__main__.VendorTests.test_local_only_scope_requires_only_public_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 5.719s
+
+OK
+Worktree-only verification. Use --ref to check the committed vendor contract.
+serenity: verified 3 included files
+INCOMPLETE: serenity-docs, indotalent-whms
+Worktree-only verification. Use --ref to check the committed vendor contract.
+serenity: verified 3 included files
+INCOMPLETE: serenity-docs, indotalent-whms
+Worktree-only verification. Use --ref to check the committed vendor contract.
+Committed verification against HEAD (tree 7e867cb051c96243b2a0bcb86140eadc68271178)
+Committed verification against HEAD (tree 001dc9c4caea3981d712afad7b2b606bc184d147)
+serenity: verified 3 included files
+serenity: verified committed paths, Git blobs and modes against HEAD
+INCOMPLETE: serenity-docs, indotalent-whms
+Committed verification against HEAD (tree fa224830fed618fccf5f4491e424be3771f581e4)
+serenity: verified 3 included files
+serenity: verified committed paths, Git blobs and modes against HEAD
+serenity-docs: local-only clone absent (expected in a fresh MyWHMS checkout)
+indotalent-whms: local-only clone absent (expected in a fresh MyWHMS checkout)
+Required snapshots and local-only references verified. Build exclusion requires separate evidence.
+Committed verification against be82ded32effd95412b278ffcf87c71e74920730 (tree 303be4b21facedfc148e552a978bbfbca90b82b3)
+Committed verification against ba7f86fd207e04ab9e6aa10760299797934d3bf0 (tree 0229aa2491e6c1a3fb68e8b765c891dcb1f12a11)
+Committed verification against 3fbd8f4112201de4b446201de7327a1e4529379b (tree 45b753bcfa2bbdd21d354cf8f7ef2d01b932bb3e)
+Committed verification against 0e52b00c57720f7884b4ce406c9a2c3527881738 (tree 4da5b6cac5049e70e4fd78bf97864401d5be1cf8)
+Committed verification against 750dba4148b511016a878bdac5f0ed1ed5f87dac (tree de3b3510ba2ffdc59880594227066d222fca411f)
+Committed verification against ce12257484eeac588bb9a90b8c5bea1ee36f8601 (tree bb866a9411beb6e56195a7412c5a66771f59cbab)
+Committed verification against HEAD (tree 303be4b21facedfc148e552a978bbfbca90b82b3)
+Worktree-only verification. Use --ref to check the committed vendor contract.
+serenity-docs: local-only clone matches pin
+INCOMPLETE: indotalent-whms, serenity
+Worktree-only verification. Use --ref to check the committed vendor contract.
+serenity-docs: local-only clone absent (expected in a fresh MyWHMS checkout)
+INCOMPLETE: indotalent-whms, serenity
+Committed verification against HEAD (tree 2694ca20bdf12f731fc61f10b9943a3a9289cf80)
+Committed verification against babe774222103a5befb518081f0a9de0cc580073 (tree 90a461f4e96a4ab4799394ab1bb5c7a8bfe7034c)
+Worktree-only verification. Use --ref to check the committed vendor contract.

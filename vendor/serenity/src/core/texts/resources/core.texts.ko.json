@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "이 요청은 거부되었습니다!",
+  "Authorization.NotLoggedIn": "이 요청에는 승인이 필요합니다!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "선",
+  "Enums.Serenity.GridStyle.NoCellBorders": "셀 테두리 없음",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "머리글 장식 없음",
+  "Enums.Serenity.GridStyle.NoStripes": "줄무늬 없음",
+  "Enums.Serenity.GridStyle.Plain": "단순",
+  "Enums.Serenity.SummaryType.Avg": "평균",
+  "Enums.Serenity.SummaryType.Disabled": "사용 안 함",
+  "Enums.Serenity.SummaryType.Max": "최대",
+  "Enums.Serenity.SummaryType.Min": "최소",
+  "Enums.Serenity.SummaryType.None": "없음",
+  "Enums.Serenity.SummaryType.Sum": "합계",
+  "Services.GenericErrorMessage": "요청 처리 중 오류가 발생했습니다.",
+  "Services.HttpError": "HTTP 오류 {0}.",
+  "Services.InternalServerError": "내부 서버 오류 (500).",
+  "Services.SeeBrowserConsole": "더 많은 정보를 보려면 브라우저 콘솔(F12)을 참조하세요.",
+  "Services.UnknownConnectionError": "서버에 연결하는 도중 오류가 발생했습니다."
+}

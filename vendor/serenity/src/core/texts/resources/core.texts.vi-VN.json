@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Yêu cầu này đã bị từ chối!",
+  "Authorization.NotLoggedIn": "Yêu cầu này cần phải được cấp phép!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Đường kẻ",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Không có viền ô",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Không có trang trí tiêu đề",
+  "Enums.Serenity.GridStyle.NoStripes": "Không sọc",
+  "Enums.Serenity.GridStyle.Plain": "Đơn giản",
+  "Enums.Serenity.SummaryType.Avg": "TB",
+  "Enums.Serenity.SummaryType.Disabled": "Đã tắt",
+  "Enums.Serenity.SummaryType.Max": "Tối đa",
+  "Enums.Serenity.SummaryType.Min": "Tối thiểu",
+  "Enums.Serenity.SummaryType.None": "Không",
+  "Enums.Serenity.SummaryType.Sum": "Tổng",
+  "Services.GenericErrorMessage": "Đã xảy ra lỗi khi xử lý yêu cầu của bạn.",
+  "Services.HttpError": "Lỗi HTTP {0}.",
+  "Services.InternalServerError": "Lỗi máy chủ nội bộ (500).",
+  "Services.SeeBrowserConsole": "Xem bảng điều khiển trình duyệt (F12) để biết thêm thông tin.",
+  "Services.UnknownConnectionError": "Đã xảy ra lỗi khi kết nối với máy chủ."
+}

@@ -1,0 +1,6 @@
+/wwwroot/bootstrap/**/*.css
+/wwwroot/glightbox/**/*.css
+/wwwroot/nprogress/**/*.css
+/wwwroot/tabler-icons/**/*.css
+/wwwroot/fonts/geist-mono/
+/wwwroot/fonts/inter/

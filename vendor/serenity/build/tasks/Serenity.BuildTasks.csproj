@@ -1,0 +1,63 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <LangVersion>7.3</LangVersion>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <BuildOutputTargetFolder>tasks</BuildOutputTargetFolder>
+    <NoWarn>NU5100</NoWarn>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <DebugType>embedded</DebugType>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Utilities.Core" PrivateAssets="all" ExcludeAssets="Runtime" />
+    <PackageReference Include="Microsoft.Build.Tasks.Core" PrivateAssets="all" ExcludeAssets="Runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\web\MutexExecTask.cs" Link="MutexExecTask.cs" />
+    <Compile Include="..\..\src\web\RestoreNodeTypesTask.cs" Link="RestoreNodeTypesTask.cs" />
+    <Compile Include="..\..\src\web\CompressStaticAssetsTask.cs" Link="CompressStaticAssetsTask.cs" />
+    <Compile Include="..\..\src\web\WriteStaticAssetsManifestTask.cs" Link="WriteStaticAssetsManifestTask.cs" />
+  </ItemGroup>
+
+  <Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" TargetPath="%(ReferenceCopyLocalPaths.DestinationSubPath)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Copies the task assembly to a content addressed folder and points artifacts/buildtasks/current.txt to it,
+    so that source tree builds can use it instead of RoslynCodeTaskFactory. As MSBuild nodes keep loaded task
+    assemblies locked, the copy that is in use is never overwritten.
+  -->
+  <Target Name="PublishBuildTasksForSourceTree" AfterTargets="CopyFilesToOutputDirectory"
+          Inputs="@(IntermediateAssembly)" Outputs="$(ArtifactsPath)\buildtasks\current.txt">
+    <GetFileHash Files="@(IntermediateAssembly)">
+      <Output TaskParameter="Hash" PropertyName="_BuildTasksHash" />
+    </GetFileHash>
+    <!-- condition: when the target is skipped as up to date, output inference still evaluates this group -->
+    <PropertyGroup Condition="'$(_BuildTasksHash)' != ''">
+      <_BuildTasksSourceTreeFile>$([MSBuild]::NormalizePath('$(ArtifactsPath)', 'buildtasks', '$(_BuildTasksHash.Substring(0, 16))', '$(TargetFileName)'))</_BuildTasksSourceTreeFile>
+    </PropertyGroup>
+    <Copy SourceFiles="@(IntermediateAssembly)" DestinationFiles="$(_BuildTasksSourceTreeFile)" Condition="!Exists('$(_BuildTasksSourceTreeFile)')" />
+    <WriteLinesToFile File="$(ArtifactsPath)\buildtasks\current.txt" Lines="$(_BuildTasksSourceTreeFile)" Overwrite="true" />
+  </Target>
+
+  <Target Name="AddBuildDependencyFileToBuiltProjectOutputGroupOutput" BeforeTargets="BuiltProjectOutputGroup" Condition=" '$(GenerateDependencyFile)' == 'true'">
+    <ItemGroup>
+      <BuiltProjectOutputGroupOutput Include="$(ProjectDepsFilePath)" TargetPath="$(ProjectDepsFileName)" FinalOutputPath="$(ProjectDepsFilePath)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

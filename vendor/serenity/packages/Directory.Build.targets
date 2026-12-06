@@ -1,0 +1,21 @@
+<Project>
+  <Import Project="..\src\RestoreNpmPackages.targets" />
+  <Import Project="..\src\web\Serenity.Net.Web.TSBuild.targets" />
+  <Import Project="..\src\web\Serenity.Net.Web.StaticAssets.targets" />
+  <PropertyGroup>
+    <!-- pinned so URLs stay the same if a package switches back to static web assets (its default is _content/[PackageId]) -->
+    <StaticWebAssetBasePath Condition="'$(StaticWebAssetBasePath)' == ''">/$(AssemblyName)</StaticWebAssetBasePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <TypeScriptCompile Remove="node_modules\**;obj\**;out\**;dist\**"></TypeScriptCompile>
+    <ProjectCapability Include="TypeScriptNuGet" />
+    <!-- plain SDK: all other files are None items, which are neither copied nor packed by default -->
+    <None Update="$(MSBuildProjectDirectory)\package.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="true" PackagePath="" />
+    <None Include="$(MSBuildProjectDirectory)\dist\**" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" Pack="true" PackagePath="dist\" />
+  </ItemGroup>
+  <Target Name="CompileProjectTSConfig" AfterTargets="ResolveProjectReferences" DependsOnTargets="NpmInstall;CollectTSBuildInputs" Condition="'$(RunTSBuild)' == 'true'"
+          Inputs="@(TSBuildInput);$(TSBuildInputsFile)" Outputs="$(TSBuildStampFile)">
+    <Exec Command="node --run build" />
+    <Touch Files="$(TSBuildStampFile)" AlwaysCreate="true" />
+  </Target>
+</Project>

@@ -1,0 +1,18 @@
+{
+  "name": "@serenity-is/demo.northwind",
+  "dependencies": {
+    "@serenity-is/extensions": "workspace:*"
+  },
+  "main": "dist/index.js",
+  "private": true,
+  "scripts": {
+    "build": "node ./tsbuild.js",
+    "build:watch": "node ./tsbuild.js --watch",
+    "dts": "dtsbundler",
+    "test": "node --run build && vitest run",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "type": "module",
+  "types": "dist/index.d.ts"
+}

@@ -1,0 +1,59 @@
+# Builds and test 
+name: build
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+      with: 
+        submodules: true
+
+    - name: setup .net
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Nuget package cache
+      uses: actions/cache@v6
+      id: nuget-package-cache
+      env:
+        cache-name: nuget-package-cache
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: setup node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+
+    - name: install node modules
+      uses: ./.github/actions/pnpm-install
+
+    - name: script build
+      run: pnpm -r build
+
+    - name: script tests
+      run: pnpm -r test --coverage
+
+    # excluded from the recursive run (recursive runs skip packages without a "test" script)
+    - name: dtsbundler tests
+      run: pnpm --filter @serenity-is/dtsbundler test:dist --coverage
+
+    - name: dotnet build Serenity.slnx
+      run: dotnet build /p:SkipTSBuild=true
+
+    - name: dotnet test
+      run: dotnet test --no-build --verbosity normal
+

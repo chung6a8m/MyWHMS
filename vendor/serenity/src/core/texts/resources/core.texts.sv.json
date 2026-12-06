@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Denna begäran har avvisats!",
+  "Authorization.NotLoggedIn": "För denna begäran krävs auktorisation!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Linjer",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Inga cellkanter",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Ingen rubrikdekor",
+  "Enums.Serenity.GridStyle.NoStripes": "Inga ränder",
+  "Enums.Serenity.GridStyle.Plain": "Enkel",
+  "Enums.Serenity.SummaryType.Avg": "Medel",
+  "Enums.Serenity.SummaryType.Disabled": "Inaktiverad",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Ingen",
+  "Enums.Serenity.SummaryType.Sum": "Summa",
+  "Services.GenericErrorMessage": "Ett fel uppstod när din begäran bearbetades.",
+  "Services.HttpError": "HTTP-fel {0}.",
+  "Services.InternalServerError": "Internt serverfel (500).",
+  "Services.SeeBrowserConsole": "Se webbläsarkonsolen (F12) för mer information.",
+  "Services.UnknownConnectionError": "Ett fel inträffade vid anslutning till servern."
+}

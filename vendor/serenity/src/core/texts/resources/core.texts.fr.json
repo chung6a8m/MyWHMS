@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "La demande a été refusée !",
+  "Authorization.NotLoggedIn": "Une autorisation est nécessaire pour cette demande !",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Lignes",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Sans bordures de cellule",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Sans habillage d’en-tête",
+  "Enums.Serenity.GridStyle.NoStripes": "Sans bandes alternées",
+  "Enums.Serenity.GridStyle.Plain": "Simple",
+  "Enums.Serenity.SummaryType.Avg": "Moy.",
+  "Enums.Serenity.SummaryType.Disabled": "Désactivé",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Aucun",
+  "Enums.Serenity.SummaryType.Sum": "Somme",
+  "Services.GenericErrorMessage": "Une erreur s’est produite lors du traitement de votre demande.",
+  "Services.HttpError": "Erreur HTTP {0}.",
+  "Services.InternalServerError": "Erreur interne du serveur (500).",
+  "Services.SeeBrowserConsole": "Voir la console du navigateur (F12) pour plus d’informations.",
+  "Services.UnknownConnectionError": "Une erreur est survenue lors de la connexion au serveur."
+}

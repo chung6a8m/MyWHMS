@@ -1,0 +1,7 @@
+Committed verification against e29eb4876a672104882b623783d447f07c59f96c (tree 89c9bca91da6c42fc76b2c9d982a7e4fb4b7d292)
+serenity: verified 4858 included files
+serenity: verified committed paths, Git blobs and modes against e29eb4876a672104882b623783d447f07c59f96c
+serenity-docs: local-only clone absent (expected in a fresh MyWHMS checkout)
+indotalent-whms: local-only clone absent (expected in a fresh MyWHMS checkout)
+Required snapshots and local-only references verified. Build exclusion requires separate evidence.
+git status --porcelain=v1 --untracked-files=all: no paths

@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "¡Se ha denegado la autorización para esta solicitud!",
+  "Authorization.NotLoggedIn": "¡Se requiere autorización para esta solicitud!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Líneas",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Sin bordes de celda",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Sin decoración de encabezado",
+  "Enums.Serenity.GridStyle.NoStripes": "Sin franjas",
+  "Enums.Serenity.GridStyle.Plain": "Sencillo",
+  "Enums.Serenity.SummaryType.Avg": "Prom.",
+  "Enums.Serenity.SummaryType.Disabled": "Deshabilitado",
+  "Enums.Serenity.SummaryType.Max": "Máx.",
+  "Enums.Serenity.SummaryType.Min": "Mín.",
+  "Enums.Serenity.SummaryType.None": "Ninguno",
+  "Enums.Serenity.SummaryType.Sum": "Suma",
+  "Services.GenericErrorMessage": "Se ha producido un error al procesar su solicitud.",
+  "Services.HttpError": "Error HTTP {0}.",
+  "Services.InternalServerError": "Error interno del servidor (500).",
+  "Services.SeeBrowserConsole": "Consulta la consola del navegador (F12) para más información.",
+  "Services.UnknownConnectionError": "Se produjo un error al conectar con el servidor."
+}

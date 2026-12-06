@@ -34,3 +34,7 @@ These decisions were explicitly selected by the owner in the architecture interv
 | OWN-WHMS-11.6 | A — Application-first |
 
 Original requirements: primary repo chung6a8m/MyWHMS; committed read-only upstream references; bootstrap exactly Serene.Templates 10.12.1 using dotnet CLI, root MyWHMS.slnx and src/MyWHMS.Web; native Serenity patterns; reusable Codex skills. The selected enhancements (reservation, costing, scope, UOM, localization, configurable negative stock) are explicitly in scope even if absent upstream. No tenant isolation, external accounting or legacy data migration.
+
+## WHMS-00A scope amendment approved 2026-12-07
+
+The Owner reaffirmed OWN-WHMS-10.4 (MIT for original MyWHMS source). For WHMS-00A, OWN-WHMS-10.1 requires a committed Serenity snapshot and local-only pinned references for Serenity Docs and Indotalent WHMS. The public repository records how to obtain and verify both local references. Their contents and Git links stay outside the public tree, builds and release packages. Indotalent public snapshot and public redistribution clearance are outside the approved scope. Public redistribution would require a separate scope decision and rights review. See [G-VENDOR](../acceptance/ACCEPTANCE_GATES.md).

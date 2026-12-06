@@ -1,0 +1,4 @@
+using Serenity.Navigation;
+using MyPages = {{ViewPageNamespace}};
+
+[assembly: NavigationLink(int.MaxValue, "{{ModuleNavigationPrefix}}{{Title}}", typeof(MyPages.{{ViewPageClassName}}), icon: null)]

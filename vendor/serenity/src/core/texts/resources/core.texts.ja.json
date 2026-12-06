@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "このリクエストは拒否されました！",
+  "Authorization.NotLoggedIn": "このリクエストには承認が必要です！",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "罫線",
+  "Enums.Serenity.GridStyle.NoCellBorders": "セル罫線なし",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "ヘッダー装飾なし",
+  "Enums.Serenity.GridStyle.NoStripes": "縞なし",
+  "Enums.Serenity.GridStyle.Plain": "シンプル",
+  "Enums.Serenity.SummaryType.Avg": "平均",
+  "Enums.Serenity.SummaryType.Disabled": "無効",
+  "Enums.Serenity.SummaryType.Max": "最大",
+  "Enums.Serenity.SummaryType.Min": "最小",
+  "Enums.Serenity.SummaryType.None": "なし",
+  "Enums.Serenity.SummaryType.Sum": "合計",
+  "Services.GenericErrorMessage": "要求の処理中にエラーが発生しました。",
+  "Services.HttpError": "HTTPエラー {0}。",
+  "Services.InternalServerError": "内部サーバーエラー (500)。",
+  "Services.SeeBrowserConsole": "詳細についてはブラウザコンソール (F12) を参照してください。",
+  "Services.UnknownConnectionError": "サーバーへの接続中にエラーが発生しました。"
+}

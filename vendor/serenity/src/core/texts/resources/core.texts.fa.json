@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "دسترسی به این درخواست منفی شده است!",
+  "Authorization.NotLoggedIn": "برای این درخواست مجوز لازم است!",
+  "Db.Shared.RecordId": "شناسه",
+  "Enums.Serenity.GridStyle.Lines": "خطوط",
+  "Enums.Serenity.GridStyle.NoCellBorders": "بدون حاشیه سلول",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "بدون تزئین سرستون",
+  "Enums.Serenity.GridStyle.NoStripes": "بدون راه‌راه",
+  "Enums.Serenity.GridStyle.Plain": "ساده",
+  "Enums.Serenity.SummaryType.Avg": "میانگین",
+  "Enums.Serenity.SummaryType.Disabled": "غیرفعال",
+  "Enums.Serenity.SummaryType.Max": "حداکثر",
+  "Enums.Serenity.SummaryType.Min": "حداقل",
+  "Enums.Serenity.SummaryType.None": "هیچ",
+  "Enums.Serenity.SummaryType.Sum": "مجموع",
+  "Services.GenericErrorMessage": "در هنگام پردازش درخواست شما خطایی رخ داده است.",
+  "Services.HttpError": "خطای HTTP {0}.",
+  "Services.InternalServerError": "خطای داخلی سرور (500).",
+  "Services.SeeBrowserConsole": "برای اطلاعات بیشتر به کنسول مرورگر (F12) مراجعه کنید.",
+  "Services.UnknownConnectionError": "خطایی در حین اتصال به سرور رخ داد."
+}

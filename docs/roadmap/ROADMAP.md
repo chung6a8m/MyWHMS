@@ -1,6 +1,6 @@
 # Roadmap
 
-All increments PLANNED; documentation baseline is not implementation. Owner decisions approved 2026-12-06. One independent PR/increment or split further. See [increment contracts](INCREMENTS.md).
+WHMS-00A is in review on open PR #1. Serenity is the public snapshot. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. WHMS-00B is committed locally at `28c2112`. G-VENDOR is author-reported LOCAL_VERIFIED pending independent acceptance. See [increment contracts](INCREMENTS.md).
 
 | Increment | Outcome | Depends |
 |---|---|---|
@@ -25,4 +25,4 @@ All increments PLANNED; documentation baseline is not implementation. Owner deci
 | WHMS-06A | Full parity and cross-module assurance | 05C |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
 
-Next: WHMS-00A. 00B may be prepared independently, but do not mark vendor gate passed with missing legal clearance. No infrastructure-first detour. Skills grow during each increment.
+Review PR #1 and independently verify G-VENDOR before accepting WHMS-00A. The separate WHMS-00B worktree holds the committed application and its local acceptance record. See [WHMS-00A evidence](../acceptance/WHMS-00A.md).

@@ -1,0 +1,25 @@
+namespace Serenity.Demo.Northwind.Lookups;
+
+[LookupScript, NorthwindModule]
+public class OrderShipCountryLookup : RowLookupScript<OrderRow>
+{
+    public OrderShipCountryLookup(ISqlConnections sqlConnections)
+        : base(sqlConnections)
+    {
+        IdField = TextField = OrderRow.Fields.ShipCountry.PropertyName;
+    }
+
+    protected override void PrepareQuery(SqlQuery query)
+    {
+        var fld = OrderRow.Fields;
+        query.Distinct(true)
+            .Select(fld.ShipCountry)
+            .Where(
+                fld.ShipCountry != "" &
+                fld.ShipCountry.IsNotNull());
+    }
+
+    protected override void ApplyOrder(SqlQuery query)
+    {
+    }
+}

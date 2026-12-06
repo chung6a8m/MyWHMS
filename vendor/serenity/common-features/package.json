@@ -1,0 +1,18 @@
+{
+  "name": "@serenity-is/workspace-common-features",
+  "private": true,
+  "dependencies": {
+    "@serenity-is/corelib": "workspace:*",
+    "@serenity-is/sleekgrid": "workspace:*"
+  },
+  "devDependencies": {
+    "@serenity-is/domwise": "workspace:*",
+    "@serenity-is/tsbuild": "workspace:*",
+    "test-utils": "workspace:*"
+  },
+  "scripts": {
+    "all": "node --run all:notests && pnpm --filter ./** test",
+    "all:notests": "pnpm --filter ./** i && pnpm --filter ./** build && pnpm --filter ./** tsc && pnpm --filter ./** dts"
+  },
+  "type": "module"
+}

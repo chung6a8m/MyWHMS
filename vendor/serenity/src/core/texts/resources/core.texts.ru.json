@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Этот запрос был отклонен!",
+  "Authorization.NotLoggedIn": "Для этого запроса требуется авторизация!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Линии",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Без границ ячеек",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Без оформления заголовка",
+  "Enums.Serenity.GridStyle.NoStripes": "Без полос",
+  "Enums.Serenity.GridStyle.Plain": "Простой",
+  "Enums.Serenity.SummaryType.Avg": "Среднее",
+  "Enums.Serenity.SummaryType.Disabled": "Отключено",
+  "Enums.Serenity.SummaryType.Max": "Макс.",
+  "Enums.Serenity.SummaryType.Min": "Мин.",
+  "Enums.Serenity.SummaryType.None": "Нет",
+  "Enums.Serenity.SummaryType.Sum": "Сумма",
+  "Services.GenericErrorMessage": "При обработке вашего запроса произошла ошибка.",
+  "Services.HttpError": "Ошибка HTTP {0}.",
+  "Services.InternalServerError": "Внутренняя ошибка сервера (500).",
+  "Services.SeeBrowserConsole": "См. консоль браузера (F12) для получения дополнительной информации.",
+  "Services.UnknownConnectionError": "Произошла ошибка при подключении к серверу."
+}

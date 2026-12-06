@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Această solicitare a fost respinsă!",
+  "Authorization.NotLoggedIn": "Autorizarea este necesară pentru această solicitare!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Linii",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Fără borduri de celulă",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Fără decor antet",
+  "Enums.Serenity.GridStyle.NoStripes": "Fără dungi",
+  "Enums.Serenity.GridStyle.Plain": "Simplu",
+  "Enums.Serenity.SummaryType.Avg": "Medie",
+  "Enums.Serenity.SummaryType.Disabled": "Dezactivat",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Niciunul",
+  "Enums.Serenity.SummaryType.Sum": "Sumă",
+  "Services.GenericErrorMessage": "A apărut o eroare în timpul procesării solicitării dumneavoastră.",
+  "Services.HttpError": "Eroare HTTP {0}.",
+  "Services.InternalServerError": "Eroare internă a serverului (500).",
+  "Services.SeeBrowserConsole": "Consultați consola browserului (F12) pentru mai multe informații.",
+  "Services.UnknownConnectionError": "A apărut o eroare în timpul conectării la server."
+}
