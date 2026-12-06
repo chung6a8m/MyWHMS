@@ -1,10 +1,10 @@
 ---
 name: vendor-refresh
-description: Refresh and verify pinned read-only upstream snapshots.
+description: Inventory, import and verify pinned read-only upstream snapshots.
 ---
 
 # Workflow
 
-Read vendor policy; resolve HEAD, verify redistribution rights, checkout exact SHA outside repo, inspect tracked files and exclusions, preserve bytes/notices, hash manifest, test integrity and build exclusion. Never import unresolved material. Separate PR.
+Read docs/engineering/VENDOR_POLICY.md and scripts/vendor/README.md. Resolve upstream HEADs; inspect rights and all tracked entries. Use vendor.py inventory, review, import and verify; never clear legal status without evidence. Preserve included raw bytes and applicable notices; record every exclusion, Git tree and SHA-256. No vendor runtime references, scripts execution or secrets. Initial import only; refresh replacement needs separate reviewed implementation. Run fixture tests, strict verify and clean-checkout mode/hash checks; report missing sources as BLOCKED. Use independent PR, update acceptance, do not merge automatically.
 
-Read root AGENTS.md and relevant docs. Status: DRAFT; actual use evidence pending WHMS-00C or relevant increment. No claim of verification.
+Status: DRAFT; synthetic tooling tested, actual upstream import/skill qualification pending.

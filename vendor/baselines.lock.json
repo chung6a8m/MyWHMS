@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "observed_utc_date": "2026-12-06",
+  "purpose": "Candidate pins from complete GitHub recursive tree listings; not snapshot import or legal clearance.",
+  "sources": [
+    {
+      "id": "serenity",
+      "url": "https://github.com/serenity-is/Serenity",
+      "branch": "master",
+      "commit": "73606a9739c2dd93298fcb658233842421c6c0a4",
+      "tree": "cda35745c59350bb46922a428e159e9b7ddb8331",
+      "commit_utc": "2026-12-06T16:59:47Z",
+      "tracked_files": 4989,
+      "tracked_bytes": 24207346,
+      "license": "MIT; third-party notices",
+      "license_status": "PENDING_REVIEW",
+      "required_notices": [
+        "LICENSE.md",
+        "NOTICE.md",
+        "serene/LICENSE.md"
+      ],
+      "status": "NOT_IMPORTED",
+      "included_files": 0,
+      "manifest": null
+    },
+    {
+      "id": "serenity-docs",
+      "url": "https://github.com/serenity-is/docs",
+      "branch": "master",
+      "commit": "d142056c46af6bc87094173892d2b09ed0f9cd88",
+      "tree": "33666b5d9cec27e4e4c62da54312ae3721778c1c",
+      "commit_utc": "2026-12-05T17:34:30Z",
+      "tracked_files": 10115,
+      "tracked_bytes": 96516438,
+      "license": "No explicit redistribution license located",
+      "license_status": "BLOCKED",
+      "required_notices": [],
+      "status": "NOT_IMPORTED",
+      "included_files": 0,
+      "manifest": null
+    },
+    {
+      "id": "indotalent-whms",
+      "url": "https://github.com/go2ismail/Asp.Net-Core-Inventory-Order-Management-System",
+      "branch": "master",
+      "commit": "10d2fb5782cc1a371040a88f02de265c455dd643",
+      "tree": "eed9d1e51592cfaabb3b21ff1f42a8f9f98991d1",
+      "commit_utc": "2026-11-17T04:39:00Z",
+      "tracked_files": 2700,
+      "tracked_bytes": 123273605,
+      "license": "CC BY 4.0; third-party terms including Syncfusion",
+      "license_status": "PENDING_REVIEW",
+      "required_notices": [
+        "LICENSE.txt",
+        "Presentation/ASPNET/LICENSE.txt"
+      ],
+      "status": "NOT_IMPORTED",
+      "included_files": 0,
+      "manifest": null
+    }
+  ]
+}

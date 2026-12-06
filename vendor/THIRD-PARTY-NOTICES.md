@@ -1,0 +1,9 @@
+# Candidate third-party notices (not legal clearance)
+
+MyWHMS MIT applies only to original MyWHMS work. No upstream snapshots are included yet.
+
+- Serenity / Serene, Volkan Ceylan and Serenity project authors: [MIT license at candidate pin](https://github.com/serenity-is/Serenity/blob/73606a9739c2dd93298fcb658233842421c6c0a4/LICENSE.md), [notices](https://github.com/serenity-is/Serenity/blob/73606a9739c2dd93298fcb658233842421c6c0a4/NOTICE.md). Preserve applicable nested notices, including package, Serene and TypeScript notices. Scope and third-party assets still require per-path review.
+- Indotalent WHMS, go2ismail / upstream contributors: [license](https://github.com/go2ismail/Asp.Net-Core-Inventory-Order-Management-System/blob/10d2fb5782cc1a371040a88f02de265c455dd643/LICENSE.txt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve attribution and indication of changes (including selection/exclusions), root and applicable nested notices. Do not import Syncfusion distributions; exclude other third-party assets unless license and redistribution rights are confirmed. Source code references to these packages do not authorize redistribution of packages.
+- Serenity Docs: [pinned source](https://github.com/serenity-is/docs/tree/d142056c46af6bc87094173892d2b09ed0f9cd88). Complete tree listing has no conventional LICENSE/NOTICE/COPYING/COPYRIGHT file; repo metadata previously reported null license. Public visibility is not sufficient clearance. Do not copy into public MyWHMS until written permission or applicable license is verified. Ask Owner to approve local-only/link alternative if clearance unavailable.
+
+Before import record author attribution, license evidence per included path/group, scan for secrets (including published demo keys), binary dependencies and asset rights; retain exact upstream legal texts. Current notices are references, not a substitute for included notices or professional legal review.
