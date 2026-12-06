@@ -25,3 +25,7 @@ Local synthetic tooling test (Linux, git 2.47.3): python -m py_compile vendor.py
 | G-VENDOR | BLOCKED |
 
 Complete using network-enabled workstation on same PR, or explicitly approve an alternative for Docs; no silent substitution. Independent review and final HEAD evidence required. No merge authorization.
+
+## Committed tooling identity
+
+On PR #1 initial HEAD dc57ee3419e140bc16a17e168349b9989d79e992, the GitHub tree blob SHA of vendor.py (277ec73de8d5ac274bb5f5574b002eb36cf8e2db) and test_vendor.py (c2b41dec3b9c230f55bcf97417424d52b3841a5c) matched local git hash-object --no-filters of the tested files. Python 3.13.5, Git 2.47.3. This anchors synthetic local evidence to those exact file bytes, not full final-HEAD qualification.
