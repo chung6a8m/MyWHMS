@@ -1,6 +1,6 @@
 # Roadmap
 
-WHMS-00A is in progress on draft PR #1. The Serenity source snapshot is imported. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. The uncommitted WHMS-00B candidate passed isolated build and publish exclusion checks and a LocalDB login and migration smoke. G-VENDOR is NOT_VERIFIED pending final-HEAD evidence. See [increment contracts](INCREMENTS.md).
+WHMS-00A is in review on open PR #1. Serenity is the public snapshot. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. WHMS-00B is committed locally at `28c2112`. G-VENDOR is author-reported LOCAL_VERIFIED pending independent acceptance. See [increment contracts](INCREMENTS.md).
 
 | Increment | Outcome | Depends |
 |---|---|---|
@@ -25,4 +25,4 @@ WHMS-00A is in progress on draft PR #1. The Serenity source snapshot is imported
 | WHMS-06A | Full parity and cross-module assurance | 05C |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
 
-Record final-HEAD evidence before passing G-VENDOR. The separate WHMS-00B worktree holds the locally verified, uncommitted application candidate. See [WHMS-00A evidence](../acceptance/WHMS-00A.md).
+Review PR #1 and independently verify G-VENDOR before accepting WHMS-00A. The separate WHMS-00B worktree holds the committed application and its local acceptance record. See [WHMS-00A evidence](../acceptance/WHMS-00A.md).

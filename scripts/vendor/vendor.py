@@ -80,8 +80,24 @@ def inventory(repo, source):
     return entries
 
 
-def sources(root):
-    lock = load(root / 'vendor/baselines.lock.json')
+def contract_bytes(root, path, tree):
+    local = root / path
+    if tree is None:
+        return local.read_bytes()
+    entries = git(root, 'ls-tree', '-z', tree, '--', path).split(b'\0')[:-1]
+    require(len(entries) == 1 and entries[0].startswith((b'100644 blob ', b'100755 blob ')),
+            'Ref must track a regular contract file: ' + path)
+    blob = entries[0].split(b'\t', 1)[0].split()[2].decode('ascii')
+    committed = git(root, 'cat-file', 'blob', blob)
+    require(local.is_file() and not local.is_symlink(), 'Missing or non-regular checkout contract file: ' + path)
+    # Repository metadata can be LF or CRLF in a normal checkout. Snapshot bytes are checked separately.
+    require(local.read_bytes().replace(b'\r\n', b'\n') == committed.replace(b'\r\n', b'\n'),
+            'Checkout contract differs from ref: ' + path)
+    return committed
+
+
+def sources(root, tree=None):
+    lock = json.loads(contract_bytes(root, 'vendor/baselines.lock.json', tree).decode('utf-8'))
     require(lock['schema'] == 1, 'Unsupported lock schema')
     rows = lock['sources']
     require(len(rows) == len(IDS) and {s['id'] for s in rows} == IDS, 'Invalid source set')
@@ -178,9 +194,17 @@ def import_source(root, lock, source, repo, review):
 
 
 def verify(root, allow_incomplete, ref=None):
-    _, rows = sources(root)
-    vendor = root / 'vendor'
     tree = git(root, 'rev-parse', '--verify', '--end-of-options', ref + '^{tree}').decode().strip() if ref else None
+    _, rows = sources(root, tree)
+    vendor = root / 'vendor'
+    if tree:
+        print('Committed verification against ' + ref + ' (tree ' + tree + ')')
+        if any(s['status'] == 'IMPORTED' for s in rows.values()):
+            contract_bytes(root, '.gitattributes', tree)
+        if any(s.get('reference_mode') == 'LOCAL_ONLY' for s in rows.values()):
+            contract_bytes(root, '.gitignore', tree)
+    else:
+        print('Worktree-only verification. Use --ref to check the committed vendor contract.')
     missing = []
     for s in rows.values():
         target = vendor / s['id']
@@ -194,9 +218,13 @@ def verify(root, allow_incomplete, ref=None):
             tracked = git(root, 'ls-tree', '-r', '-z', tree, '--', relative, manifest) if tree else None
             require(not tracked and not git(root, 'ls-files', '-z', '--', relative, manifest)
                     and not (root / manifest).exists(), 'Local-only reference is tracked or has a manifest: ' + s['id'])
-            ignored = subprocess.run(['git', '-C', str(root), 'check-ignore', '-q', '--', prefix],
-                                     check=False, capture_output=True)
+            ignored = subprocess.run(['git', '-C', str(root), 'check-ignore', '-v', '-z', '--stdin'],
+                                     input=(prefix + '\0').encode('utf-8'), check=False, capture_output=True)
             require(ignored.returncode == 0, 'Git ignore rule missing for local-only reference: ' + s['id'])
+            if tree:
+                rule = ignored.stdout.split(b'\0')
+                require(len(rule) == 5 and rule[0] == b'.gitignore' and rule[2] == ('/' + prefix).encode('utf-8'),
+                        'Local-only reference must be ignored by the tracked .gitignore: ' + s['id'])
             if target.exists() or target.is_symlink():
                 require(not target.is_symlink() and (target / '.git').is_dir(), 'Expected a standalone local-only clone')
                 pin, pinned_tree = git(target, 'rev-parse', 'HEAD', 'HEAD^{tree}').decode().splitlines()
@@ -214,7 +242,7 @@ def verify(root, allow_incomplete, ref=None):
             continue
         require(s['status'] == 'IMPORTED' and s['license_status'] == 'CLEARED', 'Invalid import status')
         require(s['manifest'] == 'manifests/' + s['id'] + '.json', 'Invalid manifest path')
-        review = load(vendor / s['manifest'])
+        review = json.loads(contract_bytes(root, 'vendor/' + s['manifest'], tree).decode('utf-8'))
         entries = review['entries']
         validate_review(s, review, entries)
         require(len(entries) == s['tracked_files'] and sum(e['bytes'] for e in entries) == s['tracked_bytes'], 'Inventory totals mismatch')
@@ -261,7 +289,7 @@ def main():
         a.add_argument('--review', type=Path, required=True)
     v = sub.add_parser('verify')
     v.add_argument('--allow-incomplete', action='store_true')
-    v.add_argument('--ref', help='Also verify paths, Git blobs and modes in this committed tree')
+    v.add_argument('--ref', help='Verify metadata policy, paths, Git blobs and modes in this committed tree')
     args = p.parse_args()
     try:
         root = args.root.resolve()

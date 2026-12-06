@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -65,6 +66,41 @@ class VendorTests(unittest.TestCase):
             target_git('update-index', '--chmod=+x', 'vendor/serenity/nested/run.sh')
             target_git('commit', '-qm', 'preserve mode')
             v.verify(root, True, ref='HEAD')
+
+            for row in lock['sources']:
+                if row['id'] != 'serenity':
+                    row.update(reference_mode='LOCAL_ONLY', license_status='BLOCKED', manifest=None)
+            v.save(root/'vendor/baselines.lock.json', lock)
+            (root/'.gitignore').write_bytes(b'/vendor/serenity-docs/\n/vendor/indotalent-whms/\n')
+            target_git('add', '.gitignore', 'vendor/baselines.lock.json')
+            target_git('commit', '-qm', 'approved local-only scope')
+            valid = target_git('rev-parse', 'HEAD').decode().strip()
+            v.verify(root, False, ref='HEAD')
+
+            replacement = root/'replacement'
+            for relative in ('vendor/baselines.lock.json', 'vendor/manifests/serenity.json',
+                             '.gitignore', '.gitattributes'):
+                for variant in ('missing', 'changed'):
+                    with self.subTest(metadata=relative, variant=variant):
+                        if variant == 'missing':
+                            target_git('update-index', '--force-remove', '--', relative)
+                        else:
+                            replacement.write_bytes((root/relative).read_bytes() + b'\n')
+                            blob = target_git('hash-object', '-w', str(replacement)).decode().strip()
+                            target_git('update-index', '--cacheinfo', '100644,' + blob + ',' + relative)
+                        bad_tree = target_git('write-tree').decode().strip()
+                        bad = target_git('commit-tree', bad_tree, '-p', valid, '-m',
+                                         'Invalid committed metadata').decode().strip()
+                        if relative == 'vendor/manifests/serenity.json' and variant == 'missing':
+                            missing_manifest = bad
+                        target_git('read-tree', valid)
+                        with self.assertRaisesRegex(ValueError, re.escape(relative)):
+                            v.verify(root, False, ref=bad)
+
+            target_git('read-tree', missing_manifest)
+            target_git('update-ref', 'HEAD', missing_manifest)
+            with self.assertRaisesRegex(ValueError, re.escape('vendor/manifests/serenity.json')):
+                v.verify(root, False, ref='HEAD')
     def test_block_and_unsafe(self):
         for path in ['../x','a/../x','C:/x','a/.git/x','a/NUL.txt']:
             with self.assertRaises(ValueError): v.safe_path(path)
@@ -96,10 +132,22 @@ class VendorTests(unittest.TestCase):
             v.verify(root, True)
             (vendor / 'parked-docs').rename(docs)
 
+            info = root / '.git/info'
+            info.mkdir(exist_ok=True)
+            (info / 'exclude').write_bytes(b'/vendor/serenity-docs/\n')
+            (root / '.gitignore').write_bytes(b'# No tracked vendor rule\n')
+            v.git(root, 'add', '--', 'vendor/baselines.lock.json', '.gitignore')
+            v.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                  'commit', '-qm', 'local exclude only')
+            with self.assertRaisesRegex(ValueError, 'tracked .gitignore'):
+                v.verify(root, True, ref='HEAD')
+            (root / '.gitignore').write_bytes(b'/vendor/serenity-docs/\n')
+
             manifest = vendor / 'manifests/serenity-docs.json'
             manifest.parent.mkdir()
             manifest.write_text('{}\n', encoding='utf-8')
             v.git(root, 'add', '--', str(manifest))
+            v.git(root, 'add', '--', 'vendor/baselines.lock.json', '.gitignore')
             v.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
                   'commit', '-qm', 'committed local-only manifest')
             manifest_ref = v.git(root, 'rev-parse', 'HEAD').decode().strip()
