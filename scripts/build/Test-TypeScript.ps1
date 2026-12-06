@@ -16,6 +16,12 @@ $compiler = $assets.packageFolders.PSObject.Properties.Name |
     ForEach-Object { Join-Path $_ $relative } |
     Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 if (-not $compiler) { throw "No bundled TypeScript compiler for $platform-$architecture" }
+if (-not $IsWindows) {
+    $mode = [IO.File]::GetUnixFileMode($compiler)
+    if (-not ($mode -band [IO.UnixFileMode]::UserExecute)) {
+        [IO.File]::SetUnixFileMode($compiler, ($mode -bor [IO.UnixFileMode]::UserExecute))
+    }
+}
 $arguments = @('--project', (Join-Path $app 'tsconfig.json'), '--noEmit')
 if ($ListFiles) { $arguments += '--listFiles' }
 & $compiler @arguments

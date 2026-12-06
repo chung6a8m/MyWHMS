@@ -58,3 +58,32 @@ The application places the bundled and optional machine-local JSON providers bef
 | Vendor regression | The isolated clone and the real WHMS-00B worktree passed the full build and publish smoke. The worktree had all three vendor trees present and recorded zero vendor paths in the 677 compile-associated, 324 TypeScript build, 151 TypeScript compiler and 441 publish records. |
 
 The synthetic files were created in disposable test directories. The two changes and this evidence are uncommitted. Final-HEAD and hosted CI evidence remain pending.
+
+## PR #2 review follow-up
+
+WHMS-00B is an **IMPLEMENTED_CANDIDATE**. G-BOOT and G-MIG remain **NOT_VERIFIED** pending review of the final-head receipts. The local results above record earlier runs and retain their original revision context.
+
+The project uses one OS-independent NuGet graph on Windows and Linux. The Linux SkiaSharp native package is pinned to `4.156.1` and recorded in `packages.lock.json`. Expect locked restore to leave the lockfile unchanged. Use the pinned Node and npm from `.node-version` and `package.json` for Release builds.
+
+The build smoke runs required generation and bundling as failing build steps, checks for generated source and lockfile drift, and audits inputs and outputs for vendor paths. Run the smoke from a clean commit to use the drift check.
+
+```powershell
+$build = Join-Path ([IO.Path]::GetTempPath()) ('mywhms-build-' + [guid]::NewGuid().ToString('N'))
+$runtime = Join-Path ([IO.Path]::GetTempPath()) ('mywhms-runtime-' + [guid]::NewGuid().ToString('N'))
+dotnet restore MyWHMS.slnx --locked-mode
+dotnet build MyWHMS.slnx -c Release --no-restore
+./scripts/build/Invoke-BuildSmoke.ps1 -ReportDirectory $build
+```
+
+Use PowerShell 7. Run the LocalDB harness on Windows with SQL Server Express LocalDB installed. The container wrapper uses an isolated SQL Server 2022 Developer container and a one-time test credential on a loopback port. Use it on Linux for the Linux runtime check.
+
+```powershell
+# Windows with LocalDB
+./scripts/build/runtime/Invoke-RuntimeSmoke.ps1 -PublishDirectory (Join-Path $build 'published') -ReportDirectory $runtime
+# Linux with Docker
+./scripts/build/Invoke-SqlContainerSmoke.ps1 -PublishDirectory (Join-Path $build 'published') -ReportDirectory $runtime
+```
+
+The runtime smoke exercises a fresh database, a repeated migration and an upgrade from the previous schema. It records migration and schema assertions, verifies the preserved and backfilled account data, and checks anonymous access, rejected login and authenticated access against the published app. On Linux it also checks that the published SkiaSharp library loads.
+
+GitHub Actions runs from the exact PR head on Windows and Ubuntu. It uploads build/vendor and runtime/SQL receipts separately for seven days. The artifacts include audit files and bounded status and assertion data. The published application files and test credentials stay outside those artifacts. SQL Server minimum version and production container qualification remain open under Q-03 and the deployment increment.

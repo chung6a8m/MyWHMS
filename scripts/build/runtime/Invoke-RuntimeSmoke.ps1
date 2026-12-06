@@ -1,0 +1,151 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$PublishDirectory,
+    [Parameter(Mandatory)][string]$ReportDirectory,
+    [string]$SqlServer
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$PSNativeCommandUseErrorActionPreference = $false
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+$publish = [IO.Path]::GetFullPath($PublishDirectory)
+$report = [IO.Path]::GetFullPath($ReportDirectory)
+$pathComparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+if ($report.Equals($publish, $pathComparison) -or
+    $report.StartsWith($publish.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, $pathComparison)) {
+    throw 'ReportDirectory must be outside PublishDirectory.'
+}
+
+$null = New-Item -ItemType Directory -Path $report -Force
+$receiptPath = Join-Path $report 'runtime-smoke.json'
+$receipt = [ordered]@{
+    status = 'failed'
+    head = $null
+    publishAssemblySha256 = $null
+    os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
+    architecture = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()
+    powerShellVersion = $PSVersionTable.PSVersion.ToString()
+    dotnetSdk = $null
+    sqlVersion = $null
+    versions = @{}
+    assertions = @()
+    errors = @()
+}
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('mywhms-smoke-' + [guid]::NewGuid().ToString('N'))
+$observed = $null
+$receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+$phase = 'checkout'
+try {
+    $head = & git -C $repoRoot rev-parse HEAD 2>$null
+    if ($LASTEXITCODE -ne 0 -or $head -cnotmatch '^[0-9a-f]{40}$') { throw 'Git HEAD unavailable.' }
+    $receipt.head = $head
+
+    $phase = 'published input'
+    $assemblyPath = Join-Path $publish 'MyWHMS.Web.dll'
+    $receipt.publishAssemblySha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $assemblyPath).Hash
+    if (Get-ChildItem -LiteralPath $publish -Recurse -File -Filter 'appsettings*.machine.json' -Force) {
+        throw 'The publish directory contains machine-local settings.'
+    }
+
+    $phase = 'isolated SQL endpoint'
+    if ($SqlServer) {
+        if ($SqlServer -cnotmatch '^127\.0\.0\.1,([1-9][0-9]{0,4})$' -or [int]$Matches[1] -gt 65535) {
+            throw 'Use a disposable SQL container at 127.0.0.1,<port>.'
+        }
+        if ([string]::IsNullOrEmpty($env:MYWHMS_SMOKE_SQL_PASSWORD)) {
+            throw 'Set MYWHMS_SMOKE_SQL_PASSWORD for the disposable SQL container.'
+        }
+        $sqlTarget = $SqlServer
+    } else {
+        if (!$IsWindows) { throw 'Specify a disposable loopback SQL container on Linux.' }
+        $localDb = Get-Command SqlLocalDB.exe -CommandType Application -ErrorAction SilentlyContinue
+        if ($localDb) {
+            $sqlTarget = $localDb.Source
+        } else {
+            $sqlTarget = Get-ChildItem -Path "$env:ProgramFiles/Microsoft SQL Server/*/Tools/Binn/SqlLocalDB.exe" -File |
+                Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+        if (!$sqlTarget) { throw 'SQL Server Express LocalDB is required for a Windows smoke without -SqlServer.' }
+    }
+
+    $phase = 'fixture preparation'
+    $null = New-Item -ItemType Directory -Path $scratch
+    $app = Join-Path $scratch 'app'
+    Copy-Item -LiteralPath $publish -Destination $app -Recurse
+    $project = Join-Path $scratch 'RuntimeFixture.csproj'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RuntimeFixture.csproj') -Destination $project
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RuntimeFixture.cs') -Destination $scratch
+
+    $phase = 'fixture compilation'
+    Push-Location $repoRoot
+    try {
+        $sdk = & dotnet --version 2>$null
+        if ($LASTEXITCODE -ne 0 -or $sdk -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Pinned .NET SDK unavailable.' }
+        $receipt.dotnetSdk = $sdk
+        $buildOutput = & dotnet build $project -c Release -o (Join-Path $scratch 'fixture') "-p:SmokePublishDirectory=$app" --nologo 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            $codes = [regex]::Matches(($buildOutput -join "`n"), '\berror ([A-Z]{2,}[0-9]{3,})\b') |
+                ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique -First 8
+            $receipt.errors += 'dotnet build exit ' + $LASTEXITCODE + ' ' + ($codes -join ', ')
+            throw 'Runtime fixture compilation failed.'
+        }
+    } finally {
+        Pop-Location
+    }
+
+    $phase = 'published runtime'
+    $helperReceipt = Join-Path $scratch 'fixture-receipt.json'
+    $fixture = Join-Path $app 'RuntimeFixture.dll'
+    Copy-Item -LiteralPath (Join-Path $scratch 'fixture/RuntimeFixture.dll') -Destination $fixture
+    Push-Location $app
+    try {
+        & dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json $fixture $helperReceipt $sqlTarget *> $null
+        $fixtureExit = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+
+    if ((Test-Path -LiteralPath $helperReceipt -PathType Leaf) -and (Get-Item -LiteralPath $helperReceipt).Length -le 32KB) {
+        $observed = Get-Content -LiteralPath $helperReceipt -Raw | ConvertFrom-Json -AsHashtable
+        foreach ($field in @('sqlVersion', 'framework', 'versions', 'assertions', 'errors')) {
+            $receipt[$field] = $observed[$field]
+        }
+    }
+    if ($fixtureExit -ne 0 -or $observed.status -ne 'passed') {
+        $receipt.errors += "Runtime fixture exit $fixtureExit."
+    } else {
+        $receipt.status = 'passed'
+    }
+} catch {
+    $receipt.errors += "$phase failed ($($_.Exception.GetType().Name))."
+    # Only explicit harness errors can be forwarded. OS, SDK and app messages may include local data.
+    if ($_.Exception -is [System.Management.Automation.RuntimeException] -and
+        $_.Exception.Message -in @(
+            'Git HEAD unavailable.', 'The publish directory contains machine-local settings.',
+            'Use a disposable SQL container at 127.0.0.1,<port>.', 'Set MYWHMS_SMOKE_SQL_PASSWORD for the disposable SQL container.',
+            'Specify a disposable loopback SQL container on Linux.',
+            'SQL Server Express LocalDB is required for a Windows smoke without -SqlServer.',
+            'Pinned .NET SDK unavailable.', 'Runtime fixture compilation failed.'
+        )) {
+        $receipt.errors += $_.Exception.Message
+    }
+} finally {
+    $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    try {
+        if (Test-Path -LiteralPath $scratch) {
+            $resolvedScratch = (Resolve-Path -LiteralPath $scratch).Path
+            if ($resolvedScratch -ne $scratch) { throw 'Scratch path changed.' }
+            Remove-Item -LiteralPath $resolvedScratch -Recurse -Force
+        }
+    } catch {
+        $receipt.status = 'failed'
+        $receipt.errors += "Scratch cleanup failed ($($_.Exception.GetType().Name))."
+        $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    }
+}
+if ($receipt.status -ne 'passed') {
+    throw 'Published runtime smoke failed. See runtime-smoke.json in the report directory.'
+}
+Write-Host 'Published runtime smoke passed. See runtime-smoke.json in the report directory.'

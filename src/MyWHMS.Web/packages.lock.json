@@ -160,6 +160,12 @@
           "SkiaSharp.NativeAssets.macOS": "4.156.1"
         }
       },
+      "SkiaSharp.NativeAssets.Linux.NoDependencies": {
+        "type": "Direct",
+        "requested": "[4.156.1, )",
+        "resolved": "4.156.1",
+        "contentHash": "p7LcHVbwsLOmvugPySgjA/ncq/BFap1MMbRs1u119PD8ZYFZYWaFS7MIT1e6ObwJGkJ9HVV9lEvugt30IjmFOA=="
+      },
       "ClosedXML": {
         "type": "Transitive",
         "resolved": "0.105.1",
