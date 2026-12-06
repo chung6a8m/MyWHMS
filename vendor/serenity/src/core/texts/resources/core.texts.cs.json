@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Tato žádost byla zamítnuta!",
+  "Authorization.NotLoggedIn": "Pro tuto žádost je vyžadováno povolení!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Čáry",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Bez ohraničení buněk",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Bez výzdoby záhlaví",
+  "Enums.Serenity.GridStyle.NoStripes": "Bez pruhů",
+  "Enums.Serenity.GridStyle.Plain": "Jednoduchý",
+  "Enums.Serenity.SummaryType.Avg": "Průměr",
+  "Enums.Serenity.SummaryType.Disabled": "Zakázáno",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Žádný",
+  "Enums.Serenity.SummaryType.Sum": "Součet",
+  "Services.GenericErrorMessage": "Při zpracování vašeho požadavku došlo k chybě.",
+  "Services.HttpError": "HTTP chyba {0}.",
+  "Services.InternalServerError": "Interní chyba serveru (500).",
+  "Services.SeeBrowserConsole": "Zkontrolujte konzoli prohlížeče (F12) pro více informací.",
+  "Services.UnknownConnectionError": "Došlo k chybě při připojování k serveru."
+}

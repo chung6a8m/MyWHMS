@@ -1,0 +1,18 @@
+{
+  "name": "@serenity-is/extensions",
+  "dependencies": {
+    "@serenity-is/corelib": "workspace:*"
+  },
+  "scripts": {
+    "build": "node ./tsbuild.js",
+    "build:watch": "node ./tsbuild.js --watch",
+    "dts": "dtsbundler",
+    "test": "node --run build && vitest run",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "main": "dist/index.js",
+  "private": true,
+  "type": "module",
+  "types": "dist/index.d.ts"
+}

@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Die Anfrage wurde abgelehnt!",
+  "Authorization.NotLoggedIn": "Für diese Anfrage ist eine Autorisierung erforderlich!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Linien",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Ohne Zellrahmen",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Ohne Kopfzeilenrahmen",
+  "Enums.Serenity.GridStyle.NoStripes": "Ohne Streifen",
+  "Enums.Serenity.GridStyle.Plain": "Schlicht",
+  "Enums.Serenity.SummaryType.Avg": "Durchschn.",
+  "Enums.Serenity.SummaryType.Disabled": "Deaktiviert",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Keine",
+  "Enums.Serenity.SummaryType.Sum": "Summe",
+  "Services.GenericErrorMessage": "Bei der Verarbeitung Ihrer Anfrage ist ein Fehler aufgetreten.",
+  "Services.HttpError": "HTTP-Fehler {0}.",
+  "Services.InternalServerError": "Interner Serverfehler (500).",
+  "Services.SeeBrowserConsole": "Siehe Browser-Konsole (F12) für weitere Informationen.",
+  "Services.UnknownConnectionError": "Beim Verbinden mit dem Server ist ein Fehler aufgetreten."
+}

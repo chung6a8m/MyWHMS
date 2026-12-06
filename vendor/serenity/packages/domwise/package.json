@@ -1,0 +1,56 @@
+{
+  "name": "@serenity-is/domwise",
+  "version": "10.11.0",
+  "description": "Use JSX syntax to create DOM elements with full TypeScript support",
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "main": "./dist/index.js",
+      "import": "./dist/index.js"
+    },
+    "./jsx-runtime": "./dist/jsx-runtime.js",
+    "./jsx-dev-runtime": "./dist/jsx-runtime.js"
+  },
+  "imports": {
+    "#src/jsx-runtime": "./src/jsx-runtime.ts",
+    "#src/jsx-dev-runtime": "./src/jsx-runtime.ts",
+    "#types": "./types/index.d.ts"
+  },
+  "files": [
+    "dist/**/*.ts",
+    "dist/**/*.css",
+    "dist/**/*.js",
+    "dist/**/*.map",
+    "LICENSE.md",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "build": "node build/build",
+    "doc": "typedoc --plugin typedoc-plugin-markdown --exclude **/lib/**/* --excludePrivate --readme none --githubPages false --hidePageHeader --name @serenity-is/domwise --sourceLinkTemplate https://github.com/serenity-is/serenity/blob/master/{path}#L{line} --out /serenity-is/web/Docs/api/js/domwise --json ./out/typedoc.json src",
+    "dts": "dtsbundler --external-inlines=@preact/signals-core",
+    "prepack": "node --run build && node --run dts",
+    "prepublishOnly": "node --run test -- --coverage",
+    "test": "node --run build && vitest run",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "keywords": [
+    "dom",
+    "jsx",
+    "typescript",
+    "library",
+    "web",
+    "frontend",
+    "ui"
+  ],
+  "author": "Volkan Ceylan, Furkan Evran, Victor Tomaili (https://serenity.is)",
+  "repository": "serenity-is/serenity",
+  "license": "MIT",
+  "bugs": "https://github.com/serenity-is/serenity/issues",
+  "homepage": "https://github.com/serenity-is/serenity#readme"
+}

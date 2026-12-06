@@ -24,8 +24,10 @@ class VendorTests(unittest.TestCase):
             (repo/'LICENSE').write_text('Fixture license\n')
             (repo/'nested').mkdir()
             (repo/'nested'/'x.txt').write_bytes(b'hello\r\n')
+            (repo/'nested'/'run.sh').write_bytes(b'#!/bin/sh\n')
             (repo/'.gitattributes').write_text('*.txt -text\n')
             g('add','.')
+            g('update-index','--chmod=+x','nested/run.sh')
             g('commit','-qm','fixture')
             sha, tree = g('rev-parse','HEAD'), g('rev-parse','HEAD^{tree}')
             source = dict(id='serenity',commit=sha,tree=tree,status='NOT_IMPORTED',license_status='CLEARED',required_notices=['LICENSE'])
@@ -43,6 +45,24 @@ class VendorTests(unittest.TestCase):
             with self.assertRaises(ValueError): v.verify(root,False)
             (root/'vendor/serenity/nested/x.txt').write_text('tampered')
             with self.assertRaises(ValueError): v.verify(root,True)
+            (root/'vendor/serenity/nested/x.txt').write_bytes(b'hello\r\n')
+
+            def target_git(*args):
+                return v.git(root, *args)
+
+            target_git('init', '-q', '--template=')
+            target_git('config', 'user.email', 'test@example.invalid')
+            target_git('config', 'user.name', 'Fixture')
+            target_git('config', 'core.autocrlf', 'true')
+            (root/'.gitattributes').write_bytes(b'/vendor/serenity/** -text\n')
+            target_git('add', '.')
+            target_git('update-index', '--chmod=-x', 'vendor/serenity/nested/run.sh')
+            target_git('commit', '-qm', 'wrong mode')
+            with self.assertRaisesRegex(ValueError, 'Git tree mismatch'):
+                v.verify(root, True, ref='HEAD')
+            target_git('update-index', '--chmod=+x', 'vendor/serenity/nested/run.sh')
+            target_git('commit', '-qm', 'preserve mode')
+            v.verify(root, True, ref='HEAD')
     def test_block_and_unsafe(self):
         for path in ['../x','a/../x','C:/x','a/.git/x','a/NUL.txt']:
             with self.assertRaises(ValueError): v.safe_path(path)

@@ -1,0 +1,30 @@
+﻿import { proxyTexts } from "@serenity-is/corelib";
+
+export const TranslationTexts: {
+    asKey(): typeof TranslationTexts;
+    asTry(): typeof TranslationTexts;
+    readonly AllTextsAlreadyTranslated: string;
+    readonly Assembly: string;
+    readonly CopyFailMessage: string;
+    readonly CopySourceTranslations: string;
+    readonly CopySuccessMessage: string;
+    readonly CopyTargetTranslations: string;
+    readonly CustomText: string;
+    readonly EntityPlural: string;
+    readonly HasTranslation: string;
+    readonly Key: string;
+    readonly OverrideConfirmation: string;
+    readonly SaveChangesButton: string;
+    readonly SaveSuccessMessage: string;
+    readonly SourceLanguage: string;
+    readonly SourceTargetLanguageSame: string;
+    readonly SourceText: string;
+    readonly TargetLanguage: string;
+    readonly TargetLanguageRequired: string;
+    readonly TargetText: string;
+    readonly TranslateAllText: string;
+    readonly TranslateText: string;
+    readonly TranslateTextConfirmation: string;
+    readonly TranslateTextDisabled: string;
+    readonly UserTranslated: string;
+} = /*#__PURE__*/ proxyTexts({}, 'Site.Translation.', {}) as any;

@@ -1,0 +1,51 @@
+{
+  "name": "@serenity-is/corelib",
+  "version": "10.11.0",
+  "author": "Serenity (https://serenity.is)",
+  "bugs": "https://github.com/serenity-is/serenity/issues",
+  "description": "Serenity Core Library",
+  "dependencies": {
+    "@serenity-is/sleekgrid": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tsconfig.json": "./tsconfig.json"
+  },
+  "main": "dist/index.js",
+  "import": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*.css",
+    "dist/**/*.d.ts",
+    "dist/**/*.js",
+    "dist/**/*.map",
+    "css/**/*.css",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.css",
+    "src/**/tsconfig.json"
+  ],
+  "homepage": "https://github.com/serenity-is/serenity/#readme",
+  "keywords": [
+    "serenity",
+    "business",
+    "application",
+    "framework"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/serenity-is/serenity/packages/corelib",
+  "scripts": {
+    "build": "node build/build",
+    "doc": "typedoc --plugin typedoc-plugin-markdown --exclude **/lib/**/* --excludePrivate --readme none --githubPages false --hidePageHeader --tsconfig ./src/tsconfig.json --sourceLinkTemplate https://github.com/serenity-is/serenity/blob/master/{path}#L{line} --out /serenity-is/web/Docs/api/js/corelib --json ./out/typedoc.json src",
+    "dts": "dtsbundler",
+    "prepack": "node build/build && node --run dts",
+    "prepublishOnly": "node --run test -- --coverage",
+    "test": "node --run build && vitest run",
+    "tsc": "tsc --build",
+    "tsc:test": "tsc --build"
+  },
+  "type": "module"
+}

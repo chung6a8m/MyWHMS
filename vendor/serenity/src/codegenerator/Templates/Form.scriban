@@ -1,0 +1,12 @@
+{{USING "Serenity.ComponentModel"}}
+
+{{NAMESPACE FormNamespace}}{{capture block~}}
+[FormScript(InferKey = true)]
+[BasedOnRow(typeof({{RowClassName}}), CheckNames = true)]
+public class {{FormClassName}}
+{
+    {{~for x in FormFields~}}
+    public {{TYPEREF x.PropertyType}} {{x.PropertyName}} { get; set; }
+    {{~end~}}
+}
+{{~end}}{{NAMESPACEBLOCK block~}}

@@ -1,0 +1,55 @@
+{
+  "name": "@serenity-is/dtsbundler",
+  "version": "0.2.1",
+  "description": "Bundle TypeScript declaration files into a single .d.ts using the TypeScript 7 native API",
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "bin": {
+    "dtsbundler": "./dist/cli.js"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "typescript": "catalog:serenity"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:serenity"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "main": "./dist/index.js",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.js",
+    "dist/**/*.map",
+    "LICENSE.md",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "build": "node build/build",
+    "dts": "node --run build && node dist/cli.js",
+    "prepack": "node --run dts",
+    "prepublishOnly": "node --run test:dist -- --coverage",
+    "test:dist": "node --run build && vitest run",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "keywords": [
+    "typescript",
+    "declaration",
+    "d.ts",
+    "bundle",
+    "dts",
+    "serenity"
+  ],
+  "author": "Serenity (https://serenity.is)",
+  "repository": "https://github.com/serenity-is/serenity/packages/dtsbundler",
+  "license": "MIT",
+  "bugs": "https://github.com/serenity-is/serenity/issues",
+  "homepage": "https://github.com/serenity-is/serenity/#readme"
+}

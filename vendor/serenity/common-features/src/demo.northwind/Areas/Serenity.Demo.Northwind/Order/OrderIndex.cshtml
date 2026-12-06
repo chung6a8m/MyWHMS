@@ -1,0 +1,13 @@
+@inject ITextLocalizer Localizer
+@{
+
+    ViewData["Title"] = Localizer.Get(OrderRow.Fields.PageTitle());
+}
+
+@section Head {
+@Html.OrderLookupScripts()
+}
+
+<div id="GridDiv"></div>
+
+@Html.ModulePageInit(ESM.OrderPage)

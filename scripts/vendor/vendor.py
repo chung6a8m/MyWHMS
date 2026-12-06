@@ -26,7 +26,7 @@ def load(path):
 
 def save(path, data):
     tmp = path.with_name(path.name + '.tmp')
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     os.replace(tmp, path)
 
 
@@ -166,6 +166,8 @@ def import_source(root, lock, source, repo, review):
             source['manifest'] = 'manifests/' + manifest.name
             source['included_files'] = sum(e['decision'] == 'include' for e in reviewed)
             source['excluded_files'] = len(reviewed) - source['included_files']
+            source['included_bytes'] = sum(e['bytes'] for e in reviewed if e['decision'] == 'include')
+            source['excluded_bytes'] = source['tracked_bytes'] - source['included_bytes']
             save(vendor / 'baselines.lock.json', lock)
         except Exception:
             shutil.rmtree(target)
@@ -173,14 +175,17 @@ def import_source(root, lock, source, repo, review):
             raise
 
 
-def verify(root, allow_incomplete):
+def verify(root, allow_incomplete, ref=None):
     _, rows = sources(root)
     vendor = root / 'vendor'
+    tree = git(root, 'rev-parse', '--verify', '--end-of-options', ref + '^{tree}').decode().strip() if ref else None
     missing = []
     for s in rows.values():
         target = vendor / s['id']
+        prefix = 'vendor/' + s['id'] + '/'
+        tracked = git(root, 'ls-tree', '-r', '-z', tree, '--', prefix) if tree else None
         if s['status'] == 'NOT_IMPORTED':
-            require(not target.exists() and not (vendor / 'manifests' / (s['id'] + '.json')).exists(), 'Unexpected unregistered snapshot')
+            require(not tracked and not target.exists() and not (vendor / 'manifests' / (s['id'] + '.json')).exists(), 'Unexpected unregistered snapshot')
             missing.append(s['id'])
             continue
         require(s['status'] == 'IMPORTED' and s['license_status'] == 'CLEARED', 'Invalid import status')
@@ -191,6 +196,15 @@ def verify(root, allow_incomplete):
         require(len(entries) == s['tracked_files'] and sum(e['bytes'] for e in entries) == s['tracked_bytes'], 'Inventory totals mismatch')
         included = [e for e in entries if e['decision'] == 'include']
         require(len(included) == s['included_files'] and len(entries)-len(included) == s['excluded_files'], 'Count mismatch')
+        if 'included_bytes' in s or 'excluded_bytes' in s:
+            included_bytes = sum(e['bytes'] for e in included)
+            require(s['included_bytes'] == included_bytes and
+                    s['excluded_bytes'] == s['tracked_bytes'] - included_bytes, 'Byte totals mismatch')
+        if tracked is not None:
+            expected = {
+                f"{e['mode']} blob {e['blob']}\t{prefix}{e['path']}".encode('utf-8') for e in included
+            }
+            require(set(tracked.split(b'\0')[:-1]) == expected, 'Git tree mismatch (paths, blobs or modes): ' + s['id'])
         require(target.is_dir() and not target.is_symlink(), 'Missing snapshot directory')
         actual = set()
         for p in target.rglob('*'):
@@ -203,6 +217,8 @@ def verify(root, allow_incomplete):
             require(len(data) == e['bytes'] and blob_hash(data) == e['blob'] and
                     hashlib.sha256(data).hexdigest() == e['sha256'], 'Content mismatch: ' + e['path'])
         print(s['id'] + ': verified ' + str(len(included)) + ' included files')
+        if tree:
+            print(s['id'] + ': verified committed paths, Git blobs and modes against ' + ref)
     if missing:
         print('INCOMPLETE: ' + ', '.join(missing))
         require(allow_incomplete, 'G-VENDOR cannot pass while sources are missing')
@@ -221,12 +237,13 @@ def main():
         a.add_argument('--review', type=Path, required=True)
     v = sub.add_parser('verify')
     v.add_argument('--allow-incomplete', action='store_true')
+    v.add_argument('--ref', help='Also verify paths, Git blobs and modes in this committed tree')
     args = p.parse_args()
     try:
         root = args.root.resolve()
         lock, rows = sources(root)
         if args.command == 'verify':
-            verify(root, args.allow_incomplete)
+            verify(root, args.allow_incomplete, args.ref)
         else:
             s = rows[args.source]
             if args.command == 'inventory':

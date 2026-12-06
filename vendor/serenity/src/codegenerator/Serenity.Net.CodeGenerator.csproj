@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>sergen</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <OutputPath>$(ArtifactsPath)\bin\$(MSBuildProjectName)</OutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RootNamespace>Serenity.CodeGenerator</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>sergen</PackageId>
+    <DefineConstants Condition="'$(NoDbProviders)' == 'true'">$(DefineConstants);NoDbProviders</DefineConstants>
+    <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+    <!-- the tool is in English, so the translated messages of SqlClient only make the package larger -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Templates\*.scriban" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\services\Serenity.Net.Services.csproj" />
+    <InternalsVisibleTo Include="Serenity.Net.CodeGenerator.Tests" />
+    <Compile Include="..\typescript\**\*.cs" Link="TypeScript\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- the other providers are loaded from the project, see ProjectDbProviders, as they would make the
+       tool package several times larger -->
+  <ItemGroup Condition="'$(NoDbProviders)' != 'true'">
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Scriban" />
+    <PackageReference Include="Mono.Cecil" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" />
+    <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
+    <PackageReference Include="Spectre.Console" />
+  </ItemGroup>
+</Project>

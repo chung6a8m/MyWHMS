@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "observed_utc_date": "2026-12-06",
-  "purpose": "Candidate pins from complete GitHub recursive tree listings; not snapshot import or legal clearance.",
+  "purpose": "Exact upstream pins and inventory totals for source-only reference snapshots. Only cleared and imported sources have committed manifests.",
   "sources": [
     {
       "id": "serenity",
@@ -13,15 +13,26 @@
       "tracked_files": 4989,
       "tracked_bytes": 24207346,
       "license": "MIT; third-party notices",
-      "license_status": "PENDING_REVIEW",
+      "license_status": "CLEARED",
       "required_notices": [
         "LICENSE.md",
         "NOTICE.md",
-        "serene/LICENSE.md"
+        "packages/domwise/LICENSE.md",
+        "packages/domwise/NOTICE.md",
+        "packages/dtsbundler/LICENSE.md",
+        "packages/dtsbundler/NOTICE.md",
+        "packages/sleekgrid/LICENSE",
+        "serene/LICENSE.md",
+        "serene/vsix/LICENCE.txt",
+        "src/typescript/LICENSE.txt"
       ],
-      "status": "NOT_IMPORTED",
-      "included_files": 0,
-      "manifest": null
+      "status": "IMPORTED",
+      "included_files": 4858,
+      "manifest": "manifests/serenity.json",
+      "retrieved_utc_date": "2026-12-06",
+      "excluded_files": 131,
+      "included_bytes": 20986054,
+      "excluded_bytes": 3221292
     },
     {
       "id": "serenity-docs",
@@ -37,7 +48,8 @@
       "required_notices": [],
       "status": "NOT_IMPORTED",
       "included_files": 0,
-      "manifest": null
+      "manifest": null,
+      "retrieved_utc_date": "2026-12-06"
     },
     {
       "id": "indotalent-whms",
@@ -48,15 +60,16 @@
       "commit_utc": "2026-11-17T04:39:00Z",
       "tracked_files": 2700,
       "tracked_bytes": 123273605,
-      "license": "CC BY 4.0; third-party terms including Syncfusion",
-      "license_status": "PENDING_REVIEW",
+      "license": "Root CC BY 4.0 declaration; conflicting application redistribution terms; separate third-party terms",
+      "license_status": "BLOCKED",
       "required_notices": [
         "LICENSE.txt",
         "Presentation/ASPNET/LICENSE.txt"
       ],
       "status": "NOT_IMPORTED",
       "included_files": 0,
-      "manifest": null
+      "manifest": null,
+      "retrieved_utc_date": "2026-12-06"
     }
   ]
 }

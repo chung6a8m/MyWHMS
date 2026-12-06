@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "此请求已被拒绝！",
+  "Authorization.NotLoggedIn": "此请求需要授权！",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "线条",
+  "Enums.Serenity.GridStyle.NoCellBorders": "无单元格边框",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "无表头装饰",
+  "Enums.Serenity.GridStyle.NoStripes": "无条纹",
+  "Enums.Serenity.GridStyle.Plain": "简洁",
+  "Enums.Serenity.SummaryType.Avg": "平均",
+  "Enums.Serenity.SummaryType.Disabled": "已禁用",
+  "Enums.Serenity.SummaryType.Max": "最大",
+  "Enums.Serenity.SummaryType.Min": "最小",
+  "Enums.Serenity.SummaryType.None": "无",
+  "Enums.Serenity.SummaryType.Sum": "总和",
+  "Services.GenericErrorMessage": "处理您的请求时出错。",
+  "Services.HttpError": "HTTP 错误 {0}。",
+  "Services.InternalServerError": "内部服务器错误 (500)。",
+  "Services.SeeBrowserConsole": "请查看浏览器控制台 (F12) 以获取更多信息。",
+  "Services.UnknownConnectionError": "连接到服务器时发生错误。"
+}

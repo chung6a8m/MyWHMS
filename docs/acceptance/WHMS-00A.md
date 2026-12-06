@@ -1,31 +1,37 @@
-# WHMS-00A — partial implementation evidence
+# WHMS-00A — Vendor baseline evidence
 
-Status: BLOCKED; G-VENDOR NOT PASSED. Candidate pins verified via GitHub API on 2026-12-06 (UTC). Full recursive Git tree results not truncated. Counts below include all tracked blobs, before exclusions, raw bytes not repository history or checkout size.
+**Status: BLOCKED.** Serenity is imported. Serenity Docs and Indotalent WHMS are withheld pending redistribution clearance. G-VENDOR remains blocked on draft PR #1.
 
-| Source | Commit | Files | Bytes |
-|---|---|---:|---:|
-| Serenity | 73606a9739c2dd93298fcb658233842421c6c0a4 | 4989 | 24207346 |
-| Serenity Docs | d142056c46af6bc87094173892d2b09ed0f9cd88 | 10115 | 96516438 |
-| Indotalent | 10d2fb5782cc1a371040a88f02de265c455dd643 | 2700 | 123273605 |
+## Upstream pins and file counts
 
-Serenity advanced since charter observation; candidate lock records new SHA. No symlinks or submodules reported in these trees. Serenity root MIT and notices, nested notices require review. Indotalent root CC BY 4.0, nested licensing, 122333086 bytes under Presentation including Syncfusion. Serenity Docs: no conventional license file found anywhere in tree; permission unresolved (Q-01). Exact roots and evidence links in vendor/THIRD-PARTY-NOTICES.md.
+On 2026-12-07 Bangkok time (2026-12-06 UTC), `git ls-remote --symref URL HEAD` returned `refs/heads/master` for all three sources. Each shallow `git clone --no-checkout --depth 1 --template=` succeeded in a temporary directory outside MyWHMS. Clone HEAD and tree matched the lock for all three. No pin or upstream inventory total changed from the existing PR. The clones were read as Git objects without checking out or executing upstream code.
 
-Environment blocker: git ls-remote https://github.com/serenity-is/Serenity.git HEAD exited 128, Could not resolve host: github.com. Connector supports metadata/tree and individual files but not a network-enabled Git clone/push workspace. No full upstream import or content-level review executed. No upstream files committed. Do not confuse pinned candidates with imported baselines.
+| Source | Upstream HEAD | Tracked files | Tracked bytes | Imported files | Imported bytes | Excluded or withheld files | Excluded or withheld bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Serenity | `73606a9739c2dd93298fcb658233842421c6c0a4` | 4,989 | 24,207,346 | 4,858 | 20,986,054 | 131 excluded | 3,221,292 |
+| Serenity Docs | `d142056c46af6bc87094173892d2b09ed0f9cd88` | 10,115 | 96,516,438 | 0 | 0 | 10,115 withheld | 96,516,438 |
+| Indotalent WHMS | `10d2fb5782cc1a371040a88f02de265c455dd643` | 2,700 | 123,273,605 | 0 | 0 | 2,700 withheld | 123,273,605 |
 
-Local synthetic tooling test (Linux, git 2.47.3): python -m py_compile vendor.py; python test_vendor.py, 2 tests PASS. Fixture creates disposable source Git repo, tests incomplete review rejection, exact CRLF preservation, reconstruction of tree, partial verify, strict missing-source failure, tamper detection, unsafe paths and blocked license. This was local precommit testing of the script, not protected CI or actual upstream verification; final HEAD qualification still required.
+Counts and bytes are for uncompressed Git blobs. The three shallow pack sizes were 5,828 KiB, 79,461 KiB, and 26,020 KiB respectively. Inventory found no symlinks or submodules. The Serenity manifest records every upstream path, mode, blob ID, size and selection reason, and the SHA-256 of every included blob. See the [baseline lock](../../vendor/baselines.lock.json) and [manifest](../../vendor/manifests/serenity.json).
+
+## Content and redistribution review
+
+- **Serenity** is cleared for the selected source-only import. Preserved legal files include the Serenity and Serene MIT licenses, root third-party notices, Domwise and DTS Bundler license/notice pairs, SleekGrid MIT, VSIX MIT, and TypeScript Apache-2.0. The raw object review checked all three trees for credentials, binary signatures, generated content, embedded asset distributions and LFS markers. The selection omits 24 Serenity binary assets, packaged asset stylesheets, generated outputs, credential-shaped candidates, Northwind seed data, local settings, nested Git attributes, and third-party derivations lacking matching notices. Independent review compared all 4,989 upstream manifest tuples and identified additional attribution exclusions before the snapshot was finalized.
+- **Serenity Docs** has no conventional license or notice in the pinned tree. GitHub reports a null license. The public EULA does not provide a redistribution grant for the snapshot. Q-01 remains open.
+- **Indotalent WHMS** declares CC BY 4.0 at the root. The nested application license retains a permission requirement for third-party uploads and conditions distribution on the upstream brand. The later root declaration does not expressly supersede that file. No separate grant was found in Core or Infrastructure and the nested wording describes the whole application. Neither a whole-project nor a source-only public import was cleared. The object review also identified Syncfusion distribution, AdminLTE and other packaged assets, generated content and demo or credential-shaped candidates. No Indotalent bytes are included.
+
+Pinned texts, attribution and the specific rights issues are in [third-party notices](../../vendor/THIRD-PARTY-NOTICES.md).
+
+## Gate status and Owner action
 
 | Acceptance | Result |
 |---|---|
-| Current candidate SHA/tree inventory | VERIFIED_OBSERVATION |
-| Redistribution rights for all sources | BLOCKED (Docs, detailed third-party review pending) |
-| Raw snapshot import and per-file review | NOT_VERIFIED |
-| Integrity tooling fixture | LOCAL_VERIFIED (synthetic only) |
-| Actual snapshot SHA-256, staged modes and clean checkout | NOT_VERIFIED |
-| Build exclusion | NOT_VERIFIED (application not yet generated) |
+| Upstream SHA, tree and full inventory | VERIFIED for all three |
+| Redistribution and attribution | VERIFIED for the Serenity selection. BLOCKED for Serenity Docs and Indotalent WHMS |
+| Reference-only repository structure | VERIFIED structurally. No app project, solution or runtime vendor dependency is tracked |
+| Runtime build exclusion | NOT_VERIFIED. Verify against the WHMS-00B application build |
 | G-VENDOR | BLOCKED |
 
-Complete using network-enabled workstation on same PR, or explicitly approve an alternative for Docs; no silent substitution. Independent review and final HEAD evidence required. No merge authorization.
+The Owner should request written permission for Serenity Docs or approve the Q-01 link or local-only alternative. The Owner should also obtain written confirmation from Indotalent that the required source-only selection can be republished in MyWHMS with attribution and that the nested restrictions do not apply to that grant. Keep WHMS-00A open until the gate requirements are met.
 
-## Committed tooling identity
-
-On PR #1 initial HEAD dc57ee3419e140bc16a17e168349b9989d79e992, the GitHub tree blob SHA of vendor.py (277ec73de8d5ac274bb5f5574b002eb36cf8e2db) and test_vendor.py (c2b41dec3b9c230f55bcf97417424d52b3841a5c) matched local git hash-object --no-filters of the tested files. Python 3.13.5, Git 2.47.3. This anchors synthetic local evidence to those exact file bytes, not full final-HEAD qualification.
+Previous evidence remains in the PR history, including the original DNS blocker and synthetic Linux fixture on `dc57ee3419e140bc16a17e168349b9989d79e992`. The Windows workstation resolved the network blocker.

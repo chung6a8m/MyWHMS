@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Ta prośba została odrzucona!",
+  "Authorization.NotLoggedIn": "Do tego żądania wymagane jest upoważnienie!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Linie",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Bez obramowań komórek",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Bez ozdób nagłówka",
+  "Enums.Serenity.GridStyle.NoStripes": "Bez pasów",
+  "Enums.Serenity.GridStyle.Plain": "Prosty",
+  "Enums.Serenity.SummaryType.Avg": "Średnia",
+  "Enums.Serenity.SummaryType.Disabled": "Wyłączone",
+  "Enums.Serenity.SummaryType.Max": "Maks.",
+  "Enums.Serenity.SummaryType.Min": "Min.",
+  "Enums.Serenity.SummaryType.None": "Brak",
+  "Enums.Serenity.SummaryType.Sum": "Suma",
+  "Services.GenericErrorMessage": "Podczas przetwarzania żądania wystąpił błąd.",
+  "Services.HttpError": "Błąd HTTP {0}.",
+  "Services.InternalServerError": "Błąd serwera wewnętrznego (500).",
+  "Services.SeeBrowserConsole": "Sprawdź konsolę przeglądarki (F12), aby uzyskać więcej informacji.",
+  "Services.UnknownConnectionError": "Wystąpił błąd podczas łączenia z serwerem."
+}

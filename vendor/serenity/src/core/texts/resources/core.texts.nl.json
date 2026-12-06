@@ -1,0 +1,21 @@
+{
+  "Authorization.AccessDenied": "Deze aanvraag is afgewezen!",
+  "Authorization.NotLoggedIn": "Voor deze aanvraag is autorisatie vereist!",
+  "Db.Shared.RecordId": "ID",
+  "Enums.Serenity.GridStyle.Lines": "Lijnen",
+  "Enums.Serenity.GridStyle.NoCellBorders": "Geen celranden",
+  "Enums.Serenity.GridStyle.NoHeaderChrome": "Geen kopstijling",
+  "Enums.Serenity.GridStyle.NoStripes": "Geen strepen",
+  "Enums.Serenity.GridStyle.Plain": "Eenvoudig",
+  "Enums.Serenity.SummaryType.Avg": "Gem.",
+  "Enums.Serenity.SummaryType.Disabled": "Uitgeschakeld",
+  "Enums.Serenity.SummaryType.Max": "Max",
+  "Enums.Serenity.SummaryType.Min": "Min",
+  "Enums.Serenity.SummaryType.None": "Geen",
+  "Enums.Serenity.SummaryType.Sum": "Som",
+  "Services.GenericErrorMessage": "Er is een fout opgetreden bij het verwerken van uw verzoek.",
+  "Services.HttpError": "HTTP-fout {0}.",
+  "Services.InternalServerError": "Interne serverfout (500).",
+  "Services.SeeBrowserConsole": "Zie browserconsole (F12) voor meer informatie.",
+  "Services.UnknownConnectionError": "Er is een fout opgetreden bij het verbinden met de server."
+}
