@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MyWHMS.Web/MyWHMS.Web.csproj" />
+  </Folder>
+</Solution>
