@@ -87,3 +87,9 @@ Use PowerShell 7. Run the LocalDB harness on Windows with SQL Server Express Loc
 The runtime smoke exercises a fresh database, a repeated migration and an upgrade from the previous schema. It records migration and schema assertions, verifies the preserved and backfilled account data, and checks anonymous access, rejected login and authenticated access against the published app. On Linux it also checks that the published SkiaSharp library loads.
 
 GitHub Actions runs from the exact PR head on Windows and Ubuntu. It uploads build/vendor and runtime/SQL receipts separately for seven days. The artifacts include audit files and bounded status and assertion data. The published application files and test credentials stay outside those artifacts. SQL Server minimum version and production container qualification remain open under Q-03 and the deployment increment.
+
+### Structured SQL and machine settings receipts
+
+The runtime receipt records the expected migration IDs and actual VersionInfo rows for the fresh, repeat, baseline and upgrade phases. AppliedOn uses a SQL timestamp without a time zone. Repeat and upgrade identify the earlier phase whose rows must be preserved. The SQL section also records expected and observed table counts, normalized column definitions, index keys and synthetic upgrade fixture fields. The harness retains observations up to the failing assertion and records cleanup separately. Connection strings, login credentials and password fields are excluded.
+
+The build smoke creates synthetic root and nested machine-local JSON fixtures and records the evaluated copy settings and observed build/publish exclusions in machine-settings.json. The fixture checks also confirm that standard appsettings.json is present in both outputs. GitHub Actions uploads the receipt with the build/vendor audits from the same PR revision.

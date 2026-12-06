@@ -18,6 +18,13 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
 {
     private static readonly long[] BaselineVersions = [20141103140000, 20141111113000, 20160515072600, 20161029130000];
     private static readonly long[] ExpectedVersions = [.. BaselineVersions, 20261105120000];
+    private static readonly string[] FoundationalTables =
+        ["Exceptions", "Languages", "RolePermissions", "Roles", "UserPermissions", "UserPreferences", "UserRoles", "Users"];
+    private static readonly ColumnEntry[] NormalizedColumns =
+        [new("NormalizedEmail", "nvarchar", 200, true), new("NormalizedUsername", "nvarchar", 200, false)];
+    private static readonly IndexKey[] NormalizedIndexes =
+        [new("IX_Users_NormalizedEmail", "NormalizedEmail", 1, false, false, false),
+         new("IX_Users_NormalizedUsername", "NormalizedUsername", 1, true, false, false)];
     private const string LoginPath = "/Account/Login";
     private const string LoginModule = "/esm/Modules/Membership/Account/Login/LoginPage.js";
     private const string PreviousUser = "LegacyFixture";
@@ -77,13 +84,17 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             phase = "fresh database";
             var fresh = CreateDatabase(runId + "_fresh");
             using (var connection = Open(fresh))
-                Check("fresh database is empty", Convert.ToInt32(Scalar(connection, "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0")) == 0);
+            {
+                int actualCount = Convert.ToInt32(Scalar(connection, "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0"));
+                receipt.Sql.EmptyDatabaseTableCount = new(0, actualCount);
+                Check("fresh database is empty", actualCount == 0);
+            }
             await Migrate(fresh, token);
             var freshVersions = CheckDatabase(fresh, "fresh");
 
             phase = "repeat migration";
             await Migrate(fresh, token);
-            var repeatVersions = CheckDatabase(fresh, "repeat");
+            var repeatVersions = CheckDatabase(fresh, "repeat", "fresh");
             Check("repeat preserves applied migration timestamps and descriptions", freshVersions.SequenceEqual(repeatVersions));
 
             phase = "upgrade fixture baseline";
@@ -110,11 +121,7 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             using (var connection = Open(upgrade))
             {
                 priorVersions = ReadVersions(connection, "baseline", BaselineVersions);
-                Check("baseline has neither normalized identity column",
-                    Convert.ToInt32(Scalar(connection, """
-                        SELECT COUNT(*) FROM sys.columns
-                        WHERE object_id = OBJECT_ID(N'dbo.Users') AND name IN (N'NormalizedUsername', N'NormalizedEmail')
-                        """)) == 0);
+                CheckSchema(connection, "baseline", normalized: false);
                 using var insert = new SqlCommand("""
                     INSERT dbo.Users (Username, Email, DisplayName, Source, PasswordHash, PasswordSalt, InsertDate, InsertUserId, IsActive)
                     OUTPUT INSERTED.UserId
@@ -125,27 +132,33 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
                 insert.Parameters.AddWithValue("@displayName", PreviousDisplayName);
                 insert.Parameters.AddWithValue("@date", DateTime.ParseExact(FixtureDate, "s", CultureInfo.InvariantCulture));
                 fixtureUserId = (int)insert.ExecuteScalar()!;
+                DateTime insertedOn = DateTime.ParseExact(FixtureDate, "s", CultureInfo.InvariantCulture);
+                var expected = new FixtureUser(fixtureUserId, PreviousUser, PreviousEmail, PreviousDisplayName,
+                    0, SqlTimestamp(insertedOn), null, null);
+                var actual = ReadFixtureUser(connection, fixtureUserId, normalized: false);
+                receipt.Sql.UpgradeFixture["before"] = new(expected, actual);
+                Check("baseline fixture matches its synthetic seed", expected == actual);
             }
 
             phase = "upgrade with published CLI";
             await Migrate(upgrade, token);
-            var upgradedVersions = CheckDatabase(upgrade, "upgrade");
+            var upgradedVersions = CheckDatabase(upgrade, "upgrade", "baseline");
             Check("upgrade preserves earlier applied migration records", priorVersions.SequenceEqual(upgradedVersions[..^1]));
             using (var connection = Open(upgrade))
-            using (var query = new SqlCommand("""
-                SELECT Username, Email, DisplayName, IsActive, InsertDate, NormalizedUsername, NormalizedEmail
-                FROM dbo.Users WHERE UserId = @id
-                """, connection))
             {
-                query.Parameters.AddWithValue("@id", fixtureUserId);
-                using var user = query.ExecuteReader();
-                Check("upgraded fixture retains original identity and fields", user.Read() &&
-                    user.GetString(0) == PreviousUser && user.GetString(1) == PreviousEmail &&
-                    user.GetString(2) == PreviousDisplayName && user.GetInt16(3) == 0 &&
-                    user.GetDateTime(4).ToString("s", CultureInfo.InvariantCulture) == FixtureDate);
+                var expected = receipt.Sql.UpgradeFixture["before"].Expected with
+                {
+                    NormalizedUsername = PreviousUser.ToUpperInvariant(),
+                    NormalizedEmail = PreviousEmail.ToUpperInvariant()
+                };
+                var actual = ReadFixtureUser(connection, fixtureUserId, normalized: true);
+                receipt.Sql.UpgradeFixture["after"] = new(expected, actual);
+                Check("upgraded fixture retains original identity and fields", actual is not null &&
+                    actual with { NormalizedUsername = null, NormalizedEmail = null } ==
+                    receipt.Sql.UpgradeFixture["before"].Actual);
                 Check("upgraded fixture has both normalized values backfilled",
-                    user.GetString(5) == PreviousUser.ToUpperInvariant() &&
-                    user.GetString(6) == PreviousEmail.ToUpperInvariant());
+                    actual?.NormalizedUsername == expected.NormalizedUsername &&
+                    actual?.NormalizedEmail == expected.NormalizedEmail);
             }
 
             phase = "login and dashboard";
@@ -288,45 +301,115 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         return command.ExecuteScalar();
     }
 
-    private VersionEntry[] ReadVersions(SqlConnection connection, string label, long[] expected)
+    private static FixtureUser? ReadFixtureUser(SqlConnection connection, int id, bool normalized)
     {
-        using var command = new SqlCommand("SELECT TOP (32) Version, AppliedOn, Description FROM dbo.VersionInfo ORDER BY Version", connection);
+        using var query = new SqlCommand(normalized ? """
+            SELECT UserId, Username, Email, DisplayName, IsActive, InsertDate, NormalizedUsername, NormalizedEmail
+            FROM dbo.Users WHERE UserId = @id
+            """ : """
+            SELECT UserId, Username, Email, DisplayName, IsActive, InsertDate
+            FROM dbo.Users WHERE UserId = @id
+            """, connection);
+        query.Parameters.AddWithValue("@id", id);
+        using var user = query.ExecuteReader();
+        if (!user.Read())
+            return null;
+        string? ReadString(int ordinal) => user.IsDBNull(ordinal) ? null : user.GetString(ordinal);
+        return new(user.GetInt32(0), ReadString(1), ReadString(2), ReadString(3),
+            user.GetInt16(4), SqlTimestamp(user.GetDateTime(5)),
+            normalized ? ReadString(6) : null, normalized ? ReadString(7) : null);
+    }
+
+    private static string SqlTimestamp(DateTime value) =>
+        value.ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture);
+
+    private VersionEntry[] ReadVersions(SqlConnection connection, string label, long[] expected, string? preservedFrom = null)
+    {
+        var observation = new VersionObservation(expected, preservedFrom);
+        receipt.Sql.VersionInfo[label] = observation;
+        using var command = new SqlCommand("""
+            SELECT TOP (8) Version, AppliedOn, Description, COUNT(*) OVER ()
+            FROM dbo.VersionInfo ORDER BY Version
+            """, connection);
         using var reader = command.ExecuteReader();
         var entries = new List<VersionEntry>();
+        observation.ActualCount = 0;
         while (reader.Read())
-            entries.Add(new(reader.GetInt64(0), reader.GetDateTime(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+        {
+            var entry = new VersionEntry(reader.GetInt64(0), reader.GetDateTime(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2));
+            entries.Add(entry);
+            observation.ActualCount = reader.GetInt32(3);
+            bool truncated = entry.Description?.Length > 256;
+            observation.ActualRows.Add(new(entry.Version, SqlTimestamp(entry.AppliedOn),
+                truncated ? entry.Description![..256] : entry.Description, truncated));
+        }
 
         long[] versions = entries.Select(entry => entry.Version).ToArray();
         receipt.Versions[label] = versions;
-        Check(label + " exact FluentMigrator version set", versions.SequenceEqual(expected));
+        Check(label + " exact FluentMigrator version set",
+            observation.ActualCount == expected.Length && versions.SequenceEqual(expected));
         return entries.ToArray();
     }
 
-    private VersionEntry[] CheckDatabase(string connectionString, string label)
+    private VersionEntry[] CheckDatabase(string connectionString, string label, string? preservedFrom = null)
     {
         using var connection = Open(connectionString);
-        var versions = ReadVersions(connection, label, ExpectedVersions);
-        Check(label + " contains all eight foundational tables", Convert.ToInt32(Scalar(connection, """
-            SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')
-                AND name IN (N'Users', N'Languages', N'Roles', N'UserPermissions', N'RolePermissions',
-                             N'UserRoles', N'UserPreferences', N'Exceptions')
-            """)) == 8);
-        Check(label + " has required normalized column types and nullability", Convert.ToInt32(Scalar(connection, """
-            SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.Users')
-                AND TYPE_NAME(user_type_id) = N'nvarchar' AND max_length = 200
-                AND ((name = N'NormalizedUsername' AND is_nullable = 0) OR (name = N'NormalizedEmail' AND is_nullable = 1))
-            """)) == 2);
-        Check(label + " has correctly keyed normalized identity indexes", Convert.ToInt32(Scalar(connection, """
-            SELECT COUNT(*) FROM sys.indexes i
-            JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal = 1
-            JOIN sys.columns c ON c.object_id = i.object_id AND c.column_id = ic.column_id
-            WHERE i.object_id = OBJECT_ID(N'dbo.Users') AND i.is_disabled = 0 AND i.has_filter = 0
-                AND NOT EXISTS (SELECT 1 FROM sys.index_columns k WHERE k.object_id = i.object_id
-                                AND k.index_id = i.index_id AND k.key_ordinal > 1)
-                AND ((i.name = N'IX_Users_NormalizedUsername' AND i.is_unique = 1 AND c.name = N'NormalizedUsername')
-                  OR (i.name = N'IX_Users_NormalizedEmail' AND i.is_unique = 0 AND c.name = N'NormalizedEmail'))
-            """)) == 2);
+        var versions = ReadVersions(connection, label, ExpectedVersions, preservedFrom);
+        CheckSchema(connection, label, normalized: true);
         return versions;
+    }
+
+    private void CheckSchema(SqlConnection connection, string label, bool normalized)
+    {
+        var observation = new SchemaObservation(FoundationalTables,
+            normalized ? NormalizedColumns : [], normalized ? NormalizedIndexes : []);
+        receipt.Sql.Schema[label] = observation;
+        using (var command = new SqlCommand("""
+            SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')
+              AND name IN (N'Users', N'Languages', N'Roles', N'UserPermissions', N'RolePermissions',
+                           N'UserRoles', N'UserPreferences', N'Exceptions')
+            ORDER BY name
+            """, connection))
+        using (var reader = command.ExecuteReader())
+            while (reader.Read())
+                observation.ActualTables.Add(reader.GetString(0));
+
+        observation.ActualTableCount = observation.ActualTables.Count;
+        Check(label + " contains all eight foundational tables",
+            observation.ActualTables.SequenceEqual(observation.ExpectedTables));
+
+        using (var command = new SqlCommand("""
+            SELECT name, TYPE_NAME(user_type_id), max_length, is_nullable FROM sys.columns
+            WHERE object_id = OBJECT_ID(N'dbo.Users') AND name IN (N'NormalizedUsername', N'NormalizedEmail')
+            ORDER BY name
+            """, connection))
+        using (var reader = command.ExecuteReader())
+            while (reader.Read())
+                observation.ActualColumns.Add(new(reader.GetString(0), reader.GetString(1),
+                    reader.GetInt16(2), reader.GetBoolean(3)));
+
+        Check(normalized ? label + " has required normalized column types and nullability" :
+            "baseline has neither normalized identity column",
+            observation.ActualColumns.SequenceEqual(observation.ExpectedColumns));
+
+        using (var command = new SqlCommand("""
+            SELECT TOP (16) i.name, c.name, ic.key_ordinal, i.is_unique, i.is_disabled, i.has_filter
+            FROM sys.indexes i
+            JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.key_ordinal > 0
+            JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+            WHERE i.object_id = OBJECT_ID(N'dbo.Users')
+              AND i.name IN (N'IX_Users_NormalizedEmail', N'IX_Users_NormalizedUsername')
+            ORDER BY i.name, ic.key_ordinal
+            """, connection))
+        using (var reader = command.ExecuteReader())
+            while (reader.Read())
+                observation.ActualIndexKeys.Add(new(reader.GetString(0), reader.GetString(1),
+                    reader.GetByte(2), reader.GetBoolean(3), reader.GetBoolean(4), reader.GetBoolean(5)));
+
+        Check(normalized ? label + " has correctly keyed normalized identity indexes" :
+            "baseline has neither normalized identity index",
+            observation.ActualIndexKeys.SequenceEqual(observation.ExpectedIndexKeys));
     }
 
     private static Task Migrate(string connectionString, CancellationToken token) =>
@@ -524,10 +607,46 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         public string Framework { get; } = RuntimeInformation.FrameworkDescription;
         public string? SqlVersion { get; set; }
         public Dictionary<string, long[]> Versions { get; } = [];
+        public SqlObservations Sql { get; } = new();
         public List<Assertion> Assertions { get; } = [];
         public List<string> Errors { get; } = [];
     }
 
+    private sealed class SqlObservations
+    {
+        public CountObservation? EmptyDatabaseTableCount { get; set; }
+        public Dictionary<string, VersionObservation> VersionInfo { get; } = [];
+        public Dictionary<string, SchemaObservation> Schema { get; } = [];
+        public Dictionary<string, FixtureObservation> UpgradeFixture { get; } = [];
+    }
+
+    private sealed class VersionObservation(long[] expected, string? preservedFrom)
+    {
+        public long[] ExpectedVersions { get; } = expected;
+        public string? PreservedRowsFrom { get; } = preservedFrom;
+        public int? ActualCount { get; set; }
+        public List<VersionRow> ActualRows { get; } = [];
+    }
+
+    private sealed class SchemaObservation(string[] tables, ColumnEntry[] columns, IndexKey[] indexKeys)
+    {
+        public string[] ExpectedTables { get; } = tables;
+        public int ExpectedTableCount => ExpectedTables.Length;
+        public List<string> ActualTables { get; } = [];
+        public int? ActualTableCount { get; set; }
+        public ColumnEntry[] ExpectedColumns { get; } = columns;
+        public List<ColumnEntry> ActualColumns { get; } = [];
+        public IndexKey[] ExpectedIndexKeys { get; } = indexKeys;
+        public List<IndexKey> ActualIndexKeys { get; } = [];
+    }
+
+    private sealed record CountObservation(int Expected, int Actual);
+    private sealed record ColumnEntry(string Name, string Type, short MaxLengthBytes, bool IsNullable);
+    private sealed record IndexKey(string IndexName, string ColumnName, byte KeyOrdinal, bool IsUnique, bool IsDisabled, bool HasFilter);
+    private sealed record VersionRow(long Version, string AppliedOn, string? Description, bool DescriptionTruncated);
+    private sealed record FixtureUser(int UserId, string? Username, string? Email, string? DisplayName, short IsActive,
+        string InsertDate, string? NormalizedUsername, string? NormalizedEmail);
+    private sealed record FixtureObservation(FixtureUser Expected, FixtureUser? Actual);
     private sealed record VersionEntry(long Version, DateTime AppliedOn, string? Description);
     private sealed record Assertion(string Name, bool Passed, int? HttpStatus);
     private sealed class AssertionFailed : Exception;

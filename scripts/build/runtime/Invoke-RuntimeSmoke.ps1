@@ -29,6 +29,7 @@ $receipt = [ordered]@{
     dotnetSdk = $null
     sqlVersion = $null
     versions = @{}
+    sql = $null
     assertions = @()
     errors = @()
 }
@@ -107,9 +108,9 @@ try {
         Pop-Location
     }
 
-    if ((Test-Path -LiteralPath $helperReceipt -PathType Leaf) -and (Get-Item -LiteralPath $helperReceipt).Length -le 32KB) {
+    if ((Test-Path -LiteralPath $helperReceipt -PathType Leaf) -and (Get-Item -LiteralPath $helperReceipt).Length -le 64KB) {
         $observed = Get-Content -LiteralPath $helperReceipt -Raw | ConvertFrom-Json -AsHashtable
-        foreach ($field in @('sqlVersion', 'framework', 'versions', 'assertions', 'errors')) {
+        foreach ($field in @('sqlVersion', 'framework', 'versions', 'sql', 'assertions', 'errors')) {
             $receipt[$field] = $observed[$field]
         }
     }
