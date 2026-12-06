@@ -1,0 +1,3 @@
+# Domain overview
+
+Shared master data: company settings, warehouse, product/group, unit conversions, customer/vendor categories/groups/contacts, tax and numbering. Orders track commercial intent; receipts/deliveries track physical movement. Inventory covers transfer out/in, positive/negative adjustments, scrapping, stock count, returns and movement/stock/transaction reporting. Dashboard, attachments, administration and miscellaneous upstream utilities require source inventory. No accounting journal or AR/AP expansion. Every posting links source document/line and actor; all historical quantity/cost/units remain traceable. Source mapping and precise workflows are pending WHMS-01A; don't infer baseline behavior solely from names.
