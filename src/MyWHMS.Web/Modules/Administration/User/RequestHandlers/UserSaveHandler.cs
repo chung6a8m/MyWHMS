@@ -1,0 +1,111 @@
+using MyRow = MyWHMS.Administration.UserRow;
+
+namespace MyWHMS.Administration;
+
+public interface IUserSaveHandler : ISaveHandlerAsync<MyRow> { }
+
+public class UserSaveHandler(IRequestContext context, IOptions<EnvironmentSettings> environmentOptions)
+    : SaveRequestHandlerAsync<MyRow>(context), IUserSaveHandler
+{
+    private string? password;
+    private readonly IOptions<EnvironmentSettings> environmentOptions = environmentOptions ??
+        throw new ArgumentNullException(nameof(environmentOptions));
+
+    protected override void GetEditableFields(HashSet<Field> editable)
+    {
+        base.GetEditableFields(editable);
+
+        if (!Permissions.HasPermission(PermissionKeys.Security))
+        {
+            var fld = MyRow.Fields;
+            editable.Remove(fld.Source);
+            editable.Remove(fld.IsActive);
+        }
+    }
+
+    private static async Task<string> ValidateUsernameAsync(IDbConnection connection, string username,
+        int? existingUserId, ITextLocalizer localizer, CancellationToken cancellationToken = default)
+    {
+        var fld = MyRow.Fields;
+        username = username.TrimToNull() ?? throw DataValidation.RequiredError(fld.Username, localizer);
+        if (!UserHelper.IsValidUsername(username))
+            throw new ValidationError("InvalidUsername", "Username",
+                "Usernames should start with letters, only contain letters and numbers!");
+
+        var existing = await UserHelper.GetUserAsync(connection,
+            fld.NormalizedUsername == BaseUserRetrieveService.NormalizeUsername(username),
+            cancellationToken).ConfigureAwait(false);
+
+        if (existing != null && existingUserId != existing.UserId)
+            throw new ValidationError("UniqueViolation", "Username",
+                "A user with same name exists. Please choose another!");
+
+        return username;
+    }
+
+    protected override async Task ValidateRequestAsync(CancellationToken cancellationToken = default)
+    {
+        await base.ValidateRequestAsync(cancellationToken).ConfigureAwait(false);
+
+        if (IsUpdate)
+        {
+            environmentOptions.CheckPublicDemo(Row.UserId);
+
+            if (Row.Username != Old.Username)
+                Row.Username = await ValidateUsernameAsync(Connection, Row.Username!, Old.UserId!.Value,
+                    Localizer, cancellationToken).ConfigureAwait(false);
+
+            if (Row.DisplayName != Old.DisplayName)
+                Row.DisplayName = UserHelper.ValidateDisplayName(Row.DisplayName!, Localizer);
+        }
+
+        if (IsCreate)
+        {
+            Row.Username = await ValidateUsernameAsync(Connection, Row.Username!, null,
+                Localizer, cancellationToken).ConfigureAwait(false);
+            Row.DisplayName = UserHelper.ValidateDisplayName(Row.DisplayName!, Localizer);
+        }
+
+        var fld = MyRow.Fields;
+        if (IsCreate || (Row.IsAssigned(fld.Password) && !Row.Password.IsEmptyOrNull()))
+        {
+            if (Row.IsAssigned(fld.PasswordConfirm) && !Row.PasswordConfirm.IsEmptyOrNull() &&
+                Row.Password != Row.PasswordConfirm)
+                throw new ValidationError("PasswordConfirmMismatch", "PasswordConfirm",
+                    ChangePasswordValidationTexts.PasswordConfirmMismatch.ToString(Localizer));
+
+            password = Row.Password = UserHelper.ValidatePassword(Row.Password!, Localizer);
+        }
+    }
+
+    protected override async Task SetInternalFieldsAsync(CancellationToken cancellationToken = default)
+    {
+        await base.SetInternalFieldsAsync(cancellationToken).ConfigureAwait(false);
+
+        if (IsCreate)
+        {
+            Row.Source = "site";
+            Row.IsActive = Row.IsActive ?? 1;
+        }
+
+        if (IsCreate || Row.Username != Old!.Username)
+            Row.NormalizedUsername = BaseUserRetrieveService.NormalizeUsername(Row.Username!);
+
+            if (IsCreate || Row.Email != Old!.Email)
+                Row.NormalizedEmail = BaseUserRetrieveService.NormalizeEmail(Row.Email);
+
+        if (IsCreate || !Row.Password.IsEmptyOrNull())
+        {
+            string? salt = null;
+            Row.PasswordHash = UserHelper.GenerateHash(password!, ref salt);
+            Row.PasswordSalt = salt;
+        }
+    }
+
+    protected override async Task AfterSaveAsync(CancellationToken cancellationToken = default)
+    {
+        await base.AfterSaveAsync(cancellationToken).ConfigureAwait(false);
+
+        Cache.InvalidateOnCommit(UnitOfWork, MyRow.Fields);
+    }
+}

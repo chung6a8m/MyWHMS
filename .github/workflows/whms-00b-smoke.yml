@@ -1,0 +1,23 @@
+name: WHMS-00B build smoke
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-publish:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Verify build, publish, and vendor isolation
+        shell: pwsh
+        run: ./scripts/build/Invoke-BuildSmoke.ps1 -ReportDirectory (Join-Path $env:RUNNER_TEMP 'mywhms-smoke')
