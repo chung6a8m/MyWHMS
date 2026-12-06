@@ -1,0 +1,102 @@
+{
+  "result": "LOCAL_VERIFIED",
+  "independent_acceptance": "pending",
+  "tested_whms_00a": {
+    "commit": "e29eb4876a672104882b623783d447f07c59f96c",
+    "tree": "89c9bca91da6c42fc76b2c9d982a7e4fb4b7d292"
+  },
+  "application": {
+    "commit": "28c2112b970191b77335dcfbed5491b8fcf6da1e",
+    "tree": "07efaff4715899e64f8d3607c5761c648d29cc70",
+    "parent": "17472db642e6ca6eab281d485f251cd901747de0",
+    "parent_tree": "e71186f24e405f3dedf5db5d586f096534b50b79"
+  },
+  "serenity_subtree": "e98dcaa0ec77c2542d7d7d158481a48d75b10260",
+  "source_bundle": {
+    "name": "WHMS-00B-28c2112.bundle",
+    "availability": "owner-local",
+    "sha256": "99e57d54f6204deb2dc4b55b077c8044345bd1daaee8c42a3afab714391f5ab5"
+  },
+  "artifacts": {
+    "compiler.txt": {
+      "sha256": "b9aecf00acfb3a77a728fd1cae7cb016f110706c18baf39ee0704ff6cac56f7d",
+      "bytes": 57228,
+      "records": 663,
+      "vendor_paths": 0
+    },
+    "typescript.txt": {
+      "sha256": "17b086f68a84bf5f078dad653c5ab6717a7cc48f5c7556ef80d3ba935f1ba067",
+      "bytes": 29061,
+      "records": 324,
+      "vendor_paths": 0
+    },
+    "typescript-compiler.txt": {
+      "sha256": "5f2386a7229140c44af8de67842dc6face2042e2c994e437ad800a9f18e86dda",
+      "bytes": 12471,
+      "records": 151,
+      "vendor_paths": 0
+    },
+    "publish.txt": {
+      "sha256": "baaa89925e903db2dac5482aff11b1c768be6b8ed73557a67292483419db2001",
+      "bytes": 62951,
+      "records": 441,
+      "vendor_paths": 0
+    },
+    "build-outputs.txt": {
+      "sha256": "c954bf669e17f4ddfb60806698585ab3932581a09f4a55c08626cfde8fe5899d",
+      "bytes": 4018,
+      "records": 115,
+      "vendor_paths": 0
+    },
+    "publish-outputs.txt": {
+      "sha256": "1fd5b3d2b7fc0bc4bbafcb6ac555ca0e24c25d7ac013f4e4e6b0a60cb659dbf6",
+      "bytes": 19449,
+      "records": 397,
+      "vendor_paths": 0
+    },
+    "evaluated-inputs.json": {
+      "sha256": "a9c311ee3091e27ba66e4dde10d2e8e3ac3794ae32a99cf536fd5b05c61b5d5d",
+      "bytes": 216113,
+      "records_by_kind": {
+        "Compile": 113,
+        "Content": 27,
+        "None": 81,
+        "EmbeddedResource": 11,
+        "AdditionalFiles": 0,
+        "ProjectReference": 0
+      },
+      "vendor_paths": 0
+    },
+    "vendor-regression.log": {
+      "sha256": "91f23f2da794a1896f30e0e279d27ae3ebcf2c3963e88c27bbf7d69c17b439c2",
+      "bytes": 4700
+    },
+    "vendor-clean-verify.log": {
+      "sha256": "72383832a9ecf657ae6916c4c10c9883aae2bb2ac23bc6f4d63638e5bd1293ab",
+      "bytes": 577
+    },
+    "vendor-present-verify.log": {
+      "sha256": "8aa7e65fe4f6bc41feb304d18dbb8f7d05e5f8f1bf210ba2d15baa3a2daf89f7",
+      "bytes": 511
+    },
+    "build-smoke.log": {
+      "sha256": "ce3868a1e9317e6d0cab71da1062361e1f106132cedc66551a6ae97a8a880cca",
+      "bytes": 5360
+    },
+    "Invoke-BuildSmoke.ps1": {
+      "sha256": "5b2389b31503547d71aa3b8e0e08ecaaccc2c6c903434ef6039c91219ea665d0",
+      "bytes": 4864,
+      "source_blob": "7d3f067aeba0f29260fa864bc35b1ae15a21ef76"
+    },
+    "Test-TypeScript.ps1": {
+      "sha256": "f7955f3935f7db76c227d0e142f5e0403dc310d94fad95cc9e55b73f71a9da0b",
+      "bytes": 1401,
+      "source_blob": "55ad38f9a8f04b5d50dc175a0bfdf9b196a0be19"
+    },
+    "VendorIsolation.targets": {
+      "sha256": "4eaddd6ae3a56fa097aa4782aac818c5c32f22491b9631e459de0861ca5abe7a",
+      "bytes": 1507,
+      "source_blob": "fadfc6dda21214121a31415250f51c6751abf7a4"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+<Project>
+  <Target Name="AuditMyWhmsCompilerInputs" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_VendorAuditInput Include="@(Compile);@(Content);@(None);@(EmbeddedResource);@(AdditionalFiles);@(Analyzer);@(ReferencePath);@(ProjectReference)" />
+    </ItemGroup>
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_VendorAuditInput.FullPath)', '(?i)[\\/]vendor[\\/]'))" Text="Vendor path reached compiler input: %(_VendorAuditInput.FullPath)" />
+    <WriteLinesToFile File="$(MyWhmsVendorAuditPath)\compiler.txt" Lines="@(_VendorAuditInput->'%(FullPath)')" Overwrite="true" />
+  </Target>
+  <Target Name="AuditMyWhmsTSInputs" AfterTargets="CollectTSBuildInputs">
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(TSBuildInput.FullPath)', '(?i)[\\/]vendor[\\/]'))" Text="Vendor path reached TypeScript build input: %(TSBuildInput.FullPath)" />
+    <WriteLinesToFile File="$(MyWhmsVendorAuditPath)\typescript.txt" Lines="@(TSBuildInput->'%(FullPath)')" Overwrite="true" />
+  </Target>
+  <Target Name="AuditMyWhmsPublishInputs" AfterTargets="ComputeFilesToPublish">
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.FullPath)', '(?i)[\\/]vendor[\\/]'))" Text="Vendor path reached publish input: %(ResolvedFileToPublish.FullPath)" />
+    <WriteLinesToFile File="$(MyWhmsVendorAuditPath)\publish.txt" Lines="@(ResolvedFileToPublish->'%(FullPath)|%(RelativePath)')" Overwrite="true" />
+  </Target>
+</Project>
