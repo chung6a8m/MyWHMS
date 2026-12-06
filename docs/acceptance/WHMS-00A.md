@@ -1,6 +1,6 @@
 # WHMS-00A — Vendor baseline evidence
 
-WHMS-00A is in progress on draft PR #1. Serenity is the required public snapshot. The Owner confirmed Serenity Docs and Indotalent WHMS as local-only and reaffirmed MIT for original MyWHMS code on 2026-12-07. Indotalent redistribution permission is outside the approved scope. G-VENDOR is **NOT_VERIFIED** pending build exclusion and final-HEAD evidence. The original verification evidence below records the earlier scope.
+WHMS-00A is on draft PR #1. Serenity is the required public snapshot. The Owner confirmed Serenity Docs and Indotalent WHMS as local-only and reaffirmed MIT for original MyWHMS code on 2026-12-07. Indotalent redistribution permission is outside the approved scope. G-VENDOR checks passed locally on the committed revision pair recorded below. PR-level acceptance awaits independent review. Earlier sections preserve historical results.
 
 ## Upstream pins and file counts
 
@@ -112,3 +112,15 @@ The initial build's high-severity npm advisory was resolved by pinning DOMPurify
 The WHMS-00B worktree now places machine-local JSON below environment and command-line overrides and excludes matching files from build and publish output. The regression harness with a fake JSON file verified CLI precedence, environment precedence and machine-file fallback. A clean build and publish with fake root and nested machine settings found zero matching files in either artifact tree and zero matching publish inputs. The regular appsettings.json remained in both outputs.
 
 The updated WHMS-00B candidate also passed the vendor isolation smoke with all three vendor trees present and zero vendor paths in compile, TypeScript, publish, and artifact checks. The two fixes and evidence remain local. G-VENDOR remains **NOT_VERIFIED** pending final-HEAD evidence.
+
+## Committed G-VENDOR verification on 2026-12-07
+
+**Result: locally verified.** PR #1 is open as a draft at WHMS-00A HEAD `17472db642e6ca6eab281d485f251cd901747de0`. The application build used local WHMS-00B commit `28c2112b970191b77335dcfbed5491b8fcf6da1e`, whose direct parent is that WHMS-00A HEAD. The two commits have the same vendor tree, lock, ignore rules, byte-preservation attributes and verifier. The Serenity subtree ID is `e98dcaa0ec77c2542d7d7d158481a48d75b10260` in both.
+
+| Check | Expected | Observed |
+|---|---|---|
+| Vendor regression and strict verification on Windows | Verify the public Serenity snapshot and accept a fresh checkout without the private references | All 4 tests passed. Strict verification exited 0, checked 4,858 Serenity files, Git blobs and modes, and accepted both local-only checkout paths as absent. The clone was clean after verification. |
+| Strict verification with both private references present | Verify exact pins and repository isolation | Strict verification exited 0. Serenity Docs and Indotalent WHMS matched their pins. Their contents, Git links and manifests stayed outside the MyWHMS index and committed tree. |
+| Locked restore, Release build and publish with all three vendor trees present | Zero vendor inputs and outputs | All steps exited 0. The audit found zero vendor paths across 663 compile-associated, 324 TypeScript build, 151 TypeScript compiler and 441 publish records. It checked 115 build files and 397 publish files. MyWHMS.Web was the only runtime project dependency. The build clone stayed clean. |
+
+The evidence summary records the committed revision pair. WHMS-00B remains local, so reproduction of the application build requires access to that local commit. The raw Windows logs remain on the workstation. Hosted CI and independent review are pending. [G-VENDOR verification receipt](evidence/G-VENDOR-28c2112.md)
