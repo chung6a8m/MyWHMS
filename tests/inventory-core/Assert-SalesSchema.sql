@@ -5,6 +5,12 @@ IF OBJECT_ID(N'dbo.SalesOrder', N'U') IS NULL OR OBJECT_ID(N'dbo.SalesOrderLine'
     OR OBJECT_ID(N'dbo.SalesReservationOrderKey', N'SO') IS NULL
     THROW 51920, 'Sales order, delivery, or reservation ownership schema is missing.', 1;
 
+IF EXISTS (SELECT 1 FROM dbo.VersionInfo WHERE Version = 20261207120000) AND
+    (SELECT COUNT(*) FROM sys.triggers WHERE is_disabled = 0 AND
+        (name = 'TR_InventoryReservation_SalesRelease' AND parent_id = OBJECT_ID('dbo.InventoryReservation')
+         OR name = 'TR_InventoryReservationOrder_SalesRelease' AND parent_id = OBJECT_ID('dbo.InventoryReservationOrder'))) <> 2
+    THROW 51920, 'The terminal sales reservation guards must be present and enabled.', 1;
+
 IF EXISTS (
     SELECT expected.TableName, expected.ColumnName, expected.Precision, expected.Scale
     FROM (VALUES

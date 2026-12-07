@@ -1,5 +1,7 @@
 ﻿export const AdministrationNS: "MyWHMS.Administration" = "MyWHMS.Administration";
 export const nsAdministration: "MyWHMS.Administration." = "MyWHMS.Administration.";
+export const CommonNS: "MyWHMS.Common" = "MyWHMS.Common";
+export const nsCommon: "MyWHMS.Common." = "MyWHMS.Common.";
 export const MasterDataNS: "MyWHMS.MasterData" = "MyWHMS.MasterData";
 export const nsMasterData: "MyWHMS.MasterData." = "MyWHMS.MasterData.";
 export const MembershipNS: "MyWHMS.Membership" = "MyWHMS.Membership";

@@ -130,6 +130,13 @@ public sealed partial class PurchaseOrders
         return ReceiptResult(connection, documents.Reverse(uow, id, revision, operationId, reason));
     }
 
+    internal string InspectReceiptOperation(IUnitOfWork uow, long id, long revision, Guid operationId, string? reason, bool reverse)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        var (order, _) = LockReceipt(uow, connection, id, reverse ? WarehousePermissionKeys.Reverse : WarehousePermissionKeys.Post);
+        return documents.InspectCommercialOperation(uow, id, revision, operationId, reason, reverse, order.Status == PurchaseOrderState.Confirmed);
+    }
+
     private (StoredOrder Order, StoredReceipt Receipt) LockReceipt(IUnitOfWork uow, IDbConnection connection, long id, string permission)
     {
         context.Permissions.ValidatePermission(permission, context.Localizer);

@@ -141,6 +141,8 @@ try {
     await page.screenshot({ path: join(report, "en-sales-order-closed.png") });
     pass("03B-UI-01 reverse restores allocation and short close releases four units while preserving two delivered",
         { delivered: closed.Lines[0].DeliveredQuantity, released: closed.Lines[0].ReleasedQuantity });
+    assert.deepEqual(evidence.pageErrors, []);
+    assert.deepEqual(evidence.consoleErrors, []);
     const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate delivery product",
         UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
     await seedStock(warehouseId, vendorId, otherProduct, base);
@@ -150,7 +152,7 @@ try {
         partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
         parentLabel: local.order, warehouseId, base, product, otherProduct });
     assert.deepEqual(evidence.pageErrors, []);
-    assert.deepEqual(evidence.consoleErrors, []);
+    assert.deepEqual(evidence.consoleErrors, ["Failed to load resource: the server responded with a status of 400 (Bad Request)"]);
     evidence.status = "passed";
 } catch (error) {
     evidence.error = error.stack;

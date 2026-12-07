@@ -3,7 +3,7 @@ import { ProductRow, UnitMeasureRow, VendorRow, WarehouseService } from "../Serv
 import { TaxService } from "../ServerTypes/Settings";
 import { PurchaseOrderDetails, PurchaseOrderLineRequest, PurchaseOrderLineView, PurchaseOrderService,
     PurchasingUiTexts as text } from "../ServerTypes/Purchasing";
-import { actionButton, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable,
+import { actionButton, canLeaveDraft, draftDecimal, refreshAfterCommand, setDraftCheck, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable,
     localDate, nonzero, openDialog, OrderState, orderStatus, select, warehousePermission } from "./PurchasingDialog";
 
 export async function openPurchaseOrder(id: string | undefined, changed: () => void) {
@@ -32,10 +32,12 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
             changed();
             await render(await PurchaseOrderService.Retrieve({ Id: newId }));
         };
+        const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
         const transition = (label: string, service: typeof PurchaseOrderService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
+                if (!canLeaveDraft(content)) return;
                 const result = await service({ Id: order.Id, Revision: order.Revision });
-                await reload(result.Id);
+                await refresh(result.Id);
             });
             actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke()));
         };
@@ -78,6 +80,11 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
             };
             if (data.Lines.length) data.Lines.forEach(addLine);
             else addLine();
+            const draft = () => JSON.stringify([warehouse.value, vendor.value, date.value, tax.value,
+                Array.from(fields, ([lineId, row]) => [lineId, row.product.value, row.unit.value,
+                    draftDecimal(row.quantity), draftDecimal(row.price)])]);
+            const original = draft();
+            setDraftCheck(content, () => draft() !== original);
             actions.append(actionButton(text.AddLine, () => addLine()));
             actions.append(actionButton(text.SaveDraft, command(content, async () => {
                 const lines: PurchaseOrderLineRequest[] = [];
@@ -96,10 +103,11 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
                 const save = order.Id ? PurchaseOrderService.Update : PurchaseOrderService.Create;
                 const response = await save({ Id: order.Id, Revision: order.Revision, WarehouseId: Number(warehouse.value),
                     VendorId: Number(vendor.value), OrderDate: date.value, TaxId: tax.value ? Number(tax.value) : undefined, Lines: lines });
-                await reload(response.Id);
+                await refresh(response.Id);
             }), true));
             content.replaceChildren(header, summary, table.wrapper, actions);
         } else {
+            setDraftCheck(content, () => false);
             summary.append(field(text.Warehouse, order.WarehouseName ?? ""), field(text.Vendor, order.VendorName ?? ""),
                 field(text.OrderDate, order.OrderDate?.slice(0, 10) ?? ""));
             if (order.Subtotal != null) {

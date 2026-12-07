@@ -31,6 +31,11 @@ export async function commercialHardening(fixture) {
         await reopen(saved.Entity.Number);
         return saved;
     };
+    const discard = async () => {
+        await modal().locator(".modal-header .btn-close").click();
+        await confirm();
+        await page.locator(".modal.show").waitFor({ state: "hidden" });
+    };
     const createOrder = async productId => {
         const draft = await service(orderPath, "Create", orderDraft(productId));
         return service(orderPath, "Confirm", { Id: draft.Id, Revision: draft.Revision });
@@ -54,6 +59,7 @@ export async function commercialHardening(fixture) {
             const after = await service(path, "Retrieve", { Id });
             assert.equal(after.Entity.Revision, before.Entity.Revision);
             assert.equal(after.Lines[0].Quantity, before.Lines[0].Quantity);
+            await discard();
             // Release the persisted draft so it cannot affect another case.
             await service(path, "Cancel", { Id, Revision: before.Entity.Revision });
             return { revision: after.Entity.Revision, persistedQuantity: after.Lines[0].Quantity, enteredQuantity: "15,000000" };
@@ -92,6 +98,7 @@ export async function commercialHardening(fixture) {
         await source.locator('option[value="1"]').waitFor({ state: "attached" });
         const current = await source.locator('option[value="1"]').textContent();
         assert.notEqual(current, original);
+        await discard();
         return { parentA: orderA.Id, parentB: orderB.Id, original, current };
     });
     await run(`03R REC-03/05/06 ${stockPath}`, "conflicted retry remained in storage", async () => {

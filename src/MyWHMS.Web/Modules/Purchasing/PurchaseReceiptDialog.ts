@@ -1,8 +1,9 @@
-import { confirmDialog, notifyError } from "@serenity-is/corelib";
+import { confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { UnitMeasureRow } from "../ServerTypes/MasterData";
 import { PurchaseOrderService, PurchaseReceiptDetails, PurchaseReceiptLineRequest, PurchaseReceiptLineView,
     PurchaseReceiptService, PurchasingUiTexts as text } from "../ServerTypes/Purchasing";
-import { actionButton, appendStockOperation, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable, localDate,
+import { actionButton, appendStockOperation, canLeaveDraft, confirmDiscard, draftDecimal, refreshAfterCommand,
+    setDraftCheck, SourceLineLookup, sourceLookupMessage, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable, localDate,
     nonzero, openDialog, OrderState, receiptStatus, ReceiptState, select, warehousePermission } from "./PurchasingDialog";
 
 export async function openPurchaseReceipt(id: string | undefined, changed: () => void, newOrderId?: string) {
@@ -25,12 +26,21 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
             changed();
             await render(await PurchaseReceiptService.Retrieve({ Id: newId }));
         };
+        const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
+        let sourceReady = () => true;
+        let confirmButton: HTMLButtonElement | undefined;
         const transition = (label: string, service: typeof PurchaseReceiptService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
+                if (!canLeaveDraft(content) || (service === PurchaseReceiptService.Confirm && !sourceReady())) return;
                 const result = await service({ Id: receipt.Id, Revision: receipt.Revision });
-                await reload(result.Id);
+                await refresh(result.Id);
             });
-            actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke()));
+            const button = actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke());
+            if (service === PurchaseReceiptService.Confirm) {
+                confirmButton = button;
+                button.disabled = !sourceReady();
+            }
+            actions.append(button);
         };
 
         if (editable) {
@@ -45,13 +55,18 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
             const table = lineTable([text.OrderLine, text.Unit, text.Quantity, ""]);
             const unitOptions = units.items.map(item => ({ value: String(item.Id), label: item.Name }));
             const fields = new Map<string, { source: HTMLSelectElement; unit: HTMLSelectElement; quantity: HTMLInputElement }>();
-            let lineOptions = [] as { value: string; label: string }[];
+            const lookup = new SourceLineLookup();
+            let selectedParent = receipt.PurchaseOrderId ?? "";
+            const originalParent = selectedParent;
+            const originalDate = date.value;
+            const readLines = () => JSON.stringify(Array.from(fields, ([lineId, row]) => [
+                lineId, row.source.value, row.unit.value, draftDecimal(row.quantity)
+            ]));
             let lineSequence = data.Lines.reduce((maximum, line) => BigInt(line.LineId) > maximum ? BigInt(line.LineId) : maximum, 0n);
-            let lookupRevision = 0;
-            const addLine = (line?: PurchaseReceiptLineView) => {
+            const addLine = (options: { value: string; label: string }[], line?: PurchaseReceiptLineView) => {
                 const lineId = line?.LineId ?? (++lineSequence).toString();
                 const row = table.body.insertRow();
-                const source = select(text.OrderLine, lineOptions, line?.PurchaseOrderLineId ?? "");
+                const source = select(text.OrderLine, options, line?.PurchaseOrderLineId ?? "");
                 const unit = select(text.Unit, unitOptions, String(line?.UnitMeasureId ?? ""));
                 const quantity = decimalInput(text.Quantity, line?.Quantity);
                 fields.set(lineId, { source, unit, quantity });
@@ -60,43 +75,89 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
                     row.remove();
                 }));
             };
-            const refreshLines = async (preserve = false) => {
-                const revision = ++lookupRevision;
-                const orderId = receipt.Id ? receipt.PurchaseOrderId : orderPicker.value;
-                fields.clear();
-                table.body.replaceChildren();
-                warehouse.textContent = "";
-                if (!orderId) return;
-                const order = await PurchaseOrderService.Retrieve({ Id: orderId });
-                if (revision !== lookupRevision) return;
-                warehouse.textContent = order.Entity.WarehouseName ?? "";
-                lineOptions = order.Lines.filter(line => nonzero(line.UnfulfilledQuantity) ||
-                    (preserve && data.Lines.some(saved => saved.PurchaseOrderLineId === line.LineId)))
-                    .map(line => ({ value: line.LineId, label: `${line.LineId} · ${line.ProductName} (${amount(line.UnfulfilledQuantity, line.BaseUnitName)})` }));
-                if (preserve && data.Lines.length) data.Lines.forEach(addLine);
-                else if (lineOptions.length) addLine();
-            };
-            orderPicker.addEventListener("change", () => void refreshLines().catch(() => undefined));
-            actions.append(actionButton(text.AddLine, () => lineOptions.length && addLine()));
-            actions.append(actionButton(text.SaveDraft, command(content, async () => {
+            const savedOptions = data.Lines.map(line => ({ value: line.PurchaseOrderLineId, label: line.ProductName }));
+            data.Lines.forEach(line => addLine(savedOptions, line));
+            let originalLines = readLines();
+            setDraftCheck(content, () => selectedParent !== originalParent || date.value !== originalDate || readLines() !== originalLines);
+
+            const lookupStatus = el("span", "text-body-secondary");
+            lookupStatus.role = "status";
+            summary.append(lookupStatus);
+            sourceReady = () => (lookup.optionsFor(selectedParent)?.length ?? 0) > 0;
+            const add = actionButton(text.AddLine, () => {
+                const options = lookup.optionsFor(selectedParent);
+                if (options?.length) addLine(options);
+            });
+            const retry = actionButton(localText("Site.Commercial.RetrySource", "Reload source order"),
+                () => void refreshLines());
+            const refreshLines = () => lookup.load(selectedParent,
+                id => PurchaseOrderService.Retrieve({ Id: id }, undefined, { blockUI: false, errorMode: "none" }),
+                order => order.Entity.State === OrderState.Confirmed
+                    ? order.Lines.filter(line => nonzero(line.UnfulfilledQuantity) ||
+                        data.Lines.some(saved => saved.PurchaseOrderLineId === line.LineId))
+                        .map(line => ({ value: line.LineId, label: `${line.LineId} · ${line.ProductName} (${amount(line.UnfulfilledQuantity, line.BaseUnitName)})` }))
+                    : undefined,
+                (order, options) => {
+                    warehouse.textContent = order.Entity.WarehouseName ?? "";
+                    if (data.Lines.length) {
+                        for (const { source } of fields.values()) {
+                            const value = source.value;
+                            const choices = options.some(option => option.value === value)
+                                ? options : [...options, ...savedOptions.filter(option => option.value === value)];
+                            source.replaceChildren(new Option(text.SelectValue, ""),
+                                ...choices.map(option => new Option(option.label, option.value)));
+                            source.value = value;
+                        }
+                    } else if (options.length) {
+                        addLine(options);
+                        originalLines = readLines();
+                    }
+                },
+                state => {
+                    if (!receipt.Id && state !== "ready") warehouse.textContent = "";
+                    lookupStatus.textContent = sourceLookupMessage(state);
+                    retry.hidden = state !== "failed";
+                    table.wrapper.inert = state !== "ready";
+                    add.disabled = saveDraft.disabled = !sourceReady();
+                    if (confirmButton) confirmButton.disabled = !sourceReady();
+                });
+            orderPicker.addEventListener("change", () => {
+                const proposed = orderPicker.value;
+                orderPicker.value = selectedParent;
+                const changeSource = () => {
+                    selectedParent = orderPicker.value = proposed;
+                    fields.clear();
+                    table.body.replaceChildren();
+                    originalLines = readLines();
+                    void refreshLines();
+                };
+                if (readLines() !== originalLines) confirmDiscard(changeSource);
+                else changeSource();
+            });
+            const saveDraft = actionButton(text.SaveDraft, command(content, async () => {
+                const orderId = selectedParent;
+                const options = lookup.optionsFor(orderId);
+                if (!options?.length || (!receipt.Id && orderPicker.value !== orderId)) return;
                 const lines: PurchaseReceiptLineRequest[] = [];
                 for (const [lineId, row] of fields) {
                     const quantity = decimalValue(row.quantity, true);
                     if (quantity == null) return;
                     lines.push({ LineId: lineId, PurchaseOrderLineId: row.source.value, UnitMeasureId: Number(row.unit.value), Quantity: quantity });
                 }
-                const orderId = receipt.Id ? receipt.PurchaseOrderId : orderPicker.value;
-                if (!orderId || !date.value || !lines.length || lines.some(line => !line.PurchaseOrderLineId || !line.UnitMeasureId)) {
+                const currentLines = new Set(options.map(option => option.value));
+                if (!date.value || !lines.length || lines.some(line => !currentLines.has(line.PurchaseOrderLineId) || !line.UnitMeasureId)) {
                     notifyError(text.InvalidRequest);
                     return;
                 }
                 const save = receipt.Id ? PurchaseReceiptService.Update : PurchaseReceiptService.Create;
                 const response = await save({ Id: receipt.Id, Revision: receipt.Revision, PurchaseOrderId: orderId, DocumentDate: date.value, Lines: lines });
-                await reload(response.Id);
-            }), true));
+                await refresh(response.Id);
+            }), true);
+            actions.append(add, saveDraft, retry);
             content.replaceChildren(header, summary, table.wrapper, actions);
-            await refreshLines(true);
+            void refreshLines();
         } else {
+            setDraftCheck(content, () => false);
             summary.append(field(text.PurchaseOrder, receipt.PurchaseOrderNumber ?? ""), field(text.Warehouse, receipt.WarehouseName ?? ""),
                 field(text.ReceiptDate, receipt.DocumentDate?.slice(0, 10) ?? ""));
             const table = lineTable([text.OrderLine, text.Product, text.Quantity, text.BaseQuantity, text.Factor,
@@ -119,7 +180,9 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
         const operation = (action: "Post" | "Reverse", label: string, retryLabel: string, eligible: boolean) =>
             appendStockOperation({ document: receipt, namespace: "PurchaseReceipt", action, label, retryLabel, eligible,
                 content, summary, actions, reasonLabel: text.ReversalReason, invalidMessage: text.InvalidRequest,
-                submit: PurchaseReceiptService[action], refresh: reload });
+                submit: (request, options) => PurchaseReceiptService[action](request, undefined, options),
+                inspect: request => (action === "Post" ? PurchaseReceiptService.InspectPost : PurchaseReceiptService.InspectReverse)(request),
+                refresh });
         operation("Post", text.Post, text.RetryPost, receipt.State === ReceiptState.Confirmed && data.OrderOpen);
         operation("Reverse", text.Reverse, text.RetryReverse, receipt.State === ReceiptState.Posted && data.OrderOpen);
     };

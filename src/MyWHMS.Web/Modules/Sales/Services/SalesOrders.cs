@@ -167,6 +167,8 @@ public sealed partial class SalesOrders
 
         InventoryWrites.Atomic(connection, "SalesOrderFinish", () =>
         {
+            // Release seals the reservation only after moving its quantities and reserved balance.
+            // The sales lifecycle trigger checks those facts when the parent becomes terminal.
             if (order.ReservationOrderId is long reservationOrderId)
                 reservations.ReleaseSalesOrder(uow, id, reservationOrderId, closing ? ReservationRelease.Close : ReservationRelease.Cancel);
             if (connection.Execute("""

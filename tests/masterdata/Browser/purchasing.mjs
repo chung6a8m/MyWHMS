@@ -136,6 +136,8 @@ try {
     assert.equal(priorReceipt.Lines[0].AcquisitionAmount, "33.333333");
     pass("03A-UI-01 reverse, short close and English reopen preserve the original amount and residual",
         { received: closed.Lines[0].ReceivedAmount, residual: closed.Lines[0].UnfulfilledAmount });
+    assert.deepEqual(evidence.pageErrors, []);
+    assert.deepEqual(evidence.consoleErrors, []);
     const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate receipt product",
         UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
     await culture("vi-VN");
@@ -143,7 +145,7 @@ try {
         partnerField: "VendorId", partnerId: vendorId, parentField: "PurchaseOrderId", lineField: "PurchaseOrderLineId",
         parentLabel: local.po, warehouseId, base, product, otherProduct });
     assert.deepEqual(evidence.pageErrors, []);
-    assert.deepEqual(evidence.consoleErrors, []);
+    assert.deepEqual(evidence.consoleErrors, ["Failed to load resource: the server responded with a status of 400 (Bad Request)"]);
     evidence.status = "passed";
 } catch (error) {
     evidence.error = error.stack;

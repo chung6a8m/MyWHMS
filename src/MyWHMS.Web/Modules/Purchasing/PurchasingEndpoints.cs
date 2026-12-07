@@ -86,13 +86,25 @@ public sealed class PurchaseReceiptEndpoint(IRequestContext context) : BusinessS
         purchase.CancelReceipt(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision)));
 
     [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Post)]
-    public PurchaseReceiptCommandResponse Post(IUnitOfWork uow, PurchaseReceiptOperationRequest request) => PurchaseReceiptCommandResponse.From(
-        purchase.PostReceipt(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId));
+    public PurchaseReceiptCommandResponse Post(IUnitOfWork uow, PurchaseReceiptOperationRequest request) => CommercialStockOperation.Execute(() =>
+        PurchaseReceiptCommandResponse.From(purchase.PostReceipt(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId)));
 
     [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Reverse)]
-    public PurchaseReceiptCommandResponse Reverse(IUnitOfWork uow, PurchaseReceiptOperationRequest request) => PurchaseReceiptCommandResponse.From(
-        purchase.ReverseReceipt(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId,
-            request.Reason ?? ""));
+    public PurchaseReceiptCommandResponse Reverse(IUnitOfWork uow, PurchaseReceiptOperationRequest request) => CommercialStockOperation.Execute(() =>
+        PurchaseReceiptCommandResponse.From(purchase.ReverseReceipt(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision),
+            request.OperationId, request.Reason ?? "")));
+
+    [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Post)]
+    public StockOperationStatusResponse InspectPost(IUnitOfWork uow, PurchaseReceiptOperationRequest request) =>
+        Inspect(uow, request, reverse: false);
+
+    [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Reverse)]
+    public StockOperationStatusResponse InspectReverse(IUnitOfWork uow, PurchaseReceiptOperationRequest request) =>
+        Inspect(uow, request, reverse: true);
+
+    private StockOperationStatusResponse Inspect(IUnitOfWork uow, PurchaseReceiptOperationRequest request, bool reverse) =>
+        new() { Outcome = purchase.InspectReceiptOperation(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision),
+            request.OperationId, request.Reason, reverse) };
 
     private PurchaseReceiptDraft Draft(PurchaseReceiptSaveRequest request)
     {

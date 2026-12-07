@@ -12,6 +12,10 @@ ORDER BY reservation.LineId;
 IF @WrongReleaseOrder IS NULL
     THROW 51990, 'Missing expected sales release mutation target.', 1;
 
-DISABLE TRIGGER ALL ON dbo.InventoryReservation;
+-- This oracle probe intentionally bypasses only the terminal quantity guard.
+IF OBJECT_ID('dbo.TR_InventoryReservation_SalesRelease', 'TR') IS NOT NULL
+    DISABLE TRIGGER dbo.TR_InventoryReservation_SalesRelease ON dbo.InventoryReservation;
 UPDATE dbo.InventoryReservation SET ReleasedQuantity = ReleasedQuantity - 1, RemainingQuantity = RemainingQuantity + 1
 WHERE OrderId = @WrongReleaseOrder AND LineId = @WrongReleaseLine;
+IF OBJECT_ID('dbo.TR_InventoryReservation_SalesRelease', 'TR') IS NOT NULL
+    ENABLE TRIGGER dbo.TR_InventoryReservation_SalesRelease ON dbo.InventoryReservation;

@@ -1,4 +1,5 @@
 ﻿import { ListRequest, ListResponse, ServiceOptions, serviceRequest } from "@serenity-is/corelib";
+import { StockOperationStatusResponse } from "../Common/StockOperationStatusResponse";
 import { SalesDeliveryCommandResponse } from "./SalesDeliveryCommandResponse";
 import { SalesDeliveryDetails } from "./SalesDeliveryDetails";
 import { SalesDeliveryOperationRequest } from "./SalesDeliveryOperationRequest";
@@ -17,6 +18,8 @@ export namespace SalesDeliveryService {
     export declare function Cancel(request: SalesDocumentRequest, onSuccess?: (response: SalesDeliveryCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<SalesDeliveryCommandResponse>;
     export declare function Post(request: SalesDeliveryOperationRequest, onSuccess?: (response: SalesDeliveryCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<SalesDeliveryCommandResponse>;
     export declare function Reverse(request: SalesDeliveryOperationRequest, onSuccess?: (response: SalesDeliveryCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<SalesDeliveryCommandResponse>;
+    export declare function InspectPost(request: SalesDeliveryOperationRequest, onSuccess?: (response: StockOperationStatusResponse) => void, opt?: ServiceOptions<any>): PromiseLike<StockOperationStatusResponse>;
+    export declare function InspectReverse(request: SalesDeliveryOperationRequest, onSuccess?: (response: StockOperationStatusResponse) => void, opt?: ServiceOptions<any>): PromiseLike<StockOperationStatusResponse>;
 
     export const Methods = {
         List: "Sales/SalesDelivery/List",
@@ -26,7 +29,9 @@ export namespace SalesDeliveryService {
         Confirm: "Sales/SalesDelivery/Confirm",
         Cancel: "Sales/SalesDelivery/Cancel",
         Post: "Sales/SalesDelivery/Post",
-        Reverse: "Sales/SalesDelivery/Reverse"
+        Reverse: "Sales/SalesDelivery/Reverse",
+        InspectPost: "Sales/SalesDelivery/InspectPost",
+        InspectReverse: "Sales/SalesDelivery/InspectReverse"
     } as const;
 
     [
@@ -37,7 +42,9 @@ export namespace SalesDeliveryService {
         'Confirm',
         'Cancel',
         'Post',
-        'Reverse'
+        'Reverse',
+        'InspectPost',
+        'InspectReverse'
     ].forEach(x => {
         (<any>SalesDeliveryService)[x] = function (r, s, o) {
             return serviceRequest(baseUrl + '/' + x, r, s, o);
