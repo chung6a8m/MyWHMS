@@ -41,12 +41,31 @@ if (hardening is "baseline" or "upgrade" or "direct-upgrade")
     InventoryHardeningContracts.Run(connectionString, hardening);
     return;
 }
+#if PURCHASING_CONTRACTS
+bool hasAmountReceipts;
+bool hasPurchasing;
+using (var schema = OpenConnection(connectionString))
+{
+    hasAmountReceipts = Execute(schema, "SELECT IIF(COL_LENGTH('dbo.InventoryDocument', 'UsesAcquisitionAmounts') IS NULL, 0, 1);") is 1;
+    hasPurchasing = Execute(schema, "SELECT OBJECT_ID('dbo.PurchaseOrder', 'U');") is int;
+}
+#endif
 if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
 {
     InventoryDocumentContracts.ReplayAfterRestart(connectionString);
+#if PURCHASING_CONTRACTS
+    if (hasAmountReceipts)
+        InventoryReceiptAmountContracts.ReplayAfterRestart(connectionString);
+    if (hasPurchasing)
+        PurchaseWorkflowContracts.ReplayAfterRestart(connectionString);
+#endif
     return;
 }
 
+#if PURCHASING_CONTRACTS
+if (hasPurchasing)
+    PurchaseWorkflowContracts.RunBeforeHistory(connectionString);
+#endif
 HistoricalInventoryContracts.Run(connectionString);
 InventoryValuationContracts.Run(connectionString);
 InventoryReservationContracts.Run(connectionString);
@@ -57,6 +76,12 @@ if (hardening == "fresh")
     InventoryHardeningContracts.Run(connectionString, hardening);
     InventoryBindingContracts.Run(connectionString, baseline: false);
 }
+#if PURCHASING_CONTRACTS
+if (hasAmountReceipts)
+    InventoryReceiptAmountContracts.Run(connectionString);
+if (hasPurchasing)
+    PurchaseWorkflowContracts.Run(connectionString);
+#endif
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");

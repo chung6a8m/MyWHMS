@@ -5,9 +5,10 @@ static class ExactDecimalBrowser
 {
     public static bool Enabled => Environment.GetEnvironmentVariable("MYWHMS_BROWSER_SCRIPT") is not null;
 
-    public static async Task Run(Uri address, string password, CancellationToken cancellationToken)
+    public static async Task Run(Uri address, string password, CancellationToken cancellationToken,
+        string scriptVariable = "MYWHMS_BROWSER_SCRIPT")
     {
-        var script = Environment.GetEnvironmentVariable("MYWHMS_BROWSER_SCRIPT");
+        var script = Environment.GetEnvironmentVariable(scriptVariable);
         if (script is null)
             return;
 
@@ -25,7 +26,7 @@ static class ExactDecimalBrowser
             process.StandardInput.Close();
             await process.WaitForExitAsync(cancellationToken);
             if (process.ExitCode != 0)
-                throw new FixtureFailure($"Exact decimal browser acceptance exited {process.ExitCode}.");
+                throw new FixtureFailure($"{Path.GetFileName(script)} browser acceptance exited {process.ExitCode}.");
         }
         finally
         {
