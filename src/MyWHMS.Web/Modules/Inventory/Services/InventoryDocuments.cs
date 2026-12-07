@@ -28,6 +28,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 {
     internal const string TransferDispatchType = "TransferOut";
     internal const string TransferReceiptType = "TransferIn";
+    internal const string PositiveAdjustmentType = "PositiveAdjustment";
+    internal const string ScrappingType = "Scrapping";
     private const decimal MaxQuantityOrCost = 9999999999999.999999m;
 
     public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft) =>
@@ -109,8 +111,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Update, draft);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
-        if (document.DocumentType == TransferReceiptType ||
-            (document.DocumentType == TransferDispatchType) != (draft.DocumentType == TransferDispatchType))
+        if (document.DocumentType == TransferReceiptType || (document.DocumentType != draft.DocumentType &&
+            (IsStandaloneDraftType(document.DocumentType) || IsStandaloneDraftType(draft.DocumentType))))
             throw InvalidDocument();
         if (document.UsesAcquisitionAmounts)
             ValidateAmountReceiptDraft(draft);
@@ -312,24 +314,27 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     {
         var lines = draft?.Lines?.ToArray();
         if (draft is null || draft.DocumentDate == default || draft.DependsOnDocumentId is <= 0 ||
-            draft.DocumentType is not ("GoodsReceive" or "SalesReturn" or "Issue" or "NegativeAdjustment" or "Delivery" or "PurchaseReturn" or TransferDispatchType) ||
+            draft.DocumentType is not ("GoodsReceive" or "SalesReturn" or "Issue" or NegativeStockPolicy.AdjustmentDocumentType
+                or "Delivery" or "PurchaseReturn" or TransferDispatchType or PositiveAdjustmentType or ScrappingType) ||
             (draft.NegativeAdjustmentReason is not null && draft.DocumentType != NegativeStockPolicy.AdjustmentDocumentType) ||
             lines is not { Length: > 0 } || lines.Any(line => !IsDraftLineValid(draft.DocumentType, line)) ||
             lines.Select(line => line.LineId).Distinct().Count() != lines.Length)
             throw InvalidDocument();
 
-        if (draft.DocumentType == TransferDispatchType && (draft.DependsOnDocumentId is not null ||
-            lines.Select(line => line.WarehouseId).Distinct().Count() != 1))
+        if ((IsStandaloneDraftType(draft.DocumentType) && draft.DependsOnDocumentId is not null) ||
+            ((draft.DocumentType is TransferDispatchType or ScrappingType) && lines.Select(line => line.WarehouseId).Distinct().Count() != 1))
             throw InvalidDocument();
 
         return draft with { Lines = lines, NegativeAdjustmentReason = draft.NegativeAdjustmentReason is { } reason
             ? new NegativeStockPolicy(context).NormalizeReason(reason) : null };
     }
 
+    private static bool IsStandaloneDraftType(string type) => type is TransferDispatchType or PositiveAdjustmentType or ScrappingType;
+
     private static bool IsDraftLineValid(string type, InventoryDocumentLine? line) =>
         line is not null && line.LineId > 0 && line.WarehouseId > 0 && line.ProductId > 0 && line.UnitMeasureId > 0 &&
         line.Quantity is > 0 and <= MaxQuantityOrCost && decimal.Round(line.Quantity, 6) == line.Quantity &&
-        (line.AcquisitionUnitCost is null || (type == "GoodsReceive" && line.AcquisitionUnitCost is decimal cost &&
+        (line.AcquisitionUnitCost is null || ((type is "GoodsReceive" or PositiveAdjustmentType) && line.AcquisitionUnitCost is decimal cost &&
             cost is >= 0 and <= MaxQuantityOrCost && decimal.Round(cost, 6) == cost)) &&
         (line.Reservation is null || (type == "Delivery" && line.Reservation.OrderId > 0 && line.Reservation.LineId > 0)) &&
         (line.OriginalLedgerId is null || (type is "SalesReturn" or "PurchaseReturn" && line.OriginalLedgerId > 0));
@@ -348,7 +353,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             throw InvalidDocument();
         if (document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is not null))
             throw InvalidDocument();
-        if (type == "GoodsReceive" && !document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is null))
+        if ((type is "GoodsReceive" or PositiveAdjustmentType) && !document.UsesAcquisitionAmounts &&
+            lines.Any(line => line.AcquisitionUnitCost is null))
             throw Error(nameof(InventoryValuationTexts.InventoryAcquisitionCostRequired), InventoryValuationTexts.InventoryAcquisitionCostRequired);
         if ((type == "Delivery" && lines.Any(line => line.ReservationOrderId is null || line.ReservationLineId is null)) ||
             (type is "SalesReturn" or "PurchaseReturn" && lines.Any(line => line.OriginalLedgerId is null)))
@@ -461,7 +467,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         if (line.SnapshotBaseUnitMeasureId is not int baseUnit || line.SnapshotFactor is null ||
             line.SnapshotBaseQuantity is not decimal baseQuantity || baseUnit <= 0 || line.SnapshotFactor <= 0m || baseQuantity <= 0m)
             throw SnapshotMissing();
-        var quantity = type is "GoodsReceive" or "SalesReturn" or TransferReceiptType ? baseQuantity : -baseQuantity;
+        var quantity = type is "GoodsReceive" or "SalesReturn" or TransferReceiptType or PositiveAdjustmentType ? baseQuantity : -baseQuantity;
         var reservation = line.ReservationOrderId is long orderId && line.ReservationLineId is long reservationLineId
             ? new ReservationUse(orderId, reservationLineId) : null;
         return new(line.LineId, line.WarehouseId, line.ProductId, baseUnit, quantity, reservation, line.AcquisitionUnitCost, line.OriginalLedgerId);

@@ -1,5 +1,6 @@
 using System.Data;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using MyWHMS.Common;
@@ -16,7 +17,7 @@ var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING")
 var expectedCatalog = hardening switch
 {
     "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline"
-        or "terminal-guard-upgrade" or "transfer-upgrade" => "InventoryUpgrade",
+        or "terminal-guard-upgrade" or "transfer-upgrade" or "adjustment-upgrade" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -27,6 +28,13 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+#if ADJUSTMENT_CONTRACTS
+if (hardening == "adjustment-upgrade")
+{
+    AdjustmentWorkflowContracts.Run(connectionString);
+    return;
+}
+#endif
 #if TRANSFER_CONTRACTS
 if (hardening == "transfer-upgrade")
 {
@@ -89,6 +97,9 @@ if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
 #if TRANSFER_CONTRACTS
     TransferWorkflowContracts.ReplayAfterRestart(connectionString);
 #endif
+#if ADJUSTMENT_CONTRACTS
+    AdjustmentWorkflowContracts.ReplayAfterRestart(connectionString);
+#endif
     return;
 }
 
@@ -120,6 +131,9 @@ if (hasSales)
 TransferWorkflowContracts.Run(connectionString);
 TransferConcurrencyContracts.Run(connectionString);
 #endif
+#if ADJUSTMENT_CONTRACTS
+AdjustmentWorkflowContracts.Run(connectionString);
+#endif
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");
@@ -142,9 +156,12 @@ QuantityPost Request(long document, params QuantityMovement[] movements) =>
     new(Guid.NewGuid(), "QuantityFixture", document, documentDate, movements.Select(WithZeroAcquisitionCost).ToArray());
 
 var receive = Request(1, Move(1, first, 7.654321m), Move(2, first, 2.345679m), Move(3, second, 4.000001m));
-var before = (string)Execute(observer, "SELECT CONVERT(varchar(33), SYSUTCDATETIME(), 126);")!;
+// LocalDB and the .NET clock can have different resolution on the same laptop.
+const string sqlUtcFormat = "yyyy-MM-ddTHH:mm:ss.fffffff";
+var before = TimeProvider.System.GetUtcNow().ToString(sqlUtcFormat, CultureInfo.InvariantCulture);
 Check("02A-LEDGER-01 first submission posts one operation",
     Commit(receive) == new QuantityPostResult(receive.OperationId, false));
+var afterReceive = TimeProvider.System.GetUtcNow().ToString(sqlUtcFormat, CultureInfo.InvariantCulture);
 CheckBalance(observer, first, product, unit, 10m);
 CheckBalance(observer, second, product, unit, 4.000001m);
 Check("02A-LEDGER-01 all three authoritative ledger deltas match the source lines",
@@ -158,8 +175,8 @@ Check("02A-LEDGER-02 operation stores document identity, source date, local busi
         WHERE OperationId = @Operation AND DocumentType = 'QuantityFixture' AND DocumentId = 1
           AND DocumentDate = DATEFROMPARTS(2026, 12, 7)
           AND BusinessDate = CONVERT(date, DATEADD(hour, 7, PostedAtUtc))
-          AND PostedAtUtc BETWEEN CONVERT(datetime2, @Before, 126) AND SYSUTCDATETIME() AND BaseCurrency = 'VND';
-        """, ("@Operation", receive.OperationId), ("@Before", before)) is 1);
+          AND PostedAtUtc BETWEEN CONVERT(datetime2, @Before, 126) AND CONVERT(datetime2, @After, 126) AND BaseCurrency = 'VND';
+        """, ("@Operation", receive.OperationId), ("@Before", before), ("@After", afterReceive)) is 1);
 
 var issue = Request(2, Move(1, first, -10m), Move(2, second, -1.234567m));
 Commit(issue);

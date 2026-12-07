@@ -56,7 +56,8 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
             return new(request.OperationId, Replayed: true);
 
         if (source == InventoryPostingSource.External &&
-            request.DocumentType is InventoryDocuments.TransferDispatchType or InventoryDocuments.TransferReceiptType)
+            request.DocumentType is InventoryDocuments.TransferDispatchType or InventoryDocuments.TransferReceiptType
+                or InventoryDocuments.PositiveAdjustmentType or InventoryDocuments.ScrappingType)
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
 
         foreach (var orderId in orderedLines.Select(x => x.Reservation?.OrderId).OfType<long>().Distinct().Order())
@@ -102,8 +103,12 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         }
 
         var managed = source == InventoryPostingSource.ManagedDocument;
-        if (managed && request.DocumentType == InventoryDocuments.TransferDispatchType &&
+        if (managed && (request.DocumentType is InventoryDocuments.TransferDispatchType or InventoryDocuments.ScrappingType) &&
             movements.Any(x => x.QuantityDelta >= 0m || x.AcquisitionUnitCost is not null || x.OriginalLedgerId is not null))
+            throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
+
+        if (managed && request.DocumentType == InventoryDocuments.PositiveAdjustmentType &&
+            movements.Any(x => x.QuantityDelta <= 0m || x.AcquisitionUnitCost is null or < 0m || x.OriginalLedgerId is not null))
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
 
         if (((managed && request.DocumentType == InventoryDocuments.TransferReceiptType) ||

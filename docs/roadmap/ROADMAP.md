@@ -20,8 +20,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-03B | Sales Order -> Delivery — **CLOSED (LOCAL VERIFIED)** | 03A and [03B acceptance](../acceptance/WHMS-03B.md) |
 | WHMS-03R | Commercial draft, source lookup, operation recovery and terminal reservation hardening. **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)**. [Evidence](../acceptance/WHMS-03R.md) · [Closeout](../acceptance/evidence/WHMS-03R-CLOSEOUT.md) | 03A, 03B |
 | WHMS-04A | Two-stage transfer — **CLOSED (LOCAL VERIFIED)** | 03R and [04A local acceptance](../acceptance/WHMS-04A.md) |
-| WHMS-04B | Adjustment + Scrapping — **NEXT** | 04A |
-| WHMS-04C | Stock Count | 04B |
+| WHMS-04B | Adjustment + Scrapping — **CLOSED (LOCAL VERIFIED)** | 04A and [04B local acceptance](../acceptance/WHMS-04B.md) |
+| WHMS-04C | Stock Count — **NEXT** | 04B |
 | WHMS-05A | Sales/Purchase Returns | 04C |
 | WHMS-05B | Reports + dashboard | 05A |
 | WHMS-05C | Attachments, remaining baseline utilities | 05B |
@@ -39,5 +39,7 @@ WHMS-03B closed on 2026-12-07 after verifying the [Owner-approved sales and deli
 WHMS-03R was merged in [PR #16](https://github.com/chung6a8m/MyWHMS/pull/16) at `b7f3cff699d86a29420a9332f9d05790bdfa5ca6` and **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** on 2026-12-07. F03-01–04 and F16-LEGACY-REC, F16-STALE-UNLOCK and F16-UPGRADE-SEAL are FIXED; the reviewed HEAD `47a300b3e403b8155f27fba2dfe1db9c0130604a` and merge commit have identical Git trees. The Owner accepted the reported laptop results and independent static re-review with committed remediation evidence; hosted CI was explicitly excluded and main runtime was not re-executed. [Closeout receipt](../acceptance/evidence/WHMS-03R-CLOSEOUT.md).
 
 WHMS-04A closed on 2026-12-07 after the laptop qualified two-stage dispatch and full receipt, exact in-transit quantity and value, both-warehouse authorization, deficit denial, frozen UOM, replay and dependent-first reversal. [Local evidence](../acceptance/WHMS-04A.md) · [Owner decision](../decisions/OWNER_DECISIONS.md#whms-04a-transfer-approved-2026-12-07)
+
+WHMS-04B closed on 2026-12-07 after the laptop qualified positive and negative adjustment, scrap, Q-04 policy and reservation protection, frozen cost and UOM, scoped audit history and reversal. [Local evidence](../acceptance/WHMS-04B.md)
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

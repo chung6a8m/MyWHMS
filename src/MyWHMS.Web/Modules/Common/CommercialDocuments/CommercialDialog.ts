@@ -249,7 +249,7 @@ interface StockOperationResult extends ServiceResponse {
 }
 
 type StockAction = "Post" | "Reverse" | "Dispatch" | "Receive" | "ReverseReceipt" | "ReverseDispatch";
-type StockNamespace = "PurchaseReceipt" | "SalesDelivery" | "WarehouseTransfer";
+type StockNamespace = "PurchaseReceipt" | "SalesDelivery" | "WarehouseTransfer" | "StockAdjustment";
 
 interface PendingStockOperation {
     version: 1;
@@ -339,7 +339,7 @@ export function appendStockOperation(options: StockOperationOptions) {
     let replacementAuthorized = false;
     try {
         pending = readPending(storageKey, account, namespace, action, Id);
-        if (namespace !== "WarehouseTransfer")
+        if (namespace === "PurchaseReceipt" || namespace === "SalesDelivery")
             legacy = readPending(legacyKey, account, namespace, action, Id, true);
     } catch (error) {
         if (!(error instanceof DOMException)) throw error;
