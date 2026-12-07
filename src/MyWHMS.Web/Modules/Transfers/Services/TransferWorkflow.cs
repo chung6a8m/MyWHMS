@@ -107,6 +107,7 @@ public sealed class TransferWorkflow(IRequestContext context, TimeProvider? cloc
         var command = ValidateCommand(action, operationId, reason, receiptDate);
         if (operationId is Guid operation)
         {
+            InventoryOperationIdentity.Lock(connection, operation, context.Localizer);
             var bound = ReadBinding(connection, id, revision, operation);
             if (bound is not null)
             {
@@ -116,6 +117,8 @@ public sealed class TransferWorkflow(IRequestContext context, TimeProvider? cloc
                     throw ReplayConflict();
                 return new(id, bound.ResultingRevision, (TransferState)bound.ResultingState, operation, Replayed: true);
             }
+            if (InventoryOperationIdentity.IsBound(connection, operation))
+                throw ReplayConflict();
         }
 
         RequireRevision(transfer, revision);
@@ -124,14 +127,6 @@ public sealed class TransferWorkflow(IRequestContext context, TimeProvider? cloc
             if (action == TransferAction.ReverseDispatch && transfer.Status == TransferState.Received)
                 throw Error(nameof(InventoryReversalTexts.InventoryReversalHasDependents), InventoryReversalTexts.InventoryReversalHasDependents);
             throw TransitionInvalid();
-        }
-
-        if (operationId is Guid newOperation)
-        {
-            // The stock engine uses the same operation lock. Take it before resolving the receipt date and acquiring stock locks.
-            InventoryLocks.Acquire(connection, $"Inventory:Operation:{newOperation:D}", context.Localizer);
-            if (KnownOperation(connection, newOperation))
-                throw ReplayConflict();
         }
 
         var nextState = ResultingState(action);
@@ -165,11 +160,13 @@ public sealed class TransferWorkflow(IRequestContext context, TimeProvider? cloc
         var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
         var transfer = LockTransfer(uow, connection, id, Permission(action), shared: true);
         var command = ValidateCommand(action, operationId, reason, receiptDate);
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer, shared: true);
         var bound = ReadBinding(connection, id, revision, operationId);
         if (bound is not null)
             return bound.Matches(revision, command) ? "Committed" : "Conflicted";
 
-        return transfer.Revision == revision && revision < long.MaxValue && IsAvailable(transfer.Status, action)
+        return transfer.Revision == revision && revision < long.MaxValue && IsAvailable(transfer.Status, action) &&
+            !InventoryOperationIdentity.IsBound(connection, operationId)
             ? "Unknown" : "Conflicted";
     }
 
@@ -240,10 +237,6 @@ public sealed class TransferWorkflow(IRequestContext context, TimeProvider? cloc
             WHERE TransferId = @id AND (OperationId = @operationId OR InputRevision = @revision)
             ORDER BY CASE WHEN OperationId = @operationId THEN 0 ELSE 1 END;
             """, new { id, revision, operationId }).SingleOrDefault();
-
-    private static bool KnownOperation(IDbConnection connection, Guid operationId) => connection.Query<int>("""
-        SELECT 1 FROM dbo.InventoryOperation WHERE OperationId = @operationId;
-        """, new { operationId }).Any();
 
     private Command ValidateCommand(TransferAction action, Guid? operationId, string? reason, DateOnly? receiptDate)
     {

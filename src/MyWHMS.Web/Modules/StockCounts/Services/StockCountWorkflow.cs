@@ -89,6 +89,7 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
         reason = ValidateCommand(action, operationId, reason);
         if (operationId is Guid operation)
         {
+            InventoryOperationIdentity.Lock(connection, operation, context.Localizer);
             var binding = ReadBinding(connection, id, revision, operation);
             if (binding is not null)
             {
@@ -98,22 +99,14 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
                     throw ReplayConflict();
                 return new(id, binding.Revision, (InventoryDocumentState)binding.ResultingState, operation, Replayed: true);
             }
+            if (InventoryOperationIdentity.IsBound(connection, operation))
+                throw ReplayConflict();
         }
         RequireRevision(count, revision);
         if (action == StockCountAction.Reverse && count.Status == InventoryDocumentState.Posted && count.VarianceDocumentId is null)
             throw Error(nameof(StockCountTexts.StockCountNoVariance), StockCountTexts.StockCountNoVariance);
         if (!Available(count, action))
             throw TransitionInvalid();
-
-        if (operationId is Guid newOperation)
-        {
-            InventoryLocks.Acquire(connection, $"Inventory:Operation:{newOperation:D}", context.Localizer);
-            if (connection.Query<int>("""
-                    SELECT 1 FROM dbo.StockCountAudit WHERE OperationId = @newOperation
-                    UNION ALL SELECT 1 FROM dbo.InventoryOperation WHERE OperationId = @newOperation;
-                    """, new { newOperation }).Any())
-                throw ReplayConflict();
-        }
 
         var nextState = NextState(action);
         var result = new StockCountResult(id, revision + 1, nextState, operationId);
@@ -152,10 +145,12 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
         var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
         var count = LockCount(uow, connection, id, Permission(action), shared: true);
         reason = ValidateCommand(action, operationId, reason);
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer, shared: true);
         var binding = ReadBinding(connection, id, revision, operationId);
         if (binding is not null)
             return binding.Matches(revision, action, operationId, reason) ? "Committed" : "Conflicted";
-        return count.Revision == revision && revision < long.MaxValue && Available(count, action) ? "Unknown" : "Conflicted";
+        return count.Revision == revision && revision < long.MaxValue && Available(count, action) &&
+            !InventoryOperationIdentity.IsBound(connection, operationId) ? "Unknown" : "Conflicted";
     }
 
     internal void LockAuthorized(IUnitOfWork uow, long id, string permission) =>

@@ -24,3 +24,4 @@
 - [WHMS-04A local acceptance](acceptance/WHMS-04A.md) and [source mapping, design and entry cases](acceptance/WHMS-04A-ENTRY.md)
 - [WHMS-04B local acceptance](acceptance/WHMS-04B.md) and [source mapping, design and entry cases](acceptance/WHMS-04B-ENTRY.md)
 - [WHMS-04C local acceptance](acceptance/WHMS-04C.md) and [source mapping, design and entry cases](acceptance/WHMS-04C-ENTRY.md)
+- [WHMS-04R warehouse operations hardening](acceptance/WHMS-04R.md) and [review evidence](acceptance/evidence/WHMS-04R-REVIEW.json)

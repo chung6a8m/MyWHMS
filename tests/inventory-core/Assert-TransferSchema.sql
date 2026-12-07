@@ -45,17 +45,47 @@ IF EXISTS (
 
 IF EXISTS (
     SELECT 1 FROM dbo.WarehouseTransferCommand AS command
-    JOIN dbo.InventoryOperation AS operation ON operation.OperationId = command.OperationId
-    JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
-    JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = command.TransferId
-    WHERE operation.DocumentId <> document.Id OR operation.SourceNamespace <> 1
+    LEFT JOIN dbo.InventoryOperation AS operation ON operation.OperationId = command.OperationId
+    LEFT JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
+    LEFT JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = command.TransferId
+    WHERE operation.OperationId IS NULL OR document.Id IS NULL OR transfer.Id IS NULL
+        OR operation.DocumentId <> document.Id OR operation.SourceNamespace <> 1
         OR command.ResultingRevision <> command.InputRevision + 1 OR command.ResultingRevision > transfer.Revision
         OR (command.Action IN (3, 6) AND transfer.DispatchDocumentId <> document.Id)
         OR (command.Action IN (4, 5) AND (document.DocumentType <> 'TransferIn' OR document.DependsOnDocumentId <> transfer.DispatchDocumentId))
-        OR (command.Action IN (3, 4) AND (document.PostedOperationId <> command.OperationId OR operation.ReversesOperationId IS NOT NULL))
-        OR (command.Action IN (5, 6) AND (document.ReversalOperationId <> command.OperationId
-            OR operation.ReversesOperationId <> document.PostedOperationId
-            OR CONVERT(varbinary(500), operation.ReversalReason) <> CONVERT(varbinary(500), command.ReversalReason)))
+        OR (command.Action IN (3, 4) AND (document.PostedOperationId IS NULL OR document.PostedOperationId <> command.OperationId
+            OR operation.ReversesOperationId IS NOT NULL OR (command.ReceiptDate IS NOT NULL AND command.ReceiptDate <> document.DocumentDate)))
+        OR (command.Action IN (5, 6) AND (document.ReversalOperationId IS NULL OR document.ReversalOperationId <> command.OperationId
+            OR operation.ReversesOperationId IS NULL OR operation.ReversesOperationId <> document.PostedOperationId
+            OR EXISTS (SELECT CONVERT(varbinary(500), operation.ReversalReason)
+                EXCEPT SELECT CONVERT(varbinary(500), command.ReversalReason))))
 ) THROW 51943, 'Transfer operation receipt disagrees with immutable inventory facts.', 1;
+
+IF EXISTS (
+    SELECT 1 FROM dbo.InventoryDocument AS document
+    CROSS APPLY (VALUES (document.PostedOperationId, CASE document.DocumentType WHEN 'TransferOut' THEN 3 ELSE 4 END),
+        (document.ReversalOperationId, CASE document.DocumentType WHEN 'TransferOut' THEN 6 ELSE 5 END)) AS expected(OperationId, Action)
+    LEFT JOIN dbo.WarehouseTransfer AS transfer ON transfer.DispatchDocumentId =
+        CASE document.DocumentType WHEN 'TransferOut' THEN document.Id ELSE document.DependsOnDocumentId END
+    WHERE document.DocumentType IN ('TransferOut', 'TransferIn') AND expected.OperationId IS NOT NULL
+        AND (SELECT COUNT_BIG(*) FROM dbo.WarehouseTransferCommand AS command
+            WHERE command.OperationId = expected.OperationId AND command.Action = expected.Action
+                AND command.TransferId = transfer.Id AND command.InventoryDocumentId = document.Id) <> 1
+) THROW 51944, 'A historical transfer stock operation does not have exactly one command audit binding.', 1;
+
+IF EXISTS (
+    SELECT 1 FROM (
+        SELECT command.*, ROW_NUMBER() OVER (PARTITION BY TransferId ORDER BY InputRevision DESC) AS LatestRank,
+            LAG(Action, 1, 0) OVER (PARTITION BY TransferId ORDER BY InputRevision) AS PriorAction,
+            LAG(InventoryDocumentId) OVER (PARTITION BY TransferId ORDER BY InputRevision) AS PriorDocumentId
+        FROM dbo.WarehouseTransferCommand AS command
+    ) AS history
+    JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = history.TransferId
+    WHERE history.ResultingRevision <> transfer.Revision - history.LatestRank + 1
+        OR (history.LatestRank = 1 AND history.ResultingState <> transfer.State)
+        OR NOT ((history.Action = 3 AND history.PriorAction = 0 AND history.InputRevision >= 2)
+            OR (history.Action IN (4, 6) AND history.PriorAction IN (3, 5))
+            OR (history.Action = 5 AND history.PriorAction = 4 AND history.InventoryDocumentId = history.PriorDocumentId))
+) THROW 51945, 'Transfer command revisions do not form the historical transition sequence.', 1;
 
 PRINT '04A-ORACLE-01 PASS: independent transfer state, exact acquisition, and operation bindings';

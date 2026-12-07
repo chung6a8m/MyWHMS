@@ -384,7 +384,7 @@ export function appendStockOperation(options: StockOperationOptions) {
         }
         if (Outcome !== "Committed" && Outcome !== "Conflicted" && !(Outcome === "Unknown" && rejection)) return;
 
-        if (Outcome === "Committed" || Outcome === "Conflicted") retireLegacy(target);
+        if (Outcome === "Committed" || (Outcome === "Conflicted" && !pending)) retireLegacy(target);
         if (pending) {
             sessionStorage.removeItem(storageKey);
             pending = undefined;

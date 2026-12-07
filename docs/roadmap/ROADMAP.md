@@ -22,7 +22,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-04A | Two-stage transfer — **CLOSED (LOCAL VERIFIED)** | 03R and [04A local acceptance](../acceptance/WHMS-04A.md) |
 | WHMS-04B | Adjustment + Scrapping — **CLOSED (LOCAL VERIFIED)** | 04A and [04B local acceptance](../acceptance/WHMS-04B.md) |
 | WHMS-04C | Stock Count — **CLOSED (LOCAL VERIFIED)** | 04B and [04C local acceptance](../acceptance/WHMS-04C.md) |
-| WHMS-05A | Sales/Purchase Returns — **NEXT** | 04C |
+| WHMS-04R | Warehouse operation identity, stale-count SQL guard and historical evidence — [review record](../acceptance/WHMS-04R.md) | 04A–C |
+| WHMS-05A | Sales/Purchase Returns | 04R re-review and Owner acceptance |
 | WHMS-05B | Reports + dashboard | 05A |
 | WHMS-05C | Attachments, remaining baseline utilities | 05B |
 | WHMS-06A | Full parity and cross-module assurance | 05C |
