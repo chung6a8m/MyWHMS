@@ -1,6 +1,6 @@
 # WHMS-05R business parity hardening and qualification
 
-**Pending local qualification, independent review and Owner acceptance.** This increment addresses four findings against reviewed `main` commit `dd1b9a84f9a83145a61de42b29552b1f60d0cfe9`. Qualification uses the full application schema through migration 2200. Hosted CI is outside the scope of the review. [Findings and evidence](evidence/WHMS-05R-REVIEW.md)
+**IMPLEMENTED CANDIDATE — locally qualified on 2026-12-08.** Independent review and Owner acceptance are pending. The tested revision is `9d3ec913f13a910f4befaff0f512ab8f0a148a4a`, based on reviewed `main` commit `dd1b9a84f9a83145a61de42b29552b1f60d0cfe9`. Qualification uses the full application schema through migration 2200. Hosted CI is outside the scope of the review. [Draft PR #24](https://github.com/chung6a8m/MyWHMS/pull/24) · [Findings and evidence](evidence/WHMS-05R-REVIEW.md)
 
 ## Local qualification
 
@@ -19,7 +19,14 @@ The build runner uses locked restore, Release compilation, TypeScript and Sergen
 
 | Gate | Evidence | Status |
 |---|---|---|
-| G-BOOT, G-VENDOR | Locked Release, Sergen and TypeScript, clean publish, Foundation Practice, pinned source inventory and vendor verification | NOT_VERIFIED on the integrated candidate |
-| G-MIG, G-REC | Fresh, populated historical upgrades, migration repeat, separate process replay, and disposable cleanup | NOT_VERIFIED on the integrated candidate |
-| G-QTY, G-VAL, G-RES, G-NEG, G-STATE, G-IDEMP, G-TXN, G-CONC, G-REV, G-UOM | Inherited Inventory Core and warehouse/commercial contracts, return mutation tests, SQL reconciliation and fingerprints | NOT_VERIFIED on the integrated candidate |
-| G-SEC, G-I18N | HTTP and both Chrome cultures, direct return-print authorization, XLSX XML and attachment round trips | NOT_VERIFIED on the integrated candidate |
+| G-BOOT, G-VENDOR | Locked Release, Sergen and TypeScript, clean publish, Foundation Practice, pinned source inventory and vendor verification | PASS locally |
+| G-MIG, G-REC | Fresh, populated historical upgrades, migration repeat, separate-process replay, and disposable cleanup | PASS locally |
+| G-QTY, G-VAL, G-RES, G-NEG, G-STATE, G-IDEMP, G-TXN, G-CONC, G-REV, G-UOM | Inherited Inventory Core and warehouse/commercial contracts, return mutation tests, SQL reconciliation and fingerprints | PASS locally |
+| G-SEC, G-I18N | HTTP and both Chrome cultures, direct return-print authorization, XLSX XML and attachment round trips | PASS locally |
+
+## Observed results
+
+- Locked restore and Release build used .NET SDK 10.0.404. TypeScript, Sergen 10.12.1 generated-source verification and clean-archive publish passed. The qualified publish contains 543 files. The source inventory verified 705 records, and vendor integrity verified 4,858 Serenity files and both local-only pins.
+- SQL Server Express LocalDB `15.0.4382.1` qualified fresh, populated historical, direct WHMS-02C, and repeat paths. `VersionInfo` contains 27 entries, ending in `20261207200000`, `20261207210000` and `20261207220000`. The populated 2000 → 2200 path preserved 36 fingerprint groups. The 05C → candidate path and historical replay each preserved 40 groups. Inventory, HTTP and Foundation receipts record successful database and instance cleanup. A separate check confirmed all three LocalDB registrations were absent.
+- Inventory recorded 1,640 passing assertion lines across 22 fixture processes, including 964 in the full fresh Inventory Core fixture and 67 in the warehouse hardening fixture. The commercial-return contract recorded 81 assertions and five separate-process replay assertions on each of three paths. Independent SQL executed 35 mutation scenarios, including five return history corruptions and one enabled-guard control.
+- The main HTTP fixture recorded 1,182 HTTP/SQL assertion lines and 151 grouped Chrome checks across ten suites. The separate master-data and warehouse security contract fixtures recorded 57 and 42 additional assertion lines. Chrome `158.0.8127.108` ran the applicable `vi-VN` and `en-US` workflows. The return suites produced eight PDF samples that passed independent text and layout extraction.

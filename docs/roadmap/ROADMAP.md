@@ -26,7 +26,7 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-05A | Sales/Purchase Returns — **CLOSED (LOCAL VERIFIED)** | [Owner-approved return entry](../acceptance/WHMS-05A-ENTRY.md) · [05A closeout](../acceptance/WHMS-05A.md) |
 | WHMS-05B | Reports + dashboard — **CLOSED (LOCAL VERIFIED)** | [05B closeout](../acceptance/WHMS-05B.md) |
 | WHMS-05C | Attachments and personal Todo — **CLOSED (LOCAL VERIFIED)** | [05C closeout](../acceptance/WHMS-05C.md) |
-| WHMS-05R | Business parity hardening and qualification readiness — **IN PROGRESS** | [05R acceptance and review evidence](../acceptance/WHMS-05R.md) · Closed 05A–05C |
+| WHMS-05R | Business parity hardening and qualification readiness — **IMPLEMENTED CANDIDATE** | [05R local evidence](../acceptance/WHMS-05R.md) · Independent review and Owner acceptance pending |
 | WHMS-06A | Full parity and cross-module assurance | Closed 05R |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
 

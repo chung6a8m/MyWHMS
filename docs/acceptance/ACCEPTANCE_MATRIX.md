@@ -96,4 +96,4 @@ Raw laptop ZIP and 700 manifest checksums were not independently rehashed; SQL/C
 
 ## WHMS-05R — Business parity hardening
 
-The combined qualification covers return history reconciliation and mutation rollback, localized return printing, attachment structure and round trips, XLSX currency and the inherited application gates through migration 2200. Independent review and Owner acceptance are pending. [Local qualification](WHMS-05R.md) · [Review evidence](evidence/WHMS-05R-REVIEW.md)
+**IMPLEMENTED CANDIDATE — local qualification PASS on 2026-12-08.** Tested revision `9d3ec913f13a910f4befaff0f512ab8f0a148a4a` covered the inherited schema and business gates through migration 2200, return reconciliation and rollback, localized return printing, bounded attachment validation and XLSX currency. The receipts report 1,640 Inventory fixture assertions, 35 independent SQL mutation scenarios, 1,182 HTTP/SQL assertion lines and 151 grouped Chrome checks. Independent review and Owner acceptance are pending. [Local qualification](WHMS-05R.md) · [Review evidence](evidence/WHMS-05R-REVIEW.md) · [Draft PR #24](https://github.com/chung6a8m/MyWHMS/pull/24)
