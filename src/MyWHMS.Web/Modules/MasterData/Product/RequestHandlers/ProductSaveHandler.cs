@@ -31,7 +31,7 @@ public class ProductSaveHandler(IRequestContext context) :
         if (IsUpdate && Row.IsAssigned(MyRow.Fields.BaseUnitMeasureId))
         {
             var productId = Old.Id!.Value;
-            var currentBaseUnit = ProductUnitConversionSaveHandler.LockBaseUnit(Connection, productId);
+            var currentBaseUnit = ProductUnitConfiguration.LockBaseUnitForChange(UnitOfWork, productId);
             if (currentBaseUnit != Row.BaseUnitMeasureId && Connection.Query<int>(
                 "SELECT TOP (1) Id FROM dbo.ProductUnitConversion WHERE ProductId = @productId",
                 new { productId }).Any())

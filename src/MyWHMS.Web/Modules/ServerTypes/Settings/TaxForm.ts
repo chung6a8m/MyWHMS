@@ -1,9 +1,10 @@
 ﻿import { initFormType, PrefixedContext, StringEditor } from "@serenity-is/corelib";
+import { ExactDecimalEditor } from "../../Common/DecimalInput/ExactDecimalEditor";
 
 export interface TaxForm {
     Name: StringEditor;
     Description: StringEditor;
-    PercentageText: StringEditor;
+    PercentageText: ExactDecimalEditor;
 }
 
 export class TaxForm extends PrefixedContext {
@@ -19,7 +20,7 @@ export class TaxForm extends PrefixedContext {
             initFormType(TaxForm, [
                 'Name', StringEditor,
                 'Description', StringEditor,
-                'PercentageText', StringEditor
+                'PercentageText', ExactDecimalEditor
             ]);
         }
     }

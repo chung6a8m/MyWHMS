@@ -10,7 +10,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-01A | Full source inventory, rule mapping and decision boundaries — **CLOSED (LOCAL VERIFIED)** | 00A–C |
 | WHMS-01B | Master data, UOM/settings/numbering/localization — **CLOSED (LOCAL VERIFIED)** | 01A |
 | WHMS-01C | Warehouse scope and security matrix — **CLOSED (LOCAL VERIFIED)** | 01B |
-| WHMS-02A | Immutable quantity ledger, transactional balance, concurrency | 01C |
+| WHMS-01R | Transaction-bound scope and UOM, native security regressions, exact decimal UX, historical master-data gates — **IMPLEMENTED CANDIDATE / LOCAL VERIFIED**, pending independent review | 01A–C |
+| WHMS-02A | Immutable quantity ledger, transactional balance, concurrency and historical master-data protection | 01R |
 | WHMS-02B | Reservation + configurable negative quantity policy | 02A |
 | WHMS-02C | Warehouse moving average + deficit cost settlement | 02B |
 | WHMS-02D | Posting lifecycle, correction/reversal/recovery contract | 02C |
@@ -24,5 +25,7 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-05C | Attachments, remaining baseline utilities | 05B |
 | WHMS-06A | Full parity and cross-module assurance | 05C |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
+
+WHMS-01R is the foundation review and regression dependency for Inventory Core. See the [WHMS-01R acceptance record](../acceptance/WHMS-01R.md) for verification and review status.
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

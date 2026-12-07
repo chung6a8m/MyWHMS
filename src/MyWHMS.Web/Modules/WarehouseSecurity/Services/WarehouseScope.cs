@@ -1,3 +1,5 @@
+using MyWHMS.Common;
+
 namespace MyWHMS.WarehouseSecurity;
 
 public sealed class WarehouseScope(IRequestContext context)
@@ -27,25 +29,54 @@ public sealed class WarehouseScope(IRequestContext context)
             """));
     }
 
-    public void Require(IDbConnection connection, string permission, params int[] warehouseIds)
+    /// <summary>
+    /// Authorizes a business write affecting every existing warehouse in the intent.
+    /// The caller must use the same unit of work for the write.
+    /// </summary>
+    public void RequireForWrite(IUnitOfWork unitOfWork, string permission, params int[] warehouseIds)
     {
-        ArgumentNullException.ThrowIfNull(connection);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
         if (warehouseIds is not { Length: > 0 } || warehouseIds.Any(id => id <= 0))
             throw ScopeDenied();
 
         foreach (var warehouseId in warehouseIds.Distinct().Order())
         {
-            if (!HasScope(connection, userId, warehouseId))
-                throw ScopeDenied();
+            RequireWarehouse(connection, userId, warehouseId, changingWarehouse: false);
         }
     }
 
-    public void RequireAll(IDbConnection connection, string permission)
+    /// <summary>
+    /// Authorizes a business write that requires an explicit all-warehouses grant,
+    /// such as creating a warehouse before its ID exists.
+    /// </summary>
+    public void RequireAllForWrite(IUnitOfWork unitOfWork, string permission)
     {
-        ArgumentNullException.ThrowIfNull(connection);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
         if (!HasScope(connection, userId, warehouseId: null))
+            throw ScopeDenied();
+    }
+
+    internal void RequireForWarehouseChange(IUnitOfWork unitOfWork, string permission, int warehouseId)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        var userId = RequireUser(permission);
+        if (warehouseId <= 0)
+            throw ScopeDenied();
+        RequireWarehouse(connection, userId, warehouseId, changingWarehouse: true);
+    }
+
+    private void RequireWarehouse(IDbConnection connection, int userId, int warehouseId, bool changingWarehouse)
+    {
+        // Direct updates and deletes will modify this row, so reserve an update lock up
+        // front. Other warehouse-scoped writes only need the referenced warehouse to persist.
+        var sql = changingWarehouse
+            ? "SELECT 1 FROM dbo.Warehouse WITH (UPDLOCK, HOLDLOCK) WHERE Id = @WarehouseId;"
+            : "SELECT 1 FROM dbo.Warehouse WITH (HOLDLOCK) WHERE Id = @WarehouseId;";
+        if (SqlHelper.ExecuteScalar(connection, sql,
+                new Dictionary<string, object?> { ["@WarehouseId"] = warehouseId }) is not 1 ||
+            !HasScope(connection, userId, warehouseId))
             throw ScopeDenied();
     }
 
@@ -69,18 +100,15 @@ public sealed class WarehouseScope(IRequestContext context)
 
     private static bool HasScope(IDbConnection connection, int userId, int? warehouseId)
     {
-        // On the caller's unit-of-work connection these shared locks protect the authorization
-        // decision until its business write commits or rolls back.
+        // These shared locks keep the authorizing grant and the active account in place
+        // until the caller commits or rolls back.
         const string sql = """
             SELECT TOP (1) 1
             FROM dbo.Users AS scopeUser WITH (HOLDLOCK)
             INNER JOIN dbo.UserWarehouseGrant AS scopeGrant WITH (HOLDLOCK)
                 ON scopeGrant.UserId = scopeUser.UserId
             WHERE scopeUser.UserId = @UserId AND scopeUser.IsActive = 1
-                AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = @WarehouseId)
-                AND (@WarehouseId IS NULL OR EXISTS (
-                    SELECT 1 FROM dbo.Warehouse AS scopeWarehouse WHERE scopeWarehouse.Id = @WarehouseId
-                ));
+                AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = @WarehouseId);
             """;
         return SqlHelper.ExecuteScalar(connection, sql, new Dictionary<string, object?>
         {

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
+using Microsoft.Data.SqlClient;
 
 internal static class WarehouseSecurityMatrix
 {
@@ -13,7 +14,8 @@ internal static class WarehouseSecurityMatrix
 
     static readonly string[] OperatorPermissions = ["Warehouse:View", "Warehouse:Create", "Warehouse:Update", "Warehouse:Delete", "MasterData:Read"];
 
-    public static async Task Run(Session admin, Session user, int adminId, int userId)
+    public static async Task Run(Session admin, Session user, int adminId, int userId, string connectionString,
+        Uri address, CancellationToken token)
     {
         await AssertRows(admin, "initial administrator list denies by default", new { }, []);
         var adminCreate = await admin.Post(Warehouse + "/Create", new { Entity = new { Name = "Unscoped administrator create" } });
@@ -99,9 +101,175 @@ internal static class WarehouseSecurityMatrix
         await AssertActionDenied(user, "custom aggregate requires the revoked View permission", "Summary", new { }, "AccessDenied");
         await AssertActionDenied(user, "Export without View cannot download an XLSX", "ListExcel", new { ExportColumns = new[] { "Name" } }, "AccessDenied");
 
+        await using (var database = new SqlConnection(connectionString))
+        {
+            await database.OpenAsync(token);
+            await RunNativeRoleLifecycle(admin, assigned, other, database, address, token);
+        }
+
         await DeleteRow(admin, Grants, restored, "administrator removes the restored test grant");
         await DeleteRow(admin, Warehouse, assigned, "scoped cleanup removes the assigned test warehouse");
         await DeleteRow(admin, Warehouse, other, "scoped cleanup removes the unassigned test warehouse");
+    }
+
+    static async Task RunNativeRoleLifecycle(Session admin, int assigned, int other, SqlConnection database,
+        Uri address, CancellationToken token)
+    {
+        const string roleCheck = "01R-SEC-01";
+        const string permissionCheck = "01R-SEC-02";
+        const string membershipCheck = "01R-SEC-03";
+        const string scopeManagementCheck = "01R-SEC-04";
+        const string accountCheck = "01R-SEC-05";
+        const string originalDescription = "Updated through role-derived permission";
+        const string finalDescription = "Update after restoring role permissions";
+        const string deniedValue = "Unexpected role-related write";
+        const string username = "warehouseRoleFixture";
+        string password = Guid.NewGuid().ToString("N") + "aA1!";
+        string[] operationalPermissions = ["Warehouse:View", "Warehouse:Update"];
+        string[] allPermissions = [.. operationalPermissions, "Warehouse:ManageScope"];
+        var role = await admin.Post("Administration/Role/Create", new { Entity = new { RoleName = "Warehouse role fixture" } });
+        Check("native role endpoint creates the warehouse role", role.Success, role, roleCheck);
+        int roleId = role.Value.GetProperty("EntityId").GetInt32();
+        var account = await admin.Post("Administration/User/Create", new
+        {
+            Entity = new { Username = username, DisplayName = "Warehouse role fixture", Password = password, PasswordConfirm = password }
+        });
+        Check("native user endpoint creates the role fixture", account.Success, account, roleCheck);
+        int userId = account.Value.GetProperty("EntityId").GetInt32();
+        int grantId = await CreateGrant(admin, userId, assigned, allWarehouses: false, roleCheck);
+        using var actor = new Session(address, token);
+        await actor.SignIn("/Account/Login", username, password);
+        await AssertActionDenied(actor, "an existing warehouse grant alone supplies no functional permission", "List", new { }, "AccessDenied", roleCheck);
+        await ReplaceRolePermissions(admin, roleId, allPermissions, roleCheck);
+        await ReplaceMembership(admin, userId, [roleId], roleCheck);
+        await AssertRows(actor, "role-derived View is limited to the assigned warehouse", new { }, [assigned], roleCheck);
+        var updated = await actor.Post(Warehouse + "/Update", new { EntityId = assigned, Entity = new { Description = originalDescription } });
+        Check("role-derived Update allows writing the assigned warehouse", updated.Success, updated, roleCheck);
+        await AssertWarehouseState(database, assigned, originalDescription, token, roleCheck);
+
+        await AssertAdminLookups(actor, HttpStatusCode.OK, token, scopeManagementCheck);
+        var listed = await actor.Post(Grants + "/List", new { });
+        Check("role-derived ManageScope allows listing grants", listed.Success &&
+            Rows(listed).Any(row => row.GetProperty("Id").GetInt32() == grantId), listed, scopeManagementCheck);
+        var retrieved = await actor.Post(Grants + "/Retrieve", new { EntityId = grantId });
+        Check("role-derived ManageScope allows retrieving a grant", retrieved.Success, retrieved, scopeManagementCheck);
+        await ReplaceRolePermissions(admin, roleId, operationalPermissions, scopeManagementCheck);
+        await AssertAdminLookups(actor, HttpStatusCode.Forbidden, token, scopeManagementCheck);
+        await AssertGrantEndpointsDenied(actor, userId, grantId, other, "AccessDenied", scopeManagementCheck);
+        await AssertGrantState(database, userId, grantId, assigned, token, scopeManagementCheck);
+        await AssertRows(actor, "ManageScope revocation leaves the role-derived View usable", new { }, [assigned], scopeManagementCheck);
+
+        var deniedUpdate = new { EntityId = assigned, Entity = new { Description = deniedValue } };
+        await ReplaceRolePermissions(admin, roleId, [], permissionCheck);
+        await AssertActionDenied(actor, "same session loses role-derived View after native role permission revocation", "List", new { }, "AccessDenied", permissionCheck);
+        await AssertActionDenied(actor, "same session loses role-derived Update after native role permission revocation", "Update",
+            deniedUpdate, "AccessDenied", permissionCheck);
+        await AssertWarehouseState(database, assigned, originalDescription, token, permissionCheck);
+        await ReplaceRolePermissions(admin, roleId, operationalPermissions, permissionCheck);
+        await AssertRows(actor, "same session regains View after permission restoration", new { }, [assigned], permissionCheck);
+
+        await ReplaceMembership(admin, userId, [], membershipCheck);
+        await AssertActionDenied(actor, "same session loses View when native user-role membership is removed", "List", new { }, "AccessDenied", membershipCheck);
+        await AssertActionDenied(actor, "same session loses Update when native user-role membership is removed", "Update",
+            deniedUpdate, "AccessDenied", membershipCheck);
+        await AssertWarehouseState(database, assigned, originalDescription, token, membershipCheck);
+        await ReplaceMembership(admin, userId, [roleId], membershipCheck);
+        await AssertRows(actor, "same session regains View after membership restoration", new { }, [assigned], membershipCheck);
+        updated = await actor.Post(Warehouse + "/Update", new { EntityId = assigned, Entity = new { Description = finalDescription } });
+        Check("same session regains Update after permission and membership restoration", updated.Success, updated, membershipCheck);
+        await AssertWarehouseState(database, assigned, finalDescription, token, membershipCheck);
+
+        await ReplaceRolePermissions(admin, roleId, allPermissions, accountCheck);
+        await AssertAdminLookups(actor, HttpStatusCode.OK, token, accountCheck);
+        var deactivated = await admin.Post("Administration/User/Update", new { EntityId = userId, Entity = new { IsActive = 0 } });
+        Check("native user update deactivates the signed-in account", deactivated.Success, deactivated, accountCheck);
+        var staleRequest = await actor.Post(Warehouse + "/Update", deniedUpdate);
+        Check("inactive account's existing session cannot submit a warehouse update",
+            staleRequest.Status == HttpStatusCode.BadRequest && !staleRequest.Success, staleRequest, accountCheck);
+        // The original request's antiforgery token belonged to the rejected identity.
+        // Refresh it anonymously in the same client to reach Serenity's authorization filter.
+        using (var login = await actor.Get("/Account/Login"))
+            Check("the same client can refresh its anonymous antiforgery token after deactivation", login.IsSuccessStatusCode, test: accountCheck);
+        await AssertActionDenied(actor, "inactive account is treated as signed out for warehouse access",
+            "List", new { }, "NotLoggedIn", accountCheck);
+        await AssertActionDenied(actor, "inactive account cannot update an assigned warehouse",
+            "Update", deniedUpdate, "NotLoggedIn", accountCheck);
+        await AssertAdminLookups(actor, HttpStatusCode.NotFound, token, accountCheck);
+        await AssertGrantEndpointsDenied(actor, userId, grantId, other, "NotLoggedIn", accountCheck);
+        await AssertGrantState(database, userId, grantId, assigned, token, accountCheck);
+        await AssertWarehouseState(database, assigned, finalDescription, token, accountCheck);
+
+        await DeleteRow(admin, Grants, grantId, "administrator cleans up the inactive fixture grant", accountCheck);
+        await ReplaceMembership(admin, userId, [], accountCheck);
+        await ReplaceRolePermissions(admin, roleId, [], accountCheck);
+        await DeleteRow(admin, "Administration/Role", roleId, "administrator cleans up the fixture role", accountCheck);
+        await DeleteRow(admin, "Administration/User", userId, "administrator cleans up the fixture account", accountCheck);
+    }
+
+    static async Task ReplaceRolePermissions(Session admin, int roleId, string[] permissions, string test)
+    {
+        var result = await admin.Post("Administration/RolePermission/Update", new { RoleID = roleId, Permissions = permissions });
+        Check("native role permission update succeeds", result.Success, result, test);
+    }
+
+    static async Task ReplaceMembership(Session admin, int userId, int[] roles, string test)
+    {
+        var result = await admin.Post("Administration/UserRole/Update", new { UserID = userId, Roles = roles });
+        Check("native user-role membership update succeeds", result.Success, result, test);
+    }
+
+    static async Task AssertAdminLookups(Session actor, HttpStatusCode expected, CancellationToken token, string test)
+    {
+        foreach (var key in new[] { "ScopeWarehouse", "ScopeUser" })
+        {
+            using var result = await actor.Get($"/DynJS.axd/Lookup.WarehouseSecurity.{key}.js");
+            var script = await result.Content.ReadAsStringAsync(token);
+            bool allowed = expected == HttpStatusCode.OK;
+            Check($"same-session administration lookup {key} returns HTTP {(int)expected}",
+                result.StatusCode == expected &&
+                script.Contains("Lookup.WarehouseSecurity." + key, StringComparison.Ordinal) == allowed, test: test);
+        }
+    }
+
+    static async Task AssertGrantEndpointsDenied(Session actor, int userId, int grantId, int other, string code, string test)
+    {
+        var entity = new { UserId = userId, WarehouseId = other, AllWarehouses = false };
+        (string Action, object Body)[] requests =
+        [
+            ("List", new { }),
+            ("Retrieve", new { EntityId = grantId }),
+            ("Create", new { Entity = entity }),
+            ("Update", new { EntityId = grantId, Entity = entity }),
+            ("Delete", new { EntityId = grantId })
+        ];
+        foreach (var (action, body) in requests)
+        {
+            var result = await actor.Post(Grants + "/" + action, body);
+            Check($"same session cannot call grant {action} without current authorization", result.ErrorCode == code, result, test);
+        }
+    }
+
+    static async Task AssertGrantState(SqlConnection database, int userId, int grantId, int warehouse, CancellationToken token, string test)
+    {
+        using var sql = new SqlCommand("""
+            SELECT COUNT(*) AS Total, COALESCE(SUM(CASE WHEN Id = @id AND WarehouseId = @warehouse AND AllWarehouses = 0
+                THEN 1 ELSE 0 END), 0) AS Expected
+            FROM dbo.UserWarehouseGrant WHERE UserId = @userId;
+            """, database);
+        sql.Parameters.AddWithValue("@id", grantId);
+        sql.Parameters.AddWithValue("@userId", userId);
+        sql.Parameters.AddWithValue("@warehouse", warehouse);
+        await using var rows = await sql.ExecuteReaderAsync(token);
+        Check("SQL confirms the original specific grant remains the user's only grant",
+            await rows.ReadAsync(token) && rows.GetInt32(0) == 1 && rows.GetInt32(1) == 1, test: test);
+    }
+
+    static async Task AssertWarehouseState(SqlConnection database, int warehouse, string expected, CancellationToken token, string test)
+    {
+        using var sql = new SqlCommand("SELECT Description FROM dbo.Warehouse WHERE Id = @id;", database);
+        sql.Parameters.AddWithValue("@id", warehouse);
+        Check("SQL confirms the warehouse description reflects only authorized updates",
+            await sql.ExecuteScalarAsync(token) as string == expected, test: test);
     }
 
     public static async Task VerifySharedMaster(Session user, int expectedProduct)
@@ -118,10 +286,10 @@ internal static class WarehouseSecurityMatrix
         return created.Value.GetProperty("EntityId").GetInt32();
     }
 
-    static async Task<int> CreateGrant(Session admin, int userId, int? warehouseId, bool allWarehouses)
+    static async Task<int> CreateGrant(Session admin, int userId, int? warehouseId, bool allWarehouses, string test = "01C-SEC-01")
     {
         var created = await admin.Post(Grants + "/Create", new { Entity = new { UserId = userId, WarehouseId = warehouseId, AllWarehouses = allWarehouses } });
-        Check(allWarehouses ? "administrator creates an explicit all-warehouses grant" : "administrator creates a specific warehouse grant", created.Success, created);
+        Check(allWarehouses ? "administrator creates an explicit all-warehouses grant" : "administrator creates a specific warehouse grant", created.Success, created, test);
         return created.Value.GetProperty("EntityId").GetInt32();
     }
 
@@ -135,16 +303,16 @@ internal static class WarehouseSecurityMatrix
         Check("native permission update is successful", updated.Success, updated);
     }
 
-    static async Task DeleteRow(Session actor, string path, int id, string label)
+    static async Task DeleteRow(Session actor, string path, int id, string label, string test = "01C-SEC-01")
     {
         var result = await actor.Post(path + "/Delete", new { EntityId = id });
-        Check(label, result.Success, result);
+        Check(label, result.Success, result, test);
     }
 
-    static async Task AssertRows(Session actor, string label, object request, int[] expected)
+    static async Task AssertRows(Session actor, string label, object request, int[] expected, string test = "01C-SEC-01")
     {
         var result = await actor.Post(Warehouse + "/List", request);
-        Check(label, result.Success && Rows(result).Select(row => row.GetProperty("Id").GetInt32()).Order().SequenceEqual(expected.Order()), result);
+        Check(label, result.Success && Rows(result).Select(row => row.GetProperty("Id").GetInt32()).Order().SequenceEqual(expected.Order()), result, test);
     }
 
     static async Task AssertSummary(Session actor, string label, int expected)
@@ -153,10 +321,10 @@ internal static class WarehouseSecurityMatrix
         Check(label, result.Success && result.Value.GetProperty("TotalCount").GetInt32() == expected, result);
     }
 
-    static async Task AssertActionDenied(Session actor, string label, string operation, object body, string error)
+    static async Task AssertActionDenied(Session actor, string label, string operation, object body, string error, string test = "01C-SEC-01")
     {
         var result = await actor.Post(Warehouse + "/" + operation, body);
-        Check(label, result.ErrorCode == error, result);
+        Check(label, result.ErrorCode == error, result, test);
     }
 
     static async Task AssertExport(Session actor, bool expectedAssigned, int? onlyRequestedId = null)
@@ -184,10 +352,10 @@ internal static class WarehouseSecurityMatrix
 
     static JsonElement.ArrayEnumerator Rows(Reply result) => result.Value.GetProperty("Entities").EnumerateArray();
 
-    static void Check(string label, bool condition, Reply? result = null)
+    static void Check(string label, bool condition, Reply? result = null, string test = "01C-SEC-01")
     {
         if (!condition)
-            throw new FixtureFailure($"FAIL 01C-SEC-01 {label}{(result is null ? "" : $" (HTTP {(int)result.Status}, code {result.SafeErrorCode})")}");
-        Console.WriteLine($"PASS 01C-SEC-01 {label}");
+            throw new FixtureFailure($"FAIL {test} {label}{(result is null ? "" : $" (HTTP {(int)result.Status}, code {result.SafeErrorCode})")}");
+        Console.WriteLine($"PASS {test} {label}");
     }
 }

@@ -8,4 +8,9 @@ public class ProductUnitConversionDeleteHandler(IRequestContext context) :
     DeleteRequestHandlerAsync<MyRow, DeleteRequest, DeleteResponse>(context),
     IProductUnitConversionDeleteHandler
 {
+    protected override Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)
+    {
+        ProductUnitConfiguration.LockBaseUnitForChange(UnitOfWork, Row.ProductId!.Value);
+        return base.OnBeforeDeleteAsync(cancellationToken);
+    }
 }

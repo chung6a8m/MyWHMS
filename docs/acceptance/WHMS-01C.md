@@ -27,6 +27,8 @@ Relevant runtime sources were verified against the installed Serenity `10.12.1` 
 
 ## Reproduce
 
+The commands below are the historical recipe for the WHMS-01C merge revision `1895730b2871fe2f5acf100dbc4c08e8c034fd17`. Use [WHMS-01R qualification](WHMS-01R.md#local-replay) from the current revision.
+
 Use the pinned .NET and Node versions, PowerShell 7 and an isolated SQL Server Express LocalDB instance. The runner verifies both the previous master-data gates and the warehouse access matrix.
 
 ```powershell

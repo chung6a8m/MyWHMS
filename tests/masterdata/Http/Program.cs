@@ -25,7 +25,7 @@ if (!Regex.IsMatch(configured.DataSource, @"\A\(localdb\)\\MyWhms01B_[0-9a-f]{32
     Console.Error.WriteLine("Supply the acceptance runner's disposable LocalDB connection.");
     return 1;
 }
-using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(ExactDecimalBrowser.Enabled ? 6 : 3));
 var token = deadline.Token;
 
 try
@@ -86,7 +86,7 @@ try
         Check("01B-SETTINGS-01 logged-in caller cannot retrieve settings", deniedSettings.ErrorCode == "AccessDenied", deniedSettings);
 
         if (warehouseSecurity)
-            await WarehouseSecurityMatrix.Run(admin, viewer, adminId, viewerId);
+            await WarehouseSecurityMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, address, token);
 
         int warehouseId = await Create(admin, warehouse, new { Name = "Acceptance Warehouse" });
         await Update(admin, warehouse, warehouseId, new { Description = "Acceptance Warehouse updated" });
@@ -240,6 +240,7 @@ try
         await Delete(admin, product, productId);
         foreach (var (name, id) in named)
             await Delete(admin, "MasterData/" + name, id);
+        await ExactDecimalBrowser.Run(address, password, token);
     }
     finally
     {

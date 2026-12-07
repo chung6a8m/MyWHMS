@@ -18,9 +18,9 @@ public class WarehouseSaveHandler(IRequestContext context, WarehouseScope scope)
     protected override Task ValidateRequestAsync(CancellationToken cancellationToken = default)
     {
         if (IsCreate)
-            scope.RequireAll(Connection, WarehousePermissionKeys.Create);
+            scope.RequireAllForWrite(UnitOfWork, WarehousePermissionKeys.Create);
         else
-            scope.Require(Connection, WarehousePermissionKeys.Update, Old.Id!.Value);
+            scope.RequireForWarehouseChange(UnitOfWork, WarehousePermissionKeys.Update, Old.Id!.Value);
 
         return base.ValidateRequestAsync(cancellationToken);
     }

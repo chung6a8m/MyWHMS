@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Full')][string]$ApplicationDirectory,
     [Parameter(Mandatory, ParameterSetName = 'Baseline')][switch]$BaselineOnly,
     [switch]$WarehouseSecurity,
+    [Parameter(ParameterSetName = 'Full')][switch]$Browser,
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
@@ -24,18 +25,25 @@ $upgradeDb = 'MasterDataUpgrade'
 $freshDb = 'MasterDataFresh'
 $sqlServer = "(localdb)\$instance"
 $sqlArgs = @('-S', $sqlServer, '-E', '-C', '-b', '-l', '15')
-$oracle = Join-Path $PSScriptRoot 'Assert-MasterData.sql'
-$warehouseTests = Join-Path $PSScriptRoot '../warehouse-security'
-$warehouseOracle = Join-Path $warehouseTests 'Assert-WarehouseAccess.sql'
-$activeOracle = if ($WarehouseSecurity) { $warehouseOracle } else { $oracle }
 $expectedBaselineError = if ($WarehouseSecurity) { 51020 } else { 51010 }
 $expectedBaselineMessage = if ($WarehouseSecurity) { 'The warehouse scope grant table is missing.' } else { 'A master data table is missing.' }
 $registered = $false
 $started = $false
 $receiptPath = Join-Path $report 'master-data-acceptance.json'
-$receipt = [ordered]@{ status = 'failed'; mode = $PSCmdlet.ParameterSetName; baseline = $baseline; warehouseSecurity = [bool]$WarehouseSecurity; checks = [ordered]@{} }
+$receipt = [ordered]@{
+    status = 'failed'
+    mode = $PSCmdlet.ParameterSetName
+    inputsMatchHead = $false
+    baseline = $baseline
+    warehouseSecurity = [bool]$WarehouseSecurity
+    browser = [bool]$Browser
+    localDbInstance = $instance
+    checks = [ordered]@{}
+    cleanupDetails = [ordered]@{}
+}
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
+. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -109,6 +117,9 @@ function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly
     Invoke-Checked dotnet $arguments | Out-Host
     $fixture = Join-Path $output $OutputAssembly
     $destination = Join-Path $app $OutputAssembly
+    if (Test-Path -LiteralPath $destination) {
+        throw "The fixture $OutputAssembly would overwrite a qualified publish file."
+    }
     Copy-Item -LiteralPath $fixture -Destination $destination
     Push-Location $app
     try {
@@ -120,11 +131,29 @@ function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly
 
 $null = New-Item -ItemType Directory -Path $report -Force
 $null = New-Item -ItemType Directory -Path $scratch
+$usingQualificationSource = $false
 try {
-    $receipt.head = Invoke-Checked git @('-C', $root, 'rev-parse', '--verify', 'HEAD')
-    $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata', 'tests/warehouse-security'))
+    $receipt.head = Assert-QualificationHead $root
+    $receipt.inputsMatchHead = $true
+    if (!$BaselineOnly) {
+        $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+        $app = Join-Path $scratch 'candidate'
+        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $receipt.head
+        $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
+    }
+
+    $inputRoot = Join-Path $scratch 'source'
+    Export-QualificationSource $root $receipt.head $inputRoot
+    Push-Location -LiteralPath $inputRoot
+    $usingQualificationSource = $true
+    $masterDataTests = Join-Path $inputRoot 'tests/masterdata'
+    $warehouseTests = Join-Path $inputRoot 'tests/warehouse-security'
+    $oracle = Join-Path $masterDataTests 'Assert-MasterData.sql'
+    $warehouseOracle = Join-Path $warehouseTests 'Assert-WarehouseAccess.sql'
+    $activeOracle = if ($WarehouseSecurity) { $warehouseOracle } else { $oracle }
     $receipt.sdk = Invoke-Checked dotnet @('--version')
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
+    $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
     $receipt.oracleSha256 = (Get-FileHash -LiteralPath $oracle).Hash
     if ($WarehouseSecurity) { $receipt.warehouseOracleSha256 = (Get-FileHash -LiteralPath $warehouseOracle).Hash }
 
@@ -160,14 +189,6 @@ try {
     $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = $expectedBaselineError; versions = $baselineVersions }
 
     if (!$BaselineOnly) {
-        $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
-        if (Get-ChildItem -LiteralPath $candidate -Filter 'appsettings*.machine.json' -Recurse -File -Force) {
-            throw 'Candidate publish output contains machine-local configuration.'
-        }
-        $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $candidate 'MyWHMS.Web.dll')).Hash
-        $app = Join-Path $scratch 'candidate'
-        Copy-Item -LiteralPath $candidate -Destination $app -Recurse
-
         $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
         if ($WarehouseSecurity) {
             $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01C upgrade warehouse');"
@@ -194,12 +215,41 @@ try {
 
         $previousConnection = $env:MYWHMS_MASTERDATA_SQL
         $previousMode = $env:MYWHMS_WAREHOUSE_SECURITY
+        $browserEnvironment = [ordered]@{
+            MYWHMS_BROWSER_SCRIPT = $null
+            MYWHMS_BROWSER_REPORT = $null
+            MYWHMS_BROWSER_PLAYWRIGHT = $null
+        }
+        $previousBrowser = @{}
+        foreach ($name in $browserEnvironment.Keys) {
+            $previousBrowser[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
         try {
+            if ($Browser) {
+                $browserTests = Join-Path $masterDataTests 'Browser'
+                $browserDependencies = Join-Path $scratch 'browser'
+                $browserReport = Join-Path $report 'browser'
+                $null = New-Item -ItemType Directory -Path $browserDependencies, $browserReport
+                foreach ($name in 'package.json', 'package-lock.json') {
+                    Copy-Item -LiteralPath (Join-Path $browserTests $name) -Destination $browserDependencies
+                }
+                $receipt.node = Invoke-Checked node @('--version')
+                $receipt.npm = Invoke-Checked npm @('--version')
+                Invoke-Checked npm @('ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', $browserDependencies) |
+                    Tee-Object -FilePath (Join-Path $report 'browser-install.log') | Out-Host
+                $browserEnvironment['MYWHMS_BROWSER_SCRIPT'] = Join-Path $browserTests 'exact-decimal.mjs'
+                $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
+                $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
+            }
+            foreach ($name in $browserEnvironment.Keys) {
+                [Environment]::SetEnvironmentVariable($name, $browserEnvironment[$name])
+            }
             $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
             $env:MYWHMS_WAREHOUSE_SECURITY = if ($WarehouseSecurity) { '1' } else { '0' }
-            Invoke-Fixture 'master-data-http' (Join-Path $PSScriptRoot 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
+            Invoke-Fixture 'master-data-http' (Join-Path $masterDataTests 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
             $receipt.checks.http = 'passed'
-            Invoke-Fixture 'master-data-contracts' (Join-Path $PSScriptRoot 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
+            if ($Browser) { $receipt.checks.browser = 'passed' }
+            Invoke-Fixture 'master-data-contracts' (Join-Path $masterDataTests 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
             $receipt.checks.contracts = 'passed'
             if ($WarehouseSecurity) {
                 Invoke-Fixture 'warehouse-security-contracts' (Join-Path $warehouseTests 'Contracts/WarehouseSecurityContracts.csproj') 'WarehouseSecurityContracts.dll'
@@ -208,31 +258,45 @@ try {
         } finally {
             $env:MYWHMS_MASTERDATA_SQL = $previousConnection
             $env:MYWHMS_WAREHOUSE_SECURITY = $previousMode
+            foreach ($name in $previousBrowser.Keys) {
+                [Environment]::SetEnvironmentVariable($name, $previousBrowser[$name])
+            }
         }
     }
+    $receipt.inputsMatchHead = $false
+    $null = Assert-QualificationHead $root $receipt.head
+    $receipt.inputsMatchHead = $true
     $receipt.status = 'passed'
 } catch {
     $receipt.error = $_.Exception.Message
     throw
 } finally {
     try {
+        if ($usingQualificationSource) { Pop-Location }
         if ($registered) {
             $dropFailures = @()
             if ($started) {
                 foreach ($database in $freshDb, $upgradeDb) {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
                     & sqlcmd @sqlArgs -d master -Q $drop *> $null
-                    if ($LASTEXITCODE -ne 0) { $dropFailures += $database }
+                    if ($LASTEXITCODE -ne 0) {
+                        $dropFailures += $database
+                        $receipt.cleanupDetails[$database] = 'DROP failed'
+                    } else {
+                        $receipt.cleanupDetails[$database] = 'dropped or already absent'
+                    }
                 }
             }
             & SqlLocalDB stop $instance -k *> $null
             & SqlLocalDB delete $instance *> $null
             $instances = Invoke-Checked SqlLocalDB @('info') | ForEach-Object Trim
             if ($instances -contains $instance) { throw 'The disposable LocalDB instance remains registered.' }
+            $receipt.cleanupDetails.instanceRegistration = 'absent'
             $localInstances = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft/Microsoft SQL Server Local DB/Instances'
             Remove-PracticeDirectory $localInstances $instance
         }
         Remove-PracticeDirectory $temp $scratchName
+        $receipt.cleanupDetails.scratchDirectory = 'absent'
         if ($dropFailures) { throw "Could not explicitly drop test databases: $($dropFailures -join ', ')." }
         $receipt.cleanup = 'passed'
     } catch {

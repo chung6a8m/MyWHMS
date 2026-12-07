@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using MyWHMS.Common;
 using Serenity;
 using Serenity.Data;
 using Serenity.Services;
@@ -15,11 +16,8 @@ public static class DocumentNumberAllocator
         if (sequenceKey.Length > 40)
             throw new ArgumentOutOfRangeException(nameof(sequenceKey));
 
-        var connection = unitOfWork.Connection;
-        connection.EnsureOpen();
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         using var command = connection.CreateCommand();
-        if (command.Transaction is null)
-            throw new InvalidOperationException("Number allocation requires an active Serenity transaction.");
 
         command.CommandText = """
             UPDATE dbo.NumberSequence

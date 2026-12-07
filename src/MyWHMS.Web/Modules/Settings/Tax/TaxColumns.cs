@@ -1,3 +1,5 @@
+using MyWHMS.Common;
+
 namespace MyWHMS.Settings.Columns;
 
 [ColumnsScript(InferKey = true)]
@@ -9,6 +11,6 @@ public class TaxColumns
     [EditLink]
     public string? Name { get; set; }
     public string? Description { get; set; }
-    [Sortable(false)]
+    [ExactDecimalFormatter, AlignRight, Sortable(false)]
     public string? PercentageText { get; set; }
 }

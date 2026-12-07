@@ -316,6 +316,7 @@
   "WHMS.Validation.DisplayPrecision": "Số chữ số thập phân hiển thị phải từ 0 đến 6.",
   "Validation.EmailConfirm": "Các email được nhập không khớp nhau!",
   "Validation.EmailInUse": "Đã có một người dùng khác với email này!",
+  "Site.Validation.LocalizedExactDecimal": "Nhập số thập phân từ {0} đến {1}, với tối đa {2} chữ số sau dấu thập phân. Dùng dấu '{3}' để phân cách phần thập phân.",
   "WHMS.Validation.ExactDecimal": "Nhập số thập phân từ {0} đến {1}, với tối đa {2} chữ số sau dấu thập phân. Dùng dấu chấm để phân cách phần thập phân.",
   "Validation.InvalidActivateToken": "Mã thông báo của bạn để kích hoạt tài khoản của bạn không hợp lệ hoặc đã hết hạn!",
   "WHMS.Validation.NumberSequenceUnavailable": "Dãy số tự động chưa được cấu hình hoặc đã hết số.",

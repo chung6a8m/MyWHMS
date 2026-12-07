@@ -10,10 +10,11 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 | 01A | Enumerate all upstream entities/routes/actions/tests; map source SHA/path/rules, resolve scope and dependent open decisions; parity register | G-PARITY (mapping only) |
 | 01B | CRUD shared masters, UOM snapshots, numbering uniqueness, localized forms and currency settings | G-UOM,G-I18N,G-MIG |
 | 01C | Scope and action permissions, revoke, list/retrieve/lookup/export/report/custom paths | G-SEC |
-| 02A | Ledger/balance atomicity, independent oracle, first-row races, duplicate keys | G-QTY,G-IDEMP,G-TXN,G-CONC |
+| 01R | Transaction-bound warehouse authorization and UOM capture, native role and session regressions, vi/en exact decimal interaction, and SHA-bound local evidence | G-SEC,G-UOM,G-I18N,G-TXN,G-CONC |
+| 02A | Ledger/balance atomicity, independent oracle, first-row races and duplicate keys. Entry requires 01R review and the master-data protection design, including Owner resolution of any historical Physical behavior policy. Exit verifies stable base UOM and protection of historical eligibility and base currency, including concurrent first posting and rollback. | G-QTY,G-IDEMP,G-TXN,G-CONC,G-UOM |
 | 02B | Confirm allocation, cancellation, partial consumption, negative policy and reservation protection; resolve Q-04/05 | G-RES,G-NEG,G-CONC |
-| 02C | Costed ledger, moving average, deficit settlement, zero residual, rounding, resolve Q-06/07/08 | G-VAL,G-NEG,G-UOM |
-| 02D | State transition services, compensation/dependency checks, retry after lost ACK/restart | G-STATE,G-REV,G-REC,G-IDEMP |
+| 02C | Costed ledger, moving average, deficit settlement and zero residual. Entry resolves Q-06/07/08 and specifies the historical base currency guard for costed writes. Exit verifies historical currency and amounts across settings changes, concurrency and rollback. | G-VAL,G-NEG,G-UOM,G-CONC |
+| 02D | State transition services, compensation/dependency checks and retry after lost ACK/restart. Entry specifies frozen UOM capture and its persistence boundary. Exit verifies it in a real transactional fixture, including replay. | G-STATE,G-REV,G-REC,G-IDEMP,G-UOM,G-TXN |
 | 03A | PO and partial/multiple receipts, close/cancel, cost, UI E2E | G-STATE,G-QTY,G-VAL,G-SEC |
 | 03B | SO confirmation, reservation and partial/multiple deliveries, close/cancel | G-STATE,G-RES,G-QTY,G-VAL,G-SEC |
 | 04A | Resolve transfer model, scope, quantity/value conservation and in-transit if applicable | G-QTY,G-VAL,G-SEC,G-TXN |
@@ -26,3 +27,5 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 | 06B | Linux deployment, secrets, backups, restore, migration and rollback drill | G-DEPLOY,G-REC,G-MIG |
 
 Earlier applicable gates remain regression requirements. Mapping-only parity is not functional PASS. 02A–D may use internal test fixtures, not production exposure of incomplete posting paths.
+
+The [master-data invariants](../domain/UOM_CURRENCY_LOCALIZATION.md#master-data-invariants-and-dependent-gates) are mandatory entry and exit criteria for 02A, 02C, 02D, 03A, 03B, 04A–C and 05A where assigned. For each document increment, entry maps its line fields and confirmation boundary to the frozen UOM contract. Exit includes G-UOM evidence for real persistence, rollback and posting after conversion setup changes.
