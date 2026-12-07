@@ -169,10 +169,10 @@ async function readCommercialFacts(id, consumed) {
     assert.ok(isolated, "F20-01 SQL observations require the disposable MasterDataFresh fixture");
     assert.match(id, /^[1-9]\d{0,18}$/);
     assert.match(consumed, /^[0-9a-f-]{36}$/);
-    const { stdout } = await runSql("sqlcmd", ["-S", isolated[1], "-d", "MasterDataFresh", "-E", "-C", "-b", "-h", "-1", "-y", "0", "-w", "65535", "-Q", `
+    const { stdout } = await runSql("sqlcmd", ["-S", isolated[1], "-d", "MasterDataFresh", "-E", "-C", "-b", "-Q", `
         SET NOCOUNT ON;
         DECLARE @id bigint = ${id}, @consumed uniqueidentifier = '${consumed}';
-        SELECT
+        DECLARE @facts nvarchar(max) = (SELECT
           JSON_QUERY((SELECT State, Revision, LOWER(CONVERT(char(36), PostedOperationId)) AS PostedOperationId FROM dbo.InventoryDocument WHERE Id = @id
             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES)) AS document,
           JSON_QUERY(COALESCE((SELECT LOWER(CONVERT(char(36), OperationId)) AS OperationId FROM dbo.InventoryOperation WHERE SourceNamespace = 1 AND DocumentId = @id
@@ -192,7 +192,9 @@ async function readCommercialFacts(id, consumed) {
             WHERE delivery.DocumentId = @id ORDER BY reservation.LineId FOR JSON PATH), '[]')) AS reservations,
           JSON_QUERY(COALESCE((SELECT * FROM dbo.StockCountAudit WHERE OperationId = @consumed FOR JSON PATH, INCLUDE_NULL_VALUES), '[]')) AS countAudit,
           JSON_QUERY(COALESCE((SELECT OperationId FROM dbo.InventoryOperation WHERE OperationId = @consumed FOR JSON PATH), '[]')) AS consumedOperations
-        FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;
+        FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+        IF DATALENGTH(@facts) > 8000 THROW 51989, 'Commercial fixture receipt exceeds the SQL output limit.', 1;
+        PRINT @facts;
     `], { timeout: 15000, windowsHide: true });
     return JSON.parse(stdout.trim());
 }
