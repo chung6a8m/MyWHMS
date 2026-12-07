@@ -1,6 +1,6 @@
 # WHMS-01R foundation hardening
 
-**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Pending independent review. [Evidence manifest](evidence/WHMS-01R.md)
+**CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-07.** [Closeout receipt](evidence/WHMS-01R-CLOSEOUT.md) · [Evidence manifest](evidence/WHMS-01R.md). Owner-authorized merge of PR #8 at the reviewed/tested HEAD `91cddea0586fb561904cc2cefbc332cd89deb8bd`; merge commit `59194b1b4b594e358f561d52966466f6bb764c5c` has an identical Git tree.
 
 The reviewed baseline is `1895730b2871fe2f5acf100dbc4c08e8c034fd17` on `main`, after [WHMS-01A](WHMS-01A.md), [WHMS-01B](WHMS-01B.md) and [WHMS-01C](WHMS-01C.md). The [source mapping](../porting/FEATURE_PARITY_MATRIX.md) covers the shared masters and warehouse security. This increment hardens their Serenity implementations and defines mandatory criteria for Inventory Core and document increments.
 
@@ -44,7 +44,7 @@ Hosted CI remediation is **OUT OF SCOPE**. G-PARITY functional, production readi
 
 ## PR #8 review follow-up
 
-Both findings passed the local qualification replay. The [follow-up evidence](evidence/WHMS-01R-REVIEW.md) records observed results, tested revisions and raw receipt fingerprints.
+Both findings passed the reported local qualification replay. The [follow-up evidence](evidence/WHMS-01R-REVIEW.md) records observed results, tested revisions and raw receipt fingerprints. [Independent static review round 2](https://github.com/chung6a8m/MyWHMS/pull/8#pullrequestreview-6215594189) at `91cddea` accepted both fixes and found no new actionable findings. The final-head local replay reported 450/450 runtime checks (312 HTTP, 99 real SQL and 39 grouped Chrome), 10/10 provenance cases and 490 qualified publish files. The [closeout receipt](evidence/WHMS-01R-CLOSEOUT.md) records final replay fingerprints, owner authorization, merge provenance and limits. The 433-check results above remain historical, not the final-head totals. No independent raw laptop receipt inspection, main runtime replay or hosted CI verification is claimed.
 
 - **F8-TXN-OWN** checks that a completed unit of work cannot authorize a warehouse write, take a UOM snapshot or allocate a number under a later transaction on the same connection. The regression exercises commit and rollback, proves that the live successor works, and checks the sequence and snapshot state. Native endpoint handlers receive the same transaction through the business adapter. Non-HTTP writes start through `BusinessUnitOfWork.Begin`.
 - **F8-EVIDENCE** requires qualification to build and test from committed sources at the same SHA. Before starting .NET or LocalDB, acceptance checks the build manifest and fingerprints every file, including browser modules and resources, in the actual staged publish directory. The provenance regression exercises missing, changed and extra files, stale HEAD, dirty app and test inputs, and a valid copy.

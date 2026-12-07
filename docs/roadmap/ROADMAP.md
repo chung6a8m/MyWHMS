@@ -10,7 +10,7 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-01A | Full source inventory, rule mapping and decision boundaries — **CLOSED (LOCAL VERIFIED)** | 00A–C |
 | WHMS-01B | Master data, UOM/settings/numbering/localization — **CLOSED (LOCAL VERIFIED)** | 01A |
 | WHMS-01C | Warehouse scope and security matrix — **CLOSED (LOCAL VERIFIED)** | 01B |
-| WHMS-01R | Transaction-bound scope and UOM, native security regressions, exact decimal UX, historical master-data gates — **IMPLEMENTED CANDIDATE / LOCAL VERIFIED**, pending independent review | 01A–C |
+| WHMS-01R | Transaction-bound scope and UOM, native security regressions, exact decimal UX, historical master-data gates — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** | 01A–C |
 | WHMS-02A | Immutable quantity ledger, transactional balance, concurrency and historical master-data protection | 01R |
 | WHMS-02B | Reservation + configurable negative quantity policy | 02A |
 | WHMS-02C | Warehouse moving average + deficit cost settlement | 02B |
@@ -26,6 +26,6 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-06A | Full parity and cross-module assurance | 05C |
 | WHMS-06B | Linux production readiness and restore drill | 06A |
 
-WHMS-01R is the foundation review and regression dependency for Inventory Core. See the [WHMS-01R acceptance record](../acceptance/WHMS-01R.md) for verification and review status.
+WHMS-01R was merged in [PR #8](https://github.com/chung6a8m/MyWHMS/pull/8) and closed on 2026-12-07 on the Owner-approved local verification and independent static review basis. The tested HEAD `91cddea` and merge commit `59194b1` have identical Git trees. See the [closeout receipt](../acceptance/evidence/WHMS-01R-CLOSEOUT.md) and [acceptance record](../acceptance/WHMS-01R.md). Hosted CI is outside this closeout basis and no main CI PASS is claimed. WHMS-02A is the next planned increment; its historical master-data design, Q-03 SQL qualification and any required Owner decision on Physical eligibility remain entry requirements.
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

@@ -1,6 +1,6 @@
 # WHMS-01R PR #8 review follow-up
 
-The [independent review](https://github.com/chung6a8m/MyWHMS/pull/8#pullrequestreview-6215297903) examined `7f394ceb78508e8d212b489317276c89e1a3a514`. Both findings passed local qualification at implementation commit `8e9268199517029fdab657eb31685ce49da5e94d`. The draft PR remains open for independent review.
+The [independent review](https://github.com/chung6a8m/MyWHMS/pull/8#pullrequestreview-6215297903) examined `7f394ceb78508e8d212b489317276c89e1a3a514`. Both findings passed local qualification at implementation commit `8e9268199517029fdab657eb31685ce49da5e94d`. At that implementation replay the draft was pending independent review. The subsequent [round-2 review and owner-authorized merge closeout](WHMS-01R-CLOSEOUT.md) supersede that historical status; the implementation and final-head receipts remain distinct.
 
 | Finding | Baseline observation | Fix and observed result |
 |---|---|---|
