@@ -136,6 +136,13 @@ type LookupState = "empty" | "loading" | "ready" | "failed";
 export class SourceLineLookup {
     private generation = 0;
     private snapshot: { parent: string; options: Selection[] } | undefined;
+    private retired = false;
+
+    retire() {
+        this.retired = true;
+        ++this.generation;
+        this.snapshot = undefined;
+    }
 
     optionsFor(parent: string) {
         return this.snapshot?.parent === parent ? this.snapshot.options : undefined;
@@ -144,6 +151,7 @@ export class SourceLineLookup {
     async load<T extends { Entity?: { Id?: string } }>(parent: string,
         retrieve: (id: string) => PromiseLike<T>, choices: (order: T) => Selection[] | undefined,
         apply: (order: T, options: Selection[]) => void, update: (state: LookupState) => void) {
+        if (this.retired) return;
         const generation = ++this.generation;
         this.snapshot = undefined;
         update(parent ? "loading" : "empty");
@@ -314,23 +322,21 @@ export function appendStockOperation(options: StockOperationOptions) {
     const storageKey = `MyWHMS.StockOperation.v1.${account}.${namespace}.${Id}.${action}`;
     const legacyKey = `MyWHMS.${namespace}.${Id}.${action}`;
     let pending: StockOperationRequest | undefined;
-    let legacy = false;
+    let legacy: StockOperationRequest | undefined;
+    let replacementAuthorized = false;
     try {
         pending = readPending(storageKey, account, namespace, action, Id);
-        if (!pending) {
-            pending = readPending(legacyKey, account, namespace, action, Id, true);
-            legacy = pending != null;
-        }
+        legacy = readPending(legacyKey, account, namespace, action, Id, true);
     } catch (error) {
         if (!(error instanceof DOMException)) throw error;
         if (eligible) summary.append(el("span", "text-body-secondary",
             localText("Site.Commercial.OperationStorageUnavailable", "The browser cannot preserve the operation for a safe retry.")));
         return;
     }
-    if (!eligible && !pending) return;
+    if (!eligible && !pending && !legacy) return;
 
     const reverse = action === "Reverse";
-    const reason = input("text", reasonLabel, legacy ? "" : pending?.Reason ?? "");
+    const reason = input("text", reasonLabel, pending?.Reason ?? "");
     reason.maxLength = 250;
     if (reverse) summary.append(field(reasonLabel, reason));
     reason.addEventListener("input", () => reason.setCustomValidity(""));
@@ -338,14 +344,32 @@ export function appendStockOperation(options: StockOperationOptions) {
     const progress = el("span", "text-body-secondary");
     progress.role = "status";
     const unknown = localText("Site.Commercial.OperationUnknown", "The outcome is unknown. Check the result or retry the same operation.");
+    const retireLegacy = (settled: StockOperationRequest) => {
+        // A committed or superseded action fences every operation ID at the
+        // same input revision. Leave a different legacy revision for inspection.
+        if (legacy?.Revision !== settled.Revision) return;
+        const stored = readPending(legacyKey, account, namespace, action, Id, true);
+        const matches = stored?.Revision === legacy.Revision && stored.OperationId === legacy.OperationId;
+        if (matches) sessionStorage.removeItem(legacyKey);
+        legacy = matches ? undefined : stored;
+        replacementAuthorized = false;
+    };
     const reconcile = async (rejection?: { Code?: string; Message?: string }) => {
-        if (!pending) return;
-        const { Outcome } = await options.inspect(pending);
+        const target = pending ?? legacy;
+        if (!target) return;
+        const { Outcome } = await options.inspect(target);
+        if (!pending && Outcome === "Unknown") {
+            replacementAuthorized = eligible && target.Revision === Revision;
+            update();
+            return;
+        }
         if (Outcome !== "Committed" && Outcome !== "Conflicted" && !(Outcome === "Unknown" && rejection)) return;
 
-        sessionStorage.removeItem(legacy ? legacyKey : storageKey);
-        pending = undefined;
-        legacy = false;
+        if (Outcome === "Committed" || Outcome === "Conflicted") retireLegacy(target);
+        if (pending) {
+            sessionStorage.removeItem(storageKey);
+            pending = undefined;
+        }
         update();
         if (Outcome === "Committed") {
             notifyInfo(localText("Site.Commercial.OperationCommitted", "The operation was committed."));
@@ -359,8 +383,8 @@ export function appendStockOperation(options: StockOperationOptions) {
         }
     };
 
-    const invoke = command(content, async () => {
-        if (legacy) return;
+    const invoke = (replace: boolean) => command(content, async () => {
+        if (replace ? !replacementAuthorized || !legacy || pending : !pending && legacy) return;
         const reasonText = normalizeReason(reason.value);
         if (!pending && reverse && !validReason(reasonText)) {
             reason.setCustomValidity(invalidMessage);
@@ -368,7 +392,10 @@ export function appendStockOperation(options: StockOperationOptions) {
             return;
         }
         if (!pending) {
-            const request = { Id, Revision, OperationId: crypto.randomUUID(), Reason: reverse ? reasonText : undefined };
+            // New identity and fresh authorization, but the same server revision
+            // fence. An earlier request can win the race only once.
+            const request = { Id, Revision: replace ? legacy.Revision : Revision,
+                OperationId: crypto.randomUUID(), Reason: reverse ? reasonText : undefined };
             const entry: PendingStockOperation = { version: 1, account, namespace, action, request };
             sessionStorage.setItem(storageKey, JSON.stringify(entry));
             pending = request;
@@ -394,24 +421,31 @@ export function appendStockOperation(options: StockOperationOptions) {
         if (result?.Id !== Id || result.OperationId?.toLowerCase() !== pending.OperationId.toLowerCase() ||
             !positiveInt64(result.Revision) || BigInt(result.Revision) !== BigInt(pending.Revision) + 1n)
             return;
+        retireLegacy(pending);
         sessionStorage.removeItem(storageKey);
         pending = undefined;
         update();
         await options.refresh(Id);
     }, invalidMessage);
-    const submit = actionButton(label, () => confirmDialog(label + "?", invoke), !reverse);
+    const submit = actionButton(label, () => confirmDialog(label + "?", invoke(false)), !reverse);
+    const replace = actionButton(localText("Site.Commercial.ReplaceLegacyOperation", "Replace earlier operation"), () =>
+        confirmDialog(localText("Site.Commercial.ConfirmLegacyReplacement",
+            "The earlier request may still arrive. Submit a replacement for the same document revision?"), invoke(true)));
     const inspect = actionButton(localText("Site.Commercial.CheckOperation", "Check outcome"),
         command(content, () => reconcile(), invalidMessage));
     const update = () => {
-        reason.readOnly = pending != null;
+        reason.readOnly = pending != null || (!!legacy && !replacementAuthorized);
         submit.textContent = pending ? retryLabel : label;
-        submit.hidden = legacy || (!eligible && !pending);
-        inspect.hidden = !pending;
-        progress.textContent = legacy
-            ? localText("Site.Commercial.LegacyOperation", "An earlier pending operation has no account binding. Check its recorded outcome.")
-            : pending ? unknown : "";
+        submit.hidden = !pending && (!!legacy || !eligible);
+        replace.hidden = !legacy || !!pending || !replacementAuthorized;
+        inspect.hidden = !pending && !legacy;
+        progress.textContent = pending ? unknown : legacy
+            ? replacementAuthorized
+                ? localText("Site.Commercial.LegacyReplacementAvailable", "The earlier operation is unresolved. You can submit a replacement for this revision.")
+                : localText("Site.Commercial.LegacyOperation", "An earlier pending operation has no account binding. Check its recorded outcome.")
+            : "";
     };
-    actions.append(submit, inspect);
+    actions.append(submit, inspect, replace);
     summary.append(progress);
     update();
 }

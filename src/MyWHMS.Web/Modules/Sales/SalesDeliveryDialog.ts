@@ -22,7 +22,9 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
         header.append(badge);
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
+        let sourceLookup: SourceLineLookup | undefined;
         const reload = async (newId: string) => {
+            sourceLookup?.retire();
             changed();
             await render(await SalesDeliveryService.Retrieve({ Id: newId }));
         };
@@ -55,7 +57,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
             const table = lineTable([text.OrderLine, text.Unit, text.Quantity, ""]);
             const unitOptions = units.items.map(item => ({ value: String(item.Id), label: item.Name }));
             const fields = new Map<string, { source: HTMLSelectElement; unit: HTMLSelectElement; quantity: HTMLInputElement }>();
-            const lookup = new SourceLineLookup();
+            const lookup = sourceLookup = new SourceLineLookup();
             let selectedParent = delivery.SalesOrderId ?? "";
             const originalParent = selectedParent;
             const originalDate = date.value;
