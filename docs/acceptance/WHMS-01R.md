@@ -1,5 +1,7 @@
 # WHMS-01R foundation hardening
 
+**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Pending independent review. [Evidence manifest](evidence/WHMS-01R.md)
+
 The reviewed baseline is `1895730b2871fe2f5acf100dbc4c08e8c034fd17` on `main`, after [WHMS-01A](WHMS-01A.md), [WHMS-01B](WHMS-01B.md) and [WHMS-01C](WHMS-01C.md). The [source mapping](../porting/FEATURE_PARITY_MATRIX.md) covers the shared masters and warehouse security. This increment hardens their Serenity implementations and defines mandatory criteria for Inventory Core and document increments.
 
 The scope and session changes follow `01C-SEC-01` from the mapping. Product, units and alternate conversions follow `01B-UOM-01`. Tax, sequence allocation and currency display follow `01B-NUMBER-01` and `01B-SETTINGS-01`. Historical protections attach to the mapped inventory, costing and document increments through their own acceptance criteria.
@@ -20,6 +22,25 @@ The scope and session changes follow `01C-SEC-01` from the mapping. Product, uni
 `F01-03` (P2) is **DEFERRED_WITH_MANDATORY_GATE** for enforcement against historical records. WHMS-01R can protect current product and conversion setup and capture exact quantities and factors in an active transaction. WHMS-02A must establish stable base UOM, historical eligibility, and base currency protection when it creates durable transaction history. WHMS-02C must verify base currency and amount protection for valued history. WHMS-02D and the document increments must write and consume frozen line snapshots. See the [domain contract](../domain/UOM_CURRENCY_LOCALIZATION.md#master-data-invariants-and-dependent-gates) and [increment criteria](../roadmap/INCREMENTS.md).
 
 Owner decisions due in dependent increments include the effect of `Physical` edits for products with history if the flag governs inventory eligibility, and Q-08 tax basis, rounding and valuation bounds. Any migration that changes the meaning of historical base UOM or currency requires separate Owner approval.
+
+## Observed results
+
+The clean implementation revision `c9f301cce13c4ac582b75d1cb7449d5b9e5a9a9b` passed 433 runtime checks with zero failures and zero skipped runtime checks. This total counts 194 master-data HTTP, 59 historical and 59 additional warehouse HTTP, 45 UOM and numbering SQL, 37 scope SQL, and 39 grouped Chrome checks. Browser checks included 30 invalid entries and six browser-created records. Changing display precision from three places to zero preserved the exact price through save and reopen. Chrome recorded zero console errors and zero page errors.
+
+| Finding | Disposition | Actual result and remaining limit |
+|---|---|---|
+| F01-01 | FIXED | The internal guard rejected transactionless and completed units of work. Independent SQL sessions observed grant revocation wait for the actual Warehouse Update handler through commit for specific scope and rollback for all scope. The SQL fixture supplies functional permissions to the handler. HTTP verifies native permissions in separate requests. The helper relies on the [native request connection lifetime](../architecture/SECURITY_ARCHITECTURE.md). |
+| F01-02 | FIXED | The SQL fixture verified factor one, the quantity and factor bounds, exact multiplication and rejection, lock release on commit and rollback, and both setup race orderings. Document persistence is a dependent gate. |
+| F01-03 | DEFERRED_WITH_MANDATORY_GATE | Future enforcement is assigned to Inventory Core and document increments. |
+| F01-04 | FIXED | Native role permission and membership changes, administration scope and lookup revocations, restoration, deactivation and SQL state after denied writes passed. The inactive user's existing cookie lost authentication on the next check. The next-request contract governs the server and cannot recall data already returned to the client. |
+| F01-05 | FIXED | Chrome exercised the actual price, tax and factor forms and grids using both supported cultures. Request payloads and service retrieval preserved the exact decimal strings through culture and display changes. |
+| F01-06 | FIXED | The evidence manifest associates the tested Git and assembly revisions with tool versions, baseline reproductions, raw receipt hashes and verified cleanup. |
+
+Locked restore, Release compilation, Sergen MVC and modular ServerTypes generation, TypeScript verification, publish, generated-source and lockfile drift checks, and `git diff --check` passed. The build and artifact audit excluded repository vendor files and machine-local settings. Vendor integrity verified 4,858 committed Serenity files and both local-only pins. Four vendor regressions and the WHMS-01A source inventory comparison passed.
+
+WHMS-01R carries no migration. Replay verified the prior WHMS-01A and WHMS-01B baseline oracles rejected the expected missing tables with SQL errors 51010 and 51020 respectively. The candidate fresh, WHMS-01B upgrade and repeat runs recorded seven versions through `20261207020000` and preserved both upgrade and repeat sentinels. Cleanup dropped the temporary databases and confirmed removal of the LocalDB registrations and scratch directories.
+
+Hosted CI remediation is **OUT OF SCOPE**. G-PARITY functional, production readiness and the unimplemented business gates remain **NOT_VERIFIED**.
 
 ## Local replay
 

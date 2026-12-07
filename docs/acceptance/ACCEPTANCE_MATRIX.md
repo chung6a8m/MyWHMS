@@ -24,4 +24,4 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 
 ## WHMS-01R
 
-See the [foundation hardening receipt](WHMS-01R.md) for the G-SEC, G-TXN, G-CONC, G-UOM and G-I18N remediation assertions and local verification status. The [historical master-data criteria](../domain/UOM_CURRENCY_LOCALIZATION.md#master-data-invariants-and-dependent-gates) apply to 02A, 02C, 02D and the assigned document increments. G-PARITY functional, G-DEPLOY and the unimplemented inventory and document gates remain **NOT_VERIFIED**.
+**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Pending independent review. The [foundation hardening receipt](WHMS-01R.md) records scoped G-SEC, G-TXN, G-CONC, G-UOM and G-I18N assurance and the previous increment replays. The [historical master-data criteria](../domain/UOM_CURRENCY_LOCALIZATION.md#master-data-invariants-and-dependent-gates) apply to 02A, 02C, 02D and the assigned document increments. G-PARITY functional, G-DEPLOY and the unimplemented inventory and document gates remain **NOT_VERIFIED**.
