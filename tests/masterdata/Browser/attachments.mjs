@@ -42,6 +42,18 @@ try {
     assert.equal(await page.locator("#AttachmentOwnerKind").inputValue(), fixture.OwnerKind);
     assert.equal(await page.locator("#AttachmentOwnerId").inputValue(), fixture.OwnerId);
     assert.match(await page.locator("#AttachmentUpload").textContent(), /Tải|Đính|Tệp/i);
+    const ownerRequest = { OwnerKind: fixture.OwnerKind, OwnerId: fixture.OwnerId };
+    const rejected = await page.request.post(new URL(`Services/${path}/Upload`, base).href, {
+        multipart: { ...ownerRequest, File: { name: "no-csrf.png", mimeType: "image/png", buffer: bytes } }
+    });
+    assert.equal(rejected.status(), 400);
+    const csrf = (await context.cookies(base.href)).find(cookie => cookie.name === "CSRF-TOKEN");
+    const beforeUpload = await page.request.post(new URL(`Services/${path}/List`, base).href, {
+        headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data: ownerRequest
+    });
+    assert.equal(beforeUpload.status(), 200);
+    assert.deepEqual((await beforeUpload.json()).Files, []);
+    pass("05C browser multipart without antiforgery does not create an attachment for an authenticated, authorized owner");
     await page.locator("#AttachmentFile").setInputFiles({ name: fileName, mimeType: "image/png", buffer: bytes });
     const sent = page.waitForResponse(reply => reply.url().endsWith(`/Services/${path}/Upload`));
     await page.locator("#AttachmentUpload").click();
