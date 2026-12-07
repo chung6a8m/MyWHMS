@@ -31,6 +31,7 @@ internal sealed class TransferConcurrencyContracts(string connectionString, IDbC
         fixture.ReceiptFaultRollsBackSavepoint();
         fixture.GrantRevocationWaitsForDispatch();
         fixture.ReservationSerializesWithDispatch();
+        fixture.OppositeRoutesConserveQuantityAndValue();
         fixture.ReceiptReversalProtectsReservation();
     }
 
@@ -145,6 +146,68 @@ internal sealed class TransferConcurrencyContracts(string connectionString, IDbC
         AssertStock(source, product, 1m, 5m, 0m, "04A-CONC-02 successful retry consumes only its own quantity and value");
     }
 
+    private void OppositeRoutesConserveQuantityAndValue()
+    {
+        var product = Item("OPPOSITE-ROUTES");
+        Seed(source, product, 5m, 11m);
+        Seed(destination, product, 4m, 7m);
+        var outbound = Confirm(product, 2m, source, destination);
+        var inbound = Confirm(product, 3m, destination, source);
+        var outboundIssue = Guid.NewGuid();
+        var inboundIssue = Guid.NewGuid();
+        var (outboundDispatched, inboundDispatched) = RunTogether(outbound, outboundIssue, inbound, inboundIssue, TransferAction.Dispatch);
+        Check("04A-CONC-03 both opposite-route dispatches commit without retries",
+            outboundDispatched is { State: TransferState.Dispatched, Replayed: false } &&
+            inboundDispatched is { State: TransferState.Dispatched, Replayed: false });
+        AssertStock(source, product, 3m, 33m, 0m, "04A-CONC-03 first warehouse preserves its remaining local cost");
+        AssertStock(destination, product, 1m, 7m, 0m, "04A-CONC-03 second warehouse preserves its remaining local cost");
+
+        var outboundReceipt = Guid.NewGuid();
+        var inboundReceipt = Guid.NewGuid();
+        var (outboundReceived, inboundReceived) = RunTogether(outboundDispatched, outboundReceipt, inboundDispatched,
+            inboundReceipt, TransferAction.Receive);
+        Check("04A-CONC-03 both opposite-route receipts commit with matching transfer revisions and effective receipt links",
+            outboundReceived is { State: TransferState.Received, Replayed: false } &&
+            inboundReceived is { State: TransferState.Received, Replayed: false } &&
+            TransferMatches(observer, outboundReceived, effectiveReceipt: true) && TransferMatches(observer, inboundReceived, effectiveReceipt: true));
+        Check("04A-CONC-03 four bindings preserve the original quantity and value on each route",
+            Execute(observer, """
+                SELECT COUNT(*) FROM dbo.WarehouseTransferCommand WHERE TransferId IN (@Outbound, @Inbound);
+                """, ("@Outbound", outbound.Id), ("@Inbound", inbound.Id)) is 4 &&
+            LegMatches(outbound.Id, TransferAction.Dispatch, outboundIssue, source, product, -2m, -22m) &&
+            LegMatches(outbound.Id, TransferAction.Receive, outboundReceipt, destination, product, 2m, 22m) &&
+            LegMatches(inbound.Id, TransferAction.Dispatch, inboundIssue, destination, product, -3m, -21m) &&
+            LegMatches(inbound.Id, TransferAction.Receive, inboundReceipt, source, product, 3m, 21m));
+        AssertStock(source, product, 6m, 54m, 0m, "04A-CONC-03 first warehouse incorporates the second warehouse's carrying value");
+        AssertStock(destination, product, 3m, 29m, 0m, "04A-CONC-03 second warehouse incorporates the first warehouse's carrying value");
+    }
+
+    private (TransferResult First, TransferResult Second) RunTogether(TransferResult first, Guid firstOperation,
+        TransferResult second, Guid secondOperation, TransferAction action)
+    {
+        using var gate = new Barrier(2);
+        Task<TransferResult> Start(TransferResult transfer, Guid operation) => Task.Run(() => Commit(work =>
+        {
+            if (!gate.SignalAndWait(TimeSpan.FromSeconds(10)))
+                throw new TimeoutException($"Both opposite-route {action} transactions must reach the start barrier.");
+            return transfers.Change(work, transfer.Id, transfer.Revision, action, operation);
+        }));
+
+        var results = Task.WhenAll(Start(first, firstOperation), Start(second, secondOperation))
+            .WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+        return (results[0], results[1]);
+    }
+
+    private bool LegMatches(long transfer, TransferAction action, Guid operation, int warehouse, int product, decimal quantity, decimal value) =>
+        Execute(observer, """
+            SELECT COUNT(*) FROM dbo.WarehouseTransferCommand AS command
+            JOIN dbo.InventoryLedger AS movement ON movement.OperationId = command.OperationId
+            WHERE command.OperationId = @Operation AND command.TransferId = @Transfer AND command.Action = @Action
+                AND movement.WarehouseId = @Warehouse AND movement.ProductId = @Product
+                AND movement.QuantityDelta = @Quantity AND movement.ValueDelta = @Value;
+            """, ("@Operation", operation), ("@Transfer", transfer), ("@Action", (byte)action), ("@Warehouse", warehouse),
+            ("@Product", product), ("@Quantity", quantity), ("@Value", value)) is 1;
+
     private void ReceiptReversalProtectsReservation()
     {
         const long order = 40000004502L;
@@ -230,9 +293,11 @@ internal sealed class TransferConcurrencyContracts(string connectionString, IDbC
         Commit(work => new QuantityPosting(Context(actor)).Post(work, new(Guid.NewGuid(), "GoodsReceive", ++stockDocumentId,
             Date, [new(1, warehouse, product, unit, quantity, AcquisitionUnitCost: unitCost)])));
 
-    private TransferResult Confirm(int product, decimal quantity) => Commit(work =>
+    private TransferResult Confirm(int product, decimal quantity) => Confirm(product, quantity, source, destination);
+
+    private TransferResult Confirm(int product, decimal quantity, int fromWarehouse, int toWarehouse) => Commit(work =>
     {
-        var draft = transfers.Save(work, null, null, source, destination, Date, [new(product, unit, quantity)]);
+        var draft = transfers.Save(work, null, null, fromWarehouse, toWarehouse, Date, [new(product, unit, quantity)]);
         return transfers.Change(work, draft.Id, draft.Revision, TransferAction.Confirm);
     });
 
