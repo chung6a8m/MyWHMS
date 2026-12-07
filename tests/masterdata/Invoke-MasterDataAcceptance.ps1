@@ -12,6 +12,8 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Counts,
     [Parameter(ParameterSetName = 'Full')][switch]$Returns,
     [Parameter(ParameterSetName = 'Full')][switch]$Reports,
+    [Parameter(ParameterSetName = 'Full')][switch]$Attachments,
+    [Parameter(ParameterSetName = 'Full')][switch]$Todo,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
@@ -55,6 +57,8 @@ $receipt = [ordered]@{
     sales = [bool]$Sales
     returns = [bool]$Returns
     reports = [bool]$Reports
+    attachments = [bool]$Attachments
+    todo = [bool]$Todo
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
@@ -256,6 +260,10 @@ try {
             MYWHMS_RETURNS_BROWSER_SCRIPT = $null
             MYWHMS_REPORTS = if ($Reports) { '1' } else { '0' }
             MYWHMS_REPORTS_BROWSER_SCRIPT = $null
+            MYWHMS_ATTACHMENTS = if ($Attachments) { '1' } else { '0' }
+            MYWHMS_ATTACHMENTS_BROWSER_SCRIPT = $null
+            MYWHMS_TODO = if ($Todo) { '1' } else { '0' }
+            MYWHMS_TODO_BROWSER_SCRIPT = $null
             MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
             MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
@@ -284,6 +292,8 @@ try {
                 if ($Counts) { $browserEnvironment['MYWHMS_COUNTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'counts.mjs' }
                 if ($Returns) { $browserEnvironment['MYWHMS_RETURNS_BROWSER_SCRIPT'] = Join-Path $browserTests 'returns.mjs' }
                 if ($Reports) { $browserEnvironment['MYWHMS_REPORTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'reports.mjs' }
+                if ($Attachments) { $browserEnvironment['MYWHMS_ATTACHMENTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'attachments.mjs' }
+                if ($Todo) { $browserEnvironment['MYWHMS_TODO_BROWSER_SCRIPT'] = Join-Path $browserTests 'todo.mjs' }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }

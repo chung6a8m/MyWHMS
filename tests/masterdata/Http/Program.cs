@@ -268,6 +268,16 @@ try
             var reports = await WarehouseReportMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
             await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_REPORTS_BROWSER_SCRIPT", viewerId, reports);
         }
+        if (Environment.GetEnvironmentVariable("MYWHMS_ATTACHMENTS") == "1")
+        {
+            var attachments = await WarehouseAttachmentMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
+            await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_ATTACHMENTS_BROWSER_SCRIPT", viewerId, attachments);
+        }
+        if (Environment.GetEnvironmentVariable("MYWHMS_TODO") == "1")
+        {
+            var todo = await PersonalTodoMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
+            await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_TODO_BROWSER_SCRIPT", viewerId, todo);
+        }
     }
     finally
     {
@@ -447,6 +457,8 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
 
     public Task<HttpResponseMessage> PostResponse(string path, object body) => SendPost("/Services/" + path, body);
 
+    public Task<HttpResponseMessage> PostForm(string path, MultipartFormDataContent content) => SendPostContent("/Services/" + path, content);
+
     async Task<Reply> PostPath(string path, object body)
     {
         using var response = await SendPost(path, body);
@@ -456,13 +468,15 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
         return new Reply(response.StatusCode, payload);
     }
 
-    async Task<HttpResponseMessage> SendPost(string path, object body)
+    Task<HttpResponseMessage> SendPost(string path, object body) =>
+        SendPostContent(path, JsonContent.Create(body, options: new JsonSerializerOptions()));
+
+    async Task<HttpResponseMessage> SendPostContent(string path, HttpContent content)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
         if (handler.CookieContainer.GetCookies(address)["CSRF-TOKEN"]?.Value is not { Length: > 0 } csrf)
             throw new FixtureFailure("Native sign-in did not issue the antiforgery cookie.");
         request.Headers.Add("X-CSRF-TOKEN", Uri.UnescapeDataString(csrf));
-        request.Content = JsonContent.Create(body, options: new JsonSerializerOptions());
         return await Client.SendAsync(request, token);
     }
 

@@ -1,4 +1,5 @@
 import { confirmDialog, notifyError } from "@serenity-is/corelib";
+import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, confirmDiscard, decimalInput,
     decimalValue, draftDecimal, el, field, input, lineTable, localDate, openDialog, refreshAfterCommand,
@@ -37,6 +38,7 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
 
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
+        appendAttachmentLink(actions, "CommercialReturn", data.Id);
         const reload = async (newId: string) => {
             retireEditor?.();
             changed();

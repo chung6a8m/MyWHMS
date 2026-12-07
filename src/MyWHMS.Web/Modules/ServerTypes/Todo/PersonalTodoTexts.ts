@@ -1,0 +1,31 @@
+﻿import { proxyTexts } from "@serenity-is/corelib";
+
+export const PersonalTodoTexts: {
+    asKey(): typeof PersonalTodoTexts;
+    asTry(): typeof PersonalTodoTexts;
+    readonly Add: string;
+    readonly AddItem: string;
+    readonly Completed: string;
+    readonly ConfirmDelete: string;
+    readonly Delete: string;
+    readonly Description: string;
+    readonly Edit: string;
+    readonly Empty: string;
+    readonly Invalid: string;
+    readonly ItemDescription: string;
+    readonly ItemName: string;
+    readonly Items: string;
+    readonly LoadFailed: string;
+    readonly Loading: string;
+    readonly Name: string;
+    readonly Next: string;
+    readonly Page: string;
+    readonly Previous: string;
+    readonly Progress: string;
+    readonly Reload: string;
+    readonly RemoveItem: string;
+    readonly RevisionConflict: string;
+    readonly Save: string;
+    readonly Title: string;
+    readonly Unavailable: string;
+} = /*#__PURE__*/ proxyTexts({}, 'Site.PersonalTodo.', {}) as any;
