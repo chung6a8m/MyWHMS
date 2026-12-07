@@ -15,7 +15,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-02B | Reservation and configurable negative quantity policy — **CLOSED (LOCAL VERIFIED)** | 02A |
 | WHMS-02C | Warehouse moving average and deficit cost settlement — **CLOSED (LOCAL VERIFIED)** | 02B |
 | WHMS-02D | Posting lifecycle, correction, reversal and recovery — **CLOSED (LOCAL VERIFIED)** | 02C |
-| WHMS-03A | Purchase Order -> Goods Receive | 02D |
+| WHMS-02R | Posting identity, exact command replay, historical integrity and dependency authorization — **LOCAL VERIFIED**, independent review pending | 02D |
+| WHMS-03A | Purchase Order -> Goods Receive | 02R independent review and 03A entry decisions |
 | WHMS-03B | Sales Order -> Delivery | 03A |
 | WHMS-04A | Transfer | 03B |
 | WHMS-04B | Adjustment + Scrapping | 04A |
@@ -28,6 +29,6 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 
 WHMS-01R was merged in [PR #8](https://github.com/chung6a8m/MyWHMS/pull/8) and closed on 2026-12-07 on the Owner-approved local verification and independent static review basis. The tested HEAD `91cddea` and merge commit `59194b1` have identical Git trees. See the [closeout receipt](../acceptance/evidence/WHMS-01R-CLOSEOUT.md) and [acceptance record](../acceptance/WHMS-01R.md). Hosted CI is outside this closeout basis and no main CI PASS is claimed.
 
-WHMS-02A through WHMS-02D closed on Owner-authorized laptop evidence. WHMS-03A is next. [Quantity ledger closeout](../acceptance/WHMS-02A.md) · [Reservation and negative policy closeout](../acceptance/WHMS-02B.md) · [Valuation closeout](../acceptance/WHMS-02C.md) · [Posting lifecycle and recovery closeout](../acceptance/WHMS-02D.md)
+WHMS-02A through WHMS-02D closed on Owner-authorized laptop evidence. WHMS-03A entry requires disposition of the four WHMS-02R findings and independent review. [Inventory hardening](../acceptance/WHMS-02R.md) · [Purchase receipt entry contract](../domain/PURCHASE_RECEIPT_ENTRY.md)
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

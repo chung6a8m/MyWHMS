@@ -15,5 +15,6 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 | Q-09 | Direct versus two-stage transfer, in-transit quantity/value, permissions and partial receipt | 04A |
 | Q-10 | [Owner approved](OWNER_DECISIONS.md#whms-02d-shared-reversal-approved-2026-12-07) single whole-operation compensation, dependency order, latest-effective valuation, deficit and delivery-reservation safeguards for 02D. Workflow-specific dependency and count freeze decisions remain due before their own implementation. | 02D shared contract, then 03A–05A as applicable, especially 04C |
 | Q-11 | Production RPO/RTO, retention, actual host resources, reverse proxy and operational security | 06B |
+| Q-12 | When independently rounded partial receipt amounts differ from the rounded PO line extension, decide whether each receipt keeps its own rounded amount or distributes the rounding remainder across receipts so full fulfillment reconciles to the PO line. Decide how an intentional short close affects any remainder. | 03A |
 
 See the [parity register](../porting/FEATURE_PARITY_MATRIX.md#decision-boundaries-from-the-source) for evidence supporting the WHMS-01A disposition. Remaining decisions require owner approval before their dependent features.
