@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { commercialReview } from "./commercial-review.mjs";
+import { commercialLegacyCollision } from "./commercial-legacy-collision.mjs";
 
 export async function commercialHardening(fixture) {
     const { page, modal, confirm, open, reopen, picker, service, orderPath, stockPath, local, pass,
@@ -541,6 +542,10 @@ export async function commercialHardening(fixture) {
     sql.operations[0].reason = lostReverse.Reason;
     pass(`03R REC-02/09 lost Reverse acknowledgement preserves the replacement reason ${stockPath}`,
         { attempted: lostReverse, revision: committedReverse.Revision, replayed: true });
+    if (process.env.MYWHMS_COUNTS === "1") {
+        await commercialLegacyCollision({ page, confirm, reopenDocument, service, stockPath, stockDraft, createOrder,
+            otherProduct, button, response, pass, base, accountId });
+    }
     await review();
     return { expectedConsole, sql };
 }

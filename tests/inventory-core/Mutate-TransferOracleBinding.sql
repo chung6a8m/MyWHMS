@@ -13,6 +13,27 @@ IF @Probe = 'Missing'
 IF @Probe = 'ReceiptDate'
     UPDATE dbo.WarehouseTransferCommand SET ReceiptDate = DATEADD(day, 1, ReceiptDate)
     WHERE OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a02';
+IF @Probe = 'ExplicitDateLost'
+BEGIN
+    UPDATE dbo.WarehouseTransferCommand SET ReceiptDate = NULL
+    WHERE OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a02' AND ReceiptDate IS NOT NULL;
+    IF @@ROWCOUNT <> 1 THROW 51990, 'Missing original explicit receipt-date fixture.', 1;
+END;
+IF @Probe = 'OmittedDateAdded'
+BEGIN
+    UPDATE command SET ReceiptDate = document.DocumentDate
+    FROM dbo.WarehouseTransferCommand AS command
+    JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
+    WHERE command.OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a05' AND command.ReceiptDate IS NULL;
+    IF @@ROWCOUNT <> 1 THROW 51990, 'Missing original omitted receipt-date fixture.', 1;
+END;
+IF @Probe = 'HistoricalState'
+BEGIN
+    ALTER TABLE dbo.WarehouseTransferCommand NOCHECK CONSTRAINT CK_WarehouseTransferCommand_Action;
+    UPDATE dbo.WarehouseTransferCommand SET ResultingState = 4
+    WHERE OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a03' AND ResultingState = 3;
+    IF @@ROWCOUNT <> 1 THROW 51990, 'Missing nonfinal historical transfer command.', 1;
+END;
 IF @Probe = 'Reason'
     UPDATE dbo.WarehouseTransferCommand SET ReversalReason = N'Changed reason'
     WHERE OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a03';

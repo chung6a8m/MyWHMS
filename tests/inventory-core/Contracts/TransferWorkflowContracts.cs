@@ -16,6 +16,7 @@ internal sealed class TransferWorkflowContracts(string connectionString, IDbConn
     private static readonly Guid RestartReceive = Guid.Parse("8c5af5b7-92f4-4da5-89e7-041299040a02");
     private static readonly Guid RestartReverseReceipt = Guid.Parse("8c5af5b7-92f4-4da5-89e7-041299040a03");
     private static readonly Guid RestartReverseDispatch = Guid.Parse("8c5af5b7-92f4-4da5-89e7-041299040a04");
+    private static readonly Guid RestartReceiveWithoutDate = Guid.Parse("8c5af5b7-92f4-4da5-89e7-041299040a05");
     private readonly InventoryFixtureContext context = Context(actor);
     private long stockDocumentId;
 
@@ -64,6 +65,41 @@ internal sealed class TransferWorkflowContracts(string connectionString, IDbConn
             var result = workflow.Change(work, transfer, input, action, operation, reason, receiptDate);
             Check($"04A-REC-01 after restart {action} replays historical revision and result",
                 result == new TransferResult(transfer, input + 1, state, operation, Replayed: true));
+        }
+        work.Commit();
+    }
+
+    public static void ReplayReceiptDatesAfterUpgrade(string connectionString)
+    {
+        using var observer = OpenConnection(connectionString);
+        var user = (int)Execute(observer, "SELECT UserId FROM dbo.Users WHERE Username = @User;", ("@User", UserName))!;
+        var transfer = (long)Execute(observer, """
+            SELECT TransferId FROM dbo.WarehouseTransferCommand WHERE OperationId = @Operation;
+            """, ("@Operation", RestartDispatch))!;
+        using var writer = OpenConnection(connectionString);
+        using var work = BusinessUnitOfWork.Begin(writer);
+        var workflow = new TransferWorkflow(Context(user));
+        foreach (var (operation, revision, suppliedDate) in new (Guid, long, DateOnly?)[]
+        {
+            (RestartReceive, 3L, Date), (RestartReceiveWithoutDate, 5L, null)
+        })
+        {
+            var description = suppliedDate.HasValue ? "explicit date" : "omitted date";
+            var effectiveDate = (DateTime)Execute(observer, """
+                SELECT document.DocumentDate FROM dbo.InventoryOperation AS operation
+                JOIN dbo.InventoryDocument AS document ON document.Id = operation.DocumentId
+                WHERE operation.OperationId = @Operation;
+                """, ("@Operation", operation))!;
+            var changedDate = suppliedDate.HasValue ? null : (DateOnly?)DateOnly.FromDateTime(effectiveDate);
+            Check($"F20-02 historical Receive {description} inspects as Committed after upgrade", workflow.Inspect(work,
+                transfer, revision, TransferAction.Receive, operation, receiptDate: suppliedDate) == "Committed");
+            Check($"F20-02 historical Receive {description} replays its original result after upgrade", workflow.Change(work,
+                transfer, revision, TransferAction.Receive, operation, receiptDate: suppliedDate) ==
+                new TransferResult(transfer, revision + 1, TransferState.Received, operation, Replayed: true));
+            Check($"F20-02 historical Receive {description} rejects a changed date-presence tuple on inspection", workflow.Inspect(work,
+                transfer, revision, TransferAction.Receive, operation, receiptDate: changedDate) == "Conflicted");
+            Reject($"F20-02 historical Receive {description} rejects a changed date-presence tuple on replay", "InventoryReplayConflict", () =>
+                workflow.Change(work, transfer, revision, TransferAction.Receive, operation, receiptDate: changedDate));
         }
         work.Commit();
     }
@@ -127,7 +163,7 @@ internal sealed class TransferWorkflowContracts(string connectionString, IDbConn
             LedgerMatches(RestartReverseReceipt, destination, secondItem, -4m, -8m));
         AssertStock(destination, item, 2m, 20m, "04A-REV-01 destination stock is restored after receipt compensation");
 
-        var rereceived = Change(receiptReversed, TransferAction.Receive, Guid.NewGuid());
+        var rereceived = Change(receiptReversed, TransferAction.Receive, RestartReceiveWithoutDate);
         var secondReverse = Change(rereceived, TransferAction.ReverseReceipt, Guid.NewGuid(), Reason);
         var terminal = Change(secondReverse, TransferAction.ReverseDispatch, RestartReverseDispatch, Reason);
         Check("04A-REV-01 dispatch reversal is terminal and restores both original exact amounts",

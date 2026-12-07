@@ -82,10 +82,30 @@ IF EXISTS (
     ) AS history
     JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = history.TransferId
     WHERE history.ResultingRevision <> transfer.Revision - history.LatestRank + 1
+        OR history.ResultingState <> CASE history.Action WHEN 3 THEN 3 WHEN 4 THEN 4 WHEN 5 THEN 3 WHEN 6 THEN 6 ELSE 0 END
         OR (history.LatestRank = 1 AND history.ResultingState <> transfer.State)
         OR NOT ((history.Action = 3 AND history.PriorAction = 0 AND history.InputRevision >= 2)
             OR (history.Action IN (4, 6) AND history.PriorAction IN (3, 5))
             OR (history.Action = 5 AND history.PriorAction = 4 AND history.InventoryDocumentId = history.PriorDocumentId))
 ) THROW 51945, 'Transfer command revisions do not form the historical transition sequence.', 1;
+
+-- The fixture submits these two inputs explicitly in TransferWorkflowContracts.
+-- A stock document stores the effective date and cannot recover whether it was supplied.
+DECLARE @HistoricalFixture bigint = (SELECT TransferId FROM dbo.WarehouseTransferCommand
+    WHERE OperationId = '8c5af5b7-92f4-4da5-89e7-041299040a01');
+IF @HistoricalFixture IS NOT NULL
+BEGIN
+    IF EXISTS (
+        SELECT expected.OperationId, expected.InputRevision, expected.ReceiptDate
+        FROM (VALUES
+            (CONVERT(uniqueidentifier, '8c5af5b7-92f4-4da5-89e7-041299040a02'), 3, CONVERT(date, '20261207')),
+            (CONVERT(uniqueidentifier, '8c5af5b7-92f4-4da5-89e7-041299040a05'), 5, CONVERT(date, NULL))
+        ) AS expected(OperationId, InputRevision, ReceiptDate)
+        EXCEPT
+        SELECT OperationId, InputRevision, ReceiptDate FROM dbo.WarehouseTransferCommand
+        WHERE TransferId = @HistoricalFixture AND Action = 4
+    ) THROW 51946, 'Historical transfer fixture receipt date differs from its original command input.', 1;
+    PRINT 'F20-02 PASS: both historical transfer fixture receipt-date tuples match their original inputs';
+END;
 
 PRINT '04A-ORACLE-01 PASS: independent transfer state, exact acquisition, and operation bindings';

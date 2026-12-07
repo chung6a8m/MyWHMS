@@ -560,7 +560,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     [switch]$LegacyApplication, [switch]$BeforeSalesApplication, [string]$LogName) {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'adjustment-upgrade', 'count-upgrade', 'count-upgrade-replay' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'transfer-upgrade-replay', 'adjustment-upgrade', 'count-upgrade', 'count-upgrade-replay' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -574,7 +574,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
             "-p:SmokePublishDirectory=$Application", '--nologo', '--tl:off')
         if ($LegacyApplication) { $buildArgs += '-p:IncludePurchasingContracts=false' }
         if ($LegacyApplication -or $BeforeSalesApplication) { $buildArgs += '-p:IncludeSalesContracts=false' }
-        if ($withTransfer -and $Mode -in 'fresh', 'transfer-upgrade') { $buildArgs += '-p:IncludeTransferContracts=true' }
+        if ($withTransfer -and $Mode -in 'fresh', 'transfer-upgrade', 'transfer-upgrade-replay') { $buildArgs += '-p:IncludeTransferContracts=true' }
         if ($withAdjustment -and $Mode -in 'fresh', 'adjustment-upgrade') { $buildArgs += '-p:IncludeAdjustmentContracts=true' }
         if ($withCount -and $Mode -in 'fresh', 'count-upgrade', 'count-upgrade-replay', 'count-hardening') { $buildArgs += '-p:IncludeCountContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
@@ -1050,8 +1050,10 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         if ($withWarehouseHardening) {
             $beforeHistoricalReplay = @(Read-StockFingerprint 'before-count-upgrade-replay' $upgradeDb -IncludePurchasing -IncludeSales -WarehouseVersion 1800)
             Invoke-InventoryFixture $source $application 'count-upgrade-replay'
+            Invoke-InventoryFixture $source $application 'transfer-upgrade-replay'
             $afterHistoricalReplay = @(Read-StockFingerprint 'after-count-upgrade-replay' $upgradeDb -IncludePurchasing -IncludeSales -WarehouseVersion 1800)
             Assert-StockFingerprint $beforeHistoricalReplay $afterHistoricalReplay 'count-upgrade-replay' -IncludePurchasing -IncludeSales -WarehouseVersion 1800
+            $receipt.checks['fixture-transfer-upgrade-replay'].stockFingerprints = 'preserved across count and transfer historical replays'
         } elseif ($withCount) { Invoke-InventoryFixture $source $application 'count-upgrade' }
         elseif ($withAdjustment) { Invoke-InventoryFixture $source $application 'adjustment-upgrade' }
         elseif ($withTransfer) { Invoke-InventoryFixture $source $application 'transfer-upgrade' }
@@ -1100,6 +1102,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         }) -SharedProbe Valuation
         Test-CommercialOracleMutations 'transfer-binding' 'Transfer' $transferOracle ([ordered]@{
             Missing = 51944; ReceiptDate = 51943; Reason = 51943; Revision = 51945; Duplicate = 51944; Audit = 51944
+            ExplicitDateLost = 51946; OmittedDateAdded = 51946; HistoricalState = 51945
         }) -SharedProbe Binding
     }
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {

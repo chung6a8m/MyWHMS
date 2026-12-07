@@ -17,7 +17,7 @@ var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING")
 var expectedCatalog = hardening switch
 {
     "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline"
-        or "terminal-guard-upgrade" or "transfer-upgrade" or "adjustment-upgrade" or "count-upgrade" or "count-upgrade-replay" => "InventoryUpgrade",
+        or "terminal-guard-upgrade" or "transfer-upgrade" or "transfer-upgrade-replay" or "adjustment-upgrade" or "count-upgrade" or "count-upgrade-replay" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -53,6 +53,11 @@ if (hardening == "adjustment-upgrade")
 }
 #endif
 #if TRANSFER_CONTRACTS
+if (hardening == "transfer-upgrade-replay")
+{
+    TransferWorkflowContracts.ReplayReceiptDatesAfterUpgrade(connectionString);
+    return;
+}
 if (hardening == "transfer-upgrade")
 {
     TransferWorkflowContracts.Run(connectionString);
