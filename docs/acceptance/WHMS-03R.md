@@ -1,6 +1,6 @@
 # WHMS-03R commercial workflow hardening acceptance
 
-**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Application, migration and candidate test inputs were qualified at `c9c1306b55bea91181090efc71b2389927f59d8b`. The evidence commit changes documentation only. Independent review and Owner acceptance remain pending.
+**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Round-one fixes were qualified at `3ec0f7c528a5e23e627abe9aeb357082fffce486`. The evidence commit changes documentation only. Independent re-review and Owner acceptance remain pending.
 
 The reviewed baseline is `f64f199ec3286f21bceede72b3b7b4a09c039ee7` through migration 1100. [WHMS-03A](WHMS-03A.md) and [WHMS-03B](WHMS-03B.md) retain their Owner-approved local closeouts. WHMS-03R carries separate evidence for independent review and Owner acceptance. Hosted CI remediation is outside scope.
 
@@ -15,7 +15,23 @@ The reviewed baseline is `f64f199ec3286f21bceede72b3b7b4a09c039ee7` through migr
 
 The [finding dispositions](WHMS-03R-DESIGN.md) identify the affected code and transaction boundaries.
 
-## Local results and raw evidence
+## Round-one review results
+
+The published application at `c9c1306b55bea91181090efc71b2389927f59d8b` supplied the RED runs for reviewed PR HEAD `c04c1ec1a53778d331e556cc1cfa5c1c4b81c33f`. The [review verification receipt](evidence/WHMS-03R-REVIEW-1.json) records the observed browser requests, persisted revisions, independent SQL assertions and publish SHA.
+
+| Finding | Reviewed candidate | Fixed candidate |
+|---|---|---|
+| F16-LEGACY-REC | For both Post and Reverse, the two browser dialogs returned Unknown and offered no way to continue. | Chrome exercised replacement completion and an earlier command arriving before the replacement, for both actions in each dialog. The late losing request received `InventoryReplayConflict`. SQL observes one original movement, one linked compensation when applicable, and no operation for either losing tuple. |
+| F16-STALE-UNLOCK | Late parent responses restored Add line, Save Draft and Confirm after a committed Cancel and a failed refresh. | Both dialogs retain disabled old controls after the delayed response. Reload uses the acknowledged ID. SQL verifies Cancelled with exactly one revision advance. |
+| F16-UPGRADE-SEAL | In an isolated populated 1100 database, two terminal allocations changed from ReleasedQuantity 2 to 1 while their release markers and zero remaining quantities stayed intact. The reviewed 1200 applied, and the independent oracle rejected the sealed records with 51926. | 1200 rejects release-only drift with 51118. Version history remains at 1100, neither guard is installed and all 23 fingerprints remain intact across rejection. The intact fixture then upgrades successfully and passes the same independent oracle. |
+
+The full round-one qualification passed 825 fresh Inventory checks, 12 candidate upgrade checks, 11 separate-process replay checks, eight independent oracle mutations and 705 Foundation, HTTP and Chrome checks. The prior named browser cases were preserved. The 48 additional checks are ten browser groups and 38 independent SQL assertions. The clean archive build, TypeScript, Sergen, Foundation Practice, provenance, source inventory and vendor checks passed.
+
+The tested DLL SHA-256 is `51A793B5CA899ACC2AB3FB462C4973618179B38DF50BE8865140119531B79136`. The round-one laptop archive is `%TEMP%/mywhms-03r-review/WHMS-03R-review-1-evidence.zip` with SHA-256 `017997B2A9742C5913A06446F22A6F6DFEA73E37CCF755BC6DDAFC9DC6CCE5F8`. All 417 checksums in the archive manifest were verified.
+
+## Original candidate results and raw evidence
+
+The original candidate qualification covered application, migration and test inputs at `c9c1306b55bea91181090efc71b2389927f59d8b`.
 
 - The fresh Inventory suite passed 825 checks, including the previous 813 and 12 new checks for the competing Sales Delivery Post and Sales Order Close. The staged and direct paths passed the previous 12 candidate upgrade checks. The separate-process fixture passed all 11 original restart and replay checks. Fresh, staged, direct and repeat paths reached migration `20261207120000`. The populated 1100 upgrade, replay and repeat preserved the applicable 23 table fingerprints. All eight independent oracle mutations returned their expected errors.
 - Foundation, authenticated HTTP and Chrome passed 657 checks. The case-name comparison preserved all 583 existing occurrences. WHMS-03R added 40 Chrome groups and 34 independent SQL checks for browser activity across purchasing and sales. The browser qualification exercised Vietnamese and English, same-session revocation and browser reload. The baseline browser reports contain eight counterexamples across all four dialog types.
@@ -36,8 +52,8 @@ The laptop archive is `%TEMP%/mywhms-03r-qualification/WHMS-03R-raw-evidence.zip
 
 ## Migration and review notes
 
-- Migration 1200 leaves existing rows in place and adds enabled guards for sales-owned release facts. An inconsistent terminal marker or a positive terminal remainder stops migration for reconciliation. Apply migration 1200 with the matching application build. An older application that sets the release action before moving reservation quantities can receive a guard rejection on Close or Cancel after 1200.
-- A pending entry written by 1100 has no account binding. The current dialog can inspect its exact outcome under current authorization. Only the earlier browser entry with a confirmed outcome or a superseding revision or binding can be retired automatically. An uncertain legacy entry stays available for inspection.
+- Migration 1200 leaves existing rows in place and adds enabled guards for sales-owned release facts. An inconsistent terminal marker, terminal remainder or released quantity that disagrees with effective posted deliveries stops migration for reconciliation. Apply migration 1200 with the matching application build. An older application that sets the release action before moving reservation quantities can receive a guard rejection on Close or Cancel after 1200.
+- A pending entry written by 1100 has no account binding. After current scoped inspection, an operator can explicitly replace an unresolved entry at the same eligible revision. The new operation uses a fresh identity and the same server revision fence. The dialog keeps the earlier tuple until the outcome is established. A replacement Reverse takes a newly entered reason.
 
 ## Reproduction commands
 

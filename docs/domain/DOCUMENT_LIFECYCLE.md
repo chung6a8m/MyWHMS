@@ -16,6 +16,8 @@ Commercial drafts compare entered values with the saved revision using exact dec
 
 The Goods Receipt and Sales Delivery browser dialogs store uncertain Post and Reverse requests by account, document namespace, document ID and action. Retries reuse the original revision, operation ID and normalized reason. An authorized inspection compares the tuple against the committed binding and current document state without writing inventory. An exact committed receipt, a superseding binding or revision, or a structured validation rejection confirmed against current state settles the pending request. Transport failures and authorization failures leave an unresolved request available for exact retry.
 
+A browser entry from before account-bound storage can be inspected with current action permission and warehouse scope. After an Unknown result on the same eligible revision, the operator can explicitly submit a replacement under the current account. The replacement keeps the input revision and uses a fresh operation ID. A replacement reversal requires a newly entered reason. The document lock and durable operation binding settle the race if the earlier request arrives late. The browser retains the older tuple until the revision or binding settles it.
+
 Use reverse and repost to correct an incorrect original. Use adjustment for physical discrepancies or separately approved value corrections. Commercial returns and scrap have separate workflow contracts. The shared service does not require maker/checker. Workflow-specific dependencies and cycle count behavior are resolved in their own increments.
 
 ## Purchase receipt extension

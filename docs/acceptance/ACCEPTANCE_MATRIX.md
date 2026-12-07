@@ -57,3 +57,5 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-03R — Commercial workflow hardening
 
 **IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Candidate `c9c1306b55bea91181090efc71b2389927f59d8b` passed 825 fresh inventory checks, 12 candidate upgrade checks, 11 separate-process replay checks and 657 foundation, HTTP and Chrome checks. The five terminal reservation probes rejected mutation on fresh, populated 1100 upgrade and repeat with guards enabled. The independent oracle detected eight mutations. Independent review and Owner acceptance are pending. [Local evidence and checksum manifest](WHMS-03R.md) · [Finding dispositions](WHMS-03R-DESIGN.md)
+
+Round-one remediation was locally verified at `3ec0f7c528a5e23e627abe9aeb357082fffce486`. All three review findings reproduced on the reviewed application and passed on the fixed candidate. The rerun preserved the Inventory counts and passed 705 Foundation, HTTP and Chrome checks. Independent re-review and Owner acceptance remain pending. [Round-one evidence](WHMS-03R.md#round-one-review-results) · [Verified browser traces and SQL receipts](evidence/WHMS-03R-REVIEW-1.json)
