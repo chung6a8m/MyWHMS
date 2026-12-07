@@ -1,11 +1,14 @@
+using MyWHMS.WarehouseSecurity;
+
 namespace MyWHMS.MasterData;
 
 [ConnectionKey("Default"), Module("MasterData"), TableName("Warehouse")]
 [DisplayText("Warehouse"), InstanceName("Warehouse")]
-[ReadPermission(MasterDataPermissionKeys.Read)]
-[ModifyPermission(MasterDataPermissionKeys.Manage)]
-[ServiceLookupPermission(MasterDataPermissionKeys.Read)]
-[LookupScript(Permission = MasterDataPermissionKeys.Read)]
+[ReadPermission(WarehousePermissionKeys.View)]
+[InsertPermission(WarehousePermissionKeys.Create)]
+[UpdatePermission(WarehousePermissionKeys.Update)]
+[DeletePermission(WarehousePermissionKeys.Delete)]
+[ServiceLookupPermission(WarehousePermissionKeys.View)]
 public sealed class WarehouseRow : Row<WarehouseRow.RowFields>, IIdRow, INameRow
 {
     [DisplayText("Id"), Identity, IdProperty]

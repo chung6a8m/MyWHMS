@@ -8,3 +8,5 @@ export const MyWHMSNS: "MyWHMS" = "MyWHMS";
 export const nsMyWHMS: "MyWHMS." = "MyWHMS.";
 export const SettingsNS: "MyWHMS.Settings" = "MyWHMS.Settings";
 export const nsSettings: "MyWHMS.Settings." = "MyWHMS.Settings.";
+export const WarehouseSecurityNS: "MyWHMS.WarehouseSecurity" = "MyWHMS.WarehouseSecurity";
+export const nsWarehouseSecurity: "MyWHMS.WarehouseSecurity." = "MyWHMS.WarehouseSecurity.";

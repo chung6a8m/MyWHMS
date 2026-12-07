@@ -17,3 +17,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-01B
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** The scoped G-MIG, G-UOM and G-I18N checks exercised new and upgraded schemas, master data, atomic numbering, conversion snapshots and localized exact decimal transport. Document persistence and business-date behavior remain in later gates. See the [master data receipt](WHMS-01B.md).
+
+## WHMS-01C
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** Scoped G-SEC validation exercised the operational warehouse routes, grant administration, distinct action permissions, same-session revocation, scoped spreadsheets/summary and both-warehouse authorization. The master data gates were replayed. Later document, ledger, dashboard and attachment endpoints have their own G-SEC requirements. See the [warehouse security receipt](WHMS-01C.md).

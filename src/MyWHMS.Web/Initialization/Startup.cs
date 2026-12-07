@@ -86,6 +86,7 @@ public partial class Startup
         services.AddSingleton<IDataMigrations, AppServices.DataMigrations>();
         services.AddSingleton<INavigationModelFactory, AppServices.NavigationModelFactory>();
         services.AddSingleton<IPermissionService, AppServices.PermissionService>();
+        services.AddScoped<WarehouseSecurity.WarehouseScope>();
         services.AddSingleton<IPermissionKeyLister, AppServices.PermissionKeyLister>();
         services.AddRoleListService<AppServices.RoleListService>();
         services.AddSingleton<IRolePermissionService, AppServices.RolePermissionService>();

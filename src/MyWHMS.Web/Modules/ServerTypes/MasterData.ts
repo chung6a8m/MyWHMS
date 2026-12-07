@@ -51,3 +51,4 @@ export * from "./MasterData/WarehouseColumns";
 export * from "./MasterData/WarehouseForm";
 export * from "./MasterData/WarehouseRow";
 export * from "./MasterData/WarehouseService";
+export * from "./MasterData/WarehouseSummaryResponse";
