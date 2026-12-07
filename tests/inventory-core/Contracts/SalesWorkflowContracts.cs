@@ -378,6 +378,38 @@ internal sealed class SalesWorkflowContracts : IDisposable
     {
         foreach (var rollback in new[] { false, true })
         {
+            var product = AddProduct(rollback ? "POST-TERMINAL-ROLLBACK" : "POST-TERMINAL-COMMIT");
+            Receive(product, 4m, 6m);
+            var order = ConfirmOrder([new(1, product, each, 3m, 30m)]);
+            var delivery = ConfirmDelivery(order.Id, [new(1, 1, each, 1m)]);
+            var operation = Guid.NewGuid();
+            var outcome = Race($"03R SQL-06 close waits behind delivery Post (rollback={rollback})",
+                work => orders.PostDelivery(work, delivery.Id, delivery.Revision, operation),
+                work => orders.Close(work, order.Id, order.Revision), rollback);
+
+            Check("03R SQL-06 close observes the committed or rolled-back posting under the parent lock",
+                rollback ? outcome == "SalesOrderPendingDeliveries" : outcome is null);
+            if (rollback)
+                AssertUnposted(delivery, operation, "03R SQL-06 rolled-back Post leaves its Confirmed delivery and no movement");
+            else
+                Check("03R SQL-06 committed Post has one valued movement before terminal release", Execute(observer, """
+                    SELECT 1 FROM dbo.InventoryDocument AS document
+                    JOIN dbo.InventoryLedger AS movement ON movement.OperationId = document.PostedOperationId
+                    WHERE document.Id = @Id AND document.State = 3 AND document.Revision = @Revision
+                        AND document.PostedOperationId = @OperationId AND movement.QuantityDelta = -1 AND movement.ValueDelta = -6;
+                    """, ("@Id", delivery.Id), ("@Revision", delivery.Revision + 1), ("@OperationId", operation)) is 1);
+            Check("03R SQL-06 close sets the final order state and revision only after a committed Post",
+                Execute(observer, """
+                    SELECT 1 FROM dbo.SalesOrder WHERE Id = @Id AND State = @State AND Revision = @Revision;
+                    """, ("@Id", order.Id), ("@State", rollback ? 2 : 3), ("@Revision", order.Revision + (rollback ? 0 : 1))) is 1);
+            AssertReservation(order.ReservationOrderId!.Value, 1, 3m, rollback ? 3m : 0m, rollback ? 0m : 2m,
+                "03R SQL-06 Post versus close preserves the allocation and releases the correct remainder");
+            AssertStock(product, rollback ? 4m : 3m, rollback ? 3m : 0m, rollback ? 24m : 18m,
+                "03R SQL-06 Post versus close preserves on-hand quantity, reserved balance and value");
+        }
+
+        foreach (var rollback in new[] { false, true })
+        {
             var product = AddProduct(rollback ? "REVERSE-ROLLBACK" : "REVERSE-COMMIT");
             Receive(product, 4m, 6m);
             var order = ConfirmOrder([new(1, product, each, 3m, 30m)]);
