@@ -1,8 +1,363 @@
 {
   "increment": "WHMS-04R",
+  "status": "IMPLEMENTED / LOCAL VERIFIED CANDIDATE",
+  "qualificationDate": "2026-12-07",
   "reviewedBaseline": "9a25af1ee5513d07414bb5245d186e03b2462e95",
-  "status": "QUALIFICATION_PENDING",
+  "testedSha": "93ea0aaf30e7297e5b1483f435be36abe64b29d5",
   "independentReview": "PENDING",
   "ownerAcceptance": "PENDING",
-  "hostedCiRemediation": "OUT_OF_SCOPE"
+  "hostedCiRemediation": "OUT_OF_SCOPE",
+  "fullParity": "NOT_VERIFIED",
+  "deployment": "NOT_VERIFIED",
+  "toolchain": {
+    "dotnet": "10.0.404",
+    "node": "v24.23.0",
+    "npm": "11.21.3",
+    "chrome": "158.0.8127.108",
+    "sqlServer": "15.0.4382.1",
+    "powerShell": "7.7.0",
+    "os": "Microsoft Windows 10.0.26300"
+  },
+  "qualification": {
+    "publishFiles": 530,
+    "applicationAssemblySha256": "921BB30C81083B22E8324B20524EFF18F3886FC170A7C07127FF334F2E0E3A5B",
+    "freshInventory": 964,
+    "populated1600To1800": 36,
+    "separateProcessReplay": 29,
+    "additionalOnPopulated1900Replay": 7,
+    "warehouseHardening": 67,
+    "foundationHttpChrome": 686,
+    "migrationVersions": [
+      "20141103140000",
+      "20141111113000",
+      "20160515072600",
+      "20161029130000",
+      "20261105120000",
+      "20261207010000",
+      "20261207020000",
+      "20261207030000",
+      "20261207040000",
+      "20261207050000",
+      "20261207060000",
+      "20261207070000",
+      "20261207080000",
+      "20261207090000",
+      "20261207100000",
+      "20261207110000",
+      "20261207120000",
+      "20261207130000",
+      "20261207140000",
+      "20261207150000",
+      "20261207160000",
+      "20261207170000",
+      "20261207180000",
+      "20261207190000"
+    ],
+    "preservedBaselineGroups": {
+      "inventoryFresh": {
+        "baselineCount": 964,
+        "candidateCount": 964,
+        "missing": {},
+        "added": {}
+      },
+      "populatedCountUpgrade": {
+        "baselineCount": 36,
+        "candidateCount": 36,
+        "missing": {},
+        "added": {}
+      },
+      "restart": {
+        "baselineCount": 29,
+        "candidateCount": 29,
+        "missing": {},
+        "added": {}
+      },
+      "foundationHttpChrome": {
+        "baselineCount": 685,
+        "candidateCount": 686,
+        "missing": {},
+        "added": {
+          "04R browser retires the collided pending tuple and posts the same revision with a new GUID": 1
+        }
+      },
+      "chrome.adjustments": {
+        "baselineCount": 3,
+        "candidateCount": 3,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.counts": {
+        "baselineCount": 4,
+        "candidateCount": 5,
+        "missing": {},
+        "added": {
+          "04R browser retires the collided pending tuple and posts the same revision with a new GUID": 1
+        }
+      },
+      "chrome.purchasing": {
+        "baselineCount": 29,
+        "candidateCount": 29,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.sales": {
+        "baselineCount": 29,
+        "candidateCount": 29,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.transfers": {
+        "baselineCount": 5,
+        "candidateCount": 5,
+        "missing": {},
+        "added": {}
+      }
+    },
+    "cleanup": {
+      "inventory": "passed",
+      "httpChrome": "passed",
+      "foundationPractice": "passed"
+    },
+    "independent": {
+      "diffCheck": 0,
+      "sourceInventory": 0,
+      "vendor": 0,
+      "vendorTests": 0,
+      "cleanup": 0,
+      "provenance": 0
+    },
+    "reportSha256": {
+      "build/publish-provenance.json": "B4517B923F3521808E3C7428E2BEB5B280F53EF021332BE97EC28933AAA672B4",
+      "inventory/inventory-acceptance.json": "049A7B7AA69759A2326030461AF78E7FDF9D20B9B9136045CE4A7CE04E10EB89",
+      "foundation/master-data-acceptance.json": "04D6472071F4ACB96A39FFE0FD6C286A263108C307A5BDF3A21DC1F779DA5A94",
+      "foundation-practice/foundation-practice.json": "59072CB5888AAB9CB7BBC0F8DED94D14B2C7E03F365A30EC34491C6D3657FB36",
+      "foundation/browser/counts/browser.json": "803501FF82F5538F80FD880AAD987471011DB5931F3DFDD8A4CD602FC15FB16D",
+      "baseline-case-comparison.json": "C66FC463612E2FB2949C3F9E89540F9DD1D4B122B1A550D3773F05E83F0DA706"
+    }
+  },
+  "findings": {
+    "F04-01": {
+      "disposition": "FIXED",
+      "baseline": "Transfer Dispatch and Chrome inspection returned Unknown for a consumed audit-only GUID.",
+      "red": [
+        "red/baseline-probes/identity.log",
+        "red/baseline-chrome/browser/counts/browser.json"
+      ],
+      "green": [
+        "green/inventory/fixture-warehouse-hardening.stdout.log",
+        "green/foundation/browser/counts/browser.json",
+        "green/inventory/fixture-restart.stdout.log"
+      ],
+      "source": [
+        "InventoryOperationIdentity.cs",
+        "StockCountWorkflow.cs",
+        "TransferWorkflow.cs",
+        "CommercialDialog.ts"
+      ]
+    },
+    "F04-02": {
+      "disposition": "FIXED",
+      "baseline": "Migration 1800 accepted a staged stale audit-only completion under transaction locks.",
+      "red": [
+        "red/baseline-probes/stale.log"
+      ],
+      "green": [
+        "green/inventory/fixture-warehouse-hardening.stdout.log",
+        "green/inventory/fresh-warehouse-hardening-sql.log"
+      ],
+      "source": [
+        "DefaultDB_20261207_1900_StockCountPostingWatermark.cs"
+      ]
+    },
+    "F04-03": {
+      "disposition": "FIXED",
+      "baseline": "Prior oracle accepted frozen amount, coordinated amount and projection, partial shortage, missing explicit cost, and midpoint drift.",
+      "red": [
+        "red/baseline-valuation-final/results.json"
+      ],
+      "green": [
+        "green/inventory/after-fixture-count-sql.log",
+        "green/inventory/inventory-acceptance.json"
+      ],
+      "source": [
+        "Assert-StockCountSchema.sql",
+        "Mutate-CountOracleValuation.sql"
+      ]
+    },
+    "F04-04": {
+      "disposition": "FIXED",
+      "baseline": "Prior transfer oracle accepted missing and duplicate bindings, a changed receipt date, an incorrect revision, and a deleted reversal audit.",
+      "red": [
+        "red/baseline-transfer/results.json"
+      ],
+      "green": [
+        "green/inventory/inventory-acceptance.json",
+        "green/inventory/before-upgrade-warehouse-fingerprint.log",
+        "green/inventory/after-upgrade-warehouse-fingerprint.log"
+      ],
+      "source": [
+        "Invoke-InventoryAcceptance.ps1",
+        "Assert-TransferSchema.sql",
+        "Mutate-TransferOracleBinding.sql"
+      ]
+    },
+    "F04-05": {
+      "disposition": "FIXED",
+      "baseline": "Costing documentation described the implemented commercial amount-bearing path as future work.",
+      "source": [
+        "INVENTORY_COSTING.md",
+        "DOCUMENT_LIFECYCLE.md",
+        "ROADMAP.md",
+        "INCREMENTS.md",
+        "ACCEPTANCE_MATRIX.md",
+        "FEATURE_PARITY_MATRIX.md",
+        "INDEX.md"
+      ]
+    }
+  },
+  "mutationReceipts": {
+    "document": [
+      "signed-movement",
+      "acquisition-cost"
+    ],
+    "purchasing": {
+      "Amount": {
+        "sqlError": 51909,
+        "log": "purchasing-mutation-amount.log",
+        "sourceSha256": "C5110A8ECA5C15FC5BC89457CFF64623746D5AE164DED019A382ECEACC343BC8"
+      },
+      "Sequence": {
+        "sqlError": 51907,
+        "log": "purchasing-mutation-sequence.log",
+        "sourceSha256": "DA84A90E358F66365B72E5F143A5A8805B749DE7443AF70D2E91A55E7EE30D28"
+      },
+      "Source": {
+        "sqlError": 51905,
+        "log": "purchasing-mutation-source.log",
+        "sourceSha256": "52591C63B219DDF879E57D18A65C779857D2EB506473B774F396712CF62ABC08"
+      }
+    },
+    "sales": {
+      "Source": {
+        "sqlError": 51925,
+        "log": "sales-mutation-source.log",
+        "sourceSha256": "F5AFB6EFFBEB0FBB90F8F90ED677BD33414C9AA6EF9BC9528158590FC09B021E"
+      },
+      "Release": {
+        "sqlError": 51926,
+        "log": "sales-mutation-release.log",
+        "sourceSha256": "89EECC51F852948C0AAB787579B91782F159177FF1CFE5692BFB6BFE13175A84"
+      },
+      "Value": {
+        "sqlError": 51928,
+        "log": "sales-mutation-value.log",
+        "sourceSha256": "D287CC306F8375D065336AA145AC6666810DF778828AED822FD770C984524B62"
+      }
+    },
+    "transfer": {
+      "Amount": {
+        "sqlError": 51942,
+        "log": "transfer-mutation-amount.log",
+        "sourceSha256": "C5B557BF4503BF86819A4BA01EF3554DD8E1FECC44650F895D782D89C9444869"
+      }
+    },
+    "adjustment": {
+      "Amount": {
+        "sqlError": 51962,
+        "log": "adjustment-mutation-amount.log",
+        "sourceSha256": "8D449376D8C069C8F8E1A51907E07B3F9C9C203A487D35DE73E529620F925AF0"
+      }
+    },
+    "count": {
+      "Amount": {
+        "sqlError": 51972,
+        "log": "count-mutation-amount.log",
+        "sourceSha256": "F527415AFCE2ECDEC96C957FD3CA3566BF465A2699A824D570C3BE4FA2653759"
+      }
+    },
+    "count-valuation": {
+      "Snapshot": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-snapshot.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "Coordinated": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-coordinated.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "Projection": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-projection.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "Partial": {
+        "sqlError": 51975,
+        "log": "count-valuation-mutation-partial.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "MissingCost": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-missingcost.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "OddTie": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-oddtie.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "EvenTie": {
+        "sqlError": 51974,
+        "log": "count-valuation-mutation-eventie.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "Description": {
+        "sqlError": 51976,
+        "log": "count-valuation-mutation-description.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      },
+      "Reversal": {
+        "sqlError": 51977,
+        "log": "count-valuation-mutation-reversal.log",
+        "sourceSha256": "7639BA26F55BD83546447A7B2CE60DC76B76A77980D6CAF493CCF52177620881"
+      }
+    },
+    "transfer-binding": {
+      "Missing": {
+        "sqlError": 51944,
+        "log": "transfer-binding-mutation-missing.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      },
+      "ReceiptDate": {
+        "sqlError": 51943,
+        "log": "transfer-binding-mutation-receiptdate.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      },
+      "Reason": {
+        "sqlError": 51943,
+        "log": "transfer-binding-mutation-reason.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      },
+      "Revision": {
+        "sqlError": 51945,
+        "log": "transfer-binding-mutation-revision.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      },
+      "Duplicate": {
+        "sqlError": 51944,
+        "log": "transfer-binding-mutation-duplicate.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      },
+      "Audit": {
+        "sqlError": 51944,
+        "log": "transfer-binding-mutation-audit.log",
+        "sourceSha256": "C588C4AC38FC3E6644C91FB2F2C839936BB103C8B58BC23278E011E3E92E48C0"
+      }
+    }
+  },
+  "rawArchive": {
+    "path": "%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/WHMS-04R-raw-evidence.zip",
+    "sha256": "7D3346B1205B253A1E8F6B893FC678FD58470C8668733636F284FE4F7D2E8122",
+    "verifiedFiles": 702
+  }
 }
