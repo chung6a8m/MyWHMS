@@ -22,10 +22,9 @@ export async function commercialReview(fixture) {
     const sourceHeld = new Promise(resolve => { announceSource = resolve; });
     const sourceBarrier = new Promise(resolve => { releaseSource = resolve; });
     await page.route(`**/Services/${orderPath}/Retrieve`, async route => {
-        const pending = await route.fetch();
         announceSource();
         await sourceBarrier;
-        await route.fulfill({ response: pending });
+        await route.continue();
     }, { times: 1 });
     await reopen(details.Entity.Number);
     await sourceHeld;
@@ -49,17 +48,7 @@ export async function commercialReview(fixture) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const stale = [button("Thêm dòng"), button(local.save), button(local.confirm)];
     if (baseline) {
-        await button(local.save).evaluate(button => {
-            if (!button.disabled) return;
-            return new Promise(resolve => {
-                const observer = new MutationObserver(() => {
-                    if (button.disabled) return;
-                    observer.disconnect();
-                    resolve();
-                });
-                observer.observe(button, { attributes: true });
-            });
-        });
+        await page.waitForFunction(button => !button.disabled, await button(local.save).elementHandle());
         assert.deepEqual(await Promise.all(stale.map(action => action.isDisabled())), [false, false, false]);
     } else {
         assert.deepEqual(await Promise.all(stale.map(action => action.isDisabled())), [true, true, true]);
