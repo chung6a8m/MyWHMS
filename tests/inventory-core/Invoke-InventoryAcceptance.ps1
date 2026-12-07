@@ -6,6 +6,8 @@ param(
     [string]$PreviousHead = 'HEAD^',
     [string]$DocumentBaselineDirectory,
     [string]$DocumentBaselineHead = 'b754950d4d03dec69b7fc19fc64f0a5d6ef77fe0',
+    [string]$BindingBaselineDirectory,
+    [string]$BindingBaselineHead = '999c322e92d60999ed76a4de28092d4c0266603d',
     [switch]$BaselineOnly,
     [Parameter(Mandatory)][string]$ReportDirectory,
     [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R')][string]$Increment = 'WHMS-02A'
@@ -19,6 +21,7 @@ $withHardening = $Increment -eq 'WHMS-02R'
 if ($BaselineOnly -and !$withHardening) { throw 'BaselineOnly is available for WHMS-02R.' }
 if (!$BaselineOnly -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
 if ($withHardening -and !$DocumentBaselineDirectory) { throw 'Provide the qualified WHMS-02D baseline publish.' }
+if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0700 baseline publish.' }
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -43,7 +46,7 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-02B' { '20261207030000', '20261207040000' }
     'WHMS-02C' { '20261207040000', '20261207050000' }
     'WHMS-02D' { '20261207050000', '20261207060000' }
-    'WHMS-02R' { '20261207050000', '20261207070000' }
+    'WHMS-02R' { '20261207050000', '20261207080000' }
 }
 $fingerprintCount = switch ($Increment) {
     'WHMS-02A' { 3 }
@@ -363,7 +366,7 @@ WHERE op.OperationId = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002'
 function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]$Mode = '') {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -446,6 +449,15 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $receipt.head) 'document-baseline-ancestor'
         $receipt.documentBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $DocumentBaselineDirectory).Path $documentBaseline $documentHead
         $receipt.documentBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $documentBaseline 'MyWHMS.Web.dll')).Hash
+        if ($BindingBaselineDirectory) {
+            $bindingBaseline = Join-Path $scratch 'binding-baseline'
+            $bindingHead = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
+                "$BindingBaselineHead^{commit}") 'binding-baseline-head').lines[0]
+            $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $bindingHead) 'binding-baseline-chain'
+            $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $bindingHead, $receipt.head) 'binding-baseline-ancestor'
+            $receipt.bindingBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $BindingBaselineDirectory).Path $bindingBaseline $bindingHead
+            $receipt.bindingBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $bindingBaseline 'MyWHMS.Web.dll')).Hash
+        }
     }
 
     $source = Join-Path $scratch 'source'
@@ -482,6 +494,7 @@ try {
 
     Invoke-Migration $baseline $upgradeDb 'baseline'
     $baselineVersions = @(Read-Versions $upgradeDb 'baseline')
+    $coreBaselineVersions = $baselineVersions
     if ($baselineVersions[-1] -cne $baselineMigration -or $migration -cin $baselineVersions) {
         throw "The baseline migration history is outside the $Increment upgrade contract."
     }
@@ -521,13 +534,26 @@ try {
         }
         $baselineVersions = $documentVersions
         Invoke-InventoryFixture $source $documentBaseline 'baseline'
+        if ($bindingBaseline) {
+            $beforeNamespaceUpgrade = @(Read-StockFingerprint 'before-namespace-upgrade' $upgradeDb -LegacyShape)
+            Invoke-Migration $bindingBaseline $upgradeDb 'baseline-binding'
+            $bindingVersions = @(Read-Versions $upgradeDb 'baseline-binding')
+            if (($bindingVersions -join ',') -cne (($baselineVersions + '20261207070000') -join ',')) {
+                throw 'The WHMS-02R baseline publish did not apply exactly the inventory hardening migration.'
+            }
+            $baselineVersions = $bindingVersions
+            $afterNamespaceUpgrade = @(Read-StockFingerprint 'after-namespace-upgrade' $upgradeDb -LegacyShape)
+            Assert-StockFingerprint $beforeNamespaceUpgrade $afterNamespaceUpgrade 'namespace-upgrade'
+            $receipt.checks.namespaceUpgrade = @{ status = 'passed'; versions = $bindingVersions; stockFingerprints = 'preserved on pre-migration columns' }
+            Invoke-InventoryFixture $source $bindingBaseline 'binding-baseline'
+        }
         if ($BaselineOnly) {
             $null = Assert-QualificationHead $repository $receipt.head
             $receipt.status = 'baseline-counterexamples-verified'
             Write-Host "Inventory baseline evidence: $receiptPath"
             return
         }
-        $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -LegacyShape)
+        $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb)
     }
     Invoke-Migration $application $upgradeDb 'upgrade'
     Test-Schema $upgradeDb 'upgrade'
@@ -541,15 +567,19 @@ try {
         if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
     }
     if ($withHardening) {
-        $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb -LegacyShape)
+        $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb)
         Assert-StockFingerprint $beforeUpgrade $afterUpgrade 'upgrade'
-        $receipt.checks.upgrade.stockFingerprints = 'preserved on pre-migration columns'
+        $receipt.checks.upgrade.stockFingerprints = 'preserved'
+        Invoke-InventoryFixture $source $application 'binding-upgrade'
+        $afterBindingReplay = @(Read-StockFingerprint 'after-binding-replay' $upgradeDb)
+        Assert-StockFingerprint $afterUpgrade $afterBindingReplay 'binding-replay'
+        $receipt.checks['fixture-binding-upgrade'].stockFingerprints = 'preserved'
         Invoke-InventoryFixture $source $application 'upgrade'
         Test-Schema $upgradeDb 'after-upgrade-fixture'
 
         Invoke-Migration $baseline $directUpgradeDb 'direct-baseline'
         $directVersions = @(Read-Versions $directUpgradeDb 'direct-baseline')
-        if (($directVersions -join ',') -cne ($baselineVersions[0..($baselineVersions.Count - 2)] -join ',')) {
+        if (($directVersions -join ',') -cne ($coreBaselineVersions -join ',')) {
             throw 'The direct upgrade did not start from the WHMS-02C baseline.'
         }
         $null = Read-Database $directUpgradeDb "INSERT dbo.Warehouse (Name, Description) VALUES (N'$Increment upgrade sentinel', N'From the baseline publish');" 'direct-sentinel-insert'

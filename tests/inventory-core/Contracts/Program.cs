@@ -15,7 +15,7 @@ var configuration = new SqlConnectionStringBuilder(
 var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING");
 var expectedCatalog = hardening switch
 {
-    "baseline" or "upgrade" => "InventoryUpgrade",
+    "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -26,6 +26,16 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+if (hardening == "binding-baseline")
+{
+    InventoryBindingContracts.Run(connectionString, baseline: true);
+    return;
+}
+if (hardening == "binding-upgrade")
+{
+    InventoryBindingContracts.ReplayAfterUpgrade(connectionString);
+    return;
+}
 if (hardening is "baseline" or "upgrade" or "direct-upgrade")
 {
     InventoryHardeningContracts.Run(connectionString, hardening);
@@ -43,7 +53,10 @@ InventoryReservationContracts.Run(connectionString);
 NegativeStockContracts.Run(connectionString);
 InventoryDocumentContracts.Run(connectionString);
 if (hardening == "fresh")
+{
     InventoryHardeningContracts.Run(connectionString, hardening);
+    InventoryBindingContracts.Run(connectionString, baseline: false);
+}
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");
