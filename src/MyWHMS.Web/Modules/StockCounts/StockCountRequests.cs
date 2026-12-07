@@ -1,0 +1,74 @@
+using System.Globalization;
+
+namespace MyWHMS.StockCounts;
+
+public class StockCountRequest : ServiceRequest
+{
+    public string? Id { get; set; }
+    public string? Revision { get; set; }
+}
+
+public sealed class StockCountSaveRequest : StockCountRequest
+{
+    public int WarehouseId { get; set; }
+    public string? DocumentDate { get; set; }
+    public List<StockCountLineRequest>? Lines { get; set; }
+}
+
+public sealed class StockCountLineRequest
+{
+    public int ProductId { get; set; }
+    public int UnitMeasureId { get; set; }
+    public string? CountedQuantity { get; set; }
+    public string? BaseUnitCost { get; set; }
+}
+
+public sealed class StockCountOperationRequest : StockCountRequest
+{
+    public Guid OperationId { get; set; }
+    public string? Reason { get; set; }
+}
+
+public sealed class StockCountResponse : ServiceResponse
+{
+    public string Id { get; set; } = "";
+    public string Revision { get; set; } = "";
+    public int State { get; set; }
+    public Guid? OperationId { get; set; }
+    public bool Replayed { get; set; }
+
+    internal static StockCountResponse From(StockCountResult result) => new()
+    {
+        Id = result.Id.ToString(CultureInfo.InvariantCulture),
+        Revision = result.Revision.ToString(CultureInfo.InvariantCulture),
+        State = (int)result.State,
+        OperationId = result.OperationId,
+        Replayed = result.Replayed
+    };
+}
+
+internal sealed class StockCountTransport(ITextLocalizer localizer)
+{
+    internal long PositiveId(string? value) => long.TryParse(value, NumberStyles.None,
+        CultureInfo.InvariantCulture, out var id) && id > 0 ? id : throw Invalid();
+
+    internal DateOnly Date(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+        DateTimeStyles.None, out var date) && date != default ? date : throw Invalid();
+
+    internal decimal ExactDecimal(string? text)
+    {
+        // Reject extra digits before parsing to preserve the exact decimal contract.
+        var point = text?.IndexOf('.') ?? -1;
+        if (string.IsNullOrEmpty(text) || (point < 0 ? text.Length > 13 :
+            point is 0 or > 13 || text.Length - point is < 2 or > 7) ||
+            text.Any(character => !char.IsAsciiDigit(character) && character != '.') ||
+            !decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number))
+            throw Invalid();
+        return number;
+    }
+
+    internal ValidationError Invalid() => new(nameof(StockCountUiTexts.InvalidRequest), StockCountUiTexts.InvalidRequest.ToString(localizer));
+
+    internal ValidationError NotFound() => new(nameof(StockCountUiTexts.DocumentUnavailable),
+        StockCountUiTexts.DocumentUnavailable.ToString(localizer));
+}

@@ -134,6 +134,20 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
     internal static bool IsValidAcquisitionAmount(decimal amount) =>
         amount is >= 0m and <= MaxValue && decimal.Round(amount, 6) == amount;
 
+    internal decimal CountAcquisitionAmount(decimal varianceQuantity, decimal onHand, decimal onHandValue, decimal? baseUnitCost)
+    {
+        if (varianceQuantity is <= 0m or > MaxQuantityOrCost || decimal.Round(varianceQuantity, 6) != varianceQuantity ||
+            onHand is < 0m or > MaxQuantityOrCost || decimal.Round(onHand, 6) != onHand ||
+            !IsValidAcquisitionAmount(onHandValue) || (onHand == 0m && onHandValue != 0m))
+            throw InvalidState();
+
+        var quantity = ScaleAmount(varianceQuantity);
+        if (onHand > 0m)
+            return ToValue(Prorate(ScaleAmount(onHandValue), quantity, ScaleAmount(onHand)));
+
+        return ToValue(CostPricedReceipt(baseUnitCost, quantity).ValueDelta);
+    }
+
     private MovementCost CostReceipt(QuantityMovement movement, BigInteger qty)
     {
         if (movement.AcquisitionAmount is decimal acquisitionAmount)
@@ -142,7 +156,12 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
             return new(RoundEven(value * (BigInteger)Scale, qty), value);
         }
 
-        if (movement.AcquisitionUnitCost is not decimal unitCost)
+        return CostPricedReceipt(movement.AcquisitionUnitCost, qty);
+    }
+
+    private MovementCost CostPricedReceipt(decimal? acquisitionUnitCost, BigInteger qty)
+    {
+        if (acquisitionUnitCost is not decimal unitCost)
             throw Error(nameof(InventoryValuationTexts.InventoryAcquisitionCostRequired), InventoryValuationTexts.InventoryAcquisitionCostRequired);
         if (unitCost is < 0m or > MaxQuantityOrCost || decimal.Round(unitCost, 6) != unitCost)
             throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);

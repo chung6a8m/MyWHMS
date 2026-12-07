@@ -45,10 +45,18 @@ public static class ProductUnitSnapshots
 
     /// <summary>Captures the conversion for persistence in the same active transaction.</summary>
     public static ProductUnitSnapshot Capture(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
-        decimal inputQuantity, ITextLocalizer localizer)
+        decimal inputQuantity, ITextLocalizer localizer) =>
+        Capture(unitOfWork, productId, unitMeasureId, inputQuantity, localizer, allowZero: false);
+
+    internal static ProductUnitSnapshot CaptureCount(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
+        decimal inputQuantity, ITextLocalizer localizer) =>
+        Capture(unitOfWork, productId, unitMeasureId, inputQuantity, localizer, allowZero: true);
+
+    private static ProductUnitSnapshot Capture(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
+        decimal inputQuantity, ITextLocalizer localizer, bool allowZero)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
-        ValidateInputQuantity(inputQuantity, localizer);
+        ValidateInputQuantity(inputQuantity, localizer, allowZero);
 
         // Lock the parent before the alternate conversion, in the same order as setup changes.
         var baseUnit = ProductUnitConfiguration.LockBaseUnitForCapture(connection, productId);
@@ -67,9 +75,10 @@ public static class ProductUnitSnapshots
         return ConvertQuantity(inputQuantity, unitMeasureId, baseUnit.Value, factor.Value, localizer);
     }
 
-    private static void ValidateInputQuantity(decimal inputQuantity, ITextLocalizer localizer)
+    private static void ValidateInputQuantity(decimal inputQuantity, ITextLocalizer localizer, bool allowZero = false)
     {
-        if (inputQuantity is <= 0m or > MaxQuantity || decimal.Round(inputQuantity, 6) != inputQuantity)
+        if (inputQuantity is < 0m or > MaxQuantity || (inputQuantity == 0m && !allowZero) ||
+            decimal.Round(inputQuantity, 6) != inputQuantity)
             throw new ValidationError("InvalidInputQuantity", ProductUnitSnapshotValidation.InvalidInputQuantity.ToString(localizer));
     }
 

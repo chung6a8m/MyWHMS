@@ -17,7 +17,7 @@ var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING")
 var expectedCatalog = hardening switch
 {
     "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline"
-        or "terminal-guard-upgrade" or "transfer-upgrade" or "adjustment-upgrade" => "InventoryUpgrade",
+        or "terminal-guard-upgrade" or "transfer-upgrade" or "adjustment-upgrade" or "count-upgrade" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -28,6 +28,13 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+#if COUNT_CONTRACTS
+if (hardening == "count-upgrade")
+{
+    StockCountWorkflowContracts.Run(connectionString);
+    return;
+}
+#endif
 #if ADJUSTMENT_CONTRACTS
 if (hardening == "adjustment-upgrade")
 {
@@ -100,6 +107,9 @@ if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
 #if ADJUSTMENT_CONTRACTS
     AdjustmentWorkflowContracts.ReplayAfterRestart(connectionString);
 #endif
+#if COUNT_CONTRACTS
+    StockCountWorkflowContracts.ReplayAfterRestart(connectionString);
+#endif
     return;
 }
 
@@ -133,6 +143,9 @@ TransferConcurrencyContracts.Run(connectionString);
 #endif
 #if ADJUSTMENT_CONTRACTS
 AdjustmentWorkflowContracts.Run(connectionString);
+#endif
+#if COUNT_CONTRACTS
+StockCountWorkflowContracts.Run(connectionString);
 #endif
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");

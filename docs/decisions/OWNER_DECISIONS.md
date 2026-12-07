@@ -86,3 +86,9 @@ Each sales order and its deliveries use the same warehouse. Resolve every Draft 
 **Transfer-specific Q-10.** Reverse a whole effective receipt before reversing its dispatch. Receipt reversal puts its exact original quantity and value back in transit. Dispatch reversal restores the source stock and ends the transfer. Apply all shared Q-10 guards. A rejected receipt leaves the dispatch in transit and available for a subsequent eligible receipt or dispatch reversal.
 
 The Owner authorized separate PRs for WHMS-04A through WHMS-04C, in sequence in the existing checkout, with actual laptop evidence and closeout for each increment before merge. Hosted CI completion is outside this closeout basis.
+
+## WHMS-04C stock count approved 2026-12-07
+
+**Stock-count Q-10.** Capture counted quantities, frozen UOM, book stock and movement position at confirmation. Stock movements remain available during the count. If any counted warehouse/product has a committed movement after confirmation, reject the whole posting and recount from a new snapshot. An issue followed by compensation or an offsetting movement still makes the snapshot stale. Apply the existing reservation guards and whole-operation reversal rules to stock variances.
+
+Reject confirmation for a counted item with negative on-hand stock until that deficit is resolved. Value a positive variance at the warehouse's current moving average when on-hand is positive. When on-hand is zero, require an explicit acquisition cost per base unit and allow zero. A count that matches the books completes with its audit and no stock movement. A fresh count corrects an audit-only count.

@@ -57,7 +57,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
 
         if (source == InventoryPostingSource.External &&
             request.DocumentType is InventoryDocuments.TransferDispatchType or InventoryDocuments.TransferReceiptType
-                or InventoryDocuments.PositiveAdjustmentType or InventoryDocuments.ScrappingType)
+                or InventoryDocuments.PositiveAdjustmentType or InventoryDocuments.ScrappingType or InventoryDocuments.StockCountVarianceType)
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
 
         foreach (var orderId in orderedLines.Select(x => x.Reservation?.OrderId).OfType<long>().Distinct().Order())
@@ -111,13 +111,28 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
             movements.Any(x => x.QuantityDelta <= 0m || x.AcquisitionUnitCost is null or < 0m || x.OriginalLedgerId is not null))
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
 
-        if (((managed && request.DocumentType == InventoryDocuments.TransferReceiptType) ||
+        if (managed && request.DocumentType == InventoryDocuments.StockCountVarianceType)
+        {
+            if (!ValidCountVarianceMovements(movements))
+                throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
+        }
+        else if (((managed && request.DocumentType == InventoryDocuments.TransferReceiptType) ||
             movements.Any(x => x.AcquisitionAmount.HasValue)) &&
             (!managed || request.DocumentType is not ("GoodsReceive" or InventoryDocuments.TransferReceiptType) ||
                 movements.Any(x => x.QuantityDelta <= 0m || x.AcquisitionUnitCost is not null || x.OriginalLedgerId is not null ||
                     x.AcquisitionAmount is not decimal amount || !InventoryValuation.IsValidAcquisitionAmount(amount))))
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
     }
+
+    internal static bool ValidCountVarianceMovements(QuantityMovement[] lines) =>
+        lines.All(line => line is not null && line.LineId > 0 && line.WarehouseId > 0 && line.ProductId > 0 &&
+            line.BaseUnitMeasureId > 0 && line.QuantityDelta is >= -MaxQuantity and <= MaxQuantity and not 0 &&
+            decimal.Round(line.QuantityDelta, 6) == line.QuantityDelta && line.AcquisitionUnitCost is null &&
+            line.Reservation is null && line.OriginalLedgerId is null &&
+            (line.QuantityDelta > 0m ? line.AcquisitionAmount is decimal amount && InventoryValuation.IsValidAcquisitionAmount(amount)
+                : line.AcquisitionAmount is null)) &&
+        lines.Select(line => line.LineId).Distinct().Count() == lines.Length &&
+        lines.Select(line => (line.WarehouseId, line.ProductId)).Distinct().Count() == lines.Length;
 
     private bool VerifyReplay(IUnitOfWork unitOfWork, WarehouseScope scope, QuantityPost request,
         InventoryPostingSource source, QuantityMovement[] orderedLines, int[] requestedWarehouses)
@@ -157,7 +172,8 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         var storedLines = connection.Query<StoredMovement>("""
             SELECT ledger.LineId, ledger.WarehouseId, ledger.ProductId, ledger.BaseUnitMeasureId, ledger.QuantityDelta,
                 ledger.ReservationOrderId, ledger.ReservationLineId, ledger.AcquisitionUnitCost, ledger.OriginalLedgerId,
-                CASE WHEN document.UsesAcquisitionAmounts = 1 THEN ledger.ValueDelta END AS AcquisitionAmount
+                CASE WHEN document.UsesAcquisitionAmounts = 1 OR
+                    (document.DocumentType = 'StockCountVariance' AND ledger.QuantityDelta > 0) THEN ledger.ValueDelta END AS AcquisitionAmount
             FROM dbo.InventoryLedger AS ledger
             LEFT JOIN dbo.InventoryDocument AS document ON @managed = 1 AND document.Id = @DocumentId
             WHERE ledger.OperationId = @OperationId ORDER BY ledger.LineId;
@@ -172,6 +188,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
     {
         var connection = unitOfWork.Connection;
         var policy = new NegativeStockPolicy(context);
+        var valuationService = new InventoryValuation(context.Localizer);
         var balances = new List<Balance>();
         var groups = orderedLines.GroupBy(x => (x.WarehouseId, x.ProductId))
             .OrderBy(group => group.Key.WarehouseId).ThenBy(group => group.Key.ProductId);
@@ -186,6 +203,15 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
                 WHERE WarehouseId = @WarehouseId AND ProductId = @ProductId;
                 """, new { key.WarehouseId, key.ProductId }).SingleOrDefault();
             var quantity = current?.OnHandQuantity ?? 0m;
+            if (request.DocumentType == InventoryDocuments.StockCountVarianceType)
+            {
+                if (quantity < 0m)
+                    throw Error(nameof(InventoryTexts.InsufficientOnHand), InventoryTexts.InsufficientOnHand);
+                var movement = group.Single();
+                if (quantity > 0m && current!.InventoryValue is decimal currentValue && movement.QuantityDelta > 0m &&
+                    movement.AcquisitionAmount != valuationService.CountAcquisitionAmount(movement.QuantityDelta, quantity, currentValue, null))
+                    throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);
+            }
             var reserved = current?.ReservedQuantity ?? 0m;
             foreach (var movement in group)
             {
@@ -204,7 +230,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
                     policy.RequireForDepletion(unitOfWork, key.WarehouseId, key.ProductId, request.DocumentType,
                         request.NegativeAdjustmentReason);
             }
-            var valuation = new InventoryValuation(context.Localizer).Plan(connection, request.DocumentType,
+            var valuation = valuationService.Plan(connection, request.DocumentType,
                 current?.OnHandQuantity ?? 0, current?.InventoryValue, current?.BasisQuantity, current?.BasisValue, group.ToArray());
             balances.Add(new(key.WarehouseId, key.ProductId, group.First().BaseUnitMeasureId,
                 quantity, reserved, current is not null, valuation));

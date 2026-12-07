@@ -147,6 +147,8 @@ IF EXISTS (SELECT 1 FROM dbo.VersionInfo WHERE [Version] = 20261207140000)
     INSERT INTO @Sequences VALUES ('WarehouseTransfer', 'TR', 0);
 IF EXISTS (SELECT 1 FROM dbo.VersionInfo WHERE [Version] = 20261207160000)
     INSERT INTO @Sequences VALUES ('PositiveAdjustment', 'PADJ', 0), ('NegativeAdjustment', 'NADJ', 0), ('Scrapping', 'SCR', 0);
+IF EXISTS (SELECT 1 FROM dbo.VersionInfo WHERE [Version] = 20261207180000)
+    INSERT INTO @Sequences VALUES ('StockCount', 'CNT', 0);
 
 IF EXISTS (SELECT SequenceKey, Prefix, LastValue FROM @Sequences EXCEPT SELECT SequenceKey, Prefix, LastValue FROM dbo.NumberSequence)
 OR EXISTS (SELECT SequenceKey, Prefix, LastValue FROM dbo.NumberSequence EXCEPT SELECT SequenceKey, Prefix, LastValue FROM @Sequences)

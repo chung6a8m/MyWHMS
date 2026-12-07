@@ -187,7 +187,8 @@ IF EXISTS (
         WHERE document.PostedOperationId IS NOT NULL
             AND (ledger.Id IS NULL OR ledger.WarehouseId <> line.WarehouseId OR ledger.ProductId <> line.ProductId
                 OR ledger.BaseUnitMeasureId <> line.SnapshotBaseUnitMeasureId
-                OR SIGN(ledger.QuantityDelta) <> CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn', 'TransferIn', 'PositiveAdjustment') THEN 1 ELSE -1 END
+                OR (document.DocumentType <> 'StockCountVariance' AND SIGN(ledger.QuantityDelta) <>
+                    CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn', 'TransferIn', 'PositiveAdjustment') THEN 1 ELSE -1 END)
                 OR ABS(ledger.QuantityDelta) <> line.SnapshotBaseQuantity
                 OR EXISTS (SELECT ledger.AcquisitionUnitCost EXCEPT SELECT line.AcquisitionUnitCost)
                 OR (document.DocumentType = 'GoodsReceive' AND NOT EXISTS (
