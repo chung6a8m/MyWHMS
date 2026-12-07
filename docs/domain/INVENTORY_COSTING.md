@@ -6,7 +6,7 @@ For a negative adjustment that crosses zero, value the deficit quantity using th
 
 For example, receive 10 at 10,000, then issue 15 at the current average. The balance becomes −5 with value −50,000. Receiving 5 at 14,000 records +70,000 acquisition value and −20,000 settlement, leaving zero quantity and zero value.
 
-Linked returns consume at most the originating line's quantity and proportionate recorded value. The final return takes the remaining original value. A return that would leave negative value against positive stock or an unexplained residual at zero fails. Transfer conservation is required with the transfer workflow in WHMS-04A. Post reversal is qualified in WHMS-02D.
+Linked returns consume at most the originating line's quantity and proportionate recorded value. The current return takes the rounded cumulative allocation less amounts from prior effective returns. The final return takes the exact remaining original value. A return that would leave negative value against positive stock or an unexplained residual at zero fails. [WHMS-05A return contract](../acceptance/WHMS-05A-ENTRY.md)
 
 Transfer dispatch uses the source warehouse's serialized moving average, taking the exact value on full depletion. The receipt uses the absolute amount from each dispatch ledger line and excludes warehouse/products with a deficit. Derive descriptive unit cost from the exact carried value. The receiving warehouse mixes that amount with its current value at receipt. In transit, the transfer retains the exact dispatch quantity and value by line. [Q-09](../decisions/OWNER_DECISIONS.md#whms-04a-transfer-approved-2026-12-07)
 
