@@ -1,10 +1,12 @@
 ---
 name: serenity-review
-description: Review Serenity PRs for correctness, security and evidence.
+description: Use when reviewing a Serenity increment for correctness, server authorization, generated artifacts, and acceptance evidence.
 ---
 
 # Workflow
 
-Review final HEAD, scope, source mapping, generated types, migrations, server permissions/scope, transaction/idempotency, decimal/UOM/localization; inspect raw tests and CI; report actionable findings with paths and missing evidence; do not merge without authorization.
+1. Read `AGENTS.md`, the increment contract, the owner decisions, and the PR's exact base and HEAD. Trace source mapping and confirm that the diff stays within scope.
+2. Review the migration, generated code, server-side permissions, and relevant handler or service paths. For business changes, follow the applicable warehouse, transaction, idempotency, quantity, cost, UOM, and localization contracts.
+3. Inspect raw test and CI receipts for the reviewed revision. Confirm what the assertions exercise and record missing evidence separately. Report actionable findings with paths and severity. Verify fixes and rerun affected checks before acceptance. Merge only with owner authorization.
 
-Read root AGENTS.md and relevant docs. Status: DRAFT; actual use evidence pending WHMS-00C or relevant increment. No claim of verification.
+Status **VERIFIED** for the independent foundation fixture and evidence review in [WHMS-00C](../../../docs/acceptance/WHMS-00C.md).

@@ -1,10 +1,12 @@
 ---
 name: serenity-research
-description: Research Serenity API and patterns for the installed version.
+description: Use when checking a Serenity API, Sergen command, or template convention against the version installed by MyWHMS.
 ---
 
 # Workflow
 
-Read actual package and template versions, search vendor docs/source and matching release commit, verify API signature and extension points in actual runtime, record paths/SHA; don't assume latest source matches runtime.
+1. Read `AGENTS.md`, the relevant contracts, and the generated application. Resolve the template, runtime, tool, and npm versions from the acceptance record, project, and lockfiles.
+2. Resolve the matching release commit. Compare the relevant vendor file blob IDs with that commit before using a vendor snapshot as version-specific evidence. Use matching release source if a file has changed.
+3. Run a minimal check with the restored tool or runtime. Record the exact command, relevant source paths, version or commit, and observed output or exit code. Treat vendor as read-only reference.
 
-Read root AGENTS.md and relevant docs. Status: DRAFT; actual use evidence pending WHMS-00C or relevant increment. No claim of verification.
+Status **VERIFIED** for the Sergen generation and migration entry points exercised in [WHMS-00C](../../../docs/acceptance/WHMS-00C.md).

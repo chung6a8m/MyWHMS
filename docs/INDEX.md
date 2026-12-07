@@ -8,3 +8,4 @@
 - [Serenity conventions](engineering/SERENITY_CONVENTIONS.md), [vendor policy](engineering/VENDOR_POLICY.md), [skills policy](engineering/CODEX_SKILLS_POLICY.md), [workflow](engineering/DEVELOPMENT_WORKFLOW.md), [testing/CI](engineering/TESTING_CI_POLICY.md)
 - [Roadmap](roadmap/ROADMAP.md), [increment contracts](roadmap/INCREMENTS.md)
 - [Acceptance gates](acceptance/ACCEPTANCE_GATES.md), [matrix](acceptance/ACCEPTANCE_MATRIX.md), [golden scenario](acceptance/GOLDEN_BUSINESS_SCENARIO.md)
+- [WHMS-00C foundation skill evidence](acceptance/WHMS-00C.md)

@@ -1,4 +1,4 @@
-name: WHMS-00B build and runtime smoke
+name: WHMS foundation build and runtime smoke
 
 on:
   pull_request:
@@ -72,4 +72,30 @@ jobs:
         with:
           name: runtime-sql-${{ matrix.os }}
           path: ${{ runner.temp }}/mywhms-runtime/*.json
+          retention-days: 7
+      - name: Exercise WHMS-00C migration and scaffold
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WHMS_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-foundation'
+          New-Item -ItemType Directory -Force $report | Out-Null
+          & ./tests/foundation/Test-FoundationCleanup.ps1 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'cleanup-faults.log')
+          & ./tests/foundation/Invoke-FoundationPractice.ps1 -ReportDirectory $report 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'practice.log')
+          $receipt = Get-Content -Raw -LiteralPath (Join-Path $report 'foundation-practice.json') | ConvertFrom-Json
+          if ($receipt.status -ne 'passed' -or !$receipt.inputsMatchHead -or $receipt.head -cne $env:WHMS_EXPECTED_HEAD) {
+            throw 'The foundation practice receipt must pass and match the selected revision.'
+          }
+      - name: Upload WHMS-00C practice receipts
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foundation-practice-windows
+          path: |
+            ${{ runner.temp }}/mywhms-foundation/foundation-practice.json
+            ${{ runner.temp }}/mywhms-foundation/cleanup-faults.log
+            ${{ runner.temp }}/mywhms-foundation/practice.log
           retention-days: 7
