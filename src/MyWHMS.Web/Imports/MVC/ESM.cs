@@ -43,6 +43,8 @@ public static partial class ESM
     public const string ScriptInit = "~/esm/Modules/Common/ScriptInit.js";
     /// <summary>The module path for the <c>SignUpPage</c> entry point.</summary>
     public const string SignUpPage = "~/esm/Modules/Membership/Account/SignUp/SignUpPage.js";
+    /// <summary>The module path for the <c>StockAdjustmentPage</c> entry point.</summary>
+    public const string StockAdjustmentPage = "~/esm/Modules/Adjustments/StockAdjustmentPage.js";
     /// <summary>The module path for the <c>TaxPage</c> entry point.</summary>
     public const string TaxPage = "~/esm/Modules/Settings/Tax/TaxPage.js";
     /// <summary>The module path for the <c>TranslationPage</c> entry point.</summary>
@@ -69,6 +71,13 @@ public static partial class ESM
     /// <summary>Provides module entry points in the <c>Modules</c> folder.</summary>
     public static partial class Modules
     {
+        /// <summary>Provides module entry points in the <c>Modules/Adjustments</c> folder.</summary>
+        public static partial class Adjustments
+        {
+            /// <summary>The module path for the <c>StockAdjustmentPage</c> entry point.</summary>
+            public const string StockAdjustmentPage = "~/esm/Modules/Adjustments/StockAdjustmentPage.js";
+        }
+
         /// <summary>Provides module entry points in the <c>Modules/Administration</c> folder.</summary>
         public static partial class Administration
         {
