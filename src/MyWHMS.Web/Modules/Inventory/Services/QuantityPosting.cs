@@ -49,7 +49,8 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         var scope = new WarehouseScope(context);
         scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Post, requestedWarehouses);
 
-        InventoryLocks.Acquire(connection, $"Inventory:Operation:{request.OperationId:D}", context.Localizer);
+        InventoryOperationIdentity.Lock(connection, request.OperationId, context.Localizer);
+        InventoryOperationIdentity.RejectAuditOnlyBinding(connection, request.OperationId, context.Localizer);
         InventoryLocks.Acquire(connection, FormattableString.Invariant($"Inventory:Document:{(byte)source}:{request.DocumentType}:{request.DocumentId}"),
             context.Localizer);
         if (VerifyReplay(unitOfWork, scope, request, source, orderedLines, requestedWarehouses))

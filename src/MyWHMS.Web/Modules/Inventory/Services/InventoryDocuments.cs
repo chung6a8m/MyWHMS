@@ -204,7 +204,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 
         var warehouses = lines.Select(line => line.WarehouseId).Distinct().Order().ToArray();
         Authorize(uow, WarehousePermissionKeys.Post, warehouses);
-        InventoryLocks.Acquire(connection, $"Inventory:Operation:{operationId:D}", context.Localizer);
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer);
         NegativeStockPolicy.LockForPosting(connection, warehouses, context.Localizer);
         var company = InventoryMasterData.LockCompany(connection);
         if (company.BaseCurrency != expectedCurrency)
@@ -254,6 +254,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             (amountDocumentType is not null && document.DocumentType != amountDocumentType))
             throw InvalidDocument();
 
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer);
         if (document.PostedOperationId is Guid postedOperationId)
         {
             if (postedOperationId != operationId)
@@ -265,6 +266,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             return new(id, postedRevision, InventoryDocumentState.Posted, operationId, Replayed: true);
         }
 
+        if (InventoryOperationIdentity.IsBound(connection, operationId))
+            throw ReplayConflict();
         RequireTransition(document, revision, InventoryDocumentState.Confirmed);
         if (document.DependsOnDocumentId is long dependencyId && ReadDocument(connection, dependencyId).Status != InventoryDocumentState.Posted)
             throw InvalidDependency();
@@ -313,6 +316,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ValidateCommandId(id, operationId);
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Reverse);
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer);
         var replayed = document.Status == InventoryDocumentState.Reversed;
         if (replayed)
         {
@@ -322,7 +326,11 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
                 throw RevisionConflict();
         }
         else
+        {
+            if (InventoryOperationIdentity.IsBound(connection, operationId))
+                throw ReplayConflict();
             RequireTransition(document, revision, InventoryDocumentState.Posted);
+        }
         if (document.PostedOperationId is not Guid originalOperationId)
             throw SnapshotMissing();
 
@@ -341,11 +349,13 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
         ValidateCommandId(id, operationId);
         var document = LockAndAuthorize(uow, connection, id, reverse ? WarehousePermissionKeys.Reverse : WarehousePermissionKeys.Post);
+        InventoryOperationIdentity.Lock(connection, operationId, context.Localizer, shared: true);
         var boundId = reverse ? document.ReversalOperationId : document.PostedOperationId;
         if (boundId is null)
         {
             var eligibleState = reverse ? InventoryDocumentState.Posted : InventoryDocumentState.Confirmed;
-            return orderOpen && document.Revision == revision && document.Status == eligibleState ? "Unknown" : "Conflicted";
+            return orderOpen && document.Revision == revision && document.Status == eligibleState &&
+                !InventoryOperationIdentity.IsBound(connection, operationId) ? "Unknown" : "Conflicted";
         }
 
         var inputRevision = document.Revision - (!reverse && document.Status == InventoryDocumentState.Reversed ? 2 : 1);

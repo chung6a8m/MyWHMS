@@ -25,7 +25,8 @@ internal sealed class InventoryReversals(IRequestContext context, TimeProvider? 
 
         new WarehouseScope(context).RequireForWrite(unitOfWork, WarehousePermissionKeys.Reverse,
             movements.Select(line => line.WarehouseId).ToArray());
-        InventoryLocks.Acquire(connection, $"Inventory:Operation:{reversalOperationId:D}", context.Localizer);
+        InventoryOperationIdentity.Lock(connection, reversalOperationId, context.Localizer);
+        InventoryOperationIdentity.RejectAuditOnlyBinding(connection, reversalOperationId, context.Localizer);
         InventoryLocks.Acquire(connection, $"Inventory:Reversal:{originalOperationId:D}", context.Localizer);
         var existing = connection.Query<StoredReversal>("""
             SELECT OperationId, ReversesOperationId, DocumentId, ReversalReason FROM dbo.InventoryOperation

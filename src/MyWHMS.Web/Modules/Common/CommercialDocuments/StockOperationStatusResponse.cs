@@ -13,7 +13,7 @@ internal static class CommercialStockOperation
         {
             return command();
         }
-        catch (ValidationError error)
+        catch (ValidationError error) when (error.ErrorCode is not ("InventoryBusy" or "WarehouseScopeDenied" or "AccessDenied"))
         {
             // Let Serenity roll back the failed action. The browser also has to
             // check the binding under the current scope before retiring a tuple.

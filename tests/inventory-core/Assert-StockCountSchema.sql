@@ -81,4 +81,106 @@ IF EXISTS (
             OR latest.OperationId <> variance.ReversalOperationId OR latest.BusinessDate IS NULL))
 ) THROW 51973, 'Stock count lifecycle audit has missing or conflicting revisions.', 1;
 
+GO
+-- Long multiplication with division at each decimal digit keeps all intermediates
+-- below decimal(38,0), even when the unscaled product needs 47 digits. Each step
+-- preserves quotient and remainder of the processed multiplier prefix exactly.
+CREATE PROCEDURE #CountOracleRoundedRatio
+    @Numerator decimal(28,0), @Multiplier decimal(19,0), @Divisor decimal(19,0),
+    @Rounded decimal(28,0) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Digits varchar(19) = CONVERT(varchar(19), @Multiplier), @Position int = 1;
+    DECLARE @Quotient decimal(38,0) = 0, @Remainder decimal(38,0) = 0;
+    DECLARE @Whole decimal(38,0) = (@Numerator - @Numerator % @Divisor) / @Divisor;
+    DECLARE @Fraction decimal(19,0) = @Numerator % @Divisor;
+    WHILE @Position <= LEN(@Digits)
+    BEGIN
+        DECLARE @Digit int = CONVERT(int, SUBSTRING(@Digits, @Position, 1));
+        DECLARE @Carry decimal(38,0) = @Remainder * 10 + @Fraction * @Digit;
+        SET @Remainder = @Carry % @Divisor;
+        SET @Quotient = @Quotient * 10 + @Whole * @Digit + (@Carry - @Remainder) / @Divisor;
+        IF @Quotient >= 10000000000000000000000000000
+            THROW 51974, 'Stock count valuation exceeds the authoritative micro-unit range.', 1;
+        SET @Position += 1;
+    END;
+    IF @Remainder * 2 > @Divisor OR (@Remainder * 2 = @Divisor AND @Quotient % 2 = 1)
+        SET @Quotient += 1;
+    IF @Quotient >= 10000000000000000000000000000
+        THROW 51974, 'Stock count rounded valuation exceeds the authoritative micro-unit range.', 1;
+    SET @Rounded = @Quotient;
+END;
+GO
+
+DECLARE @BookQuantity decimal(19,0), @BookValue decimal(28,0), @Variance decimal(19,0), @ExplicitCost decimal(19,0),
+    @SnapshotAmount decimal(28,0), @LedgerAmount decimal(28,0), @LedgerCost decimal(19,0),
+    @LedgerAcquisitionCost decimal(19,0), @ExpectedAmount decimal(28,0), @ExpectedCost decimal(28,0),
+    @Basis decimal(28,0), @Divisor decimal(19,0), @Magnitude decimal(19,0), @MovementId bigint;
+
+DECLARE CountValuation CURSOR LOCAL FAST_FORWARD FOR
+    SELECT CONVERT(decimal(19,0), line.SnapshotOnHandQuantity * 1000000),
+        CONVERT(decimal(28,0), line.SnapshotInventoryValue * 1000000),
+        CONVERT(decimal(19,0), (line.SnapshotBaseQuantity - line.SnapshotOnHandQuantity) * 1000000),
+        CONVERT(decimal(19,0), line.BaseUnitCost * 1000000),
+        CONVERT(decimal(28,0), line.SnapshotAcquisitionAmount * 1000000),
+        CONVERT(decimal(28,0), movement.ValueDelta * 1000000),
+        CONVERT(decimal(19,0), movement.UnitCost * 1000000),
+        CONVERT(decimal(19,0), movement.AcquisitionUnitCost * 1000000), movement.Id
+    FROM dbo.StockCount AS header
+    JOIN dbo.StockCountLine AS line ON line.CountId = header.Id
+    LEFT JOIN dbo.InventoryDocument AS document ON document.Id = header.VarianceDocumentId
+    LEFT JOIN dbo.InventoryLedger AS movement ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
+    WHERE line.SnapshotBaseQuantity <> line.SnapshotOnHandQuantity;
+
+OPEN CountValuation;
+WHILE 1 = 1
+BEGIN
+    FETCH NEXT FROM CountValuation INTO @BookQuantity, @BookValue, @Variance, @ExplicitCost, @SnapshotAmount,
+        @LedgerAmount, @LedgerCost, @LedgerAcquisitionCost, @MovementId;
+    IF @@FETCH_STATUS <> 0 BREAK;
+
+    IF @BookQuantity = 0 AND @ExplicitCost IS NULL
+        THROW 51974, 'A positive variance without book stock requires an explicit base-unit cost.', 1;
+
+    SET @Basis = CASE WHEN @BookQuantity = 0 THEN @ExplicitCost ELSE @BookValue END;
+    SET @Divisor = CASE WHEN @BookQuantity = 0 THEN 1000000 ELSE @BookQuantity END;
+    SET @Magnitude = ABS(@Variance);
+    IF @Variance = -@BookQuantity
+        SET @ExpectedAmount = @BookValue;
+    ELSE
+        EXEC #CountOracleRoundedRatio @Basis, @Magnitude, @Divisor, @ExpectedAmount OUTPUT;
+
+    IF @Variance > 0 AND (@SnapshotAmount IS NULL OR @SnapshotAmount <> @ExpectedAmount)
+        THROW 51974, 'Frozen acquisition amount disagrees with independent rounded count valuation.', 1;
+    IF @MovementId IS NULL CONTINUE;
+    IF @LedgerAmount IS NULL OR @LedgerAmount <> SIGN(@Variance) * @ExpectedAmount
+        THROW 51975, 'Posted signed amount disagrees with independent rounded count valuation.', 1;
+
+    EXEC #CountOracleRoundedRatio @Basis, 1000000, @Divisor, @ExpectedCost OUTPUT;
+    IF @LedgerCost IS NULL OR @LedgerCost <> @ExpectedCost
+        OR (@Variance > 0 AND (@LedgerAcquisitionCost IS NULL OR @LedgerAcquisitionCost <> @ExpectedCost))
+        OR (@Variance < 0 AND @LedgerAcquisitionCost IS NOT NULL)
+        THROW 51976, 'Count movement unit cost disagrees with the independent descriptive cost.', 1;
+END;
+CLOSE CountValuation;
+DEALLOCATE CountValuation;
+DROP PROCEDURE #CountOracleRoundedRatio;
+
+IF EXISTS (
+    SELECT 1 FROM dbo.StockCount AS header
+    JOIN dbo.InventoryDocument AS document ON document.Id = header.VarianceDocumentId
+    WHERE header.State = 5 AND (
+        EXISTS (SELECT line.Id, line.LineId, line.WarehouseId, line.ProductId, line.BaseUnitMeasureId,
+                -line.QuantityDelta, -line.ValueDelta, line.UnitCost
+            FROM dbo.InventoryLedger AS line WHERE line.OperationId = document.PostedOperationId
+            EXCEPT
+            SELECT ReversesLedgerId, LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ValueDelta, UnitCost
+            FROM dbo.InventoryLedger WHERE OperationId = document.ReversalOperationId)
+        OR (SELECT COUNT_BIG(*) FROM dbo.InventoryLedger WHERE OperationId = document.PostedOperationId)
+            <> (SELECT COUNT_BIG(*) FROM dbo.InventoryLedger WHERE OperationId = document.ReversalOperationId)
+    )
+) THROW 51977, 'Count reversal does not compensate the exact signed original quantity and value.', 1;
+
 PRINT '04C-ORACLE-01 PASS: frozen stock snapshots, signed stock count variance and durable audit reconcile';
+PRINT '04R-F03 PASS: independent exact valuation, descriptive cost and signed reversal reconcile';

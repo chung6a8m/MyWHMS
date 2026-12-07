@@ -1,8 +1,14 @@
 using System.Data;
+using System.Reflection;
 using MyWHMS.Adjustments;
 using MyWHMS.Common;
 using MyWHMS.Inventory;
+using MyWHMS.Purchasing;
+using MyWHMS.Purchasing.Endpoints;
+using MyWHMS.Sales;
+using MyWHMS.Sales.Endpoints;
 using MyWHMS.StockCounts;
+using MyWHMS.Transfers;
 using MyWHMS.WarehouseSecurity;
 using Serenity.Data;
 using Serenity.Services;
@@ -19,6 +25,360 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
     private static readonly Guid AuditOnly = Guid.Parse("19eac4a1-9063-4a14-b565-2026120704c3");
     private readonly InventoryFixtureContext account = Context(user);
     private long externalId = 74000000410L;
+
+    internal static void RunHardening(string connectionString)
+    {
+        using var observer = OpenConnection(connectionString);
+        var warehouse = CreateWarehouse(observer, "04R primary warehouse");
+        var other = CreateWarehouse(observer, "04R other warehouse");
+        var actor = CreateUser(observer, "04r-count-operator");
+        AddGrant(observer, actor, warehouse);
+        AddGrant(observer, actor, other);
+        var each = (int)Execute(observer, "INSERT dbo.UnitMeasure (Name) OUTPUT inserted.Id VALUES ('04R each');")!;
+        var group = (int)Execute(observer, "INSERT dbo.ProductGroup (Name) OUTPUT inserted.Id VALUES ('04R stock');")!;
+        var fixture = new StockCountWorkflowContracts(connectionString, observer, actor, warehouse, other, each, each, group)
+        {
+            externalId = 74000001410L
+        };
+        var probe = Environment.GetEnvironmentVariable("MYWHMS_COUNT_HARDENING_PROBE");
+        if (probe is null or "stale")
+        {
+            fixture.StaleAuditOnlySqlLifecycle();
+            fixture.StaleMixedSqlLifecycle();
+        }
+        if (probe is null or "identity")
+        {
+            fixture.CrossModuleIdentity();
+            fixture.CompetingOperationIdentity(countWins: true);
+            fixture.CompetingOperationIdentity(countWins: false);
+        }
+        if (probe is null or "valuation") fixture.ValuationOracleCases();
+    }
+
+    private void ValuationOracleCases()
+    {
+        var odd = Product("04R-ROUND-ODD");
+        var even = Product("04R-ROUND-EVEN");
+        var zero = Product("04R-ZERO");
+        var partial = Product("04R-PARTIAL");
+        var pending = Product("04R-SNAPSHOT");
+        var wide = Product("04R-WIDE");
+        Move(warehouse, partial, 1m, 2m);
+        Move(warehouse, partial, 2m, 0m);
+        Move(warehouse, wide, 1_000_000_000_000m, 1_000_000_000m);
+        Change(Save(new StockCountDraftLine(pending, each, 2m, 3m)), StockCountAction.Confirm);
+        var count = Change(Save(new(odd, each, 0.5m, 0.000003m), new(even, each, 0.5m, 0.000005m),
+            new(zero, each, 1m, 0m), new(partial, each, 2m), new(wide, each, 2000000000000m)), StockCountAction.Confirm);
+        var operation = Guid.NewGuid();
+        Change(count, StockCountAction.Post, operation);
+        Check("04R-F03 midpoint-to-even independently expects two micros from odd and even quotients",
+            Movement(operation, odd, 0.5m, 0.000002m, "StockCountVariance") &&
+            Movement(operation, even, 0.5m, 0.000002m, "StockCountVariance"));
+        Check("04R-F03 explicit zero, partial shortage and wide exact ratio persist their signed amounts",
+            Movement(operation, zero, 1m, 0m, "StockCountVariance") &&
+            Movement(operation, partial, -1m, -0.666667m, "StockCountVariance") &&
+            Movement(operation, wide, 1_000_000_000_000m, 1_000_000_000_000_000_000_000m, "StockCountVariance"));
+    }
+
+    private void StaleAuditOnlySqlLifecycle()
+    {
+        var product = Product("04R-SQL-STALE");
+        var confirmed = Change(Save(new StockCountDraftLine(product, each, 0m)), StockCountAction.Confirm);
+        Move(warehouse, product, 1m, 3m);
+        var operation = Guid.NewGuid();
+        using var writer = OpenConnection(connectionString);
+        using (var work = BusinessUnitOfWork.Begin(writer))
+        {
+            RejectSql("04R-F02-01 SQL rejects audit-only completion after the first movement on a counted key", 51805, () =>
+                Execute(writer, """
+                    DECLARE @Resource nvarchar(255) = CONCAT('Inventory:StockCount:', @Id), @Lock int;
+                    EXEC @Lock = sys.sp_getapplock @Resource, 'Exclusive', 'Transaction', 5000;
+                    IF @Lock < 0 THROW 51990, 'Count fixture could not lock its header.', 1;
+                    SET @Resource = CONCAT('Inventory:Operation:', LOWER(CONVERT(char(36), @Operation)));
+                    EXEC @Lock = sys.sp_getapplock @Resource, 'Exclusive', 'Transaction', 5000;
+                    IF @Lock < 0 THROW 51990, 'Count fixture could not lock its operation.', 1;
+                    SET @Resource = CONCAT('Inventory:Balance:', @Warehouse, ':', @Product);
+                    EXEC @Lock = sys.sp_getapplock @Resource, 'Exclusive', 'Transaction', 5000;
+                    IF @Lock < 0 THROW 51990, 'Count fixture could not lock its stock key.', 1;
+                    INSERT dbo.StockCountAudit (CountId, Revision, InputRevision, Action, ResultingState,
+                        ActorUserId, OccurredAtUtc, OperationId, BusinessDate)
+                    VALUES (@Id, 3, 2, 'Post', 3, @User, SYSUTCDATETIME(), @Operation, @Date);
+                    UPDATE dbo.StockCount SET State = 3, Revision = 3 WHERE Id = @Id;
+                    """,
+                    ("@Id", confirmed.Id), ("@User", user), ("@Operation", operation), ("@Date", Date.ToDateTime(TimeOnly.MinValue)),
+                    ("@Warehouse", warehouse), ("@Product", product)));
+        }
+        Check("04R-F02-01 rejection leaves only the prior count revision, audit and movement", Execute(observer, """
+            SELECT COUNT(*) FROM dbo.StockCount AS count WHERE Id = @Id AND State = 2 AND Revision = 2
+                AND NOT EXISTS (SELECT 1 FROM dbo.StockCountAudit WHERE OperationId = @Operation)
+                AND NOT EXISTS (SELECT 1 FROM dbo.InventoryOperation WHERE OperationId = @Operation);
+            """, ("@Id", confirmed.Id), ("@Operation", operation)) is 1);
+        AssertBalance(product, 1m, 3m);
+    }
+
+    private void StaleMixedSqlLifecycle()
+    {
+        var matched = Product("04R-SQL-MATCHED");
+        var shortage = Product("04R-SQL-SHORTAGE");
+        Move(warehouse, matched, 2m, 3m);
+        Move(warehouse, shortage, 4m, 5m);
+        var count = Change(Save(new(matched, each, 2m), new(shortage, each, 3m)), StockCountAction.Confirm);
+        var documents = new InventoryDocuments(account);
+        var movement = Commit(work => documents.Create(work, new("GoodsReceive", Date, [new(1, warehouse, matched, each, 1m, 3m)])));
+        movement = Commit(work => documents.Confirm(work, movement.Id, movement.Revision));
+        movement = Commit(work => documents.Post(work, movement.Id, movement.Revision, Guid.NewGuid()));
+        Commit(work => documents.Reverse(work, movement.Id, movement.Revision, Guid.NewGuid(), Correction));
+        AssertBalance(matched, 2m, 6m);
+        var operation = Guid.NewGuid();
+        var before = ReadFixtureFingerprints("before-stale-mixed-count");
+
+        using (var writer = OpenConnection(connectionString))
+        using (var uow = BusinessUnitOfWork.Begin(writer))
+        {
+            TakeLock(writer, $"Inventory:StockCount:{count.Id}");
+            TakeLock(writer, $"Inventory:Operation:{operation:D}");
+            foreach (var product in new[] { matched, shortage }.Order())
+                TakeLock(writer, $"Inventory:Balance:{warehouse}:{product}");
+            var currency = (string)Execute(writer, "SELECT ConfirmedCurrency FROM dbo.StockCount WHERE Id = @Id;", ("@Id", count.Id))!;
+            var line = (long)Execute(writer, "SELECT LineId FROM dbo.StockCountLine WHERE CountId = @Id AND ProductId = @Product;",
+                ("@Id", count.Id), ("@Product", shortage))!;
+            // Simulate a faulty internal caller that writes a real count variance but skips the workflow's stale check.
+            var postVariance = typeof(InventoryDocuments).GetMethod("PostStockCountVariance", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var variance = (InventoryDocumentResult)postVariance.Invoke(documents,
+                [uow, Date, currency, new QuantityMovement[] { new(line, warehouse, shortage, each, -1m) }, operation])!;
+            RejectSql("04R-F02 SQL rejects a mixed count after a compensated movement on its matched key", 51805, () => Execute(writer, """
+                INSERT dbo.StockCountAudit (CountId, Revision, InputRevision, Action, ResultingState,
+                    ActorUserId, OccurredAtUtc, OperationId, BusinessDate, VarianceDocumentId)
+                SELECT @CountId, 3, 2, 'Post', 3, @User, SYSUTCDATETIME(), OperationId, BusinessDate, @VarianceId
+                FROM dbo.InventoryOperation WHERE OperationId = @Operation;
+                UPDATE dbo.StockCount SET State = 3, Revision = 3, VarianceDocumentId = @VarianceId WHERE Id = @CountId;
+                """, ("@CountId", count.Id), ("@User", user), ("@VarianceId", variance.Id), ("@Operation", operation)));
+        }
+
+        Check("04R-F02 mixed stale rejection preserves ledger, balance, reservations, revisions and audit bindings",
+            before.SequenceEqual(ReadFixtureFingerprints("after-stale-mixed-count")));
+    }
+
+    private string[] ReadFixtureFingerprints(string stage, bool excludeAuditedCount = false)
+    {
+        (string Name, string Source)[] groups = [
+            ("WarehouseTransfer", "dbo.WarehouseTransfer ORDER BY Id"),
+            ("WarehouseTransferCommand", "dbo.WarehouseTransferCommand ORDER BY OperationId"),
+            ("StockAdjustment", "dbo.StockAdjustment ORDER BY DocumentId"),
+            ("StockAdjustmentAudit", "dbo.StockAdjustmentAudit ORDER BY DocumentId, Revision"),
+            ("StockCount", "dbo.StockCount ORDER BY Id"),
+            ("StockCountLine", "dbo.StockCountLine ORDER BY CountId, LineId"),
+            ("StockCountAudit", "dbo.StockCountAudit ORDER BY CountId, Revision"),
+            ("NumberSequence.WHMS04", "dbo.NumberSequence WHERE SequenceKey IN ('WarehouseTransfer', 'PositiveAdjustment', 'NegativeAdjustment', 'Scrapping', 'StockCount') ORDER BY Id"),
+            ("InventoryDocument", "dbo.InventoryDocument ORDER BY Id"),
+            ("InventoryDocumentCountVariance", "dbo.InventoryDocumentCountVariance ORDER BY DocumentId, LineId"),
+            ("InventoryOperation", "dbo.InventoryOperation ORDER BY OperationId"),
+            ("InventoryLedger", "dbo.InventoryLedger ORDER BY Id"),
+            ("InventoryBalance", "dbo.InventoryBalance ORDER BY WarehouseId, ProductId"),
+            ("InventoryReservation", "dbo.InventoryReservation ORDER BY OrderId, LineId"),
+            ("PurchaseReceipt", "dbo.PurchaseReceipt ORDER BY DocumentId"),
+            ("SalesDelivery", "dbo.SalesDelivery ORDER BY DocumentId")
+        ];
+        var queries = groups.Select(group => $"""
+            SELECT '{group.Name}=' + CONVERT(char(64), HASHBYTES('SHA2_256',
+                COALESCE((SELECT * FROM {group.Source} FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2) AS Fact
+            """);
+        var hashes = observer.Query<string>(string.Join(" UNION ALL ", queries) + " ORDER BY Fact;").ToArray();
+        if (hashes.Length != groups.Length || hashes.Any(hash => hash.Split('=')[^1].Length != 64))
+            throw new InvalidOperationException($"Missing warehouse fixture fingerprints at {stage}.");
+        foreach (var hash in hashes) Console.WriteLine($"FINGERPRINT {stage} {hash}");
+        return excludeAuditedCount ? hashes.Where(hash => !hash.StartsWith("StockCount=", StringComparison.Ordinal) &&
+            !hash.StartsWith("StockCountAudit=", StringComparison.Ordinal)).ToArray() : hashes;
+    }
+
+    private static void TakeLock(IDbConnection writer, string resource) => Execute(writer, """
+        DECLARE @result int;
+        EXEC @result = sys.sp_getapplock @Resource, 'Exclusive', 'Transaction', 5000;
+        IF @result < 0 THROW 51990, 'Fixture could not acquire required application lock.', 1;
+        """, ("@Resource", resource));
+
+    private void CompetingOperationIdentity(bool countWins)
+    {
+        var product = Product(countWins ? "04R-RACE-COUNT" : "04R-RACE-STOCK");
+        var counted = Change(Save(new StockCountDraftLine(product, each, 0m)), StockCountAction.Confirm);
+        var operation = Guid.NewGuid();
+        var stock = new QuantityPost(operation, "GoodsReceive", ++externalId, Date,
+            [new(1, warehouse, product, each, 1m, AcquisitionUnitCost: 3m)]);
+        var counts = new StockCountWorkflow(account);
+        using var writer = OpenConnection(connectionString);
+        using var work = BusinessUnitOfWork.Begin(writer);
+        if (countWins) counts.Change(work, counted.Id, counted.Revision, StockCountAction.Post, operation);
+        else new QuantityPosting(account).Post(work, stock);
+        WaitForStockRace(writer, work, countWins ? "count wins GUID" : "physical operation wins GUID", "InventoryReplayConflict", second =>
+        {
+            if (countWins) new QuantityPosting(account).Post(second, stock);
+            else counts.Change(second, counted.Id, counted.Revision, StockCountAction.Post, operation);
+        });
+        Check($"04R-F01 {operation:D} binds exactly once with count first = {countWins}",
+            HasStockOperation(operation) != countWins && Execute(observer, """
+                SELECT COUNT(*) FROM dbo.StockCountAudit WHERE CountId = @Id AND OperationId = @Operation;
+                """, ("@Id", counted.Id), ("@Operation", operation)) is int auditCount && auditCount == (countWins ? 1 : 0));
+    }
+
+    private void WaitForStockRace(IDbConnection first, BusinessUnitOfWork firstWork, string label, string loserError, Action<IUnitOfWork> lose)
+    {
+        var firstSession = (int)Execute(first, "SELECT CONVERT(int, @@SPID);")!;
+        using var ready = new ManualResetEventSlim();
+        int secondSession = 0;
+        var losingTask = Task.Run(() =>
+        {
+            using var second = OpenConnection(connectionString);
+            using var work = BusinessUnitOfWork.Begin(second);
+            secondSession = (int)Execute(second, "SELECT CONVERT(int, @@SPID);")!;
+            ready.Set();
+            Reject($"04R-CONC {label}", loserError, () => lose(work));
+        });
+        if (!ready.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Stock race second session did not connect.");
+        string? wait = null;
+        var blocked = SpinWait.SpinUntil(() => (wait = (string?)Execute(observer, """
+            SELECT CONCAT(wait_type, ' ', wait_resource) FROM sys.dm_exec_requests
+            WHERE session_id = @Second AND blocking_session_id = @First;
+            """, ("@Second", secondSession), ("@First", firstSession))) is not null, TimeSpan.FromSeconds(5));
+        firstWork.Commit();
+        if (!losingTask.Wait(TimeSpan.FromSeconds(15))) throw new TimeoutException("Stock race did not settle after commit.");
+        Check($"04R-CONC {label} waited on session {firstSession} from {secondSession} ({wait})", blocked);
+    }
+
+    private void CrossModuleIdentity()
+    {
+        var product = Product("04R-IDENTITY");
+        Move(warehouse, product, 4m, 3m);
+        var count = Change(Save(new StockCountDraftLine(product, each, 4m)), StockCountAction.Confirm);
+        var collision = Guid.NewGuid();
+        var beforeAuditOnly = ReadFixtureFingerprints("before-audit-only-post", excludeAuditedCount: true);
+        Change(count, StockCountAction.Post, collision);
+        Check("04R-F04 audit-only completion preserves all fact groups outside the count header and audit",
+            beforeAuditOnly.SequenceEqual(ReadFixtureFingerprints("after-audit-only-post", excludeAuditedCount: true)));
+        var transfers = new TransferWorkflow(account);
+        var transfer = Commit(work => transfers.Save(work, null, null, warehouse, otherWarehouse, Date, [new(product, each, 1m)]));
+        transfer = Commit(work => transfers.Change(work, transfer.Id, transfer.Revision, TransferAction.Confirm));
+        AssertCollision("transfer dispatch", () => Commit(work => transfers.Inspect(work, transfer.Id, transfer.Revision,
+            TransferAction.Dispatch, collision)), () => Commit(work => transfers.Change(work, transfer.Id, transfer.Revision,
+            TransferAction.Dispatch, collision)));
+        TransferResult? dispatched = null;
+        RaceCountWithMovement("transfer dispatch", product, work =>
+            dispatched = transfers.Change(work, transfer.Id, transfer.Revision, TransferAction.Dispatch, Guid.NewGuid()));
+        transfer = dispatched!;
+        AssertCollision("transfer receive", () => Commit(work => transfers.Inspect(work, transfer.Id, transfer.Revision,
+            TransferAction.Receive, collision)), () => Commit(work => transfers.Change(work, transfer.Id, transfer.Revision,
+            TransferAction.Receive, collision)));
+
+        var adjustments = new StockAdjustmentWorkflow(account);
+        foreach (var kind in new[] { StockAdjustmentKind.Positive, StockAdjustmentKind.Scrap })
+        {
+            var adjustment = Commit(work => adjustments.Save(work, null, null, kind, Date,
+                kind == StockAdjustmentKind.Scrap ? warehouse : null,
+                kind == StockAdjustmentKind.Scrap ? Correction : null, [new(warehouse, product, each, 1m,
+                    kind == StockAdjustmentKind.Positive ? 3m : null)]));
+            adjustment = Commit(work => adjustments.Change(work, adjustment.Id, adjustment.Revision, StockAdjustmentAction.Confirm));
+            AssertCollision($"{kind} adjustment post", () => Commit(work => adjustments.Inspect(work, adjustment.Id,
+                adjustment.Revision, StockAdjustmentAction.Post, collision)), () => Commit(work => adjustments.Change(work,
+                adjustment.Id, adjustment.Revision, StockAdjustmentAction.Post, collision)));
+            InventoryDocumentResult? movement = null;
+            RaceCountWithMovement($"{kind} adjustment", product, work =>
+                movement = adjustments.Change(work, adjustment.Id, adjustment.Revision, StockAdjustmentAction.Post, Guid.NewGuid()));
+            adjustment = movement!;
+            AssertCollision($"{kind} adjustment reverse", () => Commit(work => adjustments.Inspect(work, adjustment.Id,
+                adjustment.Revision, StockAdjustmentAction.Reverse, collision, Correction)), () => Commit(work => adjustments.Change(work,
+                adjustment.Id, adjustment.Revision, StockAdjustmentAction.Reverse, collision, Correction)));
+        }
+
+        var another = Change(Save(new StockCountDraftLine(product, each, 3m)), StockCountAction.Confirm);
+        AssertCountCollision("another count", another, collision);
+        var physical = Guid.NewGuid();
+        Move(otherWarehouse, product, 1m, 1m, operationId: physical);
+        AssertCountCollision("physical operation", another, physical);
+        VerifyCommercialCollisionAndRace(product, collision, AssertCollision);
+        Check("04R-F01 persisted identity remains bound solely to the original audit-only count", !HasStockOperation(collision) &&
+            Execute(observer, "SELECT COUNT(*) FROM dbo.StockCountAudit WHERE OperationId = @Op AND CountId = @Id;",
+                ("@Op", collision), ("@Id", count.Id)) is 1);
+
+        Execute(observer, "DELETE dbo.UserWarehouseGrant WHERE UserId = @User AND WarehouseId = @Warehouse;",
+            ("@User", user), ("@Warehouse", otherWarehouse));
+        AssertCountCollision("physical operation outside the authorized count scope", another, physical);
+        Reject("04R-F01 transfer inspection requires both warehouse scopes before checking a bound GUID", "WarehouseScopeDenied", () =>
+            Commit(work => transfers.Inspect(work, transfer.Id, transfer.Revision, TransferAction.Receive, collision)));
+        var revoked = new StockCountWorkflow(new InventoryFixtureContext(Principal(user), WarehousePermissionKeys.View));
+        Reject("04R-F01 count inspection rechecks revoked Post permission on exact history", "AccessDenied", () =>
+            Commit(work => revoked.Inspect(work, count.Id, count.Revision, StockCountAction.Post, collision)));
+        Reject("04R-F01 count replay rechecks revoked Post permission on exact history", "AccessDenied", () =>
+            Commit(work => revoked.Change(work, count.Id, count.Revision, StockCountAction.Post, collision)));
+        AddGrant(observer, user, otherWarehouse);
+
+        void AssertCountCollision(string name, StockCountResult target, Guid operation) => AssertCollision(name,
+            () => Commit(work => new StockCountWorkflow(account).Inspect(work, target.Id, target.Revision, StockCountAction.Post, operation)),
+            () => Change(target, StockCountAction.Post, operation));
+
+        void AssertCollision(string name, Func<string> inspect, Action submit)
+        {
+            var before = ReadFixtureFingerprints($"before-collision {name}");
+            var outcome = inspect();
+            Check($"04R-F01 {name} inspects a consumed operation as Conflicted (actual {outcome})", outcome == "Conflicted");
+            Reject($"04R-F01 {name} rejects reuse as a structured business conflict", "InventoryReplayConflict", submit);
+            Check($"04R-F04 {name} rejection preserves all fact groups", before.SequenceEqual(ReadFixtureFingerprints($"after-collision {name}")));
+        }
+    }
+
+    private void VerifyCommercialCollisionAndRace(int product, Guid collision, Action<string, Func<string>, Action> assertCollision)
+    {
+        var purchase = new PurchaseOrders(account);
+        var receiptEndpoint = new PurchaseReceiptEndpoint(account);
+        var purchaseOrder = Commit(work => purchase.Save(work, null, null,
+            new(warehouse, Partner("Vendor"), Date, null, [new(1, product, each, 2m, 3m)])));
+        purchaseOrder = Commit(work => purchase.Confirm(work, purchaseOrder.Id, purchaseOrder.Revision));
+        var receipt = Commit(work => purchase.SaveReceipt(work, null, null, new(purchaseOrder.Id, Date, [new(1, 1, each, 2m)])));
+        receipt = Commit(work => purchase.ConfirmReceipt(work, receipt.Id, receipt.Revision));
+        var receiptTuple = new PurchaseReceiptOperationRequest { Id = $"{receipt.Id}", Revision = $"{receipt.Revision}", OperationId = collision };
+        assertCollision("purchase receipt", () => Commit(work => receiptEndpoint.InspectPost(work, receiptTuple)).Outcome,
+            () => Commit(work => receiptEndpoint.Post(work, receiptTuple)));
+        RaceCountWithMovement("purchase receipt", product, work => purchase.PostReceipt(work, receipt.Id, receipt.Revision, Guid.NewGuid()));
+
+        var sales = new SalesOrders(account);
+        var deliveryEndpoint = new SalesDeliveryEndpoint(account);
+        var order = Commit(work => sales.Save(work, null, null,
+            new(warehouse, Partner("Customer"), Date, null, [new(1, product, each, 1m, 3m)])));
+        order = Commit(work => sales.Confirm(work, order.Id, order.Revision));
+        var delivery = Commit(work => sales.SaveDelivery(work, null, null, new(order.Id, Date, [new(1, 1, each, 1m)])));
+        delivery = Commit(work => sales.ConfirmDelivery(work, delivery.Id, delivery.Revision));
+        var deliveryTuple = new SalesDeliveryOperationRequest { Id = $"{delivery.Id}", Revision = $"{delivery.Revision}", OperationId = collision };
+        assertCollision("sales delivery", () => Commit(work => deliveryEndpoint.InspectPost(work, deliveryTuple)).Outcome,
+            () => Commit(work => deliveryEndpoint.Post(work, deliveryTuple)));
+        RaceCountWithMovement("sales delivery", product, work => sales.PostDelivery(work, delivery.Id, delivery.Revision, Guid.NewGuid()));
+
+        int Partner(string table) => (int)Execute(observer, $"""
+            DECLARE @Group int, @Category int;
+            INSERT dbo.{table}Group (Name) VALUES ('04R group');
+            SET @Group = SCOPE_IDENTITY();
+            INSERT dbo.{table}Category (Name) VALUES ('04R category');
+            SET @Category = SCOPE_IDENTITY();
+            INSERT dbo.{table} (Number, Name, Street, City, State, ZipCode, Country, PhoneNumber, EmailAddress,
+                {table}GroupId, {table}CategoryId) OUTPUT inserted.Id
+            VALUES ('04R', '04R partner', 'Fixture Street', 'City', 'Province', '00000', 'VN',
+                '0000000000', 'whms-04r@example.test', @Group, @Category);
+            """)!;
+    }
+
+    private void RaceCountWithMovement(string label, int product, Action<IUnitOfWork> move)
+    {
+        var onHand = Balance(observer, warehouse, product, each)!.Value;
+        var count = Change(Save(new StockCountDraftLine(product, each, onHand)), StockCountAction.Confirm);
+        var operation = Guid.NewGuid();
+        using var writer = OpenConnection(connectionString);
+        using var work = BusinessUnitOfWork.Begin(writer);
+        move(work);
+        WaitForStockRace(writer, work, label, "StockCountSnapshotStale", losing =>
+            new StockCountWorkflow(account).Change(losing, count.Id, count.Revision, StockCountAction.Post, operation));
+        Check($"04R-F02 {label} rejects a stale count without revision, command or audit effects", Execute(observer, """
+            SELECT COUNT(*) FROM dbo.StockCount AS count WHERE count.Id = @Id AND count.State = 2 AND count.Revision = 2
+                AND NOT EXISTS (SELECT 1 FROM dbo.StockCountAudit WHERE OperationId = @Op)
+                AND NOT EXISTS (SELECT 1 FROM dbo.InventoryOperation WHERE OperationId = @Op);
+            """, ("@Id", count.Id), ("@Op", operation)) is 1);
+    }
 
     internal static void Run(string connectionString)
     {

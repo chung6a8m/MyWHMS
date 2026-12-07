@@ -1,0 +1,309 @@
+{
+  "increment": "WHMS-04R",
+  "status": "IMPLEMENTED / LOCAL VERIFIED CANDIDATE",
+  "qualificationDate": "2026-12-07",
+  "reviewedHead": "9d521301b023f8792c19ad4cc62187af37f3c59d",
+  "review": "https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222329405",
+  "testedSha": "ad83a773517a57aada7b2cf05cf64d508954e1b1",
+  "independentReReview": "PENDING",
+  "ownerAcceptance": "PENDING",
+  "hostedCiRemediation": "OUT_OF_SCOPE",
+  "findings": {
+    "F20-01": {
+      "disposition": "FIXED",
+      "category": "browser coverage and persisted effects",
+      "redMutantHead": "a3716d3d54e2ecd9f4deaea4b8f8ac38a874c6e6",
+      "red": [
+        "review/browser-mutant-Purchasing/browser/purchasing/f20-legacy-collision.json",
+        "review/browser-mutant-Sales/browser/sales/f20-legacy-collision.json",
+        "reproduction/old-retirement.patch"
+      ],
+      "green": [
+        "green/foundation/browser/purchasing/f20-legacy-collision.json",
+        "green/foundation/browser/sales/f20-legacy-collision.json"
+      ],
+      "outcomes": [
+        {
+          "movementCount": 1,
+          "area": "purchasing",
+          "oldOutcome": "Unknown",
+          "retainedEarlier": true,
+          "exactReplay": true,
+          "rejectedOutcome": "Conflicted"
+        },
+        {
+          "movementCount": 1,
+          "area": "purchasing",
+          "oldOutcome": "Committed",
+          "retainedEarlier": false,
+          "exactReplay": true,
+          "rejectedOutcome": "Conflicted"
+        },
+        {
+          "movementCount": 1,
+          "area": "sales",
+          "oldOutcome": "Unknown",
+          "retainedEarlier": true,
+          "exactReplay": true,
+          "rejectedOutcome": "Conflicted"
+        },
+        {
+          "movementCount": 1,
+          "area": "sales",
+          "oldOutcome": "Committed",
+          "retainedEarlier": false,
+          "exactReplay": true,
+          "rejectedOutcome": "Conflicted"
+        }
+      ]
+    },
+    "F20-02": {
+      "disposition": "FIXED",
+      "category": "independent SQL oracle and historical replay",
+      "red": [
+        "review/sql-red/results.json"
+      ],
+      "green": [
+        "green/inventory/fixture-transfer-upgrade-replay.stdout.log",
+        "green/inventory/transfer-binding-mutation-explicitdatelost.log",
+        "green/inventory/transfer-binding-mutation-omitteddateadded.log",
+        "green/inventory/transfer-binding-mutation-historicalstate.log"
+      ],
+      "mutations": {
+        "HistoricalState": {
+          "sourceSha256": "F081B6EADA373040DBF3235D7BD6837DA53C5822F9E783CD795AE5FA6355AF02",
+          "log": "transfer-binding-mutation-historicalstate.log",
+          "sqlError": 51945
+        },
+        "ExplicitDateLost": {
+          "sourceSha256": "F081B6EADA373040DBF3235D7BD6837DA53C5822F9E783CD795AE5FA6355AF02",
+          "log": "transfer-binding-mutation-explicitdatelost.log",
+          "sqlError": 51946
+        },
+        "OmittedDateAdded": {
+          "sourceSha256": "F081B6EADA373040DBF3235D7BD6837DA53C5822F9E783CD795AE5FA6355AF02",
+          "log": "transfer-binding-mutation-omitteddateadded.log",
+          "sqlError": 51946
+        }
+      },
+      "historicalReplay": {
+        "outputLog": "fixture-transfer-upgrade-replay.stdout.log",
+        "status": "passed",
+        "assemblySha256": "7B81730EF5AA2317F2488567A92BCFCF90B3AB4FB9C084D257A925A8910C0C6F",
+        "stockFingerprints": "preserved across count and transfer historical replays"
+      },
+      "scope": "Independent original date presence is anchored for the explicit and omitted fixture commands. Named fingerprints compare arbitrary existing command tuples across the historical upgrade; effective document date alone cannot establish the prior presence bit."
+    }
+  },
+  "qualification": {
+    "priorCandidateComparison": {
+      "inventoryFresh": {
+        "previous": 964,
+        "candidate": 964,
+        "missing": {},
+        "added": {}
+      },
+      "populatedCountUpgrade": {
+        "previous": 36,
+        "candidate": 36,
+        "missing": {},
+        "added": {}
+      },
+      "restart": {
+        "previous": 29,
+        "candidate": 29,
+        "missing": {},
+        "added": {}
+      },
+      "warehouseHardening": {
+        "previous": 67,
+        "candidate": 67,
+        "missing": {},
+        "added": {}
+      },
+      "historicalCountReplay": {
+        "previous": 7,
+        "candidate": 7,
+        "missing": {},
+        "added": {}
+      },
+      "foundationHttpChrome": {
+        "previous": 686,
+        "candidate": 690,
+        "missing": {},
+        "added": {
+          "F20-01 PurchaseReceipt replacement collision with earlier Unknown": 1,
+          "F20-01 PurchaseReceipt replacement collision with earlier Committed": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Unknown": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Committed": 1
+        }
+      },
+      "chrome.adjustments": {
+        "previous": 3,
+        "candidate": 3,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.counts": {
+        "previous": 5,
+        "candidate": 5,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.purchasing": {
+        "previous": 29,
+        "candidate": 31,
+        "missing": {},
+        "added": {
+          "F20-01 PurchaseReceipt replacement collision with earlier Unknown": 1,
+          "F20-01 PurchaseReceipt replacement collision with earlier Committed": 1
+        }
+      },
+      "chrome.sales": {
+        "previous": 29,
+        "candidate": 31,
+        "missing": {},
+        "added": {
+          "F20-01 SalesDelivery replacement collision with earlier Unknown": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Committed": 1
+        }
+      },
+      "chrome.transfers": {
+        "previous": 5,
+        "candidate": 5,
+        "missing": {},
+        "added": {}
+      }
+    },
+    "whms04cComparison": {
+      "inventoryFresh": {
+        "baselineCount": 964,
+        "candidateCount": 964,
+        "missing": {},
+        "added": {}
+      },
+      "populatedCountUpgrade": {
+        "baselineCount": 36,
+        "candidateCount": 36,
+        "missing": {},
+        "added": {}
+      },
+      "restart": {
+        "baselineCount": 29,
+        "candidateCount": 29,
+        "missing": {},
+        "added": {}
+      },
+      "foundationHttpChrome": {
+        "baselineCount": 685,
+        "candidateCount": 690,
+        "missing": {},
+        "added": {
+          "F20-01 PurchaseReceipt replacement collision with earlier Unknown": 1,
+          "F20-01 PurchaseReceipt replacement collision with earlier Committed": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Unknown": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Committed": 1,
+          "04R browser retires the collided pending tuple and posts the same revision with a new GUID": 1
+        }
+      },
+      "chrome.adjustments": {
+        "baselineCount": 3,
+        "candidateCount": 3,
+        "missing": {},
+        "added": {}
+      },
+      "chrome.counts": {
+        "baselineCount": 4,
+        "candidateCount": 5,
+        "missing": {},
+        "added": {
+          "04R browser retires the collided pending tuple and posts the same revision with a new GUID": 1
+        }
+      },
+      "chrome.purchasing": {
+        "baselineCount": 29,
+        "candidateCount": 31,
+        "missing": {},
+        "added": {
+          "F20-01 PurchaseReceipt replacement collision with earlier Unknown": 1,
+          "F20-01 PurchaseReceipt replacement collision with earlier Committed": 1
+        }
+      },
+      "chrome.sales": {
+        "baselineCount": 29,
+        "candidateCount": 31,
+        "missing": {},
+        "added": {
+          "F20-01 SalesDelivery replacement collision with earlier Unknown": 1,
+          "F20-01 SalesDelivery replacement collision with earlier Committed": 1
+        }
+      },
+      "chrome.transfers": {
+        "baselineCount": 5,
+        "candidateCount": 5,
+        "missing": {},
+        "added": {}
+      }
+    },
+    "historicalTransferReplay": 8,
+    "publishFiles": 530,
+    "applicationAssemblySha256": "84BEEF255EFE437F93B0AD5317F11584C04FD6B0FE057AB7EDC6F99985A0A206",
+    "sqlServer": "15.0.4382.1",
+    "chrome": "158.0.8127.108",
+    "migrationVersions": [
+      "20141103140000",
+      "20141111113000",
+      "20160515072600",
+      "20161029130000",
+      "20261105120000",
+      "20261207010000",
+      "20261207020000",
+      "20261207030000",
+      "20261207040000",
+      "20261207050000",
+      "20261207060000",
+      "20261207070000",
+      "20261207080000",
+      "20261207090000",
+      "20261207100000",
+      "20261207110000",
+      "20261207120000",
+      "20261207130000",
+      "20261207140000",
+      "20261207150000",
+      "20261207160000",
+      "20261207170000",
+      "20261207180000",
+      "20261207190000"
+    ],
+    "cleanup": {
+      "foundation": "passed",
+      "foundationPractice": "passed",
+      "inventory": "passed"
+    },
+    "independent": {
+      "provenance": 0,
+      "sourceInventory": 0,
+      "diffCheck": 0,
+      "vendorUnit": 0,
+      "cleanup": 0,
+      "vendor": 0
+    },
+    "reportSha256": {
+      "build/publish-provenance.json": "E2EE6B19F35073B5E310837DED696F0DF6FAC02F6444CA8841A1B5BDDB9AC2D1",
+      "inventory/inventory-acceptance.json": "0F37BF9E267034BFA2A7F30EC0BDF3580C193E92C78F40DFAB71A8031D92B838",
+      "foundation/master-data-acceptance.json": "EFAA3894E8D9BDD1191CEF1A0EDFBDF93FEB3CA8225F9CE9440C570179807C34",
+      "foundation-practice/foundation-practice.json": "B75F8F6404A5A92824A5FD12E1089B8CC0C4E7489A041E569D04EC82AF8FD6C4",
+      "baseline-case-comparison.json": "0FC533F55E568857E891CFC8444A278F03E4D8D258B7858350E120E3F470539C",
+      "review-case-comparison.json": "11D2EFD059C1ADBEC8AD98F44F767E0EB43BF6E1C8D9C1AF94B4A6754343ACD1",
+      "foundation/browser/purchasing/f20-legacy-collision.json": "EF05294373391903B858D87B85ADE765EBF2C82AB400813CA9AE7319210414C5",
+      "foundation/browser/sales/f20-legacy-collision.json": "6604E0915A7683789E6EEF62531A9C4860A33BAF7D39583DB5BF8F620D922B80",
+      "inventory/fixture-transfer-upgrade-replay.stdout.log": "89CB7D067143A6A95F72F21AC2868262589F0BD2E9837417904E14AF2B3CBC6E"
+    }
+  },
+  "rawArchive": {
+    "path": "%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/PR20-review/WHMS-04R-PR20-review-raw.zip",
+    "sha256": "15FE193556C92BC8B053AE743C09A5B54A8A8D3FFFAB74019AED030A55A24BBD",
+    "verifiedFiles": 700
+  }
+}

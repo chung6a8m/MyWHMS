@@ -18,6 +18,7 @@
     <Reference Include="Microsoft.Data.SqlClient" HintPath="$(SmokePublishDirectory)/Microsoft.Data.SqlClient.dll" />
     <Reference Include="Serenity.Net.Core" HintPath="$(SmokePublishDirectory)/Serenity.Net.Core.dll" />
     <Reference Include="Serenity.Net.Services" HintPath="$(SmokePublishDirectory)/Serenity.Net.Services.dll" />
+    <Reference Include="Serenity.Net.Web" HintPath="$(SmokePublishDirectory)/Serenity.Net.Web.dll" Condition="'$(IncludeCountContracts)' == 'true'" />
   </ItemGroup>
   <ItemGroup Condition="'$(IncludePurchasingContracts)' != 'true'">
     <Compile Remove="InventoryReceiptAmountContracts.cs;PurchaseWorkflowContracts.cs" />

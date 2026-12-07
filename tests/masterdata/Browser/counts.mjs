@@ -146,6 +146,39 @@ try {
     await page.screenshot({ path: join(report, "en-count-no-variance.png"), animations: "disabled" });
     pass("04C browser no-variance post remains auditable and exactly replayable without a reverse action", { audit: equalPosted.Audit });
 
+    const collisionDraft = await service(path, "Create", { WarehouseId: warehouse, DocumentDate: date,
+        Lines: [{ ProductId: stocked, UnitMeasureId: base, CountedQuantity: "3.000000" }] });
+    const collisionCount = await service(path, "Confirm", { Id: collisionDraft.Id, Revision: collisionDraft.Revision });
+    const collisionDetails = await service(path, "Retrieve", { Id: collisionCount.Id });
+    await open("en-US");
+    await reopen(collisionDetails.Entity.Number);
+    await status(2, "Confirmed");
+    await page.evaluate(operation => {
+        const generate = crypto.randomUUID.bind(crypto);
+        crypto.randomUUID = () => { crypto.randomUUID = generate; return operation; };
+    }, equalReplay.OperationId);
+    const collision = await lostPost("Post", "InventoryReplayConflict");
+    assert.equal(collision.tuple.OperationId, equalReplay.OperationId);
+    assert.equal(collision.committed.Error.Arguments, "MyWHMS.StockOperationRejected.v1");
+    await open("en-US");
+    await reopen(collisionDetails.Entity.Number);
+    await button("Retry posting").waitFor();
+    const [inspected, inspection] = await action("InspectPost", "Check outcome");
+    assert.deepEqual(inspected, collision.tuple);
+    assert.equal(inspection.Outcome, "Conflicted");
+    await button("Retry posting").waitFor({ state: "hidden" });
+    await status(2, "Confirmed");
+    const rejected = await service(path, "Retrieve", { Id: collisionCount.Id });
+    assert.equal(rejected.Entity.Revision, collisionCount.Revision);
+    assert.deepEqual(rejected.Audit.map(entry => entry.Action), ["Create", "Confirm"]);
+    const [replacement, replacementResult] = await action("Post", "Post", true);
+    assert.equal(replacement.Revision, collision.tuple.Revision);
+    assert.notEqual(replacement.OperationId, collision.tuple.OperationId);
+    assert.equal(replacementResult.OperationId, replacement.OperationId);
+    await status(3, "Posted");
+    pass("04R browser retires the collided pending tuple and posts the same revision with a new GUID",
+        { rejectedCommand: collision.tuple, rejection: collision.committed.Error, inspection, replacement, replacementResult });
+
     evidence.sql = { countId: draft.Id, postId: replay.OperationId, reverseId: reversal.OperationId,
         equalCountId: equal.Id, equalPostId: equalReplay.OperationId, warehouse, stocked, empty, found };
     assert.deepEqual(evidence.pageErrors, []);
@@ -192,7 +225,7 @@ async function action(endpoint, label, confirmation = false) {
     return [response.request().postDataJSON(), body];
 }
 
-async function lostPost(label) {
+async function lostPost(label, expectedRejection) {
     let tuple;
     let committed;
     await page.route(`**/Services/${path}/Post`, async route => {
@@ -204,8 +237,12 @@ async function lostPost(label) {
     await button(label).click();
     await confirm();
     await lost;
-    assert.equal(committed?.Error ?? null, null, JSON.stringify(committed?.Error));
-    assert.equal(committed.OperationId, tuple.OperationId);
+    if (expectedRejection) {
+        assert.equal(committed?.Error?.Code, expectedRejection);
+    } else {
+        assert.equal(committed?.Error ?? null, null, JSON.stringify(committed?.Error));
+        assert.equal(committed.OperationId, tuple.OperationId);
+    }
     return { tuple, committed };
 }
 
