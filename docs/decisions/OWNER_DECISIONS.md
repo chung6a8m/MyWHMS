@@ -38,3 +38,9 @@ Original requirements: primary repo chung6a8m/MyWHMS; committed read-only upstre
 ## WHMS-00A scope amendment approved 2026-12-07
 
 The Owner reaffirmed OWN-WHMS-10.4 (MIT for original MyWHMS source). For WHMS-00A, OWN-WHMS-10.1 requires a committed Serenity snapshot and local-only pinned references for Serenity Docs and Indotalent WHMS. The public repository records how to obtain and verify both local references. Their contents and Git links stay outside the public tree, builds and release packages. Indotalent public snapshot and public redistribution clearance are outside the approved scope. Public redistribution would require a separate scope decision and rights review. See [G-VENDOR](../acceptance/ACCEPTANCE_GATES.md).
+
+## WHMS-02A inventory eligibility approved 2026-12-07
+
+Only physical products can post into inventory. The first committed ledger entry freezes `Product.Physical`, including when the balance later reaches zero. The Owner also considered allowing edits after depletion and treating the flag as classification only. Freezing the flag keeps stock eligibility stable for reconciliation and later correction. Products without inventory history retain editable eligibility. A rolled-back first post leaves eligibility editable.
+
+The Owner authorized sequential WHMS-02A through WHMS-02D closeouts and merges using laptop verification. Each increment has its own pull request. Hosted CI need not finish before merge. Record actual local evidence for each closeout.

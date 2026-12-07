@@ -1,3 +1,5 @@
+using MyWHMS.Common;
+using MyWHMS.Inventory;
 using MyWHMS.MasterData;
 using MyRow = MyWHMS.Settings.CompanySettingsRow;
 
@@ -17,6 +19,12 @@ public class CompanySettingsSaveHandler(IRequestContext context) :
             if (code is not { Length: 3 } || code.Any(character => character is < 'A' or > 'Z'))
                 throw new ValidationError("CurrencyCode", nameof(Row.BaseCurrency),
                     MasterDataValidation.CurrencyCode.ToString(Localizer));
+
+            var connection = BusinessUnitOfWork.RequireActiveConnection(UnitOfWork);
+            if (InventoryMasterData.LockCurrency(connection, changing: true) != code &&
+                InventoryMasterData.HasCompanyHistory(connection))
+                throw new ValidationError(nameof(InventoryTexts.InventoryCurrencyLocked), nameof(Row.BaseCurrency),
+                    InventoryTexts.InventoryCurrencyLocked.ToString(Localizer));
 
             Row.BaseCurrency = code;
         }

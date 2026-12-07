@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Baseline')][switch]$BaselineOnly,
     [switch]$WarehouseSecurity,
     [Parameter(ParameterSetName = 'Full')][switch]$Browser,
+    [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
@@ -104,7 +105,7 @@ function Test-Schema([string]$Database, [string]$Stage) {
         }
     }
     $versions = @(Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
-    if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
+    if (($versions -join ',') -cne (($baselineVersions + $migration + $AdditionalMigration) -join ',')) {
         throw "Unexpected VersionInfo sequence in $Stage."
     }
     $receipt.checks[$Stage] = @{ status = 'passed'; versions = $versions }

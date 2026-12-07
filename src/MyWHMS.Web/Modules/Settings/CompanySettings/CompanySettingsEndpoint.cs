@@ -1,3 +1,4 @@
+using MyWHMS.Common;
 using Serenity.Reporting;
 using System.Data;
 using System.Globalization;
@@ -7,7 +8,7 @@ namespace MyWHMS.Settings.Endpoints;
 
 [Route("Services/Settings/CompanySettings/[action]")]
 [ConnectionKey(typeof(MyRow)), ServiceAuthorize(typeof(MyRow))]
-public class CompanySettingsEndpoint : ServiceEndpoint
+public class CompanySettingsEndpoint : BusinessServiceEndpoint
 {
     [HttpPost, AuthorizeUpdate(typeof(MyRow))]
     public Task<SaveResponse> Update(IUnitOfWork uow, SaveRequest<MyRow> request,
