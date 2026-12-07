@@ -241,6 +241,9 @@ try
         foreach (var (name, id) in named)
             await Delete(admin, "MasterData/" + name, id);
         await ExactDecimalBrowser.Run(address, password, token);
+        if (Environment.GetEnvironmentVariable("MYWHMS_PURCHASING") == "1")
+            await PurchaseSecurityMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
+        await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_PURCHASING_BROWSER_SCRIPT");
     }
     finally
     {

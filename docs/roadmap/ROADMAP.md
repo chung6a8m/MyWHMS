@@ -16,7 +16,7 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-02C | Warehouse moving average and deficit cost settlement — **CLOSED (LOCAL VERIFIED)** | 02B |
 | WHMS-02D | Posting lifecycle, correction, reversal and recovery — **CLOSED (LOCAL VERIFIED)** | 02C |
 | WHMS-02R | Posting identity, exact command replay, historical integrity and dependency authorization — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** | 02D |
-| WHMS-03A | Purchase Order -> Goods Receive — **PLANNED; Q-12 APPROVED, entry design required** | 02R (closed) and [03A entry acceptance](../acceptance/WHMS-03A-ENTRY.md) |
+| WHMS-03A | Purchase Order -> Goods Receive — **CLOSED (LOCAL VERIFIED)** | 02R and [03A acceptance](../acceptance/WHMS-03A.md) |
 | WHMS-03B | Sales Order -> Delivery | 03A |
 | WHMS-04A | Transfer | 03B |
 | WHMS-04B | Adjustment + Scrapping | 04A |
@@ -31,6 +31,6 @@ WHMS-01R was merged in [PR #8](https://github.com/chung6a8m/MyWHMS/pull/8) and c
 
 WHMS-02A through WHMS-02D closed on Owner-authorized laptop evidence. WHMS-02R was merged in [PR #13](https://github.com/chung6a8m/MyWHMS/pull/13) at `5d5f93d85acde78ff4b111c149cdc321e544addd` and **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** on 2026-12-07. All four original findings and F13-01 were accepted as fixed in independent review round 2. The reviewed HEAD `cfd4fac80c63aafc930bf64a0f6a1bf448289436` has the same Git tree as the merge commit; the tested revision `849860f4602958d8c486ca19fc401db8cd1ff901` differs only in three documentation files. Hosted CI and main runtime are outside this closeout basis. [Owner-accepted closeout](../acceptance/evidence/WHMS-02R-CLOSEOUT.md) · [Inventory hardening](../acceptance/WHMS-02R.md)
 
-WHMS-03A is next. The Owner [approved Q-12 B](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) on 2026-12-07, including no short-close true-up and reverse-posting-order PO-line receipt reversal with Q-10 guards. The Q-12 policy gate is resolved. Complete the [entry design and acceptance checklist](../acceptance/WHMS-03A-ENTRY.md), including applicable workflow-specific decisions, before implementation. The [purchase receipt entry contract](../domain/PURCHASE_RECEIPT_ENTRY.md) requires authoritative acquisition amounts, frozen UOM and atomic PO fulfillment/posting; none is accepted as implemented by closing 02R.
+WHMS-03A closed on 2026-12-07 after verifying the [Owner-approved Q-12 workflow](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and the purchase lifecycle on the laptop. The [closeout](../acceptance/WHMS-03A.md) records the tested revision, independent SQL reconciliation, authorization and browser checks. WHMS-03B follows.
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

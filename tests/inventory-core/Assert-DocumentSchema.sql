@@ -161,6 +161,10 @@ IF EXISTS (
 )
     THROW 51067, 'A frozen UOM snapshot is missing, unexpected, or inexact.', 1;
 
+DECLARE @AmountReceiptDocuments TABLE (Id bigint PRIMARY KEY);
+IF COL_LENGTH(N'dbo.InventoryDocument', N'UsesAcquisitionAmounts') IS NOT NULL
+    INSERT @AmountReceiptDocuments EXEC sys.sp_executesql N'SELECT Id FROM dbo.InventoryDocument WHERE UsesAcquisitionAmounts = 1;';
+
 IF EXISTS (
     SELECT 1 FROM dbo.InventoryDocument AS document
     JOIN dbo.InventoryOperation AS posted ON posted.OperationId = document.PostedOperationId
@@ -186,7 +190,8 @@ IF EXISTS (
                 OR SIGN(ledger.QuantityDelta) <> CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn') THEN 1 ELSE -1 END
                 OR ABS(ledger.QuantityDelta) <> line.SnapshotBaseQuantity
                 OR EXISTS (SELECT ledger.AcquisitionUnitCost EXCEPT SELECT line.AcquisitionUnitCost)
-                OR (document.DocumentType = 'GoodsReceive' AND
+                OR (document.DocumentType = 'GoodsReceive' AND NOT EXISTS (
+                        SELECT 1 FROM @AmountReceiptDocuments AS amountDoc WHERE amountDoc.Id = document.Id) AND
                     (line.AcquisitionUnitCost IS NULL OR ledger.UnitCost IS NULL OR ledger.UnitCost <> line.AcquisitionUnitCost))
                 OR ledger.ReversesLedgerId IS NOT NULL
                 OR ISNULL(ledger.ReservationOrderId, 0) <> ISNULL(line.ReservationOrderId, 0)
@@ -200,6 +205,49 @@ IF EXISTS (
         WHERE line.LineId IS NULL
     )
     THROW 51068, 'A posted operation or its movements disagree with the confirmed document.', 1;
+
+IF COL_LENGTH(N'dbo.InventoryDocument', N'UsesAcquisitionAmounts') IS NOT NULL
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM sys.columns AS col JOIN sys.types AS typ ON typ.user_type_id = col.user_type_id
+        WHERE col.object_id = OBJECT_ID(N'dbo.InventoryDocumentReceiptAmount', N'U') AND col.name = N'Amount'
+            AND typ.name = N'decimal' AND col.precision = 28 AND col.scale = 6 AND col.is_nullable = 0
+    ) OR NOT EXISTS (
+        SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_InventoryDocumentReceiptAmount_Line' AND is_disabled = 0 AND is_not_trusted = 0
+    ) THROW 51060, 'The receipt amount schema is missing or has incompatible precision.', 1;
+
+    -- Keep the legacy schema oracle executable against pre-0900 history. Calculate the
+    -- expected cost independently by dividing out the integer remainder before rounding.
+    EXEC sys.sp_executesql N'
+        IF EXISTS (
+            SELECT 1 FROM dbo.InventoryDocumentReceiptAmount AS acquisition
+            JOIN dbo.InventoryDocument AS document ON document.Id = acquisition.DocumentId
+            WHERE document.UsesAcquisitionAmounts = 0 OR document.State NOT IN (3, 5)
+        ) OR EXISTS (
+            SELECT 1 FROM dbo.InventoryDocument AS document
+            JOIN dbo.InventoryDocumentLine AS line ON line.DocumentId = document.Id
+            LEFT JOIN dbo.InventoryDocumentReceiptAmount AS acquisition
+                ON acquisition.DocumentId = line.DocumentId AND acquisition.LineId = line.LineId
+            LEFT JOIN dbo.InventoryLedger AS movement
+                ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
+            CROSS APPLY (VALUES (
+                CONVERT(decimal(34,0), acquisition.Amount * 1000000000000),
+                NULLIF(CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000), 0)
+            )) AS scaled(Numerator, Denominator)
+            CROSS APPLY (VALUES (CASE WHEN scaled.Numerator < 10000000000000000000 * scaled.Denominator
+                THEN scaled.Numerator END)) AS safe(Numerator)
+            CROSS APPLY (VALUES (safe.Numerator % scaled.Denominator)) AS fraction(Remainder)
+            CROSS APPLY (VALUES (CONVERT(decimal(19,0), (safe.Numerator - fraction.Remainder) / scaled.Denominator))) AS result(Quotient)
+            CROSS APPLY (VALUES (result.Quotient + CASE
+                WHEN fraction.Remainder * 2 > scaled.Denominator OR
+                    (fraction.Remainder * 2 = scaled.Denominator AND result.Quotient % 2 = 1) THEN 1 ELSE 0 END
+            )) AS rounded(Cost)
+            WHERE document.UsesAcquisitionAmounts = 1 AND (line.AcquisitionUnitCost IS NOT NULL OR
+                (document.PostedOperationId IS NOT NULL AND (acquisition.Amount IS NULL OR movement.ValueDelta IS NULL
+                    OR acquisition.Amount <> movement.ValueDelta OR rounded.Cost IS NULL OR movement.UnitCost IS NULL
+                    OR movement.UnitCost * 1000000 <> rounded.Cost)))
+        ) THROW 51068, ''An amount-bearing receipt disagrees with its gross acquisition movement or exact descriptive cost.'', 1;';
+END;
 
 IF EXISTS (
     SELECT 1

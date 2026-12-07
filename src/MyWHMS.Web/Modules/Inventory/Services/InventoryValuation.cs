@@ -62,7 +62,7 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
                 if (movement.OriginalLedgerId is not null || (delta.Sign < 0 && movement.AcquisitionUnitCost is not null))
                     throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);
                 cost = delta.Sign > 0
-                    ? CostReceipt(movement.AcquisitionUnitCost, delta)
+                    ? CostReceipt(movement, delta)
                     : CostIssue(movement.LineId, quantity, value, -delta, priorBasis, layers, openLayers);
             }
 
@@ -117,9 +117,18 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
             throw InvalidState();
     }
 
-    private MovementCost CostReceipt(decimal? acquisitionUnitCost, BigInteger qty)
+    internal static bool IsValidAcquisitionAmount(decimal amount) =>
+        amount is >= 0m and <= MaxValue && decimal.Round(amount, 6) == amount;
+
+    private MovementCost CostReceipt(QuantityMovement movement, BigInteger qty)
     {
-        if (acquisitionUnitCost is not decimal unitCost)
+        if (movement.AcquisitionAmount is decimal acquisitionAmount)
+        {
+            var value = ScaleAmount(acquisitionAmount);
+            return new(RoundEven(value * (BigInteger)Scale, qty), value);
+        }
+
+        if (movement.AcquisitionUnitCost is not decimal unitCost)
             throw Error(nameof(InventoryValuationTexts.InventoryAcquisitionCostRequired), InventoryValuationTexts.InventoryAcquisitionCostRequired);
         if (unitCost is < 0m or > MaxQuantityOrCost || decimal.Round(unitCost, 6) != unitCost)
             throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);

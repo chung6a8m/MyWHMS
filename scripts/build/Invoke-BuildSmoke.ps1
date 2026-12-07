@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [switch]$Qualification
+    [switch]$Qualification,
+    [string]$BaselineRef
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,9 +10,15 @@ $root = $checkout
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 [string]$qualificationHead = ''
 $scratch = $null
+if ($BaselineRef -and !$Qualification) { throw 'BaselineRef requires Qualification.' }
 if ($Qualification) {
     . (Join-Path $PSScriptRoot 'QualificationProvenance.ps1')
-    $qualificationHead = Assert-QualificationHead $checkout
+    if ($BaselineRef) {
+        $qualificationHead = git -C $checkout rev-parse --verify --end-of-options "$BaselineRef^{commit}"
+        if ($LASTEXITCODE -ne 0 -or $qualificationHead -cnotmatch '^[0-9a-f]{40}$') { throw 'Could not resolve the baseline commit.' }
+    } else {
+        $qualificationHead = Assert-QualificationHead $checkout
+    }
     $manifest = Join-Path $report 'publish-provenance.json'
     $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
     $scratch = Join-Path $temp ('mywhms-build-' + [guid]::NewGuid().ToString('N'))
@@ -246,7 +253,7 @@ try {
     }
 }
 if ($Qualification) {
-    $null = Assert-QualificationHead $checkout $qualificationHead
+    if (!$BaselineRef) { $null = Assert-QualificationHead $checkout $qualificationHead }
     Write-PublishProvenance $manifest $qualificationHead $publish
     "Qualification publish manifest: $manifest"
 }

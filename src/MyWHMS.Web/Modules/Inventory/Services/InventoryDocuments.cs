@@ -28,11 +28,19 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 {
     private const decimal MaxQuantityOrCost = 9999999999999.999999m;
 
-    public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft)
+    public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft) =>
+        Create(unitOfWork, draft, usesAcquisitionAmounts: false);
+
+    internal InventoryDocumentResult CreateAmountReceipt(IUnitOfWork unitOfWork, InventoryDocumentDraft draft) =>
+        Create(unitOfWork, draft, usesAcquisitionAmounts: true);
+
+    private InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft, bool usesAcquisitionAmounts)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         context.Permissions.ValidatePermission(WarehousePermissionKeys.Create, context.Localizer);
         draft = ValidateDraft(draft);
+        if (usesAcquisitionAmounts)
+            ValidateAmountReceiptDraft(draft);
         if (draft.DependsOnDocumentId is long parent)
             LockDocument(connection, parent);
         var warehouses = draft.Lines.Select(line => line.WarehouseId).Concat(DependencyWarehouses(connection, draft.DependsOnDocumentId));
@@ -43,11 +51,13 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         InventoryWrites.Atomic(connection, "InventoryDocCreate", () =>
         {
             id = connection.Query<long>("""
-                INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId, NegativeAdjustmentReason)
-                VALUES (@DocumentType, @DocumentDate, @State, 1, @DependsOnDocumentId, @NegativeAdjustmentReason);
+                INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId,
+                    NegativeAdjustmentReason, UsesAcquisitionAmounts)
+                VALUES (@DocumentType, @DocumentDate, @State, 1, @DependsOnDocumentId, @NegativeAdjustmentReason, @usesAcquisitionAmounts);
                 SELECT CONVERT(bigint, SCOPE_IDENTITY());
                 """, new { draft.DocumentType, DocumentDate = draft.DocumentDate.ToDateTime(TimeOnly.MinValue),
-                    State = (byte)InventoryDocumentState.Draft, draft.DependsOnDocumentId, draft.NegativeAdjustmentReason }).Single();
+                    State = (byte)InventoryDocumentState.Draft, draft.DependsOnDocumentId, draft.NegativeAdjustmentReason,
+                    usesAcquisitionAmounts }).Single();
             InsertLines(connection, id, draft.Lines);
         });
         return new(id, 1, InventoryDocumentState.Draft);
@@ -64,6 +74,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Update, draft);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
+        if (document.UsesAcquisitionAmounts)
+            ValidateAmountReceiptDraft(draft);
         ValidateLineReferences(connection, draft.Lines);
 
         InventoryWrites.Atomic(connection, "InventoryDocUpdate", () =>
@@ -88,7 +100,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Confirm);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
         var lines = ReadLines(connection, id);
-        ValidateConfirmLines(document.DocumentType, lines);
+        ValidateConfirmLines(document, lines);
         var company = InventoryMasterData.LockCompany(connection);
         var snapshots = new List<(long LineId, ProductUnitSnapshot Snapshot)>(lines.Length);
         foreach (var product in lines.GroupBy(line => line.ProductId).OrderBy(group => group.Key))
@@ -126,11 +138,24 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         return new(id, revision + 1, InventoryDocumentState.Cancelled);
     }
 
-    public InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId)
+    public InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId) =>
+        Post(unitOfWork, id, revision, operationId, allocate: null);
+
+    internal InventoryDocumentResult PostAmountReceipt(IUnitOfWork unitOfWork, long id, long revision, Guid operationId,
+        Func<IReadOnlyDictionary<long, decimal>> allocate)
+    {
+        ArgumentNullException.ThrowIfNull(allocate);
+        return Post(unitOfWork, id, revision, operationId, allocate);
+    }
+
+    private InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId,
+        Func<IReadOnlyDictionary<long, decimal>>? allocate)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ValidateCommandId(id, operationId);
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Post);
+        if (document.UsesAcquisitionAmounts != (allocate is not null))
+            throw InvalidDocument();
 
         if (document.PostedOperationId is Guid postedOperationId)
         {
@@ -150,11 +175,29 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             throw SnapshotMissing();
 
         var movements = ReadLines(connection, id).Select(line => FrozenMovement(document.DocumentType, line)).ToArray();
-        var request = new QuantityPost(operationId, document.DocumentType, id, DateOnly.FromDateTime(document.DocumentDate),
-            movements, document.NegativeAdjustmentReason, ExpectedBaseCurrency: document.ConfirmedCurrency);
         InventoryWrites.Atomic(connection, "InventoryDocPost", () =>
         {
+            if (allocate is not null)
+            {
+                var amounts = allocate();
+                if (amounts is null || amounts.Count != movements.Length)
+                    throw InvalidDocument();
+                for (var index = 0; index < movements.Length; index++)
+                {
+                    var movement = movements[index];
+                    if (!amounts.TryGetValue(movement.LineId, out var amount))
+                        throw InvalidDocument();
+                    movements[index] = movement with { AcquisitionAmount = amount };
+                }
+            }
+            var request = new QuantityPost(operationId, document.DocumentType, id, DateOnly.FromDateTime(document.DocumentDate),
+                movements, document.NegativeAdjustmentReason, ExpectedBaseCurrency: document.ConfirmedCurrency);
             new QuantityPosting(context, clock).PostDocument(unitOfWork, request);
+            if (allocate is not null)
+                foreach (var movement in movements)
+                    connection.Execute("""
+                        INSERT dbo.InventoryDocumentReceiptAmount (DocumentId, LineId, Amount) VALUES (@id, @LineId, @AcquisitionAmount);
+                        """, new { id, movement.LineId, movement.AcquisitionAmount });
             Advance(connection, document, InventoryDocumentState.Posted, postedOperationId: operationId);
         });
         return new(id, revision + 1, InventoryDocumentState.Posted, operationId);
@@ -209,9 +252,19 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         (line.Reservation is null || (type == "Delivery" && line.Reservation.OrderId > 0 && line.Reservation.LineId > 0)) &&
         (line.OriginalLedgerId is null || (type is "SalesReturn" or "PurchaseReturn" && line.OriginalLedgerId > 0));
 
-    private void ValidateConfirmLines(string type, StoredLine[] lines)
+    private void ValidateAmountReceiptDraft(InventoryDocumentDraft draft)
     {
-        if (type == "GoodsReceive" && lines.Any(line => line.AcquisitionUnitCost is null))
+        if (draft.DocumentType != "GoodsReceive" || draft.DependsOnDocumentId is not null ||
+            draft.Lines.Any(line => line.AcquisitionUnitCost is not null))
+            throw InvalidDocument();
+    }
+
+    private void ValidateConfirmLines(DocumentHeader document, StoredLine[] lines)
+    {
+        var type = document.DocumentType;
+        if (document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is not null))
+            throw InvalidDocument();
+        if (type == "GoodsReceive" && !document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is null))
             throw Error(nameof(InventoryValuationTexts.InventoryAcquisitionCostRequired), InventoryValuationTexts.InventoryAcquisitionCostRequired);
         if ((type == "Delivery" && lines.Any(line => line.ReservationOrderId is null || line.ReservationLineId is null)) ||
             (type is "SalesReturn" or "PurchaseReturn" && lines.Any(line => line.OriginalLedgerId is null)))
@@ -286,7 +339,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 
     private DocumentHeader ReadDocument(IDbConnection connection, long id) => connection.Query<DocumentHeader>("""
         SELECT Id, DocumentType, DocumentDate, State, Revision, DependsOnDocumentId, NegativeAdjustmentReason,
-            ConfirmedCurrency, PostedOperationId, ReversalOperationId
+            ConfirmedCurrency, PostedOperationId, ReversalOperationId, UsesAcquisitionAmounts
         FROM dbo.InventoryDocument WHERE Id = @id;
         """, new { id }).SingleOrDefault() ?? throw NotFound();
 
@@ -365,7 +418,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     private ValidationError Error(string code, LocalText text) => new(code, text.ToString(context.Localizer));
 
     private sealed record DocumentHeader(long Id, string DocumentType, DateTime DocumentDate, byte State, long Revision,
-        long? DependsOnDocumentId, string? NegativeAdjustmentReason, string? ConfirmedCurrency, Guid? PostedOperationId, Guid? ReversalOperationId)
+        long? DependsOnDocumentId, string? NegativeAdjustmentReason, string? ConfirmedCurrency, Guid? PostedOperationId, Guid? ReversalOperationId,
+        bool UsesAcquisitionAmounts)
     {
         public InventoryDocumentState Status => (InventoryDocumentState)State;
     }

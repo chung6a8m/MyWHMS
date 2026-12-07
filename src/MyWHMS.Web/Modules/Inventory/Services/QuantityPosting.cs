@@ -10,7 +10,10 @@ public sealed record QuantityPost(Guid OperationId, string DocumentType, long Do
 
 public sealed record QuantityMovement(long LineId, int WarehouseId, int ProductId,
     int BaseUnitMeasureId, decimal QuantityDelta, ReservationUse? Reservation = null,
-    decimal? AcquisitionUnitCost = null, long? OriginalLedgerId = null);
+    decimal? AcquisitionUnitCost = null, long? OriginalLedgerId = null)
+{
+    internal decimal? AcquisitionAmount { get; init; }
+}
 
 public sealed record ReservationUse(long OrderId, long LineId);
 
@@ -40,7 +43,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         if (request.NegativeAdjustmentReason is { } reason)
             request = request with { NegativeAdjustmentReason = new NegativeStockPolicy(context).NormalizeReason(reason) };
         var movements = request.Movements?.ToArray();
-        ValidateRequest(request, movements);
+        ValidateRequest(request, movements, source);
         var orderedLines = movements!.OrderBy(x => x.LineId).ToArray();
         var requestedWarehouses = orderedLines.Select(x => x.WarehouseId).Distinct().ToArray();
         var scope = new WarehouseScope(context);
@@ -75,7 +78,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         return new(request.OperationId, Replayed: false);
     }
 
-    private void ValidateRequest(QuantityPost request, QuantityMovement[]? movements)
+    private void ValidateRequest(QuantityPost request, QuantityMovement[]? movements, InventoryPostingSource source)
     {
         if (request.OperationId == Guid.Empty || request.DocumentId <= 0 || request.DocumentDate == default ||
             request.DocumentType is not { Length: > 0 and <= 40 } ||
@@ -93,6 +96,12 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         {
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
         }
+
+        if (movements.Any(x => x.AcquisitionAmount.HasValue) &&
+            (source != InventoryPostingSource.ManagedDocument || request.DocumentType != "GoodsReceive" ||
+                movements.Any(x => x.QuantityDelta <= 0m || x.AcquisitionUnitCost is not null || x.OriginalLedgerId is not null ||
+                    x.AcquisitionAmount is not decimal amount || !InventoryValuation.IsValidAcquisitionAmount(amount))))
+            throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
     }
 
     private bool VerifyReplay(IUnitOfWork unitOfWork, WarehouseScope scope, QuantityPost request,
@@ -131,10 +140,13 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
 
         var storedLines = connection.Query<StoredMovement>("""
-            SELECT LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ReservationOrderId, ReservationLineId,
-                AcquisitionUnitCost, OriginalLedgerId
-            FROM dbo.InventoryLedger WHERE OperationId = @OperationId ORDER BY LineId;
-            """, new { request.OperationId }).Select(x => x.ToMovement());
+            SELECT ledger.LineId, ledger.WarehouseId, ledger.ProductId, ledger.BaseUnitMeasureId, ledger.QuantityDelta,
+                ledger.ReservationOrderId, ledger.ReservationLineId, ledger.AcquisitionUnitCost, ledger.OriginalLedgerId,
+                CASE WHEN document.UsesAcquisitionAmounts = 1 THEN ledger.ValueDelta END AS AcquisitionAmount
+            FROM dbo.InventoryLedger AS ledger
+            LEFT JOIN dbo.InventoryDocument AS document ON @managed = 1 AND document.Id = @DocumentId
+            WHERE ledger.OperationId = @OperationId ORDER BY ledger.LineId;
+            """, new { request.OperationId, request.DocumentId, managed = source == InventoryPostingSource.ManagedDocument }).Select(x => x.ToMovement());
         if (!storedLines.SequenceEqual(orderedLines))
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
         return true;
@@ -304,11 +316,12 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         DateTime DocumentDate, string? NegativeAdjustmentReason, string BaseCurrency);
 
     private sealed record StoredMovement(long LineId, int WarehouseId, int ProductId, int BaseUnitMeasureId,
-        decimal QuantityDelta, long? ReservationOrderId, long? ReservationLineId, decimal? AcquisitionUnitCost, long? OriginalLedgerId)
+        decimal QuantityDelta, long? ReservationOrderId, long? ReservationLineId, decimal? AcquisitionUnitCost, long? OriginalLedgerId,
+        decimal? AcquisitionAmount)
     {
         public QuantityMovement ToMovement() => new(LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta,
             ReservationOrderId is { } orderId ? new ReservationUse(orderId, ReservationLineId!.Value) : null,
-            AcquisitionUnitCost, OriginalLedgerId);
+            AcquisitionUnitCost, OriginalLedgerId) { AcquisitionAmount = AcquisitionAmount };
     }
 
     private sealed record StockQuantities(decimal OnHandQuantity, decimal ReservedQuantity, decimal? InventoryValue,

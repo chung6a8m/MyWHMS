@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IncludePurchasingContracts Condition="'$(IncludePurchasingContracts)' == ''">true</IncludePurchasingContracts>
+    <DefineConstants Condition="'$(IncludePurchasingContracts)' == 'true'">$(DefineConstants);PURCHASING_CONTRACTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -11,5 +13,8 @@
     <Reference Include="Microsoft.Data.SqlClient" HintPath="$(SmokePublishDirectory)/Microsoft.Data.SqlClient.dll" />
     <Reference Include="Serenity.Net.Core" HintPath="$(SmokePublishDirectory)/Serenity.Net.Core.dll" />
     <Reference Include="Serenity.Net.Services" HintPath="$(SmokePublishDirectory)/Serenity.Net.Services.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludePurchasingContracts)' != 'true'">
+    <Compile Remove="InventoryReceiptAmountContracts.cs;PurchaseWorkflowContracts.cs" />
   </ItemGroup>
 </Project>

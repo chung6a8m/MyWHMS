@@ -32,7 +32,11 @@ internal static class InventoryMasterData
         connection.Query<int>("""
             SELECT TOP (1) 1 FROM dbo.InventoryDocumentLine AS line
             JOIN dbo.InventoryDocument AS document ON document.Id = line.DocumentId
-            WHERE line.ProductId = @productId AND document.State = 2;
+            WHERE line.ProductId = @productId AND document.State = 2
+            UNION ALL
+            SELECT TOP (1) 1 FROM dbo.PurchaseOrderLine AS line
+            JOIN dbo.PurchaseOrder AS purchaseOrder ON purchaseOrder.Id = line.PurchaseOrderId
+            WHERE line.ProductId = @productId AND purchaseOrder.State = 2;
             """, new { productId }).Any();
 
     internal static (DateTimeOffset Utc, DateTime BusinessDate) GetPostingTime(string businessTimeZone, TimeProvider? clock)

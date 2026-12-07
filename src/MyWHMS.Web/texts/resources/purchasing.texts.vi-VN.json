@@ -1,0 +1,12 @@
+{
+  "WHMS.Purchasing.InvalidPurchaseOrder": "Nhập đơn mua có kho, nhà cung cấp, ngày và các dòng hàng có đơn giá hợp lệ.",
+  "WHMS.Purchasing.PurchaseOrderNotFound": "Không thể truy cập đơn mua này.",
+  "WHMS.Purchasing.PurchaseOrderRevisionConflict": "Đơn mua đã thay đổi. Hãy tải lại trước khi thử lại thao tác.",
+  "WHMS.Purchasing.PurchaseOrderTransitionInvalid": "Không thể thực hiện thao tác ở trạng thái hoặc mức nhận hàng hiện tại của đơn mua.",
+  "WHMS.Purchasing.PurchaseOrderPendingReceipts": "Hủy hoặc ghi sổ các phiếu nhận nháp và đã xác nhận trước khi kết thúc đơn mua.",
+  "WHMS.Purchasing.InvalidPurchaseReceipt": "Nhập phiếu nhận hợp lệ với tối đa một dòng nhận cho mỗi dòng đơn mua.",
+  "WHMS.Purchasing.PurchaseQuantityExceeded": "Số lượng nhận vượt quá số lượng còn lại của đơn mua.",
+  "WHMS.Purchasing.PurchaseReceiptReversalOrder": "Hãy đảo phiếu nhận đang có hiệu lực mới nhất của từng dòng đơn mua liên quan trước.",
+  "WHMS.Purchasing.PurchaseCurrencyMismatch": "Tiền tệ đã xác nhận của đơn mua khác với tiền tệ hiện tại của công ty.",
+  "WHMS.Purchasing.PurchaseAmountOverflow": "Số tiền vượt giới hạn hỗ trợ hoặc không khớp với số tiền đã xác nhận của đơn mua."
+}

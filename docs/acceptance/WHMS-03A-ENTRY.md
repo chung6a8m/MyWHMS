@@ -1,6 +1,6 @@
 # WHMS-03A — Purchase Order / Goods Receive: entry and acceptance
 
-**2026-12-07 — PLANNED / NOT_VERIFIED.** This is the entry contract and planned acceptance matrix, not a test receipt. WHMS-02R is [closed](evidence/WHMS-02R-CLOSEOUT.md). [Q-12 B](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and its short-close and PO-line reverse-order rules are Owner-approved. All other applicable Owner decisions, including Q-06/07/08 and Q-10, remain in force.
+**2026-12-07 — Entry contract.** [Local acceptance](WHMS-03A.md) records execution and closeout. WHMS-02R is [closed](evidence/WHMS-02R-CLOSEOUT.md). [Q-12 B](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and its short-close and PO-line reverse-order rules are Owner-approved. All other applicable Owner decisions, including Q-06/07/08 and Q-10, remain in force.
 
 ## Entry checklist
 
@@ -8,11 +8,11 @@
 |---|---|---|
 | 03A-ENTRY-01 | Closed 02R and its scoped regression baseline; review PR #13 and exact merged/tested provenance. | SATISFIED |
 | 03A-ENTRY-02 | Owner Q-12 B; no true-up at short close; reverse effective receipts newest first on every affected PO line with all Q-10 guards. | SATISFIED (policy only) |
-| 03A-ENTRY-03 | Map pinned Indotalent PO/GR source paths, states, quantity and value rules, UI actions and observed parity/deviations. Use local-only pinned references per Vendor Policy. | REQUIRED / NOT_VERIFIED |
-| 03A-ENTRY-04 | Define PO and GR state/permission matrix, partial/full fulfillment, close/cancel, reversal of eligible receipts and dependent documents. Resolve any remaining material workflow policy (e.g. reversal after PO close) with Owner before affected code; do not assume reopen or change over-receipt policy. | REQUIRED / NOT_VERIFIED |
-| 03A-ENTRY-05 | Design frozen PO price/UOM and GR source snapshots, authoritative amount persistence at Post, amount-bearing Inventory Core contract, immutable receipt and SQL binding/oracle changes, source identity, schema/indexes and forward migration; preserve price-only history and F13-01 regression. | REQUIRED / NOT_VERIFIED |
-| 03A-ENTRY-06 | Design one BusinessUnitOfWork, deterministic lock order across PO header/lines, receipt lifecycle, scope/grants and stock keys, durable effective receipt order, stale/replay semantics and fault recovery. Specify same-PO-line multiple allocations in one operation if supported. | REQUIRED / NOT_VERIFIED |
-| 03A-ENTRY-07 | Map the acceptance IDs below to real SQL and HTTP/UI fixtures, independent expected arithmetic, raw evidence and negative/mutation tests. Define implementation PR scope and owner-approved deviations; do not expand into SO, transfer, purchase return or external accounting. | REQUIRED / NOT_VERIFIED |
+| 03A-ENTRY-03 | Map pinned Indotalent PO/GR source paths, states, quantity and value rules, UI actions and observed parity/deviations. Use local-only pinned references per Vendor Policy. | MAPPED in the [design](WHMS-03A-DESIGN.md) |
+| 03A-ENTRY-04 | Define PO and GR state/permission matrix, partial/full fulfillment, close/cancel, reversal of eligible receipts and dependent documents. Resolve any remaining material workflow policy (e.g. reversal after PO close) with Owner before affected code; do not assume reopen or change over-receipt policy. | [OWNER APPROVED](../decisions/OWNER_DECISIONS.md#whms-03a-workflow-scope-approved-2026-12-07) |
+| 03A-ENTRY-05 | Design frozen PO price/UOM and GR source snapshots, authoritative amount persistence at Post, amount-bearing Inventory Core contract, immutable receipt and SQL binding/oracle changes, source identity, schema/indexes and forward migration; preserve price-only history and F13-01 regression. | DESIGNED in the [design](WHMS-03A-DESIGN.md) |
+| 03A-ENTRY-06 | Design one BusinessUnitOfWork, deterministic lock order across PO header/lines, receipt lifecycle, scope/grants and stock keys, durable effective receipt order, stale/replay semantics and fault recovery. Specify same-PO-line multiple allocations in one operation if supported. | DESIGNED in the [design](WHMS-03A-DESIGN.md) |
+| 03A-ENTRY-07 | Map the acceptance IDs below to real SQL and HTTP/UI fixtures, independent expected arithmetic, raw evidence and negative/mutation tests. Define implementation PR scope and owner-approved deviations; do not expand into SO, transfer, purchase return or external accounting. | PLANNED in the [design](WHMS-03A-DESIGN.md). Runtime NOT_VERIFIED. |
 
 The policy gate is resolved; design and source mapping are mandatory work at the beginning of the 03A PR, before dependent implementation. No further choice between A and B is needed.
 
