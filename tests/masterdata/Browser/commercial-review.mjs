@@ -21,14 +21,25 @@ export async function commercialReview(fixture) {
     let releaseSource;
     const sourceHeld = new Promise(resolve => { announceSource = resolve; });
     const sourceBarrier = new Promise(resolve => { releaseSource = resolve; });
-    await page.route(`**/Services/${orderPath}/Retrieve`, async route => {
+    const sourceRoute = `**/Services/${orderPath}/Retrieve`;
+    const childRoute = `**/Services/${stockPath}/Retrieve`;
+    let failChild = false;
+    const delaySource = async route => {
+        const pending = await route.fetch();
         announceSource();
         await sourceBarrier;
-        await route.continue();
-    }, { times: 1 });
+        await route.fulfill({ response: pending });
+    };
+    const childRefresh = route => {
+        if (!failChild) return route.continue();
+        failChild = false;
+        return route.abort();
+    };
+    await page.route(sourceRoute, delaySource);
+    await page.route(childRoute, childRefresh);
     await reopen(details.Entity.Number);
     await sourceHeld;
-    await page.route(`**/Services/${stockPath}/Retrieve`, route => route.abort(), { times: 1 });
+    failChild = true;
     const cancel = response(stockPath, "Cancel");
     const failedRefresh = page.waitForEvent("requestfailed", { predicate: request => request.url().endsWith(`/${stockPath}/Retrieve`) });
     await button("Hủy chứng từ").click();
@@ -45,6 +56,8 @@ export async function commercialReview(fixture) {
     const parentReply = await parentResponse;
     assert.equal(parentReply.status(), 200);
     await parentReply.finished();
+    await page.unroute(sourceRoute, delaySource);
+    await page.unroute(childRoute, childRefresh);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const stale = [button("Thêm dòng"), button(local.save), button(local.confirm)];
     if (baseline) {

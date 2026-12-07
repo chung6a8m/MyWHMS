@@ -13,8 +13,18 @@ public sealed class DefaultDB_20261207_1200_TerminalSalesReservations : Migratio
                 LEFT JOIN dbo.InventoryReservationOrder AS reservation ON reservation.OrderId = sales.ReservationOrderId
                 WHERE sales.State IN (3, 4) AND sales.ReservationOrderId IS NOT NULL
                     AND (COALESCE(reservation.ReleaseAction, 0) <> CASE WHEN sales.State = 3 THEN 2 ELSE 1 END
-                        OR EXISTS (SELECT 1 FROM dbo.InventoryReservation AS line
-                            WHERE line.OrderId = sales.ReservationOrderId AND line.RemainingQuantity <> 0))
+                        OR EXISTS (
+                            SELECT 1 FROM dbo.InventoryReservation AS allocation
+                            OUTER APPLY (
+                                SELECT SUM(line.SnapshotBaseQuantity) AS Delivered
+                                FROM dbo.InventoryDocumentLine AS line
+                                JOIN dbo.InventoryDocument AS document ON document.Id = line.DocumentId AND document.State = 3
+                                JOIN dbo.SalesDelivery AS delivery ON delivery.DocumentId = document.Id AND delivery.SalesOrderId = sales.Id
+                                WHERE line.ReservationOrderId = allocation.OrderId AND line.ReservationLineId = allocation.LineId
+                            ) AS fulfillment
+                            WHERE allocation.OrderId = sales.ReservationOrderId AND (allocation.RemainingQuantity <> 0
+                                OR allocation.OriginalQuantity - allocation.ReleasedQuantity <> COALESCE(fulfillment.Delivered, 0))
+                        ))
             ) THROW 51118, 'Existing terminal sales reservations require reconciliation before upgrade.', 1;
             """);
 

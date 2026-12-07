@@ -792,6 +792,34 @@ try {
             Invoke-InventoryFixture $source $commercialBaseline 'terminal-guard-upgrade'
             $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $salesOracle)) 'baseline-1100-sales-sql'
             $receipt.checks.commercialBaseline = @{ status = 'passed'; versions = $commercialVersions; sqlLog = 'baseline-1100-sales-sql.log' }
+
+            $probe = Join-Path $source 'tests/inventory-core/Mutate-TerminalReleaseUpgrade.sql'
+            $intact = @(Read-StockFingerprint 'before-release-drift' $upgradeDb -IncludePurchasing -IncludeSales)
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $probe, '-v', 'ReleaseDelta=-1')) 'release-drift'
+            $drifted = @(Read-StockFingerprint 'before-rejected-1200' $upgradeDb -IncludePurchasing -IncludeSales)
+            $failedMigration = $false
+            try { Invoke-Migration $application $upgradeDb 'rejected-1200' }
+            catch {
+                if ($_.Exception.Message -notmatch '^dotnet exited ') { throw }
+                $failedMigration = $true
+            }
+            $diagnostic = Get-Content -Raw -LiteralPath (Join-Path $report 'rejected-1200-migration.stderr.log')
+            $diagnostic += Get-Content -Raw -LiteralPath (Join-Path $report 'rejected-1200-migration.stdout.log')
+            if (!$failedMigration -or $diagnostic -notmatch 'Existing terminal sales reservations require reconciliation before upgrade\.') {
+                throw 'Migration 1200 must reject inconsistent historical released quantities.'
+            }
+            $afterRejection = @(Read-Versions $upgradeDb 'rejected-1200')
+            if (($afterRejection -join ',') -cne ($commercialVersions -join ',') -or
+                (Read-Database $upgradeDb "SELECT COUNT(*) FROM sys.triggers WHERE name IN ('TR_InventoryReservation_SalesRelease', 'TR_InventoryReservationOrder_SalesRelease');" 'rejected-1200-guards') -cne '0') {
+                throw 'Rejected migration left a version or a terminal trigger installed.'
+            }
+            $afterDrift = @(Read-StockFingerprint 'after-rejected-1200' $upgradeDb -IncludePurchasing -IncludeSales)
+            Assert-StockFingerprint $drifted $afterDrift 'rejected-1200' -IncludePurchasing -IncludeSales
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $probe, '-v', 'ReleaseDelta=1')) 'restore-release-fixture'
+            $restored = @(Read-StockFingerprint 'after-restored-fixture' $upgradeDb -IncludePurchasing -IncludeSales)
+            Assert-StockFingerprint $intact $restored 'restore-release-fixture' -IncludePurchasing -IncludeSales
+            $receipt.checks.upgradeSeal = @{ status = 'passed'; versions = $afterRejection; guardsInstalled = 0;
+                fingerprints = 'preserved'; migrationLog = 'rejected-1200-migration.stdout.log' }
         }
         $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening)
     }
