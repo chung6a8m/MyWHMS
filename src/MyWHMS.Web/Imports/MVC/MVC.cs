@@ -5,6 +5,13 @@ namespace MyWHMS.MVC;
 /// <summary>Provides paths to view files.</summary>
 public static partial class Views
 {
+    /// <summary>Provides view paths in the <c>Attachments</c> folder.</summary>
+    public static partial class Attachments
+    {
+        /// <summary>The path to the <c>WarehouseAttachmentPage</c> view.</summary>
+        public const string WarehouseAttachmentPage = "~/Modules/Attachments/WarehouseAttachmentPage.cshtml";
+    }
+
     /// <summary>Provides view paths in the <c>Common</c> folder.</summary>
     public static partial class Common
     {
@@ -71,5 +78,12 @@ public static partial class Views
         public const string _Sidebar = "~/Views/Shared/_Sidebar.cshtml";
         /// <summary>The path to the <c>Error</c> view.</summary>
         public const string Error = "~/Views/Shared/Error.cshtml";
+    }
+
+    /// <summary>Provides view paths in the <c>Todo</c> folder.</summary>
+    public static partial class Todo
+    {
+        /// <summary>The path to the <c>PersonalTodoPage</c> view.</summary>
+        public const string PersonalTodoPage = "~/Modules/Todo/PersonalTodoPage.cshtml";
     }
 }

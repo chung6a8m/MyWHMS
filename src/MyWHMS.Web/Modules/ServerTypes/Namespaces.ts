@@ -2,6 +2,8 @@
 export const nsAdjustments: "MyWHMS.Adjustments." = "MyWHMS.Adjustments.";
 export const AdministrationNS: "MyWHMS.Administration" = "MyWHMS.Administration";
 export const nsAdministration: "MyWHMS.Administration." = "MyWHMS.Administration.";
+export const AttachmentsNS: "MyWHMS.Attachments" = "MyWHMS.Attachments";
+export const nsAttachments: "MyWHMS.Attachments." = "MyWHMS.Attachments.";
 export const CommonNS: "MyWHMS.Common" = "MyWHMS.Common";
 export const nsCommon: "MyWHMS.Common." = "MyWHMS.Common.";
 export const MasterDataNS: "MyWHMS.MasterData" = "MyWHMS.MasterData";
@@ -22,6 +24,8 @@ export const SettingsNS: "MyWHMS.Settings" = "MyWHMS.Settings";
 export const nsSettings: "MyWHMS.Settings." = "MyWHMS.Settings.";
 export const StockCountsNS: "MyWHMS.StockCounts" = "MyWHMS.StockCounts";
 export const nsStockCounts: "MyWHMS.StockCounts." = "MyWHMS.StockCounts.";
+export const TodoNS: "MyWHMS.Todo" = "MyWHMS.Todo";
+export const nsTodo: "MyWHMS.Todo." = "MyWHMS.Todo.";
 export const TransfersNS: "MyWHMS.Transfers" = "MyWHMS.Transfers";
 export const nsTransfers: "MyWHMS.Transfers." = "MyWHMS.Transfers.";
 export const WarehouseSecurityNS: "MyWHMS.WarehouseSecurity" = "MyWHMS.WarehouseSecurity";

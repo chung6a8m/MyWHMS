@@ -1,0 +1,84 @@
+@using MyWHMS.Attachments
+@using MyWHMS.WarehouseSecurity
+@inject ITextLocalizer Localizer
+@inject IPermissionService Permissions
+@{
+    string Text(LocalText value) => value.ToString(Localizer);
+    ViewData["Title"] = Text(AttachmentUiTexts.Title);
+    ViewData["PageId"] = "WarehouseAttachment";
+    var canRemove = Permissions.HasPermission(WarehousePermissionKeys.Delete);
+}
+
+@section ContentHeader {
+    <h1 id="AttachmentTitle">@ViewData["Title"]</h1>
+}
+
+<section id="WarehouseAttachment" aria-labelledby="AttachmentTitle" data-can-remove="@(canRemove ? "1" : "0")">
+    <form id="AttachmentOwnerFilter" class="row align-items-end g-3 mb-3">
+        <div class="col-12 col-md-4">
+            <label for="AttachmentOwnerKind" class="form-label">@Text(AttachmentUiTexts.OwnerKind)</label>
+            <select id="AttachmentOwnerKind" class="form-select">
+                <option value="PurchaseOrder">@Text(AttachmentUiTexts.PurchaseOrder)</option>
+                <option value="PurchaseReceipt">@Text(AttachmentUiTexts.PurchaseReceipt)</option>
+                <option value="SalesOrder">@Text(AttachmentUiTexts.SalesOrder)</option>
+                <option value="SalesDelivery">@Text(AttachmentUiTexts.SalesDelivery)</option>
+                <option value="CommercialReturn">@Text(AttachmentUiTexts.CommercialReturn)</option>
+                <option value="WarehouseTransfer">@Text(AttachmentUiTexts.WarehouseTransfer)</option>
+                <option value="StockAdjustment">@Text(AttachmentUiTexts.StockAdjustment)</option>
+                <option value="StockCount">@Text(AttachmentUiTexts.StockCount)</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="AttachmentOwnerSearch" class="form-label">@Text(AttachmentUiTexts.OwnerSearch)</label>
+            <input id="AttachmentOwnerSearch" class="form-control" type="search" maxlength="100" />
+        </div>
+        <div class="col-12 col-md-auto">
+            <button id="AttachmentFind" class="btn btn-outline-primary" type="submit">@Text(AttachmentUiTexts.Find)</button>
+        </div>
+    </form>
+
+    <div class="row g-3 align-items-end mb-4">
+        <div class="col-12 col-md-6">
+            <label for="AttachmentOwnerId" class="form-label">@Text(AttachmentUiTexts.Owner)</label>
+            <select id="AttachmentOwnerId" class="form-select" disabled></select>
+        </div>
+        <div class="col-12 col-md-auto" id="AttachmentOwnerPaging" hidden>
+            <button id="AttachmentOwnerPrevious" class="btn btn-outline-secondary" type="button" disabled>@Text(AttachmentUiTexts.Previous)</button>
+            <button id="AttachmentOwnerNext" class="btn btn-outline-secondary" type="button" disabled>@Text(AttachmentUiTexts.Next)</button>
+        </div>
+    </div>
+
+    <div id="AttachmentDetails" hidden>
+        <h2 id="AttachmentSelected" class="h5"></h2>
+        @if (Permissions.HasPermission(WarehousePermissionKeys.Update))
+        {
+            <form id="AttachmentUploadForm" class="row g-3 mb-3 align-items-end" enctype="multipart/form-data">
+                <div class="col-12 col-md-6">
+                    <label for="AttachmentFile" class="form-label">@Text(AttachmentUiTexts.File)</label>
+                    <input id="AttachmentFile" class="form-control" type="file" accept=".pdf,.png,.jpeg,.jpg,.docx,.xlsx" aria-describedby="AttachmentFileHelp" required />
+                    <div id="AttachmentFileHelp" class="form-text">@Text(AttachmentUiTexts.MaximumSize)</div>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button id="AttachmentUpload" class="btn btn-primary" type="submit">@Text(AttachmentUiTexts.Upload)</button>
+                </div>
+            </form>
+        }
+        <div class="table-responsive">
+            <table id="AttachmentList" class="table table-striped align-middle" aria-labelledby="AttachmentSelected">
+                <thead><tr>
+                    <th scope="col">@Text(AttachmentUiTexts.File)</th>
+                    <th scope="col" class="text-end">@Text(AttachmentUiTexts.Size)</th>
+                    <th scope="col">@Text(AttachmentUiTexts.Uploaded)</th>
+                    @if (canRemove)
+                    {
+                        <th scope="col"><span class="visually-hidden">@Text(AttachmentUiTexts.Remove)</span></th>
+                    }
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    <p id="AttachmentStatus" class="text-body-secondary" role="status">@Text(AttachmentUiTexts.SelectOwner)</p>
+</section>
+
+@Html.ModulePageInit(ESM.WarehouseAttachmentPage)

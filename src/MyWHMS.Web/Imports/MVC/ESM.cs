@@ -27,6 +27,8 @@ public static partial class ESM
     public const string LoginPage = "~/esm/Modules/Membership/Account/Login/LoginPage.js";
     /// <summary>The module path for the <c>NumberSequencePage</c> entry point.</summary>
     public const string NumberSequencePage = "~/esm/Modules/Settings/NumberSequence/NumberSequencePage.js";
+    /// <summary>The module path for the <c>PersonalTodoPage</c> entry point.</summary>
+    public const string PersonalTodoPage = "~/esm/Modules/Todo/PersonalTodoPage.js";
     /// <summary>The module path for the <c>ProductGroupPage</c> entry point.</summary>
     public const string ProductGroupPage = "~/esm/Modules/MasterData/ProductGroup/ProductGroupPage.js";
     /// <summary>The module path for the <c>ProductPage</c> entry point.</summary>
@@ -69,6 +71,8 @@ public static partial class ESM
     public const string VendorGroupPage = "~/esm/Modules/MasterData/VendorGroup/VendorGroupPage.js";
     /// <summary>The module path for the <c>VendorPage</c> entry point.</summary>
     public const string VendorPage = "~/esm/Modules/MasterData/Vendor/VendorPage.js";
+    /// <summary>The module path for the <c>WarehouseAttachmentPage</c> entry point.</summary>
+    public const string WarehouseAttachmentPage = "~/esm/Modules/Attachments/WarehouseAttachmentPage.js";
     /// <summary>The module path for the <c>WarehousePage</c> entry point.</summary>
     public const string WarehousePage = "~/esm/Modules/MasterData/Warehouse/WarehousePage.js";
     /// <summary>The module path for the <c>WarehouseReportPage</c> entry point.</summary>
@@ -116,6 +120,13 @@ public static partial class ESM
                 /// <summary>The module path for the <c>UserPage</c> entry point.</summary>
                 public const string UserPage = "~/esm/Modules/Administration/User/UserPage.js";
             }
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Attachments</c> folder.</summary>
+        public static partial class Attachments
+        {
+            /// <summary>The module path for the <c>WarehouseAttachmentPage</c> entry point.</summary>
+            public const string WarehouseAttachmentPage = "~/esm/Modules/Attachments/WarehouseAttachmentPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Common</c> folder.</summary>
@@ -311,6 +322,13 @@ public static partial class ESM
         {
             /// <summary>The module path for the <c>StockCountPage</c> entry point.</summary>
             public const string StockCountPage = "~/esm/Modules/StockCounts/StockCountPage.js";
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Todo</c> folder.</summary>
+        public static partial class Todo
+        {
+            /// <summary>The module path for the <c>PersonalTodoPage</c> entry point.</summary>
+            public const string PersonalTodoPage = "~/esm/Modules/Todo/PersonalTodoPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Transfers</c> folder.</summary>

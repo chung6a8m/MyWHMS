@@ -100,3 +100,7 @@ A purchase or sales return references one effective posted receipt or delivery, 
 Before reversing the source receipt or delivery, cancel every Draft or Confirmed return and reverse every effective posted return. Apply the existing Q-06 and Q-10 guards and the source workflow's existing reversal rules. [05A entry contract](../acceptance/WHMS-05A-ENTRY.md)
 
 The Owner authorized separate WHMS-05A through WHMS-05C pull requests and merges in roadmap order from the existing checkout, each after a local verification closeout. Hosted CI completion is outside this closeout basis.
+
+## WHMS-05C Todo placement approved 2026-12-07
+
+Todo lists and their items are private to the signed-in account that owns them. Use the native Serene account and session identity. [WHMS-05C entry contract](../acceptance/WHMS-05C-ENTRY.md)

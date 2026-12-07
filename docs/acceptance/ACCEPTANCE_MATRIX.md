@@ -89,3 +89,7 @@ Raw laptop ZIP and 700 manifest checksums were not independently rehashed; SQL/C
 ## WHMS-05B — Scoped reports and dashboard
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** Tested revision `e4853082c30ae82293109528b882a7d6b2413c4a` passed 936 grouped HTTP, SQL and Chrome checks, including 198 report HTTP/SQL assertions and four report Chrome groups. Scoped reporting covers G-SEC, G-QTY, G-VAL and G-I18N. [Source mapping and entry](WHMS-05B-ENTRY.md) · [Closeout](WHMS-05B.md)
+
+## WHMS-05C — Attachments and private Todo
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** Tested revision `4785f8ca2d2fb6867b29680bb3688e3b7273b831` passed 1,056 grouped HTTP, SQL and Chrome checks, including 83 attachment assertions, 30 Todo assertions and seven new browser groups. Fresh and populated 2000 → 2100/2200 upgrade and repeat passed, including historical fingerprints and cleanup. [Source mapping and entry](WHMS-05C-ENTRY.md) · [Closeout](WHMS-05C.md)
