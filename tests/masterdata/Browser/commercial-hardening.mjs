@@ -64,7 +64,12 @@ export async function commercialHardening(fixture) {
             ]);
             await button(local.confirm).click();
             const observed = await result;
-            assert.equal(observed.submitted, undefined, `sent Confirm for an unsaved draft: ${JSON.stringify(observed)}`);
+            if (observed.submitted) {
+                const stored = await service(path, "Retrieve", { Id });
+                assert.fail(`sent Confirm for an unsaved draft: ${JSON.stringify({ ...observed,
+                    persistedQuantity: stored.Lines[0].Quantity, resultingRevision: stored.Entity.Revision,
+                    documentState: stored.Entity.State })}`);
+            }
             assert.equal(await qty.inputValue(), "15,000000");
             const after = await service(path, "Retrieve", { Id });
             assert.equal(after.Entity.Revision, before.Entity.Revision);
@@ -150,6 +155,15 @@ export async function commercialHardening(fixture) {
 
     const busy = value => modal().locator(`[aria-busy="${value}"]`).waitFor();
     const qty = () => modal().getByLabel(local.quantity, { exact: true }).first();
+    const dirtyMessage = () => page.getByText("Hãy lưu bản nháp hoặc tiếp tục chỉnh sửa.", { exact: true }).last();
+    const dismissTransportError = async () => {
+        await page.locator('.modal [aria-busy="false"]').waitFor();
+        const alert = page.locator(".s-AlertDialog.show .modal-footer button");
+        if (await alert.count()) await alert.click();
+    };
+    const otherWarehouse = (await service("MasterData/Warehouse", "Create", {
+        Entity: { Name: `03R alternate draft warehouse ${orderPath}` }
+    })).EntityId;
     const draftPayloads = [[orderPath, orderDraft(otherProduct)], [stockPath, stockDraft(orderA.Id)]];
     for (const [path, payload] of draftPayloads) {
         const draft = await service(path, "Create", payload);
@@ -167,6 +181,42 @@ export async function commercialHardening(fixture) {
 
         const editable = await service(path, "Create", payload);
         await reopenDocument(path, editable.Id);
+        const lineUnit = modal().getByLabel(local.unit, { exact: true });
+        const fields = [[local.unit, () => lineUnit.selectOption(String(alternate)), () => lineUnit.selectOption(String(base))]];
+        if (path === orderPath) {
+            const price = modal().getByLabel(local.unitPrice, { exact: true });
+            fields.push(
+                [local.warehouse, () => picker(local.warehouse, otherWarehouse), () => picker(local.warehouse, warehouseId)],
+                [local.tax, () => picker(local.tax, tax), () => picker(local.tax, "")],
+                [local.unitPrice, () => price.fill("8,123456"), () => price.fill("8,000000")]
+            );
+        } else {
+            fields.push([local.orderLine, () => picker(local.orderLine, ""), () => picker(local.orderLine, "1")]);
+        }
+        fields.push(["add row", () => button("Thêm dòng").click(), () => button("Xóa dòng").last().click()]);
+        fields.push(["remove saved row", () => button("Xóa dòng").first().click(), async () => {
+            await discard();
+            await reopenDocument(path, editable.Id);
+        }]);
+        const unexpected = [];
+        const monitorConfirm = request => {
+            if (request.url().endsWith(`/Services/${path}/Confirm`)) unexpected.push(request.postDataJSON());
+        };
+        page.on("request", monitorConfirm);
+        try {
+            for (const [name, change, restore] of fields) {
+                await change();
+                await button(local.confirm).click();
+                await dirtyMessage().waitFor();
+                const unchanged = await service(path, "Retrieve", { Id: editable.Id });
+                assert.equal(unchanged.Entity.Revision, "1", name);
+                assert.deepEqual(unexpected, [], name);
+                await restore();
+            }
+        } finally {
+            page.off("request", monitorConfirm);
+        }
+        pass(`03R DIRTY-02 individual changes block Confirm ${path}`, { fields: fields.map(([name]) => name), confirmRequests: unexpected });
         await qty().fill("0,500000");
         if (path === orderPath) {
             await picker(local.tax, tax);
@@ -175,9 +225,9 @@ export async function commercialHardening(fixture) {
         await picker(local.unit, alternate);
         await button("Thêm dòng").click();
         await button("Xóa dòng").last().click();
-        const blocked = page.getByText("Hãy lưu bản nháp hoặc tiếp tục chỉnh sửa.", { exact: true }).last();
         await button(local.confirm).click();
-        await blocked.waitFor();
+        await dirtyMessage().waitFor();
+        assert.equal(await page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }))), true);
         await button("Hủy chứng từ").click();
         await confirm();
         assert.equal((await service(path, "Retrieve", { Id: editable.Id })).Entity.Revision, "1");
@@ -185,6 +235,17 @@ export async function commercialHardening(fixture) {
         await modal().locator(".modal-footer button:not(.btn-primary)").first().click();
         assert.equal(await qty().inputValue(), "0,500000");
         await picker(local.unit, base);
+
+        const missedSave = page.waitForEvent("requestfailed", { predicate: request => request.url().endsWith(`/Services/${path}/Update`) });
+        await page.route(`**/Services/${path}/Update`, route => route.abort(), { times: 1 });
+        await button(local.save).click();
+        const lostSave = await missedSave;
+        await dismissTransportError();
+        assert.equal(lostSave.postDataJSON().Lines[0].Quantity, "0.500000");
+        assert.equal(await qty().inputValue(), "0,500000");
+        assert.equal((await service(path, "Retrieve", { Id: editable.Id })).Entity.Revision, "1");
+        pass(`03R DIRTY-03 network failure retains the draft ${path}`, { request: lostSave.postDataJSON(), revision: "1" });
+
         let releaseSave;
         let serverSaved;
         const saveBarrier = new Promise(resolve => { releaseSave = resolve; });
@@ -369,9 +430,7 @@ export async function commercialHardening(fixture) {
     await button(local.post).click();
     await confirm();
     await lostAtNetwork;
-    await page.locator('.modal [aria-busy="false"]').waitFor();
-    const transportAlert = page.locator(".s-AlertDialog.show .modal-footer button");
-    if (await transportAlert.count()) await transportAlert.click();
+    await dismissTransportError();
     const pendingEntry = await page.evaluate(uuid => Object.entries(sessionStorage).find(([, value]) => value.includes(uuid)), notReceived.OperationId);
     assert.ok(pendingEntry);
     await withoutScope(async () => {
