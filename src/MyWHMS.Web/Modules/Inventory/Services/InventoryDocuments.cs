@@ -226,14 +226,15 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             foreach (var line in lines.OrderBy(line => line.LineId))
             {
                 connection.Execute("""
-                    INSERT dbo.InventoryDocumentLine (DocumentId, LineId, WarehouseId, ProductId, UnitMeasureId, Quantity,
+                    INSERT dbo.InventoryDocumentLine (DocumentId, LineId, WarehouseId, ProductId, UnitMeasureId, Quantity, AcquisitionUnitCost,
                         SnapshotBaseUnitMeasureId, SnapshotFactor, SnapshotBaseQuantity)
                     VALUES (@id, @LineId, @WarehouseId, @ProductId, @BaseUnitMeasureId, ABS(@QuantityDelta),
-                        @BaseUnitMeasureId, 1, ABS(@QuantityDelta));
+                        @AcquisitionUnitCost, @BaseUnitMeasureId, 1, ABS(@QuantityDelta));
 
                     INSERT dbo.InventoryDocumentCountVariance (DocumentId, LineId, QuantityDelta, AcquisitionAmount)
                     VALUES (@id, @LineId, @QuantityDelta, @AcquisitionAmount);
-                    """, new { id, line.LineId, line.WarehouseId, line.ProductId, line.BaseUnitMeasureId, line.QuantityDelta, line.AcquisitionAmount });
+                    """, new { id, line.LineId, line.WarehouseId, line.ProductId, line.BaseUnitMeasureId, line.QuantityDelta,
+                        line.AcquisitionUnitCost, line.AcquisitionAmount });
             }
             Advance(connection, ReadDocument(connection, id), InventoryDocumentState.Confirmed, confirmedCurrency: expectedCurrency);
             new QuantityPosting(context, clock).PostDocument(uow,

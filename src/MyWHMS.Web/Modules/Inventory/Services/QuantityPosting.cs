@@ -127,10 +127,12 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
     internal static bool ValidCountVarianceMovements(QuantityMovement[] lines) =>
         lines.All(line => line is not null && line.LineId > 0 && line.WarehouseId > 0 && line.ProductId > 0 &&
             line.BaseUnitMeasureId > 0 && line.QuantityDelta is >= -MaxQuantity and <= MaxQuantity and not 0 &&
-            decimal.Round(line.QuantityDelta, 6) == line.QuantityDelta && line.AcquisitionUnitCost is null &&
+            decimal.Round(line.QuantityDelta, 6) == line.QuantityDelta &&
             line.Reservation is null && line.OriginalLedgerId is null &&
-            (line.QuantityDelta > 0m ? line.AcquisitionAmount is decimal amount && InventoryValuation.IsValidAcquisitionAmount(amount)
-                : line.AcquisitionAmount is null)) &&
+            (line.QuantityDelta > 0m
+                ? line.AcquisitionUnitCost is decimal cost && cost is >= 0m and <= MaxQuantity && decimal.Round(cost, 6) == cost &&
+                    line.AcquisitionAmount is decimal amount && InventoryValuation.IsValidAcquisitionAmount(amount)
+                : line.AcquisitionUnitCost is null && line.AcquisitionAmount is null)) &&
         lines.Select(line => line.LineId).Distinct().Count() == lines.Length &&
         lines.Select(line => (line.WarehouseId, line.ProductId)).Distinct().Count() == lines.Length;
 
@@ -208,9 +210,16 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
                 if (quantity < 0m)
                     throw Error(nameof(InventoryTexts.InsufficientOnHand), InventoryTexts.InsufficientOnHand);
                 var movement = group.Single();
-                if (quantity > 0m && current!.InventoryValue is decimal currentValue && movement.QuantityDelta > 0m &&
-                    movement.AcquisitionAmount != valuationService.CountAcquisitionAmount(movement.QuantityDelta, quantity, currentValue, null))
-                    throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);
+                if (movement.QuantityDelta > 0m)
+                {
+                    if (quantity != 0m && current?.InventoryValue is null)
+                        throw Error(nameof(InventoryValuationTexts.InventoryUnvaluedStock), InventoryValuationTexts.InventoryUnvaluedStock);
+                    var currentValue = current?.InventoryValue ?? 0m;
+                    var price = movement.AcquisitionUnitCost;
+                    if (price != valuationService.CountAcquisitionUnitCost(quantity, currentValue, price) ||
+                        movement.AcquisitionAmount != valuationService.CountAcquisitionAmount(movement.QuantityDelta, quantity, currentValue, price))
+                        throw Error(nameof(InventoryValuationTexts.InvalidInventoryCostInput), InventoryValuationTexts.InvalidInventoryCostInput);
+                }
             }
             var reserved = current?.ReservedQuantity ?? 0m;
             foreach (var movement in group)

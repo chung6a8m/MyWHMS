@@ -207,7 +207,10 @@ public sealed class DefaultDB_20261207_1700_InventoryCountVariance : Migration
                             WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentCountVariance (DocumentId, LineId)))
                             ON variance.DocumentId = document.Id AND variance.LineId = line.LineId
                         WHERE document.State = 2 AND document.DocumentType = 'StockCountVariance'
-                            AND (variance.LineId IS NULL OR line.AcquisitionUnitCost IS NOT NULL OR line.ReservationOrderId IS NOT NULL
+                            AND (variance.LineId IS NULL
+                                OR (variance.QuantityDelta > 0 AND (line.AcquisitionUnitCost IS NULL OR line.AcquisitionUnitCost < 0))
+                                OR (variance.QuantityDelta < 0 AND line.AcquisitionUnitCost IS NOT NULL)
+                                OR line.ReservationOrderId IS NOT NULL
                                 OR line.OriginalLedgerId IS NOT NULL OR line.SnapshotBaseUnitMeasureId IS NULL
                                 OR line.SnapshotBaseUnitMeasureId <> line.UnitMeasureId OR line.SnapshotFactor <> 1
                                 OR line.SnapshotBaseQuantity <> ABS(variance.QuantityDelta) OR line.Quantity <> ABS(variance.QuantityDelta))
@@ -231,23 +234,15 @@ public sealed class DefaultDB_20261207_1700_InventoryCountVariance : Migration
                             ON variance.DocumentId = document.Id AND variance.LineId = line.LineId
                         LEFT JOIN dbo.InventoryLedger AS movement WITH (READCOMMITTEDLOCK, FORCESEEK (AK_InventoryLedger_OperationLine (OperationId, LineId)))
                             ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
-                        CROSS APPLY (VALUES (
-                            CONVERT(decimal(28,0), variance.AcquisitionAmount * 1000000) * 1000000,
-                            CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000),
-                            CONVERT(decimal(19,0), movement.UnitCost * 1000000)
-                        )) AS scaled(Numerator, Quantity, Cost)
-                        CROSS APPLY (VALUES (
-                            ABS(scaled.Numerator - scaled.Quantity * scaled.Cost), scaled.Quantity / 2
-                        )) AS rounding(Distance, Midpoint)
                         WHERE document.State = 3 AND document.DocumentType = 'StockCountVariance' AND (
                             movement.Id IS NULL OR movement.WarehouseId <> line.WarehouseId OR movement.ProductId <> line.ProductId
                             OR movement.BaseUnitMeasureId <> line.SnapshotBaseUnitMeasureId OR movement.QuantityDelta <> variance.QuantityDelta
-                            OR movement.AcquisitionUnitCost IS NOT NULL OR movement.ReservationOrderId IS NOT NULL
-                            OR movement.OriginalLedgerId IS NOT NULL OR movement.ReversesLedgerId IS NOT NULL
+                            OR movement.ReservationOrderId IS NOT NULL OR movement.OriginalLedgerId IS NOT NULL OR movement.ReversesLedgerId IS NOT NULL
                             OR movement.ValueDelta IS NULL OR movement.UnitCost IS NULL
-                            OR (variance.QuantityDelta > 0 AND (movement.ValueDelta <> variance.AcquisitionAmount
-                                OR rounding.Distance > rounding.Midpoint
-                                OR (rounding.Distance = rounding.Midpoint AND scaled.Cost % 2 <> 0)))
+                            OR (variance.QuantityDelta > 0 AND (line.AcquisitionUnitCost IS NULL OR movement.AcquisitionUnitCost IS NULL
+                                OR movement.AcquisitionUnitCost <> line.AcquisitionUnitCost OR movement.UnitCost <> line.AcquisitionUnitCost
+                                OR movement.ValueDelta <> variance.AcquisitionAmount))
+                            OR (variance.QuantityDelta < 0 AND (line.AcquisitionUnitCost IS NOT NULL OR movement.AcquisitionUnitCost IS NOT NULL))
                             OR NOT EXISTS (
                                 SELECT 1 FROM dbo.InventoryBalance AS stock WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryBalance (WarehouseId, ProductId)))
                                 WHERE stock.WarehouseId = line.WarehouseId AND stock.ProductId = line.ProductId

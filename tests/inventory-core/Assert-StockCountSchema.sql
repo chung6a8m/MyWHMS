@@ -13,12 +13,25 @@ IF EXISTS (
         WHERE ledger.WarehouseId = header.WarehouseId AND ledger.ProductId = line.ProductId
             AND ledger.Id <= line.SnapshotLedgerId
     ) AS snapshot
+    OUTER APPLY (
+        SELECT COALESCE(SUM(history.ValueDelta), 0) AS StockValue FROM (
+            SELECT ledger.ValueDelta FROM dbo.InventoryLedger AS ledger
+            WHERE ledger.WarehouseId = header.WarehouseId AND ledger.ProductId = line.ProductId
+                AND ledger.Id <= line.SnapshotLedgerId
+            UNION ALL
+            SELECT settlement.ValueDelta FROM dbo.InventoryValueAdjustment AS settlement
+            JOIN dbo.InventoryLedger AS receipt ON receipt.Id = settlement.ReceiptLedgerId
+            WHERE receipt.WarehouseId = header.WarehouseId AND receipt.ProductId = line.ProductId
+                AND receipt.Id <= line.SnapshotLedgerId
+        ) AS history
+    ) AS valuation
     WHERE (header.ConfirmedCurrency IS NULL AND (line.SnapshotBaseUnitMeasureId IS NOT NULL OR line.SnapshotLedgerId IS NOT NULL))
        OR (header.ConfirmedCurrency IS NOT NULL AND (
            line.SnapshotBaseUnitMeasureId IS NULL OR line.SnapshotFactor IS NULL OR line.SnapshotFactor <= 0
            OR line.SnapshotBaseQuantity IS NULL OR line.SnapshotBaseQuantity < 0 OR line.SnapshotOnHandQuantity IS NULL
            OR line.SnapshotOnHandQuantity < 0 OR line.SnapshotInventoryValue IS NULL
            OR COALESCE(line.SnapshotLedgerId, 0) <> snapshot.LastLedger OR line.SnapshotOnHandQuantity <> snapshot.OnHand
+           OR line.SnapshotInventoryValue <> valuation.StockValue
            OR CONVERT(decimal(19,0), line.CountedQuantity * 1000000) * CONVERT(decimal(19,0), line.SnapshotFactor * 1000000000)
               <> CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000) * 1000000000
            OR (line.SnapshotBaseQuantity > line.SnapshotOnHandQuantity AND line.SnapshotAcquisitionAmount IS NULL)

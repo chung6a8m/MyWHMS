@@ -48,7 +48,7 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
             if (count.Status != InventoryDocumentState.Draft)
                 throw TransitionInvalid();
         }
-        ValidateReferences(connection, input);
+        LockDraftReferences(connection, input, count?.Id);
 
         StockCountResult result = null!;
         InventoryWrites.Atomic(connection, "StockCountSave", () =>
@@ -219,6 +219,7 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
         if (count.ConfirmedCurrency != company.BaseCurrency)
             throw Error(nameof(InventoryTexts.InventoryCurrencyMismatch), InventoryTexts.InventoryCurrencyMismatch);
 
+        var valuation = new InventoryValuation(context.Localizer);
         var movements = new List<QuantityMovement>(lines.Length);
         foreach (var line in lines)
         {
@@ -233,8 +234,11 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
 
             var variance = counted - onHand;
             if (variance != 0m)
-                movements.Add(new(line.LineId, count.WarehouseId, line.ProductId, baseUnit, variance)
+            {
+                var descriptiveCost = variance > 0m ? valuation.CountAcquisitionUnitCost(onHand, value, line.BaseUnitCost) : (decimal?)null;
+                movements.Add(new(line.LineId, count.WarehouseId, line.ProductId, baseUnit, variance, AcquisitionUnitCost: descriptiveCost)
                     { AcquisitionAmount = line.SnapshotAcquisitionAmount });
+            }
         }
         if (movements.Count == 0)
             return (null, InventoryMasterData.GetPostingTime(company.BusinessTimeZone, clock).BusinessDate);
@@ -294,10 +298,15 @@ public sealed class StockCountWorkflow(IRequestContext context, TimeProvider? cl
         }
     }
 
-    private void ValidateReferences(IDbConnection connection, StockCountDraftLine[] lines)
+    private void LockDraftReferences(IDbConnection connection, StockCountDraftLine[] lines, long? countId)
     {
-        foreach (var productId in lines.Select(line => line.ProductId))
-            if (!connection.Query<int>("SELECT 1 FROM dbo.Product WHERE Id = @productId;", new { productId }).Any())
+        var productIds = lines.Select(line => line.ProductId);
+        if (countId.HasValue)
+            productIds = productIds.Concat(connection.Query<int>(
+                "SELECT ProductId FROM dbo.StockCountLine WHERE CountId = @countId;", new { countId }));
+        // Product edits inspect count lines while holding the product lock.
+        foreach (var productId in productIds.Distinct().Order())
+            if (InventoryMasterData.LockProduct(connection, productId) is null)
                 throw Invalid();
         foreach (var unitId in lines.Select(line => line.UnitMeasureId).Distinct())
             if (!connection.Query<int>("SELECT 1 FROM dbo.UnitMeasure WHERE Id = @unitId;", new { unitId }).Any())

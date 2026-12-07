@@ -32,6 +32,7 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
             Named("UnitMeasure", "04C each"), Named("UnitMeasure", "04C case"), Named("ProductGroup", "04C stock"));
         fixture.MixedVarianceAndReversal();
         fixture.ZeroStockAndExactCost();
+        fixture.MaximumCostVariance();
         fixture.AllMatchedAndUnrelatedStock();
         fixture.StaleEvenAfterCompensation();
         fixture.DeficitAndReservation();
@@ -100,6 +101,15 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
             Movement(MixedOperation, loss, -2m, -8m, "StockCountVariance"));
         AssertBalance(gain, 4m, 133.333333m);
         AssertBalance(loss, 0m, 0m);
+        var adjustments = new StockAdjustmentWorkflow(account);
+        var later = Commit(work => adjustments.Save(work, null, null, StockAdjustmentKind.Positive, Date, null, null,
+            [new(warehouse, gain, each, 1m, 2m)]));
+        later = Commit(work => adjustments.Change(work, later.Id, later.Revision, StockAdjustmentAction.Confirm));
+        later = Commit(work => adjustments.Change(work, later.Id, later.Revision, StockAdjustmentAction.Post, Guid.NewGuid()));
+        Reject("04C-REV-02 later effective movement on either key blocks whole count reversal", "InventoryReversalNotLatest", () =>
+            Change(posted, StockCountAction.Reverse, Reversal, Correction));
+        Check("04C-REV-02 rejected compensation writes no operation", !HasStockOperation(Reversal));
+        Commit(work => adjustments.Change(work, later.Id, later.Revision, StockAdjustmentAction.Reverse, Guid.NewGuid(), Correction));
         var reversal = Change(posted, StockCountAction.Reverse, Reversal, "  " + Correction + "  ");
         Check("04C-REV-01 reversal is one linked exact compensation for both signs", reversal.State == InventoryDocumentState.Reversed &&
             Movement(Reversal, gain, -1m, -33.333333m, "InventoryReversal") && Movement(Reversal, loss, 2m, 8m, "InventoryReversal"));
@@ -127,6 +137,21 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
         Change(Change(explicitDraft, StockCountAction.Confirm), StockCountAction.Post, Guid.NewGuid());
         AssertBalance(missingPrice, 2m, 2.469134m);
         AssertBalance(zeroPrice, 1m, 0m);
+    }
+
+    private void MaximumCostVariance()
+    {
+        var product = Product("MAX-COST");
+        const decimal maxCost = 9999999999999.999999m;
+        Move(warehouse, product, 1m, maxCost);
+        var counted = Change(Save(new StockCountDraftLine(product, each, 1.000001m)), StockCountAction.Confirm);
+        var operation = Guid.NewGuid();
+        Change(counted, StockCountAction.Post, operation);
+        Check("04C-VAL-03 count keeps exact rounded value alongside the supported original average", Movement(operation,
+            product, 0.000001m, 10000000m, "StockCountVariance") && Execute(observer, """
+                SELECT COUNT(*) FROM dbo.InventoryLedger WHERE OperationId = @Operation AND UnitCost = @Cost;
+                """, ("@Operation", operation), ("@Cost", maxCost)) is 1);
+        AssertBalance(product, 1.000001m, maxCost + 10000000m);
     }
 
     private void AllMatchedAndUnrelatedStock()

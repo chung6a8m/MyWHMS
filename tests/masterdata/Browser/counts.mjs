@@ -236,7 +236,7 @@ async function service(servicePath, endpoint, data) {
 
 async function seedStock(warehouseId, productId, unitMeasureId) {
     const adjustments = "Adjustments/StockAdjustment";
-    const draft = await service(adjustments, "Create", { Kind: 1, WarehouseId: warehouseId,
+    const draft = await service(adjustments, "Create", { Kind: 1,
         DocumentDate: date, Lines: [{ WarehouseId: warehouseId, ProductId: productId, UnitMeasureId: unitMeasureId,
             Quantity: "3.000000", BaseUnitCost: "33.333333" }] });
     const confirmed = await service(adjustments, "Confirm", { Id: draft.Id, Revision: draft.Revision });
