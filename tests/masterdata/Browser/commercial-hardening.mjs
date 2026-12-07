@@ -482,8 +482,10 @@ export async function commercialHardening(fixture) {
     const laterPost = await service(stockPath, "Post", { Id: later.Id, Revision: later.Revision, OperationId: randomUUID() });
     const current = await reopenDocument(stockPath, firstPost.Id);
     const key = pendingEntry[0].replace(`.${other.Id}.Post`, `.${firstPost.Id}.Reverse`);
+    const reason = () => modal().getByLabel(local.reason, { exact: true });
     await page.evaluate(key => sessionStorage.setItem(key, "{bad json"), key);
     await reopenDocument(stockPath, firstPost.Id);
+    await reason().waitFor();
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), key), null);
     const entry = JSON.parse(pendingEntry[1]);
     entry.account++;
@@ -491,8 +493,8 @@ export async function commercialHardening(fixture) {
     entry.request = { Id: firstPost.Id, Revision: current.Entity.Revision, OperationId: randomUUID(), Reason: "Other account" };
     await page.evaluate(([key, entry]) => sessionStorage.setItem(key, JSON.stringify(entry)), [key, entry]);
     await reopenDocument(stockPath, firstPost.Id);
+    await reason().waitFor();
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), key), null);
-    const reason = () => modal().getByLabel(local.reason, { exact: true });
     await reason().fill("Blocked by later movement");
     const failedReverse = response(stockPath, "Reverse");
     await button(local.reverse).click();
