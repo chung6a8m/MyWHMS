@@ -36,7 +36,10 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
         AddGrant(observer, actor, other);
         var each = (int)Execute(observer, "INSERT dbo.UnitMeasure (Name) OUTPUT inserted.Id VALUES ('04R each');")!;
         var group = (int)Execute(observer, "INSERT dbo.ProductGroup (Name) OUTPUT inserted.Id VALUES ('04R stock');")!;
-        var fixture = new StockCountWorkflowContracts(connectionString, observer, actor, warehouse, other, each, each, group);
+        var fixture = new StockCountWorkflowContracts(connectionString, observer, actor, warehouse, other, each, each, group)
+        {
+            externalId = 74000001410L
+        };
         var probe = Environment.GetEnvironmentVariable("MYWHMS_COUNT_HARDENING_PROBE");
         if (probe is null or "stale")
         {
