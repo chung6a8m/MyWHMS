@@ -2,6 +2,8 @@
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** Candidate `1e4f9807ca9256ac0cd880da4e2c8a8a7790fc43` passed on Windows `10.0.26300`, PowerShell `7.7.0`, SQL Server Express LocalDB `15.0.4382.1` at compatibility level 150, and Chrome `158.0.8127.108`. The Owner authorized laptop-based closeout and merge. Hosted CI is outside the closeout basis.
 
+[PR #14](https://github.com/chung6a8m/MyWHMS/pull/14) merged at `fb3114d193ad52c634c75e42f8674a9dd06899ba`. The merge tree matches PR HEAD `a957a54085f079c45e95149e8f5044792b4bc204`. The tested-to-merge application and fixture inputs are identical.
+
 See the [entry design and source mapping](WHMS-03A-DESIGN.md), [entry cases](WHMS-03A-ENTRY.md) and [Owner approval](../decisions/OWNER_DECISIONS.md#whms-03a-workflow-scope-approved-2026-12-07).
 
 ## Results and evidence
