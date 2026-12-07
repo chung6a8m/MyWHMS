@@ -50,7 +50,7 @@ try {
     await seedStock(sourceId, productId, alternate);
 
     await open("vi-VN");
-    await page.getByRole("link", { name: "Chuyển kho", exact: true }).waitFor();
+    await page.getByText("Chuyển kho", { exact: true }).waitFor();
     await page.locator(".add-button:visible").click();
     await pick("Kho xuất", sourceId);
     await pick("Kho nhận", destinationId);
@@ -79,7 +79,7 @@ try {
     assert.equal(inTransit.Lines[0].TransitQuantity, "3.000000");
     assert.equal(inTransit.Lines[0].TransitValue, "100.000000");
     assert.equal(inTransit.Lines[0].ReceivedValue ?? null, null);
-    await page.screenshot({ path: join(report, "vi-in-transit.png") });
+    await page.screenshot({ path: join(report, "vi-in-transit.png"), animations: "disabled" });
     pass("04A browser dispatch carries exact source quantity and value in transit", { transit: inTransit.Lines[0] });
 
     await modal().getByLabel(receiptDateLabel, { exact: true }).fill(receiptDate);
@@ -119,7 +119,7 @@ try {
     assert.equal(received.Lines[0].TransitValue ?? null, null);
     assert.equal(received.Lines[0].ReceivedQuantity, "3.000000");
     assert.equal(received.Lines[0].ReceivedValue, "100.000000");
-    await page.screenshot({ path: join(report, "vi-received.png") });
+    await page.screenshot({ path: join(report, "vi-received.png"), animations: "disabled" });
     pass("04A browser lost receipt acknowledgment reuses revision, operation ID and date", { request: retryRequest, replay });
 
     await open("en-US");
@@ -136,7 +136,7 @@ try {
     const restored = await service(path, "Retrieve", { Id: draft.Id });
     assert.equal(restored.Lines[0].TransitValue, "100.000000");
     assert.equal(restored.Lines[0].ReceivedValue ?? null, null);
-    await page.screenshot({ path: join(report, "en-restored-transit.png") });
+    await page.screenshot({ path: join(report, "en-restored-transit.png"), animations: "disabled" });
 
     await modal().getByLabel("Dispatch reversal reason", { exact: true }).fill("Reverse browser dispatch");
     const [, reverseDispatch] = await action("ReverseDispatch", "Reverse dispatch", true);
@@ -146,7 +146,7 @@ try {
     assert.equal(reversed.Lines[0].TransitValue ?? null, null);
     assert.equal((await service(path, "InspectDispatch", dispatchRequest)).Outcome, "Committed");
     assert.equal((await service(path, "InspectReceive", lostRequest)).Outcome, "Committed");
-    await page.screenshot({ path: join(report, "en-reversed.png") });
+    await page.screenshot({ path: join(report, "en-reversed.png"), animations: "disabled" });
     pass("04A browser English reversal restores transit before reversing dispatch", { restored: restored.Lines[0], reversed: reversed.Lines[0] });
 
     const cancelled = await service(path, "Create", draftRequest);
