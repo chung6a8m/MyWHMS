@@ -237,6 +237,8 @@ public static partial class TextKeys
         public const string Dashboard = "Navigation.Dashboard";
         /// <summary>Logout</summary>
         public const string LogoutLink = "Navigation.LogoutLink";
+        /// <summary>Master Data</summary>
+        public const string MasterData = "Navigation.MasterData";
         /// <summary>MyWHMS</summary>
         public const string SiteTitle = "Navigation.SiteTitle";
     }

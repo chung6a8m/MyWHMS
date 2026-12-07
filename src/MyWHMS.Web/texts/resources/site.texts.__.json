@@ -82,6 +82,7 @@
   "Navigation.Administration/User Management": "User Management",
   "Navigation.Dashboard": "Dashboard",
   "Navigation.LogoutLink": "Logout",
+  "Navigation.MasterData": "Master Data",
   "Navigation.SiteTitle": "MyWHMS",
   "Permission.Administration:": "Administration",
   "Permission.Administration:Security": "User, Role Management and Permissions",

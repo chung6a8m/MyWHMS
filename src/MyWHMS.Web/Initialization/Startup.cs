@@ -34,6 +34,7 @@ public partial class Startup
 
         services.Configure<RequestLocalizationOptions>(options =>
         {
+            options.SetDefaultCulture("vi-VN");
             options.SupportedUICultures = AppServices.UserCultureProvider.SupportedCultures;
             options.SupportedCultures = AppServices.UserCultureProvider.SupportedCultures;
             options.RequestCultureProviders.Insert(Math.Max(options.RequestCultureProviders.Count - 1, 0),

@@ -13,3 +13,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-01A
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** `01A-MAP-01` compared the tracked source inventory with the pinned local Git objects. G-PARITY functional verification remains **NOT_VERIFIED**. The owner authorized local evidence for increment closeout and merge. See the [mapping receipt](WHMS-01A.md) for commands, counts and limitations.
+
+## WHMS-01B
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** The scoped G-MIG, G-UOM and G-I18N checks exercised new and upgraded schemas, master data, atomic numbering, conversion snapshots and localized exact decimal transport. Document persistence and business-date behavior remain in later gates. See the [master data receipt](WHMS-01B.md).

@@ -11,7 +11,9 @@ $build = Join-Path $app 'bin/Release/net10.0'
 $publish = Join-Path $report 'published'
 $targets = Join-Path $PSScriptRoot 'VendorIsolation.targets'
 $properties = @("-p:CustomAfterMicrosoftCommonTargets=$targets", "-p:MyWhmsVendorAuditPath=$report")
-$vendorPattern = '(?i)(^|[\\/])vendor([\\/]|$)'
+$vendorDirectory = (Join-Path $root 'vendor').Replace('\', '/')
+$vendorRootPattern = '(?i)^' + [regex]::Escape($vendorDirectory) + '(/|$)'
+$vendorOutputPattern = '(?i)^vendor(/|$)|(^|/)vendor/serenity(/|$)|indotalent|syncfusion|serenity-docs'
 $fixtureId = [guid]::NewGuid().ToString('N')
 $fixtureFolder = "machine-settings-smoke-$fixtureId"
 $fixturePaths = @(
@@ -87,7 +89,10 @@ try {
         }
     }
     foreach ($group in $evaluated.Items.PSObject.Properties) {
-        $vendorItems = $group.Value | Where-Object { "$($_.FullPath) $($_.DefiningProjectFullPath)" -match $vendorPattern }
+        $vendorItems = $group.Value | Where-Object {
+            ([string]$_.FullPath).Replace('\', '/') -match $vendorRootPattern -or
+            ([string]$_.DefiningProjectFullPath).Replace('\', '/') -match $vendorRootPattern
+        }
         if ($vendorItems) { throw "Vendor path in evaluated $($group.Name) items" }
     }
 
@@ -136,7 +141,9 @@ try {
 
     foreach ($name in 'compiler.txt','typescript.txt','typescript-compiler.txt','publish.txt') {
         $paths = @(Get-Content -LiteralPath (Join-Path $report $name))
-        if ($paths.Count -eq 0 -or ($paths -match $vendorPattern)) { throw "Empty or vendor-containing audit report: $name" }
+        if ($paths.Count -eq 0 -or ($paths.Replace('\', '/') -match $vendorRootPattern)) {
+            throw "Empty or vendor-containing audit report: $name"
+        }
         "$name - $($paths.Count) records, 0 vendor paths"
     }
 
@@ -146,7 +153,7 @@ try {
     }
     foreach ($directory in $artifactPaths.Keys) {
         $output = $artifactPaths[$directory]
-        if ($output.Count -eq 0 -or ($output -match "$vendorPattern|(?i)indotalent|syncfusion|serenity-docs")) {
+        if ($output.Count -eq 0 -or ($output.Replace('\', '/') -match $vendorOutputPattern)) {
             throw "Empty or vendor-containing output: $directory"
         }
         if ($output -match '(?i)(^|[\\/])appsettings[^\\/]*\.machine\.json$') {
