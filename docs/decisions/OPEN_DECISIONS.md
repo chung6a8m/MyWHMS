@@ -11,9 +11,9 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 | Q-05 | Insufficient stock on Confirm: reject, partial allocation/backorder, or deferred fulfillment; reallocation and cancellation | 02B |
 | Q-06 | Negative provisional cost source, deficit settlement order, partial cover, transfer/return/reversal cost treatment | 02C |
 | Q-07 | Backdated posting, business date closure, valuation ordering and correction rules; recommend prohibit retroactive valuation without explicit policy | 02C |
-| Q-08 | Tax-inclusive/exclusive calculations, rounding and precision bounds, JavaScript decimal transport | 01A/02C |
+| Q-08 | WHMS-01A mapped the source tax calculation and identified the missing decimal contract. WHMS-01B can store rates, factors and display settings independently. Owner decision on tax basis, rounding and valuation bounds remains due before the first dependent calculation. | 02C before valuation, 03A/03B before document totals |
 | Q-09 | Direct versus two-stage transfer, in-transit quantity/value, permissions and partial receipt | 04A |
-| Q-10 | Source workflow/status mapping, stock count freeze/concurrency, document dependency/reversal rules | 01A and relevant increment |
+| Q-10 | WHMS-01A mapped source statuses and the approved target lifecycle. Owner decisions on per-document dependency/reversal order and stock count freeze/concurrency remain due before their implementation. | 02D and each dependent workflow, especially 04C |
 | Q-11 | Production RPO/RTO, retention, actual host resources, reverse proxy and operational security | 06B |
 
-No implementation evidence exists at documentation baseline. Open decisions are not acceptance passes.
+See the [parity register](../porting/FEATURE_PARITY_MATRIX.md#decision-boundaries-from-the-source) for evidence supporting the WHMS-01A disposition. Remaining decisions require owner approval before their dependent features.
