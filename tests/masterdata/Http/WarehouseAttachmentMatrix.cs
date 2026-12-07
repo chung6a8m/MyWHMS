@@ -214,6 +214,7 @@ internal static class WarehouseAttachmentMatrix
         Check("warehouse capability without a grant cannot enumerate any owner", (await Owners(PurchaseKind, purchase.Number)).Length == 0);
         await AddGrant(actorId, visible);
         await AddGrant(actorId, routeWarehouse);
+        await Permissions("View", "Update", "Delete", "MasterData:Read");
         return new(purchase.OwnerKind, purchase.Id, purchase.Number, hiddenId, Convert.ToBase64String(Png),
             [Dialog(Purchase, purchase), Dialog(Receipt, receipt), Dialog(Sales, sale), Dialog(Delivery, delivery),
                 Dialog(Return, returnOwner), Dialog(Transfer, transfer), Dialog(Adjustment, adjustment),
@@ -225,7 +226,8 @@ internal static class WarehouseAttachmentMatrix
             "create " + route).GetProperty("EntityId").GetInt32();
         async Task Permissions(params string[] entries) => Require(await admin.Post("Administration/UserPermission/Update", new
         {
-            UserId = actorId, Permissions = entries.Select(permission => new { PermissionKey = "Warehouse:" + permission, Granted = true }).ToArray()
+            UserId = actorId, Permissions = entries.Select(permission => new
+            { PermissionKey = permission.Contains(':') ? permission : "Warehouse:" + permission, Granted = true }).ToArray()
         }), "replace native warehouse permissions in the same actor session");
         async Task<Owner> Order(int location)
         {
