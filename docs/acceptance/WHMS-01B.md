@@ -21,6 +21,8 @@ The build audit initially matched the application module directory `MasterData/V
 
 ## Reproduce
 
+Run this historical recipe at the WHMS-01B merge revision `05896fed439755dc45aa844f7d13783eb97f2d9d`. For a replay from the current revision, use [WHMS-01R qualification](WHMS-01R.md#local-replay), which includes the WHMS-01B runtime suite and the later schema checks.
+
 Use .NET SDK `10.0.404`, .NET and ASP.NET Core `10.0.15`, Node `24.23.0`, npm `11.21.3`, PowerShell 7 and SQL Server Express LocalDB. The receipt records the tested HEAD, SQL version, assembly hash, source drift, raw fixture output and cleanup. The SQL verification uses a new LocalDB instance and synthetic data.
 
 ```powershell

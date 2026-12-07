@@ -1,5 +1,7 @@
 # WHMS-01R local evidence manifest
 
+The [PR #8 review follow-up](WHMS-01R-REVIEW.md) records the transaction ownership and publish provenance changes. This manifest retains evidence from the initial implementation replay.
+
 The clean implementation commit `c9f301cce13c4ac582b75d1cb7449d5b9e5a9a9b` was tested against the reviewed `main` baseline `1895730b2871fe2f5acf100dbc4c08e8c034fd17`. The published `MyWHMS.Web.dll` SHA-256 is `2FD54F38CF15FFAE8AC23EB965527139B1C7FEDAE4461124B2DF8D73D01E3250`. This receipt is added by a documentation-only commit. The PR records the separate local replay at its exact head.
 
 The local environment was Windows 10.0.26300, SQL Server Express LocalDB 15.0.4382.1, PowerShell 7.7.0, .NET SDK 10.0.404 and ASP.NET Core/.NET runtime 10.0.15, Sergen 10.12.1, Node 24.23.0, npm 11.21.3, Python 3.14.1, Chrome 158.0.8127.108 and Playwright 1.65.1. The wrapped-transaction and UI/code-generation APIs were checked against their blobs in [Serenity 10.12.1](https://github.com/serenity-is/Serenity/tree/1ff34a2e903ae8c06a76a7d2699fe62137633873).

@@ -44,6 +44,8 @@ Hosted CI remediation is **OUT OF SCOPE**. G-PARITY functional, production readi
 
 ## PR #8 review follow-up
 
+Both findings passed the local qualification replay. The [follow-up evidence](evidence/WHMS-01R-REVIEW.md) records observed results, tested revisions and raw receipt fingerprints.
+
 - **F8-TXN-OWN** checks that a completed unit of work cannot authorize a warehouse write, take a UOM snapshot or allocate a number under a later transaction on the same connection. The regression exercises commit and rollback, proves that the live successor works, and checks the sequence and snapshot state. Native endpoint handlers receive the same transaction through the business adapter. Non-HTTP writes start through `BusinessUnitOfWork.Begin`.
 - **F8-EVIDENCE** requires qualification to build and test from committed sources at the same SHA. Before starting .NET or LocalDB, acceptance checks the build manifest and fingerprints every file, including browser modules and resources, in the actual staged publish directory. The provenance regression exercises missing, changed and extra files, stale HEAD, dirty app and test inputs, and a valid copy.
 
