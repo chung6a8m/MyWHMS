@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { commercialReview } from "./commercial-review.mjs";
 
 export async function commercialHardening(fixture) {
     const { page, modal, confirm, open, reopen, picker, service, orderPath, stockPath, local, pass,
@@ -50,6 +51,12 @@ export async function commercialHardening(fixture) {
         const draft = await service(orderPath, "Create", orderDraft(productId));
         return service(orderPath, "Confirm", { Id: draft.Id, Revision: draft.Revision });
     };
+    const review = () => commercialReview({ page, modal, confirm, open, reopenDocument, reopen, service, stockPath,
+        orderPath, stockDraft, createOrder, otherProduct, button, response, rejected, sql, pass, local });
+    if (process.env.MYWHMS_COMMERCIAL_REVIEW_BASELINE === "1") {
+        await review();
+        return { expectedConsole, sql };
+    }
     const orderA = await createOrder(product);
     const orderB = await createOrder(otherProduct);
     for (const [path, create] of [[orderPath, () => orderDraft(otherProduct, "10")], [stockPath, () => stockDraft(orderA.Id)]]) {
@@ -532,5 +539,6 @@ export async function commercialHardening(fixture) {
     sql.operations[0].reason = lostReverse.Reason;
     pass(`03R REC-02/09 lost Reverse acknowledgement preserves the replacement reason ${stockPath}`,
         { attempted: lostReverse, revision: committedReverse.Revision, replayed: true });
+    await review();
     return { expectedConsole, sql };
 }

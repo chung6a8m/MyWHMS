@@ -215,13 +215,13 @@ async function seedStock(warehouseId, vendorId, product, unit) {
 }
 
 async function create(path, entity) { return (await service(path, "Create", { Entity: entity })).EntityId; }
-async function service(path, endpoint, data) {
+async function service(path, endpoint, data, expectedError) {
     const csrf = (await context.cookies(url.href)).find(cookie => cookie.name === "CSRF-TOKEN");
     const response = await page.request.post(new URL(`Services/${path}/${endpoint}`, url).href, {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data
     });
     const body = await response.json();
-    assert.equal(body.Error?.Code, undefined, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
-    assert.equal(response.status(), 200);
+    assert.equal(body.Error?.Code, expectedError, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(response.status(), expectedError ? 400 : 200);
     return body;
 }

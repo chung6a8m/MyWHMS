@@ -15,6 +15,7 @@ param(
     [string]$CommercialBaselineDirectory,
     [switch]$BaselineOnly,
     [switch]$TerminalGuardBaseline,
+    [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
     [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R')][string]$Increment = 'WHMS-02A'
 )
@@ -34,6 +35,9 @@ if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 
 if ($withPurchasing -and !$PurchasingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0800 baseline publish.' }
 if ($withSales -and !$SalesBaselineDirectory) { throw 'Provide the qualified WHMS-03A baseline publish.' }
 if ($withCommercialHardening -and !$CommercialBaselineDirectory) { throw 'Provide the reviewed WHMS-03B baseline publish.' }
+if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
+    throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
+}
 $commercialBaselineHead = 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -524,7 +528,7 @@ $failure = $null
 try {
     $receipt.head = Assert-QualificationHead $repository
     $receipt.inputsMatchHead = $true
-    if ($TerminalGuardBaseline) {
+    if ($TerminalGuardBaseline -or $UpgradeSealBaseline) {
         $null = New-Item -ItemType Directory -Path $scratch
         $baselineApplication = Join-Path $scratch 'baseline-1100'
         $receipt.baseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path $baselineApplication $commercialBaselineHead
@@ -538,6 +542,24 @@ try {
         $versions = @(Read-Versions $freshDb 'baseline-1100')
         if ($versions[-1] -cne '20261207110000') { throw 'The guard baseline must end at migration 1100.' }
         Invoke-InventoryFixture $source $baselineApplication 'terminal-guard-baseline'
+        if ($UpgradeSealBaseline) {
+            $reviewed = Join-Path $scratch 'reviewed-1200'
+            $receipt.reviewedCandidate = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ApplicationDirectory).Path $reviewed 'c9c1306b55bea91181090efc71b2389927f59d8b'
+            $probe = Join-Path $source 'tests/inventory-core/Mutate-TerminalReleaseUpgrade.sql'
+            $oracle = Join-Path $source 'tests/inventory-core/Assert-SalesSchema.sql'
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $probe, '-v', 'ReleaseDelta=-1')) 'upgrade-seal-drift'
+            Invoke-Migration $reviewed $freshDb 'upgrade-seal-reviewed'
+            $reviewedVersions = @(Read-Versions $freshDb 'upgrade-seal-reviewed')
+            $negative = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $oracle)) 'upgrade-seal-oracle' -AllowFailure
+            if ($reviewedVersions[-1] -cne '20261207120000' -or $negative.exit -eq 0 -or
+                ($negative.lines -join [Environment]::NewLine) -notmatch '\b51926\b') {
+                throw 'Expected the reviewed 1200 migration to seal release-only drift detected by the independent oracle.'
+            }
+            $null = Assert-QualificationHead $repository $receipt.head
+            $receipt.checks.upgradeSeal = @{ status = 'baseline-counterexample-verified'; versions = $reviewedVersions; oracleError = 51926 }
+            $receipt.status = 'baseline-counterexamples-verified'
+            return
+        }
         $guard = Join-Path $source 'tests/inventory-core/Assert-TerminalSalesReservations.sql'
         $counterexample = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $guard)) 'baseline-terminal-guard' -AllowFailure
         if ($counterexample.exit -eq 0 -or @($counterexample.lines -match '^RED SQL terminal guard case ').Count -ne 5 -or
@@ -915,7 +937,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $receipt.cleanup = if ($cleanupFailures.Count) { 'failed' } else { 'passed' }
     if ($cleanupFailures.Count) { $receipt.status = 'failed' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
-    if (($BaselineOnly -or $TerminalGuardBaseline) -and !$failure -and $cleanupFailures.Count) {
+    if (($BaselineOnly -or $TerminalGuardBaseline -or $UpgradeSealBaseline) -and !$failure -and $cleanupFailures.Count) {
         throw "Inventory cleanup failed: $($cleanupFailures -join ', ')."
     }
 }

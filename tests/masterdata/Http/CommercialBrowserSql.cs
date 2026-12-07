@@ -38,10 +38,13 @@ internal static class CommercialBrowserSql
             await using var command = new SqlCommand($"""
                 SELECT COUNT(*) FROM dbo.{header} AS header
                 JOIN dbo.{line} AS line ON line.{key} = header.Id
-                WHERE header.Id = @id AND header.Revision = @revision AND line.LineId = 1 AND line.Quantity = @quantity;
+                WHERE header.Id = @id AND header.Revision = @revision AND (@state IS NULL OR header.State = @state)
+                    AND line.LineId = 1 AND line.Quantity = @quantity;
                 """, sql);
             command.Parameters.AddWithValue("@id", id);
             command.Parameters.AddWithValue("@revision", Id(draft, "revision"));
+            command.Parameters.Add("@state", System.Data.SqlDbType.Int).Value =
+                draft.TryGetProperty("state", out var state) ? state.GetInt32() : DBNull.Value;
             command.Parameters.AddWithValue("@quantity", decimal.Parse(draft.GetProperty("quantity").GetString()!, CultureInfo.InvariantCulture));
             Check($"03R {area} browser draft {id} reconciles to its persisted revision and quantity", await command.ExecuteScalarAsync(token) is 1);
         }
