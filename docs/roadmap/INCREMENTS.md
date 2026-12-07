@@ -15,7 +15,8 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 | 02B | Confirm allocation, cancellation, partial consumption, negative policy and reservation protection; resolve Q-04/05 | G-RES,G-NEG,G-CONC |
 | 02C | Costed ledger, moving average, deficit settlement and zero residual. Entry resolves Q-06/07/08 and specifies the historical base currency guard for costed writes. Exit verifies historical currency and amounts across settings changes, concurrency and rollback. | G-VAL,G-NEG,G-UOM,G-CONC |
 | 02D | State transition services, compensation/dependency checks and retry after lost ACK/restart. Entry specifies frozen UOM capture and its persistence boundary. Exit verifies it in a real transactional fixture, including replay. | G-STATE,G-REV,G-REC,G-IDEMP,G-UOM,G-TXN |
-| 03A | PO and partial/multiple receipts, close/cancel, cost, UI E2E | G-STATE,G-QTY,G-VAL,G-SEC |
+| 02R | Resolve F02-01–04 against the reviewed baseline. Exit requires real SQL upgrade with a colliding historical source, revision-aware replay/restart, historical SQL integrity and oracle mutations, and two-session dependency authorization and grant races. Preserve prior assertions and record local evidence for independent review. | G-MIG,G-IDEMP,G-STATE,G-REC,G-REV,G-TXN,G-CONC,G-SEC |
+| 03A | PO and partial/multiple receipts, close/cancel, cost, UI E2E. Entry requires reviewed WHMS-02R dispositions and the [purchase receipt entry contract](../domain/PURCHASE_RECEIPT_ENTRY.md), including resolution of the partial receipt rounding decision. | G-STATE,G-QTY,G-VAL,G-SEC |
 | 03B | SO confirmation, reservation and partial/multiple deliveries, close/cancel | G-STATE,G-RES,G-QTY,G-VAL,G-SEC |
 | 04A | Resolve transfer model, scope, quantity/value conservation and in-transit if applicable | G-QTY,G-VAL,G-SEC,G-TXN |
 | 04B | Positive/negative adjustments, scrap and audit | G-QTY,G-VAL,G-NEG,G-REV |

@@ -1,17 +1,27 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$ApplicationDirectory,
+    [string]$ApplicationDirectory,
     [Parameter(Mandatory)][string]$PreviousApplicationDirectory,
     [string]$PreviousHead = 'HEAD^',
+    [string]$DocumentBaselineDirectory,
+    [string]$DocumentBaselineHead = 'b754950d4d03dec69b7fc19fc64f0a5d6ef77fe0',
+    [string]$BindingBaselineDirectory,
+    [string]$BindingBaselineHead = '999c322e92d60999ed76a4de28092d4c0266603d',
+    [switch]$BaselineOnly,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
+$withHardening = $Increment -eq 'WHMS-02R'
+if ($BaselineOnly -and !$withHardening) { throw 'BaselineOnly is available for WHMS-02R.' }
+if (!$BaselineOnly -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
+if ($withHardening -and !$DocumentBaselineDirectory) { throw 'Provide the qualified WHMS-02D baseline publish.' }
+if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0700 baseline publish.' }
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -27,20 +37,23 @@ $server = "(localdb)\$instance"
 $sqlArgs = @('-S', $server, '-E', '-C', '-I', '-b', '-r1', '-l', '15', '-t', '45')
 $freshDb = 'InventoryFresh'
 $upgradeDb = 'InventoryUpgrade'
+$directUpgradeDb = 'InventoryDirectUpgrade'
 $withReservations = $Increment -ne 'WHMS-02A'
-$withValuation = $Increment -in 'WHMS-02C', 'WHMS-02D'
-$withDocuments = $Increment -eq 'WHMS-02D'
+$withValuation = $Increment -in 'WHMS-02C', 'WHMS-02D', 'WHMS-02R'
+$withDocuments = $Increment -in 'WHMS-02D', 'WHMS-02R'
 $baselineMigration, $migration = switch ($Increment) {
     'WHMS-02A' { '20261207020000', '20261207030000' }
     'WHMS-02B' { '20261207030000', '20261207040000' }
     'WHMS-02C' { '20261207040000', '20261207050000' }
     'WHMS-02D' { '20261207050000', '20261207060000' }
+    'WHMS-02R' { '20261207050000', '20261207080000' }
 }
 $fingerprintCount = switch ($Increment) {
     'WHMS-02A' { 3 }
     'WHMS-02B' { 7 }
     'WHMS-02C' { 9 }
     'WHMS-02D' { 11 }
+    'WHMS-02R' { 11 }
 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $receiptPath = Join-Path $report 'inventory-acceptance.json'
@@ -127,6 +140,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withDocuments) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $documentOracle)) "$Stage-document-sql"
     }
+    if ($withHardening) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $hardeningOracle)) "$Stage-hardening-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -137,19 +153,23 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withReservations) { $receipt.checks[$Stage].reservationSqlLog = "$Stage-reservation-sql.log" }
     if ($withValuation) { $receipt.checks[$Stage].valuationSqlLog = "$Stage-valuation-sql.log" }
     if ($withDocuments) { $receipt.checks[$Stage].documentSqlLog = "$Stage-document-sql.log" }
+    if ($withHardening) { $receipt.checks[$Stage].hardeningSqlLog = "$Stage-hardening-sql.log" }
 }
 
-function Read-StockFingerprint([string]$Stage) {
-    Read-Database $freshDb @'
-SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT * FROM dbo.InventoryOperation
+function Read-StockFingerprint([string]$Stage, [string]$Database = $freshDb, [switch]$LegacyShape) {
+    $operationFields = if ($LegacyShape) {
+        'OperationId, DocumentType, DocumentId, BusinessDate, PostedAtUtc, CompanySettingsId, BaseCurrency, NegativeAdjustmentReason, DocumentDate, ReversesOperationId, ReversalReason'
+    } else { '*' }
+    Read-Database $Database @"
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT $operationFields FROM dbo.InventoryOperation
     ORDER BY OperationId FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT * FROM dbo.InventoryLedger
     ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT * FROM dbo.InventoryBalance
     ORDER BY WarehouseId, ProductId FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
-'@ "$Stage-stock-fingerprint"
+"@ "$Stage-stock-fingerprint"
     if ($withReservations) {
-        Read-Database $freshDb @'
+        Read-Database $Database @'
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryReservationOrder
     ORDER BY OrderId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryReservation
@@ -161,7 +181,7 @@ SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.Inven
 '@ "$Stage-reservation-fingerprint"
     }
     if ($withValuation) {
-        Read-Database $freshDb @'
+        Read-Database $Database @'
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryDeficit
     ORDER BY IssueLedgerId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryValueAdjustment
@@ -169,7 +189,7 @@ SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.Inven
 '@ "$Stage-valuation-fingerprint"
     }
     if ($withDocuments) {
-        Read-Database $freshDb @'
+        Read-Database $Database @'
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryDocument
     ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
 SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryDocumentLine
@@ -187,7 +207,47 @@ function Assert-StockFingerprint([string[]]$Before, [string[]]$After, [string]$S
     }
 }
 
-function Add-UpgradeStockSentinel {
+function Test-DocumentOracleMutations {
+    $before = @(Read-StockFingerprint 'before-oracle-mutations')
+    $documentQuery = Get-Content -Raw -LiteralPath $documentOracle
+    $cases = [ordered]@{
+        'signed-movement' = @'
+UPDATE l SET QuantityDelta = -QuantityDelta, ValueDelta = -ValueDelta
+FROM dbo.InventoryLedger AS l JOIN dbo.InventoryDocument AS d ON d.PostedOperationId = l.OperationId
+WHERE d.DocumentType = 'Issue';
+'@
+        'acquisition-cost' = @'
+UPDATE l SET AcquisitionUnitCost = AcquisitionUnitCost + 1
+FROM dbo.InventoryLedger AS l JOIN dbo.InventoryDocument AS d ON d.PostedOperationId = l.OperationId
+WHERE l.ProductId = (SELECT Id FROM dbo.Product WHERE Number = '02R-HEADER');
+'@
+    }
+    foreach ($name in $cases.Keys) {
+        # A transaction in the disposable database isolates the injected corruption, including the trigger state.
+        $mutation = @"
+SET NOCOUNT ON;
+BEGIN TRANSACTION;
+DISABLE TRIGGER dbo.TR_InventoryLedger_Immutable ON dbo.InventoryLedger;
+$($cases[$name])
+IF @@ROWCOUNT = 0 THROW 51079, 'The oracle mutation found no target rows.', 1;
+GO
+$documentQuery
+ROLLBACK TRANSACTION;
+"@
+        $path = Join-Path $scratch "$name.sql"
+        Set-Content -LiteralPath $path -Value $mutation -Encoding utf8
+        $result = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $path)) "oracle-mutation-$name" -AllowFailure
+        if ($result.exit -eq 0 -or ($result.lines -join "`n") -notmatch '\b51068\b') {
+            throw "Document oracle failed to detect $name corruption. See oracle-mutation-$name.log."
+        }
+    }
+    $after = @(Read-StockFingerprint 'after-oracle-mutations')
+    Assert-StockFingerprint $before $after 'oracle-mutations'
+    $receipt.checks.oracleMutations = @{ status = 'passed'; cases = @($cases.Keys); fingerprints = 'preserved' }
+}
+
+function Add-UpgradeStockSentinel([string]$Database = $upgradeDb) {
+    $sourceType = if ($withHardening) { 'GoodsReceive' } else { 'UpgradeFixture' }
     $setup = @"
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
@@ -202,9 +262,9 @@ DECLARE @ProductId int = SCOPE_IDENTITY();
 DECLARE @OperationId uniqueidentifier = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002';
 "@
     $posting = if ($withDocuments) {
-        @'
+        @"
 INSERT dbo.InventoryOperation (OperationId, DocumentType, DocumentId, BusinessDate, DocumentDate, PostedAtUtc, BaseCurrency)
-SELECT @OperationId, 'UpgradeFixture', 1, '20261207', '20261206', '2026-12-07T01:22:44', BaseCurrency
+SELECT @OperationId, '$sourceType', 1, '20261207', '20261206', '2026-12-07T01:22:44', BaseCurrency
 FROM dbo.CompanySettings WHERE Id = 1;
 INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
     QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta)
@@ -212,7 +272,7 @@ VALUES (@OperationId, 1, @WarehouseId, @ProductId, @UnitId, 5.000001, 2, 2, 10.0
 INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQuantity,
     InventoryValue, BasisQuantity, BasisValue)
 VALUES (@WarehouseId, @ProductId, @UnitId, 5.000001, 10.000002, 5.000001, 10.000002);
-'@
+"@
     } else {
         @'
 INSERT dbo.InventoryOperation (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency)
@@ -223,11 +283,11 @@ INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQu
 VALUES (@WarehouseId, @ProductId, @UnitId, 5.000001);
 '@
     }
-    $null = Read-Database $upgradeDb ($setup, $posting, 'COMMIT TRANSACTION;' -join "`n") 'upgrade-stock-sentinel-insert'
+    $null = Read-Database $Database ($setup, $posting, 'COMMIT TRANSACTION;' -join "`n") "$Database-stock-sentinel-insert"
 }
 
-function Add-UpgradeReservationSentinel {
-    $null = Read-Database $upgradeDb @"
+function Add-UpgradeReservationSentinel([string]$Database = $upgradeDb) {
+    $null = Read-Database $Database @"
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 DECLARE @OrderId bigint = 825436281965174077;
@@ -244,11 +304,12 @@ JOIN dbo.InventoryReservation AS reservation
     ON reservation.WarehouseId = balance.WarehouseId AND reservation.ProductId = balance.ProductId
 WHERE reservation.OrderId = @OrderId;
 COMMIT TRANSACTION;
-"@ 'upgrade-reservation-sentinel-insert'
+"@ "$Database-reservation-sentinel-insert"
 }
 
-function Test-UpgradeStockSentinel {
+function Test-UpgradeStockSentinel([string]$Database = $upgradeDb) {
     $expectedReserved = if ($withValuation) { '1.000001' } else { '0' }
+    $sourceType = if ($withHardening) { 'GoodsReceive' } else { 'UpgradeFixture' }
     $query = @"
 SELECT COUNT(*)
 FROM dbo.InventoryOperation AS op
@@ -257,7 +318,7 @@ JOIN dbo.InventoryBalance AS balance ON balance.WarehouseId = ledger.WarehouseId
 JOIN dbo.Product AS product ON product.Id = ledger.ProductId
 JOIN dbo.Warehouse AS warehouse ON warehouse.Id = ledger.WarehouseId
 WHERE op.OperationId = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002'
-  AND op.DocumentType = 'UpgradeFixture' AND op.DocumentId = 1 AND op.BusinessDate = '20261207'
+  AND op.DocumentType = '$sourceType' AND op.DocumentId = 1 AND op.BusinessDate = '20261207'
   AND op.NegativeAdjustmentReason IS NULL
   AND ledger.LineId = 1 AND ledger.QuantityDelta = 5.000001
   AND ledger.ReservationOrderId IS NULL AND ledger.ReservationLineId IS NULL
@@ -298,34 +359,40 @@ WHERE op.OperationId = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002'
   AND balance.InventoryValue IS NULL AND balance.BasisQuantity IS NULL AND balance.BasisValue IS NULL
 '@
     }
-    $observed = Read-Database $upgradeDb $query 'upgrade-stock-sentinel-check'
+    $observed = Read-Database $Database $query "$Database-stock-sentinel-check"
     if ($observed -cne '1') { throw 'The candidate migration lost or altered the baseline stock sentinel.' }
-    $receipt.checks.upgrade.stockSentinel = 'preserved'
-    if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
 }
 
-function Invoke-InventoryFixture([string]$Source, [string]$Application) {
+function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]$Mode = '') {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
-    $output = Join-Path $scratch 'fixture'
+    $database = switch ($Mode) {
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade' } { $upgradeDb }
+        'direct-upgrade' { $directUpgradeDb }
+        default { $freshDb }
+    }
+    $log = if ($database -eq $freshDb) { 'fixture' } else { "fixture-$Mode" }
+    $output = Join-Path $scratch $log
     $fixture = 'InventoryContracts.dll'
     Push-Location -LiteralPath $Source
     try {
         $null = Invoke-Logged dotnet @('build', $fixtureProject, '--configuration', 'Release',
             '--artifacts-path', (Join-Path $output 'artifacts'), '--output', $output,
-            "-p:SmokePublishDirectory=$Application", '--nologo', '--tl:off') 'fixture-build'
+            "-p:SmokePublishDirectory=$Application", '--nologo', '--tl:off') "$log-build"
     } finally { Pop-Location }
 
     $destination = Join-Path $Application $fixture
     if (Test-Path -LiteralPath $destination) { throw "$fixture would overwrite a qualified publish file." }
     Copy-Item -LiteralPath (Join-Path $output $fixture) -Destination $destination
     try {
-        $receipt.fixtureAssemblySha256 = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
+        $fixtureHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
+        if ($database -eq $freshDb) { $receipt.fixtureAssemblySha256 = $fixtureHash }
         $launchArguments = @('exec', '--depsfile', 'MyWHMS.Web.deps.json', '--runtimeconfig', 'MyWHMS.Web.runtimeconfig.json', $fixture)
         Invoke-DotnetChild $Application $launchArguments @{
-            MYWHMS_INVENTORY_SQL = New-TestConnection $freshDb
-        } 'fixture'
-        $receipt.checks.fixture = @{ status = 'passed'; outputLog = 'fixture.stdout.log' }
-        if ($withDocuments) {
+            MYWHMS_INVENTORY_SQL = New-TestConnection $database
+            MYWHMS_INVENTORY_HARDENING = $Mode
+        } $log
+        $receipt.checks[$log] = @{ status = 'passed'; outputLog = "$log.stdout.log"; assemblySha256 = $fixtureHash }
+        if ($withDocuments -and $database -eq $freshDb) {
             $before = @(Read-StockFingerprint 'before-restart')
             Invoke-DotnetChild $Application $launchArguments @{
                 MYWHMS_INVENTORY_SQL = New-TestConnection $freshDb
@@ -364,14 +431,34 @@ try {
     $null = New-Item -ItemType Directory -Path $scratch
     $application = Join-Path $scratch 'candidate'
     $baseline = Join-Path $scratch 'baseline'
-    $candidateInput = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
     $baselineInput = (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path
-    $receipt.candidate = Copy-QualifiedPublish $candidateInput $application $receipt.head
+    if (!$BaselineOnly) {
+        $candidateInput = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+        $receipt.candidate = Copy-QualifiedPublish $candidateInput $application $receipt.head
+        $receipt.candidate.applicationDirectory = $candidateInput
+        $receipt.candidate.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $application 'MyWHMS.Web.dll')).Hash
+    }
     $receipt.baseline = Copy-QualifiedPublish $baselineInput $baseline $previous
-    $receipt.candidate.applicationDirectory = $candidateInput
     $receipt.baseline.applicationDirectory = $baselineInput
-    $receipt.candidate.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $application 'MyWHMS.Web.dll')).Hash
     $receipt.baseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $baseline 'MyWHMS.Web.dll')).Hash
+    if ($withHardening) {
+        $documentBaseline = Join-Path $scratch 'document-baseline'
+        $documentHead = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
+            "$DocumentBaselineHead^{commit}") 'document-baseline-head').lines[0]
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $previous, $documentHead) 'baseline-chain'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $receipt.head) 'document-baseline-ancestor'
+        $receipt.documentBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $DocumentBaselineDirectory).Path $documentBaseline $documentHead
+        $receipt.documentBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $documentBaseline 'MyWHMS.Web.dll')).Hash
+        if ($BindingBaselineDirectory) {
+            $bindingBaseline = Join-Path $scratch 'binding-baseline'
+            $bindingHead = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
+                "$BindingBaselineHead^{commit}") 'binding-baseline-head').lines[0]
+            $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $bindingHead) 'binding-baseline-chain'
+            $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $bindingHead, $receipt.head) 'binding-baseline-ancestor'
+            $receipt.bindingBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $BindingBaselineDirectory).Path $bindingBaseline $bindingHead
+            $receipt.bindingBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $bindingBaseline 'MyWHMS.Web.dll')).Hash
+        }
+    }
 
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
@@ -389,6 +476,10 @@ try {
         $documentOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentSchema.sql'
         $receipt.documentOracleSha256 = (Get-FileHash -LiteralPath $documentOracle).Hash
     }
+    if ($withHardening) {
+        $hardeningOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentHardeningSchema.sql'
+        $receipt.hardeningOracleSha256 = (Get-FileHash -LiteralPath $hardeningOracle).Hash
+    }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
@@ -403,6 +494,7 @@ try {
 
     Invoke-Migration $baseline $upgradeDb 'baseline'
     $baselineVersions = @(Read-Versions $upgradeDb 'baseline')
+    $coreBaselineVersions = $baselineVersions
     if ($baselineVersions[-1] -cne $baselineMigration -or $migration -cin $baselineVersions) {
         throw "The baseline migration history is outside the $Increment upgrade contract."
     }
@@ -434,18 +526,78 @@ try {
     if ($withValuation) { $receipt.checks.baseline.reservationSqlLog = 'baseline-reservation-sql.log' }
     if ($withDocuments) { $receipt.checks.baseline.valuationSqlLog = 'baseline-valuation-sql.log' }
 
+    if ($withHardening) {
+        Invoke-Migration $documentBaseline $upgradeDb 'baseline-document'
+        $documentVersions = @(Read-Versions $upgradeDb 'baseline-document')
+        if (($documentVersions -join ',') -cne (($baselineVersions + '20261207060000') -join ',')) {
+            throw 'The WHMS-02D publish did not apply exactly the document migration.'
+        }
+        $baselineVersions = $documentVersions
+        Invoke-InventoryFixture $source $documentBaseline 'baseline'
+        if ($bindingBaseline) {
+            $beforeNamespaceUpgrade = @(Read-StockFingerprint 'before-namespace-upgrade' $upgradeDb -LegacyShape)
+            Invoke-Migration $bindingBaseline $upgradeDb 'baseline-binding'
+            $bindingVersions = @(Read-Versions $upgradeDb 'baseline-binding')
+            if (($bindingVersions -join ',') -cne (($baselineVersions + '20261207070000') -join ',')) {
+                throw 'The WHMS-02R baseline publish did not apply exactly the inventory hardening migration.'
+            }
+            $baselineVersions = $bindingVersions
+            $afterNamespaceUpgrade = @(Read-StockFingerprint 'after-namespace-upgrade' $upgradeDb -LegacyShape)
+            Assert-StockFingerprint $beforeNamespaceUpgrade $afterNamespaceUpgrade 'namespace-upgrade'
+            $receipt.checks.namespaceUpgrade = @{ status = 'passed'; versions = $bindingVersions; stockFingerprints = 'preserved on pre-migration columns' }
+            Invoke-InventoryFixture $source $bindingBaseline 'binding-baseline'
+        }
+        if ($BaselineOnly) {
+            $null = Assert-QualificationHead $repository $receipt.head
+            $receipt.status = 'baseline-counterexamples-verified'
+            Write-Host "Inventory baseline evidence: $receiptPath"
+            return
+        }
+        $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb)
+    }
     Invoke-Migration $application $upgradeDb 'upgrade'
     Test-Schema $upgradeDb 'upgrade'
     if ((Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Warehouse WHERE Name = N'$Increment upgrade sentinel' AND Description = N'From the baseline publish';" 'upgrade-sentinel-check') -cne '1') {
         throw 'The candidate upgrade lost or altered the baseline sentinel.'
     }
     $receipt.checks.upgrade.sentinel = 'preserved'
-    if ($withReservations) { Test-UpgradeStockSentinel }
+    if ($withReservations) {
+        Test-UpgradeStockSentinel
+        $receipt.checks.upgrade.stockSentinel = 'preserved'
+        if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
+    }
+    if ($withHardening) {
+        $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb)
+        Assert-StockFingerprint $beforeUpgrade $afterUpgrade 'upgrade'
+        $receipt.checks.upgrade.stockFingerprints = 'preserved'
+        Invoke-InventoryFixture $source $application 'binding-upgrade'
+        $afterBindingReplay = @(Read-StockFingerprint 'after-binding-replay' $upgradeDb)
+        Assert-StockFingerprint $afterUpgrade $afterBindingReplay 'binding-replay'
+        $receipt.checks['fixture-binding-upgrade'].stockFingerprints = 'preserved'
+        Invoke-InventoryFixture $source $application 'upgrade'
+        Test-Schema $upgradeDb 'after-upgrade-fixture'
+
+        Invoke-Migration $baseline $directUpgradeDb 'direct-baseline'
+        $directVersions = @(Read-Versions $directUpgradeDb 'direct-baseline')
+        if (($directVersions -join ',') -cne ($coreBaselineVersions -join ',')) {
+            throw 'The direct upgrade did not start from the WHMS-02C baseline.'
+        }
+        $null = Read-Database $directUpgradeDb "INSERT dbo.Warehouse (Name, Description) VALUES (N'$Increment upgrade sentinel', N'From the baseline publish');" 'direct-sentinel-insert'
+        Add-UpgradeStockSentinel $directUpgradeDb
+        Add-UpgradeReservationSentinel $directUpgradeDb
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $directUpgradeDb, '-i', $valuationOracle)) 'direct-baseline-valuation-sql'
+        Invoke-Migration $application $directUpgradeDb 'direct-upgrade'
+        Invoke-InventoryFixture $source $application 'direct-upgrade'
+        Test-UpgradeStockSentinel $directUpgradeDb
+        Test-Schema $directUpgradeDb 'after-direct-upgrade'
+        $receipt.checks['after-direct-upgrade'].stockSentinel = 'preserved'
+    }
 
     Invoke-Migration $application $freshDb 'fresh'
     Test-Schema $freshDb 'fresh'
-    Invoke-InventoryFixture $source $application
+    Invoke-InventoryFixture $source $application $(if ($withHardening) { 'fresh' } else { '' })
     Test-Schema $freshDb 'after-fixture'
+    if ($withHardening) { Test-DocumentOracleMutations }
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {
         throw 'The fixture did not leave any posted stock history to verify after migration repeat.'
     }
@@ -486,7 +638,9 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
 } finally {
     if ($registered) {
         if ($started) {
-            foreach ($database in $freshDb, $upgradeDb) {
+            $databases = @($freshDb, $upgradeDb)
+            if ($withHardening -and !$BaselineOnly) { $databases += $directUpgradeDb }
+            foreach ($database in $databases) {
                 Invoke-CleanupStep $database {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
                     $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', 'master', '-Q', $drop)) "cleanup-$database"
@@ -512,6 +666,9 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $receipt.cleanup = if ($cleanupFailures.Count) { 'failed' } else { 'passed' }
     if ($cleanupFailures.Count) { $receipt.status = 'failed' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    if ($BaselineOnly -and !$failure -and $cleanupFailures.Count) {
+        throw "Inventory cleanup failed: $($cleanupFailures -join ', ')."
+    }
 }
 
 Write-Host "Inventory acceptance evidence: $receiptPath"

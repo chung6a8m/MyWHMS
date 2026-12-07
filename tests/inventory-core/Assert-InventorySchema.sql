@@ -52,7 +52,8 @@ DECLARE @UniqueKeys TABLE (TableName sysname, KeyColumns nvarchar(300));
 INSERT INTO @UniqueKeys VALUES
     (N'InventoryBalance', N'WarehouseId,ProductId'),
     (N'InventoryOperation', N'OperationId'),
-    (N'InventoryOperation', N'DocumentType,DocumentId'),
+    (N'InventoryOperation', CASE WHEN COL_LENGTH(N'dbo.InventoryOperation', N'SourceNamespace') IS NULL
+        THEN N'DocumentType,DocumentId' ELSE N'SourceNamespace,DocumentType,DocumentId' END),
     (N'InventoryLedger', N'Id'),
     (N'InventoryLedger', N'OperationId,LineId');
 

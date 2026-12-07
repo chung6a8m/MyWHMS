@@ -41,3 +41,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-02D
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** G-STATE, G-REV, G-REC, G-IDEMP, G-UOM, G-TXN, G-SEC and scoped G-MIG passed at `7a4d181a55bef98640583c945782ba1bb8947942`. The laptop passed 423 inventory, four separate-process replay and 450 foundation checks. Eleven durable table fingerprints matched across restart and migration repeat. The closeout retains identical application and fixture inputs. Hosted CI was outside the Owner-authorized acceptance basis. [Evidence and limitations](WHMS-02D.md)
+
+## WHMS-02R
+
+**LOCAL VERIFIED — 2026-12-07.** F13-01, the F02-03 review follow-up, reproduced five binding gaps on 0700 and passed local regression on migration 0800 at `849860f4602958d8c486ca19fc401db8cd1ff901`. The run passed 496 fresh inventory, 12 upgrade, four separate-process replay and 450 foundation checks. The independent SQL oracles passed and both targeted document mutations were detected. WHMS-03A entry is pending independent review and the applicable Owner decision. Hosted CI is **OUT_OF_SCOPE**. [Evidence and limitations](WHMS-02R.md)

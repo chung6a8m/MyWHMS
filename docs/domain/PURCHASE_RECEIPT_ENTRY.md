@@ -1,0 +1,19 @@
+# WHMS-03A purchase receipt entry contract
+
+The pinned Indotalent reference records PO items and Goods Receive separately. Map the original PO line, each receipt line and the ledger event explicitly. Preserve the pointer to the PO line across partial receipts and corrections. The PO number and line identities identify commercial fulfillment. The Goods Receive document identity identifies the stock posting. [Source parity register](../porting/FEATURE_PARITY_MATRIX.md)
+
+## Quantity and acquisition amount
+
+Capture actual receipt quantity, its source UOM, frozen conversion factor and exact base quantity in the confirmation transaction. Identify the UOM to which the PO price applies. For a receipt in a different UOM from the order price, express receipt quantity in the price UOM from frozen conversions and retain exact precision through the amount calculation. For two cases at 10 per case and six base units per case, the acquisition amount is 20 and the base quantity is 12. The descriptive base-unit cost is 1.666667. Multiplying that rounded unit cost by 12 yields 20.000004, so the ledger must consume the authoritative acquisition amount.
+
+Q-08 rounds persisted monetary amounts midpoint-to-even at six places and excludes PO tax from inventory acquisition. Use the approved receipt amount allocation before computing descriptive unit cost. Order line extensions follow Q-08, and the frozen tax rate is applied once to the tax-exclusive order subtotal. The current internal stock document interface receives a base-unit acquisition price. WHMS-03A must add an amount-bearing posting contract with replay verification, plus acceptance that reconciles the acquisition value through valuation and reversal. [Owner decision](../decisions/OWNER_DECISIONS.md#whms-02c-valuation-dates-and-precision-approved-2026-12-07)
+
+Q-12 requires an Owner decision before implementing partial receipt allocation. For two receipts of 0.5 units priced at 0.000001 per unit, independently rounding each yields a total of 0.000000. The rounded full line is 0.000001. Independent rounding keeps each receipt amount self-contained and may leave a difference from the order. Allocation against the cumulative order amount preserves reconciliation at full fulfillment and can assign a rounding increment to an individual receipt. Define the treatment of an intentional short close alongside that choice. [Open decisions](../decisions/OPEN_DECISIONS.md)
+
+## Posting and recovery
+
+Use one active `BusinessUnitOfWork` for PO fulfillment checks and counters, Goods Receive posting and state, operation identity, ledger, balance and valuation. Lock and recheck the PO line and remaining quantity against concurrent receives and close or cancel. Carry all authorization and warehouse locks through commit. Expose success only after commit and prove unchanged fulfillment, receipt and stock on rollback. Apply the approved compensation safeguards when qualifying corrections.
+
+When Goods Receive is backed by `InventoryDocument`, use its managed posting namespace and bound operation ID. An independently persisted source requires an explicit namespace and durable mapping before using Inventory Core. PO IDs identify orders and fulfillment, and SO IDs identify orders and reservation ownership. Neither is the stock operation identity of a receipt or delivery.
+
+Persist or retain the original command identity across request attempts. After lost acknowledgement, retry with the same document ID, input revision and operation ID. Return the committed posting receipt without repeating PO fulfillment or any inventory effect, including after process restart. A status read returns the current state. Exercise exact retry, conflicting replay, cross-warehouse denial, and a concurrency race on the remaining quantity before entry can close. [Lifecycle contract](DOCUMENT_LIFECYCLE.md)
