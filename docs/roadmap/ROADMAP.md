@@ -21,8 +21,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-03R | Commercial draft, source lookup, operation recovery and terminal reservation hardening. **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)**. [Evidence](../acceptance/WHMS-03R.md) · [Closeout](../acceptance/evidence/WHMS-03R-CLOSEOUT.md) | 03A, 03B |
 | WHMS-04A | Two-stage transfer — **CLOSED (LOCAL VERIFIED)** | 03R and [04A local acceptance](../acceptance/WHMS-04A.md) |
 | WHMS-04B | Adjustment + Scrapping — **CLOSED (LOCAL VERIFIED)** | 04A and [04B local acceptance](../acceptance/WHMS-04B.md) |
-| WHMS-04C | Stock Count — **NEXT** | 04B |
-| WHMS-05A | Sales/Purchase Returns | 04C |
+| WHMS-04C | Stock Count — **CLOSED (LOCAL VERIFIED)** | 04B and [04C local acceptance](../acceptance/WHMS-04C.md) |
+| WHMS-05A | Sales/Purchase Returns — **NEXT** | 04C |
 | WHMS-05B | Reports + dashboard | 05A |
 | WHMS-05C | Attachments, remaining baseline utilities | 05B |
 | WHMS-06A | Full parity and cross-module assurance | 05C |
@@ -41,5 +41,7 @@ WHMS-03R was merged in [PR #16](https://github.com/chung6a8m/MyWHMS/pull/16) at 
 WHMS-04A closed on 2026-12-07 after the laptop qualified two-stage dispatch and full receipt, exact in-transit quantity and value, both-warehouse authorization, deficit denial, frozen UOM, replay and dependent-first reversal. [Local evidence](../acceptance/WHMS-04A.md) · [Owner decision](../decisions/OWNER_DECISIONS.md#whms-04a-transfer-approved-2026-12-07)
 
 WHMS-04B closed on 2026-12-07 after the laptop qualified positive and negative adjustment, scrap, Q-04 policy and reservation protection, frozen cost and UOM, scoped audit history and reversal. [Local evidence](../acceptance/WHMS-04B.md)
+
+WHMS-04C closed on 2026-12-07 after the laptop qualified confirmation snapshots, stale-post rejection, exact signed variance and audit-only completion for matched counts. [Local evidence](../acceptance/WHMS-04C.md) · [Owner decision](../decisions/OWNER_DECISIONS.md#whms-04c-stock-count-approved-2026-12-07)
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.
