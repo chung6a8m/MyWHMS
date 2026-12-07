@@ -1,0 +1,97 @@
+namespace MyWHMS.WarehouseSecurity;
+
+public sealed class WarehouseScope(IRequestContext context)
+{
+    /// <summary>
+    /// Limits a server query to existing warehouses granted to the active user.
+    /// The endpoint or handler must authorize its own action.
+    /// </summary>
+    public BaseCriteria Filter(Field warehouseId)
+    {
+        ArgumentNullException.ThrowIfNull(warehouseId);
+        var userId = CurrentUserId();
+        if (userId is null)
+            return Criteria.False;
+
+        // The reference is fixed server-side row metadata. ValueCriteria binds the user ID
+        // on the outer query and avoids loading a list of granted warehouse IDs.
+        return new ValueCriteria(userId.Value).In(new Criteria($"""
+            (
+                SELECT scopeGrant.UserId
+                FROM dbo.UserWarehouseGrant AS scopeGrant
+                INNER JOIN dbo.Users AS scopeUser ON scopeUser.UserId = scopeGrant.UserId
+                INNER JOIN dbo.Warehouse AS scopeWarehouse ON scopeWarehouse.Id = {warehouseId.Expression}
+                WHERE scopeUser.IsActive = 1
+                    AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = scopeWarehouse.Id)
+            )
+            """));
+    }
+
+    public void Require(IDbConnection connection, string permission, params int[] warehouseIds)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        var userId = RequireUser(permission);
+        if (warehouseIds is not { Length: > 0 } || warehouseIds.Any(id => id <= 0))
+            throw ScopeDenied();
+
+        foreach (var warehouseId in warehouseIds.Distinct().Order())
+        {
+            if (!HasScope(connection, userId, warehouseId))
+                throw ScopeDenied();
+        }
+    }
+
+    public void RequireAll(IDbConnection connection, string permission)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        var userId = RequireUser(permission);
+        if (!HasScope(connection, userId, warehouseId: null))
+            throw ScopeDenied();
+    }
+
+    private int RequireUser(string permission)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(permission);
+        context.Permissions.ValidatePermission(permission, context.Localizer);
+        return CurrentUserId() ?? throw ScopeDenied();
+    }
+
+    private int? CurrentUserId()
+    {
+        var user = context.User;
+        return user.IsLoggedIn() &&
+            int.TryParse(user.GetIdentifier(), NumberStyles.None, CultureInfo.InvariantCulture, out var userId) &&
+            userId > 0 ? userId : null;
+    }
+
+    private ValidationError ScopeDenied() => new("WarehouseScopeDenied",
+        WarehouseScopeTexts.WarehouseScopeDenied.ToString(context.Localizer));
+
+    private static bool HasScope(IDbConnection connection, int userId, int? warehouseId)
+    {
+        // On the caller's unit-of-work connection these shared locks protect the authorization
+        // decision until its business write commits or rolls back.
+        const string sql = """
+            SELECT TOP (1) 1
+            FROM dbo.Users AS scopeUser WITH (HOLDLOCK)
+            INNER JOIN dbo.UserWarehouseGrant AS scopeGrant WITH (HOLDLOCK)
+                ON scopeGrant.UserId = scopeUser.UserId
+            WHERE scopeUser.UserId = @UserId AND scopeUser.IsActive = 1
+                AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = @WarehouseId)
+                AND (@WarehouseId IS NULL OR EXISTS (
+                    SELECT 1 FROM dbo.Warehouse AS scopeWarehouse WHERE scopeWarehouse.Id = @WarehouseId
+                ));
+            """;
+        return SqlHelper.ExecuteScalar(connection, sql, new Dictionary<string, object?>
+        {
+            ["@UserId"] = userId,
+            ["@WarehouseId"] = warehouseId
+        }) is 1;
+    }
+}
+
+[NestedLocalTexts(Prefix = "WHMS.WarehouseSecurity.")]
+internal static class WarehouseScopeTexts
+{
+    public static readonly LocalText WarehouseScopeDenied = "You do not have access to the requested warehouse scope.";
+}

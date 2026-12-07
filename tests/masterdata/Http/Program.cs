@@ -15,6 +15,7 @@ const string company = "Settings/CompanySettings";
 const string tax = "Settings/Tax";
 const string sequence = "Settings/NumberSequence";
 const string price = "9999999999999.123456";
+bool warehouseSecurity = Environment.GetEnvironmentVariable("MYWHMS_WAREHOUSE_SECURITY") == "1";
 
 var configured = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("MYWHMS_MASTERDATA_SQL") ?? "");
 if (!Regex.IsMatch(configured.DataSource, @"\A\(localdb\)\\MyWhms01B_[0-9a-f]{32}\z") ||
@@ -35,24 +36,32 @@ try
     string? viewerSalt = null;
     string hash = UserHelper.GenerateHash(password, ref salt);
     string viewerHash = UserHelper.GenerateHash(viewerPassword, ref viewerSalt);
+    int adminId;
+    int viewerId;
     await using (var sql = new SqlConnection(configured.ConnectionString))
     {
         await sql.OpenAsync(token);
-        using var command = new SqlCommand("UPDATE dbo.Users SET PasswordHash = @hash, PasswordSalt = @salt WHERE Username = N'admin'", sql);
+        using var command = new SqlCommand("""
+            UPDATE dbo.Users SET PasswordHash = @hash, PasswordSalt = @salt
+            OUTPUT inserted.UserId WHERE Username = N'admin';
+            """, sql);
         command.Parameters.AddWithValue("@hash", hash);
         command.Parameters.AddWithValue("@salt", salt);
-        Check("disposable administrator initialized", await command.ExecuteNonQueryAsync(token) == 1);
+        adminId = (int?)await command.ExecuteScalarAsync(token) ?? 0;
+        Check("disposable administrator initialized", adminId > 0);
 
         using var viewerCommand = new SqlCommand("""
             INSERT INTO dbo.Users (Username, DisplayName, Email, NormalizedUsername, NormalizedEmail,
                 Source, PasswordHash, PasswordSalt, InsertDate, InsertUserId, IsActive)
+            OUTPUT inserted.UserId
             SELECT N'masterdataviewer', N'Master data viewer', N'viewer@example.test', N'MASTERDATAVIEWER', N'VIEWER@EXAMPLE.TEST',
                 N'site', @hash, @salt, SYSUTCDATETIME(), UserId, 1
             FROM dbo.Users WHERE Username = N'admin';
             """, sql);
         viewerCommand.Parameters.AddWithValue("@hash", viewerHash);
         viewerCommand.Parameters.AddWithValue("@salt", viewerSalt);
-        Check("unprivileged fixture user initialized", await viewerCommand.ExecuteNonQueryAsync(token) == 1);
+        viewerId = (int?)await viewerCommand.ExecuteScalarAsync(token) ?? 0;
+        Check("unprivileged fixture user initialized", viewerId > 0 && viewerId != adminId);
     }
 
     var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -76,6 +85,9 @@ try
         var deniedSettings = await viewer.Post(company + "/Retrieve", new { EntityId = 1 });
         Check("01B-SETTINGS-01 logged-in caller cannot retrieve settings", deniedSettings.ErrorCode == "AccessDenied", deniedSettings);
 
+        if (warehouseSecurity)
+            await WarehouseSecurityMatrix.Run(admin, viewer, adminId, viewerId);
+
         int warehouseId = await Create(admin, warehouse, new { Name = "Acceptance Warehouse" });
         await Update(admin, warehouse, warehouseId, new { Description = "Acceptance Warehouse updated" });
         var warehouseEntity = await Retrieve(admin, warehouse, warehouseId);
@@ -98,6 +110,8 @@ try
             Name = "Acceptance Product", BaseUnitMeasureId = named["UnitMeasure"], ProductGroupId = named["ProductGroup"], UnitPriceText = price, Physical = false
         });
         var productEntity = await Retrieve(admin, product, productId);
+        if (warehouseSecurity)
+            await WarehouseSecurityMatrix.VerifySharedMaster(viewer, productId);
         string originalNumber = productEntity.GetProperty("Number").GetString()!;
         Check("01B-NUMBER-01 first product receives an assigned number", originalNumber.StartsWith("PRD", StringComparison.Ordinal));
         Check("01B-UOM-01 exact product price and explicitly false Physical round-trip",
@@ -403,18 +417,25 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
 
     public Task<Reply> Post(string path, object body) => PostPath("/Services/" + path, body);
 
+    public Task<HttpResponseMessage> PostResponse(string path, object body) => SendPost("/Services/" + path, body);
+
     async Task<Reply> PostPath(string path, object body)
+    {
+        using var response = await SendPost(path, body);
+        JsonElement payload = default;
+        if (response.Content.Headers.ContentType?.MediaType == "application/json")
+            payload = await response.Content.ReadFromJsonAsync<JsonElement>(token);
+        return new Reply(response.StatusCode, payload);
+    }
+
+    async Task<HttpResponseMessage> SendPost(string path, object body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
         if (handler.CookieContainer.GetCookies(address)["CSRF-TOKEN"]?.Value is not { Length: > 0 } csrf)
             throw new FixtureFailure("Native sign-in did not issue the antiforgery cookie.");
         request.Headers.Add("X-CSRF-TOKEN", Uri.UnescapeDataString(csrf));
         request.Content = JsonContent.Create(body, options: new JsonSerializerOptions());
-        using var response = await Client.SendAsync(request, token);
-        JsonElement payload = default;
-        if (response.Content.Headers.ContentType?.MediaType == "application/json")
-            payload = await response.Content.ReadFromJsonAsync<JsonElement>(token);
-        return new Reply(response.StatusCode, payload);
+        return await Client.SendAsync(request, token);
     }
 
     public void Dispose()

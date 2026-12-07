@@ -1,4 +1,4 @@
-﻿import { fieldsProxy, getLookup, getLookupAsync } from "@serenity-is/corelib";
+﻿import { fieldsProxy } from "@serenity-is/corelib";
 
 export interface WarehouseRow {
     Id?: number;
@@ -10,16 +10,10 @@ export abstract class WarehouseRow {
     static readonly idProperty = 'Id';
     static readonly nameProperty = 'Name';
     static readonly localTextPrefix = 'MasterData.Warehouse';
-    static readonly lookupKey = 'MasterData.Warehouse';
-
-    /** [DEPRECATED] use getLookupAsync instead */
-    static getLookup() { return getLookup<WarehouseRow>('MasterData.Warehouse') }
-    static async getLookupAsync() { return getLookupAsync<WarehouseRow>('MasterData.Warehouse') }
-
-    static readonly deletePermission = 'MasterData:Manage';
-    static readonly insertPermission = 'MasterData:Manage';
-    static readonly readPermission = 'MasterData:Read';
-    static readonly updatePermission = 'MasterData:Manage';
+    static readonly deletePermission = 'Warehouse:Delete';
+    static readonly insertPermission = 'Warehouse:Create';
+    static readonly readPermission = 'Warehouse:View';
+    static readonly updatePermission = 'Warehouse:Update';
 
     static readonly Fields = fieldsProxy<WarehouseRow>();
 }

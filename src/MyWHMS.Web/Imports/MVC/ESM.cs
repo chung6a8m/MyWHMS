@@ -43,6 +43,8 @@ public static partial class ESM
     public const string UnitMeasurePage = "~/esm/Modules/MasterData/UnitMeasure/UnitMeasurePage.js";
     /// <summary>The module path for the <c>UserPage</c> entry point.</summary>
     public const string UserPage = "~/esm/Modules/Administration/User/UserPage.js";
+    /// <summary>The module path for the <c>UserWarehouseGrantPage</c> entry point.</summary>
+    public const string UserWarehouseGrantPage = "~/esm/Modules/WarehouseSecurity/UserWarehouseGrant/UserWarehouseGrantPage.js";
     /// <summary>The module path for the <c>VendorCategoryPage</c> entry point.</summary>
     public const string VendorCategoryPage = "~/esm/Modules/MasterData/VendorCategory/VendorCategoryPage.js";
     /// <summary>The module path for the <c>VendorContactPage</c> entry point.</summary>
@@ -235,6 +237,17 @@ public static partial class ESM
             {
                 /// <summary>The module path for the <c>TaxPage</c> entry point.</summary>
                 public const string TaxPage = "~/esm/Modules/Settings/Tax/TaxPage.js";
+            }
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/WarehouseSecurity</c> folder.</summary>
+        public static partial class WarehouseSecurity
+        {
+            /// <summary>Provides module entry points in the <c>Modules/WarehouseSecurity/UserWarehouseGrant</c> folder.</summary>
+            public static partial class UserWarehouseGrant
+            {
+                /// <summary>The module path for the <c>UserWarehouseGrantPage</c> entry point.</summary>
+                public const string UserWarehouseGrantPage = "~/esm/Modules/WarehouseSecurity/UserWarehouseGrant/UserWarehouseGrantPage.js";
             }
         }
     }

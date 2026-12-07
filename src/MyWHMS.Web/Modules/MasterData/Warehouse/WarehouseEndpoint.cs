@@ -1,4 +1,5 @@
-﻿using Serenity.Reporting;
+using MyWHMS.WarehouseSecurity;
+using Serenity.Reporting;
 using System.Data;
 using System.Globalization;
 using MyRow = MyWHMS.MasterData.WarehouseRow;
@@ -44,7 +45,7 @@ public class WarehouseEndpoint : ServiceEndpoint
         return handler.ListAsync(connection, request, cancellationToken);
     }
 
-    [HttpPost, AuthorizeList(typeof(MyRow))]
+    [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Export, Override = false)]
     public async Task<FileContentResult> ListExcel(IDbConnection connection, ListRequest request,
         [FromServices] IWarehouseListHandler handler,
         [FromServices] IExcelExporter exporter, CancellationToken cancellationToken = default)
@@ -52,6 +53,25 @@ public class WarehouseEndpoint : ServiceEndpoint
         var data = (await List(connection, request, handler, cancellationToken)).Entities;
         var bytes = exporter.Export(data, typeof(Columns.WarehouseColumns), request.ExportColumns);
         return ExcelContentResult.Create(bytes, "WarehouseList_" +
-            DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
+            DateTime.UtcNow.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
     }
+
+    [HttpPost, AuthorizeList(typeof(MyRow))]
+    public async Task<WarehouseSummaryResponse> Summary(IDbConnection connection,
+        [FromServices] IWarehouseListHandler handler, CancellationToken cancellationToken = default)
+    {
+        var result = await handler.ListAsync(connection, new ListRequest
+        {
+            Take = 1,
+            ExcludeTotalCount = false,
+            ColumnSelection = ColumnSelection.Lookup
+        }, cancellationToken);
+
+        return new WarehouseSummaryResponse { TotalCount = result.TotalCount };
+    }
+}
+
+public sealed class WarehouseSummaryResponse : ServiceResponse
+{
+    public int TotalCount { get; set; }
 }

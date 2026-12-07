@@ -3,12 +3,13 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Full')][string]$ApplicationDirectory,
     [Parameter(Mandatory, ParameterSetName = 'Baseline')][switch]$BaselineOnly,
+    [switch]$WarehouseSecurity,
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-if (!$IsWindows) { throw 'WHMS-01B acceptance requires Windows SQL Server Express LocalDB.' }
+if (!$IsWindows) { throw 'Master data and warehouse security acceptance require Windows SQL Server Express LocalDB.' }
 
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
@@ -17,17 +18,22 @@ $suffix = [guid]::NewGuid().ToString('N')
 $scratchName = "mywhms-masterdata-$suffix"
 $scratch = Join-Path $temp $scratchName
 $instance = "MyWhms01B_$suffix"
-$baseline = '33a68093f378f78f305023c89fa421d115cd26ac'
-$migration = '20261207010000'
+$baseline = if ($WarehouseSecurity) { '05896fed439755dc45aa844f7d13783eb97f2d9d' } else { '33a68093f378f78f305023c89fa421d115cd26ac' }
+$migration = if ($WarehouseSecurity) { '20261207020000' } else { '20261207010000' }
 $upgradeDb = 'MasterDataUpgrade'
 $freshDb = 'MasterDataFresh'
 $sqlServer = "(localdb)\$instance"
 $sqlArgs = @('-S', $sqlServer, '-E', '-C', '-b', '-l', '15')
 $oracle = Join-Path $PSScriptRoot 'Assert-MasterData.sql'
+$warehouseTests = Join-Path $PSScriptRoot '../warehouse-security'
+$warehouseOracle = Join-Path $warehouseTests 'Assert-WarehouseAccess.sql'
+$activeOracle = if ($WarehouseSecurity) { $warehouseOracle } else { $oracle }
+$expectedBaselineError = if ($WarehouseSecurity) { 51020 } else { 51010 }
+$expectedBaselineMessage = if ($WarehouseSecurity) { 'The warehouse scope grant table is missing.' } else { 'A master data table is missing.' }
 $registered = $false
 $started = $false
 $receiptPath = Join-Path $report 'master-data-acceptance.json'
-$receipt = [ordered]@{ status = 'failed'; mode = $PSCmdlet.ParameterSetName; baseline = $baseline; checks = [ordered]@{} }
+$receipt = [ordered]@{ status = 'failed'; mode = $PSCmdlet.ParameterSetName; baseline = $baseline; warehouseSecurity = [bool]$WarehouseSecurity; checks = [ordered]@{} }
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
 
@@ -82,6 +88,13 @@ function Read-Database([string]$Database, [string]$Query) {
 function Test-Schema([string]$Database, [string]$Stage) {
     Invoke-Checked sqlcmd ($sqlArgs + @('-d', $Database, '-i', $oracle)) |
         Tee-Object -FilePath (Join-Path $report "$Stage-sql.log") | Out-Host
+    if ($WarehouseSecurity) {
+        Invoke-Checked sqlcmd ($sqlArgs + @('-d', $Database, '-i', $warehouseOracle)) |
+            Tee-Object -FilePath (Join-Path $report "$Stage-warehouse-sql.log") | Out-Host
+        if ((Read-Database $Database 'SELECT COUNT(*) FROM dbo.UserWarehouseGrant;') -cne '0') {
+            throw "Unexpected automatic warehouse access in $Stage."
+        }
+    }
     $versions = @(Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
     if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
         throw "Unexpected VersionInfo sequence in $Stage."
@@ -109,10 +122,11 @@ $null = New-Item -ItemType Directory -Path $report -Force
 $null = New-Item -ItemType Directory -Path $scratch
 try {
     $receipt.head = Invoke-Checked git @('-C', $root, 'rev-parse', '--verify', 'HEAD')
-    $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata'))
+    $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata', 'tests/warehouse-security'))
     $receipt.sdk = Invoke-Checked dotnet @('--version')
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $receipt.oracleSha256 = (Get-FileHash -LiteralPath $oracle).Hash
+    if ($WarehouseSecurity) { $receipt.warehouseOracleSha256 = (Get-FileHash -LiteralPath $warehouseOracle).Hash }
 
     $baselineRoot = Join-Path $scratch 'baseline'
     $null = New-Item -ItemType Directory -Path $baselineRoot
@@ -135,14 +149,15 @@ try {
     $baselineApp = Join-Path $baselineRoot 'src/MyWHMS.Web/bin/Release/net10.0'
     Invoke-Migration $baselineApp $upgradeDb
     $baselineVersions = @(Read-Database $upgradeDb 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
-    if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid WHMS-01A migration history.' }
-    $negative = & sqlcmd @sqlArgs -d $upgradeDb -i $oracle 2>&1
+    if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid baseline migration history.' }
+    $negative = & sqlcmd @sqlArgs -d $upgradeDb -i $activeOracle 2>&1
     $negativeExit = $LASTEXITCODE
     $negative | Set-Content -LiteralPath (Join-Path $report 'baseline-sql.log') -Encoding utf8
-    if ($negativeExit -eq 0 -or ($negative -join "`n") -notmatch '(?s)\b51010\b.*A master data table is missing') {
-        throw 'The WHMS-01A baseline must fail specifically because master data tables are absent.'
+    $expectedFailure = "(?s)\b$expectedBaselineError\b.*" + [regex]::Escape($expectedBaselineMessage)
+    if ($negativeExit -eq 0 -or ($negative -join "`n") -notmatch $expectedFailure) {
+        throw "The baseline did not fail for the expected reason. $expectedBaselineMessage"
     }
-    $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = 51010; versions = $baselineVersions }
+    $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = $expectedBaselineError; versions = $baselineVersions }
 
     if (!$BaselineOnly) {
         $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
@@ -154,10 +169,16 @@ try {
         Copy-Item -LiteralPath $candidate -Destination $app -Recurse
 
         $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
+        if ($WarehouseSecurity) {
+            $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01C upgrade warehouse');"
+        }
         Invoke-Migration $app $upgradeDb
         Test-Schema $upgradeDb 'upgrade'
         if ((Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Languages WHERE LanguageId = N'zz-01b' AND LanguageName = N'WHMS-01B upgrade sentinel';") -cne '1') {
             throw 'The upgrade lost the baseline sentinel.'
+        }
+        if ($WarehouseSecurity -and (Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Warehouse WHERE Name = N'WHMS-01C upgrade warehouse';") -cne '1') {
+            throw 'The scope migration lost the existing warehouse.'
         }
         $receipt.checks.upgrade.sentinel = 'preserved'
 
@@ -172,13 +193,22 @@ try {
         $receipt.checks.repeat.sentinel = 'preserved'
 
         $previousConnection = $env:MYWHMS_MASTERDATA_SQL
+        $previousMode = $env:MYWHMS_WAREHOUSE_SECURITY
         try {
             $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
+            $env:MYWHMS_WAREHOUSE_SECURITY = if ($WarehouseSecurity) { '1' } else { '0' }
             Invoke-Fixture 'master-data-http' (Join-Path $PSScriptRoot 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
             $receipt.checks.http = 'passed'
             Invoke-Fixture 'master-data-contracts' (Join-Path $PSScriptRoot 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
             $receipt.checks.contracts = 'passed'
-        } finally { $env:MYWHMS_MASTERDATA_SQL = $previousConnection }
+            if ($WarehouseSecurity) {
+                Invoke-Fixture 'warehouse-security-contracts' (Join-Path $warehouseTests 'Contracts/WarehouseSecurityContracts.csproj') 'WarehouseSecurityContracts.dll'
+                $receipt.checks.warehouseContracts = 'passed'
+            }
+        } finally {
+            $env:MYWHMS_MASTERDATA_SQL = $previousConnection
+            $env:MYWHMS_WAREHOUSE_SECURITY = $previousMode
+        }
     }
     $receipt.status = 'passed'
 } catch {
@@ -213,4 +243,4 @@ try {
         $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
     }
 }
-Write-Host "WHMS-01B acceptance evidence: $receiptPath"
+Write-Host "Master data acceptance evidence: $receiptPath"
