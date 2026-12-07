@@ -69,3 +69,7 @@ Full laptop archive bytes and 417 checksums were not independently rehashed, and
 ## WHMS-04B — Adjustments and scrap
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** At `9565e97e7c99f4890f5e4e73194cf42d06770ee0`, the laptop passed 928 fresh inventory assertions, 33 adjustment assertions on populated upgrade, 22 separate-process replay assertions and 661 grouped HTTP and Chrome checks. Scoped evidence covers G-QTY, G-VAL, G-NEG, G-REV and related authorization, audit, transaction, migration and recovery checks. Hosted CI is outside the approved closeout basis. [Local evidence](WHMS-04B.md)
+
+## WHMS-04C — Stock count
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** At `16d29656331511c042ea3833052953b1088ca4bf`, the laptop passed 964 fresh inventory assertions, 36 count assertions on populated upgrade, 29 separate-process replay assertions and 685 grouped HTTP and Chrome checks. Scoped G-QTY, G-VAL and G-CONC evidence covers zero counts, exact signed variance, stock movements after the snapshot and atomic posting. The suite also covered audit-only posting, warehouse authorization, frozen UOM, whole reversal, migration and recovery. [Local evidence](WHMS-04C.md)

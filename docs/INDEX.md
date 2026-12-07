@@ -23,3 +23,4 @@
 - [WHMS-03R acceptance and evidence](acceptance/WHMS-03R.md), [finding dispositions](acceptance/WHMS-03R-DESIGN.md), [committed remediation receipts](acceptance/evidence/WHMS-03R-REVIEW-1.json) and [Owner-accepted closeout](acceptance/evidence/WHMS-03R-CLOSEOUT.md)
 - [WHMS-04A local acceptance](acceptance/WHMS-04A.md) and [source mapping, design and entry cases](acceptance/WHMS-04A-ENTRY.md)
 - [WHMS-04B local acceptance](acceptance/WHMS-04B.md) and [source mapping, design and entry cases](acceptance/WHMS-04B-ENTRY.md)
+- [WHMS-04C local acceptance](acceptance/WHMS-04C.md) and [source mapping, design and entry cases](acceptance/WHMS-04C-ENTRY.md)

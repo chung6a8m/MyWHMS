@@ -15,18 +15,20 @@ param(
     [string]$CommercialBaselineDirectory,
     [string]$TransferBaselineDirectory,
     [string]$AdjustmentBaselineDirectory,
+    [string]$CountBaselineDirectory,
     [switch]$BaselineOnly,
     [switch]$TerminalGuardBaseline,
     [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
-$withAdjustment = $Increment -eq 'WHMS-04B'
+$withCount = $Increment -eq 'WHMS-04C'
+$withAdjustment = $Increment -eq 'WHMS-04B' -or $withCount
 $withTransfer = $Increment -eq 'WHMS-04A' -or $withAdjustment
 $withCommercialHardening = $Increment -eq 'WHMS-03R' -or $withTransfer
 $withSales = $Increment -eq 'WHMS-03B' -or $withCommercialHardening
@@ -41,12 +43,14 @@ if ($withSales -and !$SalesBaselineDirectory) { throw 'Provide the qualified WHM
 if ($withCommercialHardening -and !$CommercialBaselineDirectory) { throw 'Provide the reviewed WHMS-03B baseline publish.' }
 if ($withTransfer -and !$TransferBaselineDirectory) { throw 'Provide the qualified WHMS-03R baseline publish.' }
 if ($withAdjustment -and !$AdjustmentBaselineDirectory) { throw 'Provide the qualified WHMS-04A baseline publish.' }
+if ($withCount -and !$CountBaselineDirectory) { throw 'Provide the qualified WHMS-04B baseline publish.' }
 if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
     throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
 }
 $commercialBaselineHead = 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
 $transferBaselineHead = '713290100ca9c558908f69cac315bebc49fa90c2'
 $adjustmentBaselineHead = 'e49719d5f5b4e67fb72d3b3df1ab4618545b1b1a'
+$countBaselineHead = '9565e97e7c99f4890f5e4e73194cf42d06770ee0'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -78,8 +82,10 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-03R' { '20261207050000', '20261207120000' }
     'WHMS-04A' { '20261207050000', '20261207140000' }
     'WHMS-04B' { '20261207050000', '20261207160000' }
+    'WHMS-04C' { '20261207050000', '20261207180000' }
 }
-$candidateMigrations = if ($withAdjustment) { '20261207150000', $migration }
+$candidateMigrations = if ($withCount) { '20261207170000', $migration }
+    elseif ($withAdjustment) { '20261207150000', $migration }
     elseif ($withTransfer) { '20261207130000', $migration }
     elseif ($withPurchasing -and !$withSales) { '20261207090000', $migration } else { $migration }
 $fingerprintCount = switch ($Increment) {
@@ -93,6 +99,7 @@ $fingerprintCount = switch ($Increment) {
     'WHMS-03R' { 11 }
     'WHMS-04A' { 11 }
     'WHMS-04B' { 11 }
+    'WHMS-04C' { 11 }
 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $receiptPath = Join-Path $report 'inventory-acceptance.json'
@@ -194,6 +201,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withAdjustment) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $adjustmentOracle)) "$Stage-adjustment-sql"
     }
+    if ($withCount) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $countOracle)) "$Stage-count-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $candidateMigrations) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -209,6 +219,7 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withSales) { $receipt.checks[$Stage].salesSqlLog = "$Stage-sales-sql.log" }
     if ($withTransfer) { $receipt.checks[$Stage].transferSqlLog = "$Stage-transfer-sql.log" }
     if ($withAdjustment) { $receipt.checks[$Stage].adjustmentSqlLog = "$Stage-adjustment-sql.log" }
+    if ($withCount) { $receipt.checks[$Stage].countSqlLog = "$Stage-count-sql.log" }
 }
 
 function Read-StockFingerprint([string]$Stage, [string]$Database = $freshDb, [switch]$LegacyShape,
@@ -491,7 +502,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     [switch]$LegacyApplication, [switch]$BeforeSalesApplication, [string]$LogName) {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'adjustment-upgrade' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'adjustment-upgrade', 'count-upgrade' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -507,6 +518,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
         if ($LegacyApplication -or $BeforeSalesApplication) { $buildArgs += '-p:IncludeSalesContracts=false' }
         if ($withTransfer -and $Mode -in 'fresh', 'transfer-upgrade') { $buildArgs += '-p:IncludeTransferContracts=true' }
         if ($withAdjustment -and $Mode -in 'fresh', 'adjustment-upgrade') { $buildArgs += '-p:IncludeAdjustmentContracts=true' }
+        if ($withCount -and $Mode -in 'fresh', 'count-upgrade') { $buildArgs += '-p:IncludeCountContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
     } finally { Pop-Location }
 
@@ -675,6 +687,12 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $adjustmentBaselineHead, $receipt.head) 'adjustment-baseline-ancestor'
         $receipt.adjustmentBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $AdjustmentBaselineDirectory).Path $adjustmentBaseline $adjustmentBaselineHead
     }
+    if ($withCount) {
+        $countBaseline = Join-Path $scratch 'count-baseline'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $adjustmentBaselineHead, $countBaselineHead) 'count-baseline-chain'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $countBaselineHead, $receipt.head) 'count-baseline-ancestor'
+        $receipt.countBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CountBaselineDirectory).Path $countBaseline $countBaselineHead
+    }
 
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
@@ -715,6 +733,10 @@ try {
     if ($withAdjustment) {
         $adjustmentOracle = Join-Path $source 'tests/inventory-core/Assert-AdjustmentSchema.sql'
         $receipt.adjustmentOracleSha256 = (Get-FileHash -LiteralPath $adjustmentOracle).Hash
+    }
+    if ($withCount) {
+        $countOracle = Join-Path $source 'tests/inventory-core/Assert-StockCountSchema.sql'
+        $receipt.countOracleSha256 = (Get-FileHash -LiteralPath $countOracle).Hash
     }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
@@ -888,6 +910,17 @@ try {
             $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $transferOracle)) 'baseline-1400-transfer-sql'
             $receipt.checks.adjustmentBaseline = @{ status = 'passed'; versions = $versions1400; sqlLog = 'baseline-1400-transfer-sql.log' }
         }
+        if ($withCount) {
+            Invoke-Migration $countBaseline $upgradeDb 'baseline-1600'
+            $versions1600 = @(Read-Versions $upgradeDb 'baseline-1600')
+            if (($versions1600 -join ',') -cne (($baselineVersions + '20261207150000' + '20261207160000') -join ',')) {
+                throw 'The WHMS-04B baseline did not apply exactly migrations 1500 and 1600.'
+            }
+            $baselineVersions = $versions1600
+            Invoke-InventoryFixture $source $countBaseline 'adjustment-upgrade' -LogName 'fixture-baseline-1600-adjustments'
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $adjustmentOracle)) 'baseline-1600-adjustment-sql'
+            $receipt.checks.countBaseline = @{ status = 'passed'; versions = $versions1600; sqlLog = 'baseline-1600-adjustment-sql.log' }
+        }
         $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening)
     }
     Invoke-Migration $application $upgradeDb 'upgrade'
@@ -931,7 +964,8 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         Assert-StockFingerprint $beforeBindingReplay $afterBindingReplay 'binding-replay' -IncludePurchasing:$withPurchasing -IncludeSales:$withCommercialHardening
         $receipt.checks['fixture-binding-upgrade'].stockFingerprints = 'preserved'
         Invoke-InventoryFixture $source $application 'upgrade'
-        if ($withAdjustment) { Invoke-InventoryFixture $source $application 'adjustment-upgrade' }
+        if ($withCount) { Invoke-InventoryFixture $source $application 'count-upgrade' }
+        elseif ($withAdjustment) { Invoke-InventoryFixture $source $application 'adjustment-upgrade' }
         elseif ($withTransfer) { Invoke-InventoryFixture $source $application 'transfer-upgrade' }
         Test-Schema $upgradeDb 'after-upgrade-fixture'
 
@@ -964,6 +998,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
     if ($withSales) { Test-CommercialOracleMutations 'sales' 'Sales' $salesOracle ([ordered]@{ Source = 51925; Release = 51926; Value = 51928 }) }
     if ($withTransfer) { Test-CommercialOracleMutations 'transfer' 'Transfer' $transferOracle ([ordered]@{ Amount = 51942 }) }
     if ($withAdjustment) { Test-CommercialOracleMutations 'adjustment' 'Adjustment' $adjustmentOracle ([ordered]@{ Amount = 51962 }) }
+    if ($withCount) { Test-CommercialOracleMutations 'count' 'Count' $countOracle ([ordered]@{ Amount = 51972 }) }
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {
         throw 'The fixture did not leave any posted stock history to verify after migration repeat.'
     }

@@ -9,6 +9,7 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Sales,
     [Parameter(ParameterSetName = 'Full')][switch]$Transfers,
     [Parameter(ParameterSetName = 'Full')][switch]$Adjustments,
+    [Parameter(ParameterSetName = 'Full')][switch]$Counts,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
@@ -245,6 +246,8 @@ try {
             MYWHMS_TRANSFERS_BROWSER_SCRIPT = $null
             MYWHMS_ADJUSTMENTS = if ($Adjustments) { '1' } else { '0' }
             MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT = $null
+            MYWHMS_COUNTS = if ($Counts) { '1' } else { '0' }
+            MYWHMS_COUNTS_BROWSER_SCRIPT = $null
             MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
             MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
@@ -270,6 +273,7 @@ try {
                 if ($Sales) { $browserEnvironment['MYWHMS_SALES_BROWSER_SCRIPT'] = Join-Path $browserTests 'sales.mjs' }
                 if ($Transfers) { $browserEnvironment['MYWHMS_TRANSFERS_BROWSER_SCRIPT'] = Join-Path $browserTests 'transfers.mjs' }
                 if ($Adjustments) { $browserEnvironment['MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'adjustments.mjs' }
+                if ($Counts) { $browserEnvironment['MYWHMS_COUNTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'counts.mjs' }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }

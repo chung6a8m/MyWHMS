@@ -30,6 +30,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     internal const string TransferReceiptType = "TransferIn";
     internal const string PositiveAdjustmentType = "PositiveAdjustment";
     internal const string ScrappingType = "Scrapping";
+    internal const string StockCountVarianceType = "StockCountVariance";
     private const decimal MaxQuantityOrCost = 9999999999999.999999m;
 
     public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft) =>
@@ -191,13 +192,65 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     internal InventoryDocumentResult PostTransferReceipt(IUnitOfWork uow, long id, long revision, Guid operationId) =>
         Post(uow, id, revision, operationId, TransferReceiptType);
 
+    internal InventoryDocumentResult PostStockCountVariance(IUnitOfWork uow, DateOnly date, string expectedCurrency,
+        IReadOnlyList<QuantityMovement> movements, Guid operationId)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Post, context.Localizer);
+        var lines = movements?.ToArray();
+        if (date == default || expectedCurrency is not { Length: 3 } || operationId == Guid.Empty ||
+            lines is not { Length: > 0 } || !QuantityPosting.ValidCountVarianceMovements(lines))
+            throw InvalidDocument();
+
+        var warehouses = lines.Select(line => line.WarehouseId).Distinct().Order().ToArray();
+        Authorize(uow, WarehousePermissionKeys.Post, warehouses);
+        InventoryLocks.Acquire(connection, $"Inventory:Operation:{operationId:D}", context.Localizer);
+        NegativeStockPolicy.LockForPosting(connection, warehouses, context.Localizer);
+        var company = InventoryMasterData.LockCompany(connection);
+        if (company.BaseCurrency != expectedCurrency)
+            throw Error(nameof(InventoryTexts.InventoryCurrencyMismatch), InventoryTexts.InventoryCurrencyMismatch);
+        foreach (var product in lines.GroupBy(line => line.ProductId).OrderBy(group => group.Key))
+        {
+            if (InventoryMasterData.LockProduct(connection, product.Key) is not { Physical: true } identity)
+                throw Error(nameof(InventoryTexts.ProductNotPhysical), InventoryTexts.ProductNotPhysical);
+            if (product.Any(line => line.BaseUnitMeasureId != identity.BaseUnitMeasureId))
+                throw Error(nameof(InventoryTexts.InventoryBaseUnitMismatch), InventoryTexts.InventoryBaseUnitMismatch);
+        }
+
+        long id = 0;
+        InventoryWrites.Atomic(connection, "InventoryDocCountVariance", () =>
+        {
+            id = InsertDocument(connection, StockCountVarianceType, date, dependsOnDocumentId: null,
+                negativeAdjustmentReason: null, usesAcquisitionAmounts: false);
+            LockDocument(connection, id);
+            foreach (var line in lines.OrderBy(line => line.LineId))
+            {
+                connection.Execute("""
+                    INSERT dbo.InventoryDocumentLine (DocumentId, LineId, WarehouseId, ProductId, UnitMeasureId, Quantity, AcquisitionUnitCost,
+                        SnapshotBaseUnitMeasureId, SnapshotFactor, SnapshotBaseQuantity)
+                    VALUES (@id, @LineId, @WarehouseId, @ProductId, @BaseUnitMeasureId, ABS(@QuantityDelta),
+                        @AcquisitionUnitCost, @BaseUnitMeasureId, 1, ABS(@QuantityDelta));
+
+                    INSERT dbo.InventoryDocumentCountVariance (DocumentId, LineId, QuantityDelta, AcquisitionAmount)
+                    VALUES (@id, @LineId, @QuantityDelta, @AcquisitionAmount);
+                    """, new { id, line.LineId, line.WarehouseId, line.ProductId, line.BaseUnitMeasureId, line.QuantityDelta,
+                        line.AcquisitionUnitCost, line.AcquisitionAmount });
+            }
+            Advance(connection, ReadDocument(connection, id), InventoryDocumentState.Confirmed, confirmedCurrency: expectedCurrency);
+            new QuantityPosting(context, clock).PostDocument(uow,
+                new(operationId, StockCountVarianceType, id, date, lines, ExpectedBaseCurrency: expectedCurrency));
+            Advance(connection, ReadDocument(connection, id), InventoryDocumentState.Posted, postedOperationId: operationId);
+        });
+        return new(id, 3, InventoryDocumentState.Posted, operationId);
+    }
+
     private InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId,
         string? amountDocumentType, Func<IReadOnlyDictionary<long, decimal>>? allocate = null)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ValidateCommandId(id, operationId);
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Post);
-        if (document.UsesAcquisitionAmounts != (amountDocumentType is not null) ||
+        if (document.DocumentType == StockCountVarianceType || document.UsesAcquisitionAmounts != (amountDocumentType is not null) ||
             (amountDocumentType is not null && document.DocumentType != amountDocumentType))
             throw InvalidDocument();
 
@@ -329,7 +382,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             ? new NegativeStockPolicy(context).NormalizeReason(reason) : null };
     }
 
-    private static bool IsStandaloneDraftType(string type) => type is TransferDispatchType or PositiveAdjustmentType or ScrappingType;
+    private static bool IsStandaloneDraftType(string type) =>
+        type is TransferDispatchType or PositiveAdjustmentType or ScrappingType or StockCountVarianceType;
 
     private static bool IsDraftLineValid(string type, InventoryDocumentLine? line) =>
         line is not null && line.LineId > 0 && line.WarehouseId > 0 && line.ProductId > 0 && line.UnitMeasureId > 0 &&

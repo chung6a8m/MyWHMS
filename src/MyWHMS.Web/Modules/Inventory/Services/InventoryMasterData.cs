@@ -40,7 +40,11 @@ internal static class InventoryMasterData
             UNION ALL
             SELECT TOP (1) 1 FROM dbo.SalesOrderLine AS line
             JOIN dbo.SalesOrder AS salesOrder ON salesOrder.Id = line.SalesOrderId
-            WHERE line.ProductId = @productId AND salesOrder.State = 2;
+            WHERE line.ProductId = @productId AND salesOrder.State = 2
+            UNION ALL
+            SELECT TOP (1) 1 FROM dbo.StockCountLine AS line
+            JOIN dbo.StockCount AS stockCount ON stockCount.Id = line.CountId
+            WHERE line.ProductId = @productId AND stockCount.State = 2;
             """, new { productId }).Any();
 
     internal static (DateTimeOffset Utc, DateTime BusinessDate) GetPostingTime(string businessTimeZone, TimeProvider? clock)

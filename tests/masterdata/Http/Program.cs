@@ -255,6 +255,9 @@ try
         if (Environment.GetEnvironmentVariable("MYWHMS_ADJUSTMENTS") == "1")
             await AdjustmentSecurityMatrix.Run(admin, viewer, adminId, viewerId);
         await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT", adminId);
+        if (Environment.GetEnvironmentVariable("MYWHMS_COUNTS") == "1")
+            await StockCountSecurityMatrix.Run(admin, viewer, adminId, viewerId);
+        await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_COUNTS_BROWSER_SCRIPT", adminId);
     }
     finally
     {
