@@ -6,6 +6,7 @@ param(
     [switch]$WarehouseSecurity,
     [Parameter(ParameterSetName = 'Full')][switch]$Browser,
     [Parameter(ParameterSetName = 'Full')][switch]$Purchasing,
+    [Parameter(ParameterSetName = 'Full')][switch]$Sales,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
     [Parameter(Mandatory)][string]$ReportDirectory
 )
@@ -40,6 +41,7 @@ $receipt = [ordered]@{
     warehouseSecurity = [bool]$WarehouseSecurity
     browser = [bool]$Browser
     purchasing = [bool]$Purchasing
+    sales = [bool]$Sales
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
@@ -224,6 +226,8 @@ try {
             MYWHMS_BROWSER_PLAYWRIGHT = $null
             MYWHMS_PURCHASING = if ($Purchasing) { '1' } else { '0' }
             MYWHMS_PURCHASING_BROWSER_SCRIPT = $null
+            MYWHMS_SALES = if ($Sales) { '1' } else { '0' }
+            MYWHMS_SALES_BROWSER_SCRIPT = $null
         }
         $previousBrowser = @{}
         foreach ($name in $browserEnvironment.Keys) {
@@ -244,6 +248,7 @@ try {
                     Tee-Object -FilePath (Join-Path $report 'browser-install.log') | Out-Host
                 $browserEnvironment['MYWHMS_BROWSER_SCRIPT'] = Join-Path $browserTests 'exact-decimal.mjs'
                 if ($Purchasing) { $browserEnvironment['MYWHMS_PURCHASING_BROWSER_SCRIPT'] = Join-Path $browserTests 'purchasing.mjs' }
+                if ($Sales) { $browserEnvironment['MYWHMS_SALES_BROWSER_SCRIPT'] = Join-Path $browserTests 'sales.mjs' }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }

@@ -74,3 +74,7 @@ Short close leaves existing acquisition amounts and stock unchanged and closes o
 Each purchase order and its receipts use the same warehouse. A PO with effective receipt history can be closed, including when partly fulfilled, and cannot be cancelled. Cancel is available when there are no effective receipts. Cancel every Draft or Confirmed receipt first. Closing or cancelling preserves history and blocks new receipt postings and reversals. Authorized exact retries of previously committed commands and authorized reads remain available. Before closing or cancelling, an eligible receipt can be reversed under Q-10 and Q-12 even if the PO is fully fulfilled.
 
 The Owner authorized separate WHMS-03A and WHMS-03B pull requests, executed in sequence in the existing checkout. Each requires laptop verification and closeout before merge. Hosted CI completion is outside this closeout basis.
+
+## WHMS-03B sales and delivery workflow approved 2026-12-07
+
+Each sales order and its deliveries use the same warehouse. Resolve every Draft or Confirmed delivery by cancelling it before closing or cancelling its sales order. Q-05 applies when either action ends an order with effective deliveries. The action preserves fulfillment and releases only the remaining reservation. While the order is open an eligible whole delivery can be reversed and restore its own reservations under Q-10. A closed or cancelled order blocks new deliveries, postings and reversals. Authorized reads and exact retries of committed commands remain available.

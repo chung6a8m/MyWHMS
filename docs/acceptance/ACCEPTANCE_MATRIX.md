@@ -49,3 +49,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-03A — Purchase Order / Goods Receive
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** G-STATE, G-QTY, G-VAL, G-SEC, G-UOM, G-I18N, G-MIG, G-IDEMP, G-TXN, G-CONC, G-REV and G-REC passed within the approved single-warehouse purchase workflow. Candidate `1e4f9807ca9256ac0cd880da4e2c8a8a7790fc43` passed 671 fresh inventory checks, 12 upgrade checks, eight restart checks and 514 foundation, HTTP and browser checks. Hosted CI is outside the Owner-authorized closeout basis. [Local evidence](WHMS-03A.md) · [Source mapping and design](WHMS-03A-DESIGN.md)
+
+## WHMS-03B — Sales Order / Delivery
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** Scoped G-STATE, G-RES, G-QTY, G-VAL, G-SEC, G-UOM, G-I18N, G-MIG, G-IDEMP, G-TXN, G-CONC, G-REV and G-REC passed for the approved single-warehouse sales workflow. Candidate `e4a62aa42652f407613b6c03fdf9d7ef7810476c` passed 813 fresh inventory checks, 12 upgrade checks, 11 restart checks and 583 foundation, HTTP and browser checks. Hosted CI is outside the Owner-authorized closeout basis. [Local evidence](WHMS-03B.md) · [Source mapping and design](WHMS-03B-DESIGN.md)

@@ -1,8 +1,8 @@
 import { confirmDialog, notifyError } from "@serenity-is/corelib";
 import { UnitMeasureRow } from "../ServerTypes/MasterData";
 import { PurchaseOrderService, PurchaseReceiptDetails, PurchaseReceiptLineRequest, PurchaseReceiptLineView,
-    PurchaseReceiptOperationRequest, PurchaseReceiptService, PurchasingUiTexts as text } from "../ServerTypes/Purchasing";
-import { actionButton, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable, localDate,
+    PurchaseReceiptService, PurchasingUiTexts as text } from "../ServerTypes/Purchasing";
+import { actionButton, appendStockOperation, amount, cells, command, decimalInput, decimalValue, el, field, input, lineTable, localDate,
     nonzero, openDialog, OrderState, receiptStatus, ReceiptState, select, warehousePermission } from "./PurchasingDialog";
 
 export async function openPurchaseReceipt(id: string | undefined, changed: () => void, newOrderId?: string) {
@@ -116,34 +116,10 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
         if (receipt.Id && (isDraft || receipt.State === ReceiptState.Confirmed) && warehousePermission("Cancel"))
             transition(text.Cancel, PurchaseReceiptService.Cancel, true);
 
-        const operation = (action: "Post" | "Reverse", label: string, retryLabel: string, eligible: boolean) => {
-            if (!receipt.Id || !warehousePermission(action)) return;
-            const storageKey = `MyWHMS.PurchaseReceipt.${receipt.Id}.${action}`;
-            const previous = sessionStorage.getItem(storageKey);
-            let pending = previous ? JSON.parse(previous) as PurchaseReceiptOperationRequest : null;
-            if (!eligible && !pending) return;
-            const reason = input("text", text.ReversalReason, pending?.Reason ?? "");
-            reason.maxLength = 250;
-            reason.readOnly = pending != null;
-            if (action === "Reverse") summary.append(field(text.ReversalReason, reason));
-            const invoke = command(content, async () => {
-                const reasonText = reason.value.trim();
-                if (action === "Reverse" && (!reasonText || reasonText.length > 250 || /[\u0000-\u001f\u007f-\u009f]/.test(reasonText))) {
-                    reason.setCustomValidity(text.InvalidRequest);
-                    reason.reportValidity();
-                    return;
-                }
-                pending ??= { Id: receipt.Id, Revision: receipt.Revision, OperationId: crypto.randomUUID(),
-                    Reason: action === "Reverse" ? reasonText : undefined };
-                reason.readOnly = true;
-                sessionStorage.setItem(storageKey, JSON.stringify(pending));
-                await PurchaseReceiptService[action](pending);
-                sessionStorage.removeItem(storageKey);
-                await reload(receipt.Id);
-            });
-            reason.addEventListener("input", () => reason.setCustomValidity(""));
-            actions.append(actionButton(pending ? retryLabel : label, () => confirmDialog(label + "?", invoke), action === "Post"));
-        };
+        const operation = (action: "Post" | "Reverse", label: string, retryLabel: string, eligible: boolean) =>
+            appendStockOperation({ document: receipt, namespace: "PurchaseReceipt", action, label, retryLabel, eligible,
+                content, summary, actions, reasonLabel: text.ReversalReason, invalidMessage: text.InvalidRequest,
+                submit: PurchaseReceiptService[action], refresh: reload });
         operation("Post", text.Post, text.RetryPost, receipt.State === ReceiptState.Confirmed && data.OrderOpen);
         operation("Reverse", text.Reverse, text.RetryReverse, receipt.State === ReceiptState.Posted && data.OrderOpen);
     };

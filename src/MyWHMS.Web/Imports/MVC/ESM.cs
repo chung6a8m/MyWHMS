@@ -35,6 +35,10 @@ public static partial class ESM
     public const string PurchaseReceiptPage = "~/esm/Modules/Purchasing/PurchaseReceiptPage.js";
     /// <summary>The module path for the <c>RolePage</c> entry point.</summary>
     public const string RolePage = "~/esm/Modules/Administration/Role/RolePage.js";
+    /// <summary>The module path for the <c>SalesDeliveryPage</c> entry point.</summary>
+    public const string SalesDeliveryPage = "~/esm/Modules/Sales/SalesDeliveryPage.js";
+    /// <summary>The module path for the <c>SalesOrderPage</c> entry point.</summary>
+    public const string SalesOrderPage = "~/esm/Modules/Sales/SalesOrderPage.js";
     /// <summary>The module path for the <c>ScriptInit</c> entry point.</summary>
     public const string ScriptInit = "~/esm/Modules/Common/ScriptInit.js";
     /// <summary>The module path for the <c>SignUpPage</c> entry point.</summary>
@@ -226,6 +230,15 @@ public static partial class ESM
             public const string PurchaseOrderPage = "~/esm/Modules/Purchasing/PurchaseOrderPage.js";
             /// <summary>The module path for the <c>PurchaseReceiptPage</c> entry point.</summary>
             public const string PurchaseReceiptPage = "~/esm/Modules/Purchasing/PurchaseReceiptPage.js";
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Sales</c> folder.</summary>
+        public static partial class Sales
+        {
+            /// <summary>The module path for the <c>SalesDeliveryPage</c> entry point.</summary>
+            public const string SalesDeliveryPage = "~/esm/Modules/Sales/SalesDeliveryPage.js";
+            /// <summary>The module path for the <c>SalesOrderPage</c> entry point.</summary>
+            public const string SalesOrderPage = "~/esm/Modules/Sales/SalesOrderPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Settings</c> folder.</summary>

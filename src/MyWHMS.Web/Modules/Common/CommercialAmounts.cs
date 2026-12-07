@@ -1,8 +1,8 @@
 using System.Numerics;
 
-namespace MyWHMS.Purchasing;
+namespace MyWHMS.Common;
 
-internal sealed class PurchaseAmounts(ITextLocalizer localizer)
+internal sealed class CommercialAmounts(Func<ValidationError> invalidAmount)
 {
     internal const decimal MaxQuantityOrPrice = 9999999999999.999999m;
     private const decimal MaxAmount = 9999999999999999999999.999999m;
@@ -21,8 +21,7 @@ internal sealed class PurchaseAmounts(ITextLocalizer localizer)
 
     internal decimal Add(decimal left, decimal right) => ToAmount(Scale(left) + Scale(right));
 
-    internal ValidationError InvalidAmount() => new(nameof(PurchaseValidation.PurchaseAmountOverflow),
-        PurchaseValidation.PurchaseAmountOverflow.ToString(localizer));
+    internal ValidationError InvalidAmount() => invalidAmount();
 
     private decimal RoundMoney(BigInteger numerator, BigInteger denominator)
     {

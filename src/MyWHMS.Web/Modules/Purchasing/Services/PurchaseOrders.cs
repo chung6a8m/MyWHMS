@@ -11,14 +11,14 @@ public sealed partial class PurchaseOrders
     private readonly IRequestContext context;
     private readonly InventoryDocuments documents;
     private readonly WarehouseScope warehouseScope;
-    private readonly PurchaseAmounts amounts;
+    private readonly CommercialAmounts amounts;
 
     public PurchaseOrders(IRequestContext context, TimeProvider? clock = null)
     {
         this.context = context;
         documents = new(context, clock);
         warehouseScope = new(context);
-        amounts = new(context.Localizer);
+        amounts = new(() => Error(nameof(PurchaseValidation.PurchaseAmountOverflow), PurchaseValidation.PurchaseAmountOverflow));
     }
 
     public PurchaseOrderResult Save(IUnitOfWork uow, long? id, long? revision, PurchaseOrderDraft draft)
@@ -197,7 +197,7 @@ public sealed partial class PurchaseOrders
         if (draft is null || draft.WarehouseId <= 0 || draft.VendorId <= 0 || draft.OrderDate == default || draft.TaxId is <= 0 ||
             lines is not { Length: > 0 } || lines.Any(line => line is null || line.LineId <= 0 || line.ProductId <= 0 ||
                 line.UnitMeasureId <= 0 || !ValidQuantity(line.Quantity) || line.UnitPrice is not decimal price ||
-                price < 0 || price > PurchaseAmounts.MaxQuantityOrPrice || decimal.Round(price, 6) != price) ||
+                price < 0 || price > CommercialAmounts.MaxQuantityOrPrice || decimal.Round(price, 6) != price) ||
             lines.Select(line => line.LineId).Distinct().Count() != lines.Length)
             throw InvalidOrder();
         return lines;
@@ -237,7 +237,7 @@ public sealed partial class PurchaseOrders
     }
 
     private static bool ValidQuantity(decimal quantity) =>
-        quantity is > 0 and <= PurchaseAmounts.MaxQuantityOrPrice && decimal.Round(quantity, 6) == quantity;
+        quantity is > 0 and <= CommercialAmounts.MaxQuantityOrPrice && decimal.Round(quantity, 6) == quantity;
 
     private ValidationError InvalidOrder() => Error(nameof(PurchaseValidation.InvalidPurchaseOrder), PurchaseValidation.InvalidPurchaseOrder);
     private ValidationError OrderTransitionInvalid() => Error(nameof(PurchaseValidation.PurchaseOrderTransitionInvalid), PurchaseValidation.PurchaseOrderTransitionInvalid);
