@@ -1,0 +1,74 @@
+@using MyWHMS.Reports
+@using MyWHMS.WarehouseSecurity
+@inject ITextLocalizer Localizer
+@inject IPermissionService Permissions
+@{
+    string Text(LocalText text) => text.ToString(Localizer);
+    ViewData["Title"] = Text(WarehouseReportUiTexts.Title);
+    ViewData["PageId"] = "WarehouseReport";
+}
+
+@section ContentHeader {
+    <h1 id="WarehouseReportTitle">@ViewData["Title"]</h1>
+}
+
+<section id="WarehouseReport" aria-labelledby="WarehouseReportTitle" data-print-url="@Url.Content("~/Reports/Warehouse/Print")">
+    <form id="WarehouseReportFilters" class="row g-3 mb-3 align-items-end">
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="WarehouseReportType" class="form-label">@Text(WarehouseReportUiTexts.Report)</label>
+            <select id="WarehouseReportType" class="form-select">
+                <option value="Stock">@Text(WarehouseReportUiTexts.Stock)</option>
+                <option value="Movements">@Text(WarehouseReportUiTexts.Movements)</option>
+                <option value="Transactions">@Text(WarehouseReportUiTexts.Transactions)</option>
+                <option value="Purchasing">@Text(WarehouseReportUiTexts.Purchasing)</option>
+                <option value="Sales">@Text(WarehouseReportUiTexts.Sales)</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="WarehouseReportWarehouse" class="form-label">@Text(WarehouseReportUiTexts.Warehouse)</label>
+            <select id="WarehouseReportWarehouse" class="form-select" disabled>
+                <option value="">@Text(WarehouseReportUiTexts.AllWarehouses)</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="WarehouseReportSearch" class="form-label">@Text(WarehouseReportUiTexts.Search)</label>
+            <input id="WarehouseReportSearch" class="form-control" type="search" maxlength="100" />
+        </div>
+        <div class="col-6 col-md-4 col-xl-2" id="WarehouseReportFromField" hidden>
+            <label for="WarehouseReportFromDate" class="form-label">@Text(WarehouseReportUiTexts.FromDate)</label>
+            <input id="WarehouseReportFromDate" class="form-control" type="date" disabled />
+        </div>
+        <div class="col-6 col-md-4 col-xl-2" id="WarehouseReportToField" hidden>
+            <label for="WarehouseReportToDate" class="form-label">@Text(WarehouseReportUiTexts.ToDate)</label>
+            <input id="WarehouseReportToDate" class="form-control" type="date" disabled />
+        </div>
+        <div class="col-12 col-md-auto">
+            <button id="WarehouseReportApply" class="btn btn-primary" type="submit">@Text(WarehouseReportUiTexts.Apply)</button>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p id="WarehouseReportStatus" role="status" class="mb-0 text-body-secondary">@Text(WarehouseReportUiTexts.Loading)</p>
+        @if (Permissions.HasPermission(WarehousePermissionKeys.Export))
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <button id="WarehouseReportExport" class="btn btn-outline-secondary" type="button" disabled>@Text(WarehouseReportUiTexts.Export)</button>
+                <a id="WarehouseReportPrint" class="btn btn-outline-secondary" target="_blank" rel="noopener" hidden>@Text(WarehouseReportUiTexts.Print)</a>
+            </div>
+        }
+    </div>
+
+    <div class="table-responsive" role="region" aria-label="@Text(WarehouseReportUiTexts.Results)" tabindex="0">
+        <table id="WarehouseReportTable" class="table table-striped align-middle mb-0" aria-describedby="WarehouseReportStatus">
+            <caption id="WarehouseReportCaption" class="visually-hidden">@Text(WarehouseReportUiTexts.Results)</caption>
+            <thead></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <nav class="d-flex flex-wrap gap-2 mt-3" id="WarehouseReportPaging" aria-label="@Text(WarehouseReportUiTexts.Pagination)" hidden>
+        <button id="WarehouseReportPrevious" class="btn btn-outline-secondary" type="button" disabled>@Text(WarehouseReportUiTexts.Previous)</button>
+        <button id="WarehouseReportNext" class="btn btn-outline-secondary" type="button" disabled>@Text(WarehouseReportUiTexts.Next)</button>
+    </nav>
+</section>
+
+@Html.ModulePageInit(ESM.WarehouseReportPage)

@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+let input = "";
+for await (const chunk of process.stdin) input += chunk;
+const { address, password, fixture } = JSON.parse(input);
+const base = new URL(address);
+assert.equal(base.hostname, "127.0.0.1");
+assert.equal(base.protocol, "http:");
+assert.match(password, /^[a-f0-9]{32}$/);
+
+const { chromium } = await import(pathToFileURL(process.env.MYWHMS_BROWSER_PLAYWRIGHT));
+const directory = join(process.env.MYWHMS_BROWSER_REPORT, "reports");
+const evidence = { status: "failed", viewport: { width: 1440, height: 900 }, checks: [], consoleErrors: [], pageErrors: [] };
+await mkdir(directory, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+evidence.chrome = browser.version();
+const context = await browser.newContext({ viewport: evidence.viewport });
+const page = await context.newPage();
+page.setDefaultTimeout(10000);
+page.on("console", message => {
+    if (message.type() === "error") evidence.consoleErrors.push(message.text());
+});
+page.on("pageerror", error => evidence.pageErrors.push(error.message));
+
+const dashboard = page.locator("#WarehouseDashboardTable");
+const table = page.locator("#WarehouseReportTable");
+const warehouse = page.locator("#WarehouseReportWarehouse");
+
+try {
+    await culture("vi-VN");
+    await page.goto(new URL("Account/Login", base).href);
+    await page.locator('input[name="Username"]').fill("masterdataviewer");
+    await page.locator('input[name="Password"]').fill(password);
+    await Promise.all([page.waitForURL(url => url.pathname === "/"), page.locator('#LoginPanel button[type="submit"]').click()]);
+
+    const firstRow = dashboard.locator(`tr[data-warehouse-id="${fixture.First}"]`);
+    const secondRow = dashboard.locator(`tr[data-warehouse-id="${fixture.Second}"]`);
+    await firstRow.getByText(fixture.FirstName).waitFor();
+    await secondRow.getByText(fixture.SecondName).waitFor();
+    assert.equal(await dashboard.locator("tbody tr").count(), 2);
+    assert.equal(await dashboard.getByText(fixture.HiddenName).count(), 0);
+    assert.equal(await page.locator('[data-metric="Warehouses"]').textContent(), "2");
+    assert.equal(await secondRow.locator('[data-column="UnvaluedItems"]').textContent(), "1");
+    await page.screenshot({ path: join(directory, "dashboard-vi.png"), animations: "disabled" });
+    pass("05B browser Vietnamese dashboard shows only the scoped warehouse rows and the unvalued stock count");
+
+    await firstRow.getByRole("link", { name: fixture.FirstName }).click();
+    await page.waitForURL(url => url.pathname === "/Reports/Warehouse" && url.searchParams.get("WarehouseId") === String(fixture.First));
+    const exact = table.locator("tbody tr").filter({ hasText: fixture.ExactProduct });
+    await exact.waitFor();
+    assert.equal(await warehouse.inputValue(), String(fixture.First));
+    assert.equal(await warehouse.locator(`option[value="${fixture.Hidden}"]`).count(), 0);
+    const viQuantity = await exact.locator('[data-column="Available"]').textContent();
+    assert.equal(viQuantity, "1.234.567.890.120,777778");
+    await page.screenshot({ path: join(directory, "stock-vi.png"), animations: "disabled" });
+    pass("05B browser dashboard drill-down preselects the authorized warehouse and preserves exact Vietnamese quantity", { viQuantity });
+
+    await culture("en-US");
+    await page.reload();
+    await exact.waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), "en-US");
+    const enQuantity = await exact.locator('[data-column="Available"]').textContent();
+    assert.equal(enQuantity, "1,234,567,890,120.777778");
+    assert.equal(await table.getByRole("columnheader", { name: "Warehouse", exact: true }).count(), 1);
+    pass("05B browser English stock keeps every reported digit and changes number separators and captions", { enQuantity });
+
+    await page.locator("#WarehouseReportType").selectOption("Transactions");
+    await warehouse.selectOption(String(fixture.Second));
+    await page.locator("#WarehouseReportFromDate").fill(fixture.LegacyDate);
+    await page.locator("#WarehouseReportToDate").fill(fixture.LegacyDate);
+    const response = page.waitForResponse(reply => reply.url().endsWith("/Services/Reports/WarehouseReport/List"));
+    await page.locator("#WarehouseReportApply").click();
+    const filtered = await response;
+    assert.equal(filtered.status(), 200);
+    const request = filtered.request().postDataJSON();
+    assert.deepEqual([request.Report, request.WarehouseId, request.FromDate, request.ToDate],
+        ["Transactions", fixture.Second, fixture.LegacyDate, fixture.LegacyDate]);
+    const historical = table.locator("tbody tr").filter({ hasText: fixture.LegacyProduct });
+    await historical.waitFor();
+    assert.equal(await table.locator("tbody tr").count(), 1);
+    assert.equal(await historical.locator('[data-column="Quantity"]').textContent(), "4.123456");
+    assert.equal(await historical.locator('[data-column="Value"]').textContent(), "—");
+    assert.match(await historical.locator('[data-column="PostedAtUtc"]').textContent(), /UTC$/);
+    const print = page.locator("#WarehouseReportPrint");
+    await print.waitFor();
+    const printTarget = new URL(await print.getAttribute("href"));
+    assert.equal(printTarget.pathname, "/Reports/Warehouse/Print");
+    assert.equal(printTarget.searchParams.get("FromDate"), fixture.LegacyDate);
+    assert.equal(printTarget.searchParams.get("WarehouseId"), String(fixture.Second));
+    const [printed] = await Promise.all([context.waitForEvent("page"), print.click()]);
+    await printed.getByText(fixture.LegacyProduct, { exact: true }).waitFor();
+    assert.equal(await printed.getByText(fixture.HiddenName, { exact: true }).count(), 0);
+    await printed.close();
+    await page.screenshot({ path: join(directory, "historical-transactions-en.png"), animations: "disabled" });
+    pass("05B browser report filters load the unvalued historical transaction and print uses the applied scope and dates", { request });
+
+    assert.deepEqual(evidence.pageErrors, []);
+    assert.deepEqual(evidence.consoleErrors, []);
+    evidence.status = "passed";
+} catch (error) {
+    evidence.error = error.stack;
+    await page.screenshot({ path: join(directory, "failure.png"), animations: "disabled" }).catch(() => {});
+    throw error;
+} finally {
+    await writeFile(join(directory, "browser.json"), JSON.stringify(evidence, null, 2));
+    await browser.close();
+}
+
+async function culture(language) {
+    await context.addCookies([{ name: "LanguagePreference", value: language, url: base.href }]);
+}
+
+function pass(name, observed) {
+    evidence.checks.push({ name, observed });
+    console.log(`PASS ${name}`);
+}

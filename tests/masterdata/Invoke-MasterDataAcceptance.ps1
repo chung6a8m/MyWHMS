@@ -11,6 +11,7 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Adjustments,
     [Parameter(ParameterSetName = 'Full')][switch]$Counts,
     [Parameter(ParameterSetName = 'Full')][switch]$Returns,
+    [Parameter(ParameterSetName = 'Full')][switch]$Reports,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
@@ -53,6 +54,7 @@ $receipt = [ordered]@{
     purchasing = [bool]$Purchasing
     sales = [bool]$Sales
     returns = [bool]$Returns
+    reports = [bool]$Reports
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
@@ -252,6 +254,8 @@ try {
             MYWHMS_COUNTS_BROWSER_SCRIPT = $null
             MYWHMS_RETURNS = if ($Returns) { '1' } else { '0' }
             MYWHMS_RETURNS_BROWSER_SCRIPT = $null
+            MYWHMS_REPORTS = if ($Reports) { '1' } else { '0' }
+            MYWHMS_REPORTS_BROWSER_SCRIPT = $null
             MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
             MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
@@ -279,6 +283,7 @@ try {
                 if ($Adjustments) { $browserEnvironment['MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'adjustments.mjs' }
                 if ($Counts) { $browserEnvironment['MYWHMS_COUNTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'counts.mjs' }
                 if ($Returns) { $browserEnvironment['MYWHMS_RETURNS_BROWSER_SCRIPT'] = Join-Path $browserTests 'returns.mjs' }
+                if ($Reports) { $browserEnvironment['MYWHMS_REPORTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'reports.mjs' }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }
