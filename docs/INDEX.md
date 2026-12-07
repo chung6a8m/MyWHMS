@@ -26,3 +26,4 @@
 - [WHMS-04C local acceptance](acceptance/WHMS-04C.md) and [source mapping, design and entry cases](acceptance/WHMS-04C-ENTRY.md)
 - [WHMS-04R warehouse operations hardening](acceptance/WHMS-04R.md), [initial evidence](acceptance/evidence/WHMS-04R-REVIEW.json), [PR #20 follow-up](acceptance/evidence/WHMS-04R-PR20-REVIEW.json) and [Owner-accepted closeout](acceptance/evidence/WHMS-04R-CLOSEOUT.md)
 - [WHMS-05A local verification and closeout](acceptance/WHMS-05A.md) and [returns source mapping, workflow and entry cases](acceptance/WHMS-05A-ENTRY.md)
+- [WHMS-05B local verification and closeout](acceptance/WHMS-05B.md) and [reports source mapping and entry cases](acceptance/WHMS-05B-ENTRY.md)

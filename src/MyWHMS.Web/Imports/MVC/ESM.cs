@@ -19,6 +19,8 @@ public static partial class ESM
     public const string CustomerGroupPage = "~/esm/Modules/MasterData/CustomerGroup/CustomerGroupPage.js";
     /// <summary>The module path for the <c>CustomerPage</c> entry point.</summary>
     public const string CustomerPage = "~/esm/Modules/MasterData/Customer/CustomerPage.js";
+    /// <summary>The module path for the <c>DashboardPage</c> entry point.</summary>
+    public const string DashboardPage = "~/esm/Modules/Common/Dashboard/DashboardPage.js";
     /// <summary>The module path for the <c>LanguagePage</c> entry point.</summary>
     public const string LanguagePage = "~/esm/Modules/Administration/Language/LanguagePage.js";
     /// <summary>The module path for the <c>LoginPage</c> entry point.</summary>
@@ -69,6 +71,8 @@ public static partial class ESM
     public const string VendorPage = "~/esm/Modules/MasterData/Vendor/VendorPage.js";
     /// <summary>The module path for the <c>WarehousePage</c> entry point.</summary>
     public const string WarehousePage = "~/esm/Modules/MasterData/Warehouse/WarehousePage.js";
+    /// <summary>The module path for the <c>WarehouseReportPage</c> entry point.</summary>
+    public const string WarehouseReportPage = "~/esm/Modules/Reports/WarehouseReportPage.js";
     /// <summary>The module path for the <c>WarehouseTransferPage</c> entry point.</summary>
     public const string WarehouseTransferPage = "~/esm/Modules/Transfers/WarehouseTransferPage.js";
 
@@ -117,6 +121,13 @@ public static partial class ESM
         /// <summary>Provides module entry points in the <c>Modules/Common</c> folder.</summary>
         public static partial class Common
         {
+            /// <summary>Provides module entry points in the <c>Modules/Common/Dashboard</c> folder.</summary>
+            public static partial class Dashboard
+            {
+                /// <summary>The module path for the <c>DashboardPage</c> entry point.</summary>
+                public const string DashboardPage = "~/esm/Modules/Common/Dashboard/DashboardPage.js";
+            }
+
             /// <summary>The module path for the <c>ScriptInit</c> entry point.</summary>
             public const string ScriptInit = "~/esm/Modules/Common/ScriptInit.js";
         }
@@ -245,6 +256,13 @@ public static partial class ESM
             public const string PurchaseOrderPage = "~/esm/Modules/Purchasing/PurchaseOrderPage.js";
             /// <summary>The module path for the <c>PurchaseReceiptPage</c> entry point.</summary>
             public const string PurchaseReceiptPage = "~/esm/Modules/Purchasing/PurchaseReceiptPage.js";
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Reports</c> folder.</summary>
+        public static partial class Reports
+        {
+            /// <summary>The module path for the <c>WarehouseReportPage</c> entry point.</summary>
+            public const string WarehouseReportPage = "~/esm/Modules/Reports/WarehouseReportPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Returns</c> folder.</summary>

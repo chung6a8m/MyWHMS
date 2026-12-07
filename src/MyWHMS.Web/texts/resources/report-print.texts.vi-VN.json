@@ -1,0 +1,10 @@
+{
+  "Site.WarehouseReportPrint.Stock": "Tồn kho hiện tại",
+  "Site.WarehouseReportPrint.Movements": "Biến động tồn kho",
+  "Site.WarehouseReportPrint.Transactions": "Giao dịch tồn kho",
+  "Site.WarehouseReportPrint.Purchasing": "Đơn mua hàng",
+  "Site.WarehouseReportPrint.Sales": "Đơn bán hàng",
+  "Site.WarehouseReportPrint.Currency": "Tiền tệ cơ sở",
+  "Site.WarehouseReportPrint.Empty": "Không có dữ liệu phù hợp với bộ lọc báo cáo.",
+  "Site.WarehouseReportPrint.Print": "In hoặc lưu thành PDF"
+}

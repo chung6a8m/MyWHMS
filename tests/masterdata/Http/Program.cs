@@ -263,6 +263,11 @@ try
             var returns = await ReturnSecurityMatrix.Run(admin, viewer, adminId, viewerId);
             await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_RETURNS_BROWSER_SCRIPT", adminId, returns);
         }
+        if (Environment.GetEnvironmentVariable("MYWHMS_REPORTS") == "1")
+        {
+            var reports = await WarehouseReportMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
+            await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_REPORTS_BROWSER_SCRIPT", viewerId, reports);
+        }
     }
     finally
     {

@@ -1,0 +1,73 @@
+@using System.Globalization
+@model MyWHMS.Reports.Pages.WarehouseReportPrintModel
+@inject ITextLocalizer Localizer
+@{
+    Layout = null;
+    var title = Localizer.Get("Site.WarehouseReportPrint." + Model.Report);
+}
+<!doctype html>
+<html lang="@CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title</title>
+    <style nonce="@Html.CspNonce()">
+        body { color: #1a1a1a; font: 14px system-ui, sans-serif; margin: 2rem; }
+        h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+        .report-table { overflow-x: auto; margin-top: 1rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border-bottom: 1px solid #b9b9b9; padding: .45rem .65rem; text-align: start; }
+        th { background: #eee; }
+        .number { text-align: end; font-variant-numeric: tabular-nums; }
+        @@media print {
+            @@page { size: landscape; margin: 12mm; }
+            body { margin: 0; font-size: 9pt; }
+            .print-control { display: none; }
+            .report-table { overflow: visible; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <h1>@title</h1>
+    @if (Model.Report is not ("Purchasing" or "Sales"))
+    {
+        <p>@Localizer.Get("Site.WarehouseReportPrint.Currency") @Model.Data.Currency</p>
+    }
+    <button id="PrintWarehouseReport" class="print-control" type="button">@Localizer.Get("Site.WarehouseReportPrint.Print")</button>
+    <script nonce="@Html.CspNonce()">
+        document.getElementById('PrintWarehouseReport').addEventListener('click', () => window.print());
+    </script>
+    @if (Model.Data.Rows.Length == 0)
+    {
+        <p>@Localizer.Get("Site.WarehouseReportPrint.Empty")</p>
+    }
+    else
+    {
+        <div class="report-table">
+            <table aria-label="@title">
+                <thead><tr>
+                    @foreach (var column in Model.Data.Columns)
+                    {
+                        <th scope="col">@column.Title</th>
+                    }
+                </tr></thead>
+                <tbody>
+                    @foreach (var row in Model.Data.Rows)
+                    {
+                        <tr>
+                        @for (int index = 0; index < Model.Data.Columns.Length; index++)
+                        {
+                            var column = Model.Data.Columns[index];
+                            var align = column.Format is "Money" or "Quantity" or "Count" ? "number" : null;
+                            <td class="@align">@Model.FormatCell(column, row.Values[index])</td>
+                        }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</body>
+</html>

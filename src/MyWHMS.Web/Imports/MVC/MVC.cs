@@ -49,6 +49,15 @@ public static partial class Views
         }
     }
 
+    /// <summary>Provides view paths in the <c>Reports</c> folder.</summary>
+    public static partial class Reports
+    {
+        /// <summary>The path to the <c>WarehouseReportPage</c> view.</summary>
+        public const string WarehouseReportPage = "~/Modules/Reports/WarehouseReportPage.cshtml";
+        /// <summary>The path to the <c>WarehouseReportPrint</c> view.</summary>
+        public const string WarehouseReportPrint = "~/Modules/Reports/WarehouseReportPrint.cshtml";
+    }
+
     /// <summary>Provides view paths in the <c>Shared</c> folder.</summary>
     public static partial class Shared
     {

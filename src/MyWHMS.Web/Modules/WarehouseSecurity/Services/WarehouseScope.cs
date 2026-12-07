@@ -4,6 +4,30 @@ namespace MyWHMS.WarehouseSecurity;
 
 public sealed class WarehouseScope(IRequestContext context)
 {
+    private const string ReadGrantTables = """
+        FROM dbo.UserWarehouseGrant AS scopeGrant
+        INNER JOIN dbo.Users AS scopeUser ON scopeUser.UserId = scopeGrant.UserId
+        """;
+    private const string ReadGrantPredicate = """
+        scopeUser.IsActive = 1 AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = scopeWarehouse.Id)
+        """;
+
+    internal const string ReadableWarehousesSql = $"""
+        SELECT scopeWarehouse.Id, scopeWarehouse.Name
+        FROM dbo.Warehouse AS scopeWarehouse
+        WHERE EXISTS (
+            SELECT 1
+            {ReadGrantTables}
+            WHERE scopeGrant.UserId = @ScopeUserId AND {ReadGrantPredicate}
+        )
+        """;
+
+    internal int? ReadQueryUserId(string permission)
+    {
+        context.Permissions.ValidatePermission(permission, context.Localizer);
+        return CurrentUserId();
+    }
+
     /// <summary>
     /// Limits a server query to existing warehouses granted to the active user.
     /// The endpoint or handler must authorize its own action.
@@ -20,11 +44,9 @@ public sealed class WarehouseScope(IRequestContext context)
         return new ValueCriteria(userId.Value).In(new Criteria($"""
             (
                 SELECT scopeGrant.UserId
-                FROM dbo.UserWarehouseGrant AS scopeGrant
-                INNER JOIN dbo.Users AS scopeUser ON scopeUser.UserId = scopeGrant.UserId
+                {ReadGrantTables}
                 INNER JOIN dbo.Warehouse AS scopeWarehouse ON scopeWarehouse.Id = {warehouseId.Expression}
-                WHERE scopeUser.IsActive = 1
-                    AND (scopeGrant.AllWarehouses = 1 OR scopeGrant.WarehouseId = scopeWarehouse.Id)
+                WHERE {ReadGrantPredicate}
             )
             """));
     }

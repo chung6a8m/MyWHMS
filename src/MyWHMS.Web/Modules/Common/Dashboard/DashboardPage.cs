@@ -5,8 +5,5 @@ namespace MyWHMS.Common.Pages;
 public class DashboardPage : Controller
 {
     [PageAuthorize, HttpGet, Route("~/")]
-    public ActionResult Index()
-    {
-        return View(MVC.Views.Common.Dashboard.DashboardIndex, new DashboardPageModel());
-    }
+    public ActionResult Index() => View(MVC.Views.Common.Dashboard.DashboardIndex);
 }
