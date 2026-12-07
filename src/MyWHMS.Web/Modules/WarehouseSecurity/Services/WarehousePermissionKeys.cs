@@ -22,6 +22,12 @@ public static class WarehousePermissionKeys
     [DescriptionText("Post warehouse documents")]
     public const string Post = "Warehouse:Post";
 
+    [DescriptionText("Post authorized negative inventory adjustments")]
+    public const string PostNegativeStock = "Warehouse:PostNegativeStock";
+
+    [DescriptionText("Manage negative inventory policy")]
+    public const string ManageNegativeStock = "Warehouse:ManageNegativeStock";
+
     [DescriptionText("Cancel warehouse documents")]
     public const string Cancel = "Warehouse:Cancel";
 

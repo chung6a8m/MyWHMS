@@ -44,3 +44,9 @@ The Owner reaffirmed OWN-WHMS-10.4 (MIT for original MyWHMS source). For WHMS-00
 Only physical products can post into inventory. The first committed ledger entry freezes `Product.Physical`, including when the balance later reaches zero. The Owner also considered allowing edits after depletion and treating the flag as classification only. Freezing the flag keeps stock eligibility stable for reconciliation and later correction. Products without inventory history retain editable eligibility. A rolled-back first post leaves eligibility editable.
 
 The Owner authorized sequential WHMS-02A through WHMS-02D closeouts and merges using laptop verification. Each increment has its own pull request. Hosted CI need not finish before merge. Record actual local evidence for each closeout.
+
+## WHMS-02B negative stock and reservation approved 2026-12-07
+
+**Q-04.** Default deny. A warehouse/product setting overrides the warehouse default. Only a reasoned negative adjustment with separate permission may create or deepen a deficit, and only when no stock is reserved. A change to deny applies to subsequent depletion. A receipt can still improve or clear a deficit. Broader outbound eligibility was considered and deferred.
+
+**Q-05.** Confirm a sales order only when its full requested base quantity is available across all lines. Reject the entire confirmation on shortage and keep the order in Draft. Delivery consumes the originating line's reservation, including for partial delivery. Close and cancel release only the unfulfilled remainder. Partial allocation and a backorder queue were considered and deferred.

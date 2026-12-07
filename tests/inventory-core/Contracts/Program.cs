@@ -16,10 +16,12 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != "Invent
     !Regex.IsMatch(configuration.DataSource, @"\A\(localdb\)\\MyWhms02A_[0-9a-f]{32}\z") ||
     configuration.UserID.Length != 0 || configuration.Password.Length != 0 ||
     configuration.AttachDBFilename.Length != 0 || configuration.FailoverPartner.Length != 0)
-    throw new InvalidOperationException("The fixture requires the disposable WHMS-02A LocalDB instance.");
+    throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
 HistoricalInventoryContracts.Run(connectionString);
+InventoryReservationContracts.Run(connectionString);
+NegativeStockContracts.Run(connectionString);
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");
