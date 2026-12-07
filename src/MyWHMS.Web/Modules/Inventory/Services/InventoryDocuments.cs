@@ -26,6 +26,8 @@ public sealed record InventoryDocumentResult(long Id, long Revision, InventoryDo
 /// <summary>Runs stock document commands in the caller's active Serenity transaction.</summary>
 public sealed class InventoryDocuments(IRequestContext context, TimeProvider? clock = null)
 {
+    internal const string TransferDispatchType = "TransferOut";
+    internal const string TransferReceiptType = "TransferIn";
     private const decimal MaxQuantityOrCost = 9999999999999.999999m;
 
     public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft) =>
@@ -50,17 +52,50 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         long id = 0;
         InventoryWrites.Atomic(connection, "InventoryDocCreate", () =>
         {
-            id = connection.Query<long>("""
-                INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId,
-                    NegativeAdjustmentReason, UsesAcquisitionAmounts)
-                VALUES (@DocumentType, @DocumentDate, @State, 1, @DependsOnDocumentId, @NegativeAdjustmentReason, @usesAcquisitionAmounts);
-                SELECT CONVERT(bigint, SCOPE_IDENTITY());
-                """, new { draft.DocumentType, DocumentDate = draft.DocumentDate.ToDateTime(TimeOnly.MinValue),
-                    State = (byte)InventoryDocumentState.Draft, draft.DependsOnDocumentId, draft.NegativeAdjustmentReason,
-                    usesAcquisitionAmounts }).Single();
+            id = InsertDocument(connection, draft.DocumentType, draft.DocumentDate, draft.DependsOnDocumentId,
+                draft.NegativeAdjustmentReason, usesAcquisitionAmounts);
             InsertLines(connection, id, draft.Lines);
         });
         return new(id, 1, InventoryDocumentState.Draft);
+    }
+
+    internal InventoryDocumentResult CreateTransferReceipt(IUnitOfWork uow, long dispatchId, int destinationWarehouseId,
+        DateOnly documentDate)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Post, context.Localizer);
+        ValidateId(dispatchId);
+        if (documentDate == default || destinationWarehouseId <= 0)
+            throw InvalidDocument();
+
+        LockDocument(connection, dispatchId);
+        var sourceWarehouses = DocumentWarehouses(connection, dispatchId);
+        Authorize(uow, WarehousePermissionKeys.Post, sourceWarehouses.Append(destinationWarehouseId));
+        var dispatch = ReadDocument(connection, dispatchId);
+        if (dispatch.DocumentType != TransferDispatchType || dispatch.Status != InventoryDocumentState.Posted ||
+            dispatch.PostedOperationId is null || dispatch.ConfirmedCurrency is null || sourceWarehouses.Length != 1 ||
+            sourceWarehouses[0] == destinationWarehouseId || connection.Query<int>("""
+                SELECT TOP (1) 1 FROM dbo.InventoryDocument
+                WHERE DependsOnDocumentId = @dispatchId AND DocumentType = 'TransferIn' AND State <= 3;
+                """, new { dispatchId }).Any())
+            throw InvalidDependency();
+
+        long id = 0;
+        InventoryWrites.Atomic(connection, "InventoryTransferReceipt", () =>
+        {
+            id = InsertDocument(connection, TransferReceiptType, documentDate, dispatchId, negativeAdjustmentReason: null,
+                usesAcquisitionAmounts: true);
+            connection.Execute("""
+                INSERT dbo.InventoryDocumentLine (DocumentId, LineId, WarehouseId, ProductId, UnitMeasureId, Quantity,
+                    SnapshotBaseUnitMeasureId, SnapshotFactor, SnapshotBaseQuantity)
+                SELECT @id, LineId, @destinationWarehouseId, ProductId, UnitMeasureId, Quantity,
+                    SnapshotBaseUnitMeasureId, SnapshotFactor, SnapshotBaseQuantity
+                FROM dbo.InventoryDocumentLine WHERE DocumentId = @dispatchId;
+                """, new { id, dispatchId, destinationWarehouseId });
+            Advance(connection, ReadDocument(connection, id), InventoryDocumentState.Confirmed,
+                confirmedCurrency: dispatch.ConfirmedCurrency);
+        });
+        return new(id, 2, InventoryDocumentState.Confirmed);
     }
 
     public InventoryDocumentResult Update(IUnitOfWork unitOfWork, long id, long revision, InventoryDocumentDraft draft)
@@ -74,6 +109,9 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
 
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Update, draft);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
+        if (document.DocumentType == TransferReceiptType ||
+            (document.DocumentType == TransferDispatchType) != (draft.DocumentType == TransferDispatchType))
+            throw InvalidDocument();
         if (document.UsesAcquisitionAmounts)
             ValidateAmountReceiptDraft(draft);
         ValidateLineReferences(connection, draft.Lines);
@@ -139,22 +177,26 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     }
 
     public InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId) =>
-        Post(unitOfWork, id, revision, operationId, allocate: null);
+        Post(unitOfWork, id, revision, operationId, amountDocumentType: null);
 
     internal InventoryDocumentResult PostAmountReceipt(IUnitOfWork unitOfWork, long id, long revision, Guid operationId,
         Func<IReadOnlyDictionary<long, decimal>> allocate)
     {
         ArgumentNullException.ThrowIfNull(allocate);
-        return Post(unitOfWork, id, revision, operationId, allocate);
+        return Post(unitOfWork, id, revision, operationId, "GoodsReceive", allocate);
     }
 
+    internal InventoryDocumentResult PostTransferReceipt(IUnitOfWork uow, long id, long revision, Guid operationId) =>
+        Post(uow, id, revision, operationId, TransferReceiptType);
+
     private InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId,
-        Func<IReadOnlyDictionary<long, decimal>>? allocate)
+        string? amountDocumentType, Func<IReadOnlyDictionary<long, decimal>>? allocate = null)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ValidateCommandId(id, operationId);
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Post);
-        if (document.UsesAcquisitionAmounts != (allocate is not null))
+        if (document.UsesAcquisitionAmounts != (amountDocumentType is not null) ||
+            (amountDocumentType is not null && document.DocumentType != amountDocumentType))
             throw InvalidDocument();
 
         if (document.PostedOperationId is Guid postedOperationId)
@@ -177,9 +219,9 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         var movements = ReadLines(connection, id).Select(line => FrozenMovement(document.DocumentType, line)).ToArray();
         InventoryWrites.Atomic(connection, "InventoryDocPost", () =>
         {
-            if (allocate is not null)
+            if (document.UsesAcquisitionAmounts)
             {
-                var amounts = allocate();
+                var amounts = allocate is not null ? allocate() : ReadTransferAmounts(connection, document);
                 if (amounts is null || amounts.Count != movements.Length)
                     throw InvalidDocument();
                 for (var index = 0; index < movements.Length; index++)
@@ -193,7 +235,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             var request = new QuantityPost(operationId, document.DocumentType, id, DateOnly.FromDateTime(document.DocumentDate),
                 movements, document.NegativeAdjustmentReason, ExpectedBaseCurrency: document.ConfirmedCurrency);
             new QuantityPosting(context, clock).PostDocument(unitOfWork, request);
-            if (allocate is not null)
+            if (document.UsesAcquisitionAmounts)
                 foreach (var movement in movements)
                     connection.Execute("""
                         INSERT dbo.InventoryDocumentReceiptAmount (DocumentId, LineId, Amount) VALUES (@id, @LineId, @AcquisitionAmount);
@@ -202,6 +244,14 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         });
         return new(id, revision + 1, InventoryDocumentState.Posted, operationId);
     }
+
+    private static IReadOnlyDictionary<long, decimal> ReadTransferAmounts(IDbConnection connection, DocumentHeader document) =>
+        connection.Query<TransferAmount>("""
+            SELECT movement.LineId, -movement.ValueDelta AS Amount FROM dbo.InventoryDocument AS dispatch
+            JOIN dbo.InventoryLedger AS movement ON movement.OperationId = dispatch.PostedOperationId
+            WHERE dispatch.Id = @DependsOnDocumentId AND dispatch.State = 3 AND dispatch.DocumentType = 'TransferOut'
+                AND movement.ValueDelta <= 0;
+            """, new { document.DependsOnDocumentId }).ToDictionary(line => line.LineId, line => line.Amount);
 
     public InventoryDocumentResult Reverse(IUnitOfWork unitOfWork, long id, long revision, Guid operationId, string reason)
     {
@@ -262,10 +312,14 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     {
         var lines = draft?.Lines?.ToArray();
         if (draft is null || draft.DocumentDate == default || draft.DependsOnDocumentId is <= 0 ||
-            draft.DocumentType is not ("GoodsReceive" or "SalesReturn" or "Issue" or "NegativeAdjustment" or "Delivery" or "PurchaseReturn") ||
+            draft.DocumentType is not ("GoodsReceive" or "SalesReturn" or "Issue" or "NegativeAdjustment" or "Delivery" or "PurchaseReturn" or TransferDispatchType) ||
             (draft.NegativeAdjustmentReason is not null && draft.DocumentType != NegativeStockPolicy.AdjustmentDocumentType) ||
             lines is not { Length: > 0 } || lines.Any(line => !IsDraftLineValid(draft.DocumentType, line)) ||
             lines.Select(line => line.LineId).Distinct().Count() != lines.Length)
+            throw InvalidDocument();
+
+        if (draft.DocumentType == TransferDispatchType && (draft.DependsOnDocumentId is not null ||
+            lines.Select(line => line.WarehouseId).Distinct().Count() != 1))
             throw InvalidDocument();
 
         return draft with { Lines = lines, NegativeAdjustmentReason = draft.NegativeAdjustmentReason is { } reason
@@ -290,6 +344,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     private void ValidateConfirmLines(DocumentHeader document, StoredLine[] lines)
     {
         var type = document.DocumentType;
+        if (type == TransferReceiptType)
+            throw InvalidDocument();
         if (document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is not null))
             throw InvalidDocument();
         if (type == "GoodsReceive" && !document.UsesAcquisitionAmounts && lines.Any(line => line.AcquisitionUnitCost is null))
@@ -377,6 +433,16 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         FROM dbo.InventoryDocumentLine WHERE DocumentId = @id ORDER BY LineId;
         """, new { id }).ToArray();
 
+    private static long InsertDocument(IDbConnection connection, string documentType, DateOnly documentDate,
+        long? dependsOnDocumentId, string? negativeAdjustmentReason, bool usesAcquisitionAmounts) =>
+        connection.Query<long>("""
+            INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId,
+                NegativeAdjustmentReason, UsesAcquisitionAmounts)
+            VALUES (@documentType, @documentDate, 1, 1, @dependsOnDocumentId, @negativeAdjustmentReason, @usesAcquisitionAmounts);
+            SELECT CONVERT(bigint, SCOPE_IDENTITY());
+            """, new { documentType, documentDate = documentDate.ToDateTime(TimeOnly.MinValue), dependsOnDocumentId,
+                negativeAdjustmentReason, usesAcquisitionAmounts }).Single();
+
     private static void InsertLines(IDbConnection connection, long id, IReadOnlyList<InventoryDocumentLine> lines)
     {
         foreach (var line in lines)
@@ -395,7 +461,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         if (line.SnapshotBaseUnitMeasureId is not int baseUnit || line.SnapshotFactor is null ||
             line.SnapshotBaseQuantity is not decimal baseQuantity || baseUnit <= 0 || line.SnapshotFactor <= 0m || baseQuantity <= 0m)
             throw SnapshotMissing();
-        var quantity = type is "GoodsReceive" or "SalesReturn" ? baseQuantity : -baseQuantity;
+        var quantity = type is "GoodsReceive" or "SalesReturn" or TransferReceiptType ? baseQuantity : -baseQuantity;
         var reservation = line.ReservationOrderId is long orderId && line.ReservationLineId is long reservationLineId
             ? new ReservationUse(orderId, reservationLineId) : null;
         return new(line.LineId, line.WarehouseId, line.ProductId, baseUnit, quantity, reservation, line.AcquisitionUnitCost, line.OriginalLedgerId);
@@ -453,6 +519,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     }
 
     private sealed record OperationBinding(string? ReversalReason);
+    private sealed record TransferAmount(long LineId, decimal Amount);
 
     private sealed record StoredLine(long LineId, int WarehouseId, int ProductId, int UnitMeasureId, decimal Quantity,
         decimal? AcquisitionUnitCost, long? ReservationOrderId, long? ReservationLineId, long? OriginalLedgerId,

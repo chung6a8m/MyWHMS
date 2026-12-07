@@ -1,0 +1,4 @@
+{
+  "WHMS.Transfers.Validation.InvalidTransfer": "Hãy nhập phiếu chuyển kho hợp lệ với hai kho khác nhau và các dòng hàng hoặc thông tin thao tác hợp lệ.",
+  "WHMS.Transfers.Validation.TransferNotFound": "Không tìm thấy phiếu chuyển kho."
+}

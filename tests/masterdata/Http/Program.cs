@@ -249,6 +249,9 @@ try
             await SalesSecurityMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
         await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_SALES_BROWSER_SCRIPT", adminId);
         await CommercialBrowserSql.Run(configured.ConnectionString, "sales", token);
+        if (Environment.GetEnvironmentVariable("MYWHMS_TRANSFERS") == "1")
+            await TransferSecurityMatrix.Run(admin, viewer, adminId, viewerId);
+        await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_TRANSFERS_BROWSER_SCRIPT", adminId);
     }
     finally
     {

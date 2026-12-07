@@ -63,6 +63,8 @@ public static partial class ESM
     public const string VendorPage = "~/esm/Modules/MasterData/Vendor/VendorPage.js";
     /// <summary>The module path for the <c>WarehousePage</c> entry point.</summary>
     public const string WarehousePage = "~/esm/Modules/MasterData/Warehouse/WarehousePage.js";
+    /// <summary>The module path for the <c>WarehouseTransferPage</c> entry point.</summary>
+    public const string WarehouseTransferPage = "~/esm/Modules/Transfers/WarehouseTransferPage.js";
 
     /// <summary>Provides module entry points in the <c>Modules</c> folder.</summary>
     public static partial class Modules
@@ -264,6 +266,13 @@ public static partial class ESM
                 /// <summary>The module path for the <c>TaxPage</c> entry point.</summary>
                 public const string TaxPage = "~/esm/Modules/Settings/Tax/TaxPage.js";
             }
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Transfers</c> folder.</summary>
+        public static partial class Transfers
+        {
+            /// <summary>The module path for the <c>WarehouseTransferPage</c> entry point.</summary>
+            public const string WarehouseTransferPage = "~/esm/Modules/Transfers/WarehouseTransferPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/WarehouseSecurity</c> folder.</summary>

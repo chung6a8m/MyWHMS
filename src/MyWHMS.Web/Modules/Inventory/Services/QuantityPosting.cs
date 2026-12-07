@@ -55,6 +55,10 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         if (VerifyReplay(unitOfWork, scope, request, source, orderedLines, requestedWarehouses))
             return new(request.OperationId, Replayed: true);
 
+        if (source == InventoryPostingSource.External &&
+            request.DocumentType is InventoryDocuments.TransferDispatchType or InventoryDocuments.TransferReceiptType)
+            throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
+
         foreach (var orderId in orderedLines.Select(x => x.Reservation?.OrderId).OfType<long>().Distinct().Order())
             InventoryLocks.Acquire(connection, InventoryReservations.OrderResource(orderId), context.Localizer);
         NegativeStockPolicy.LockForPosting(connection, requestedWarehouses, context.Localizer);
@@ -97,8 +101,14 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
         }
 
-        if (movements.Any(x => x.AcquisitionAmount.HasValue) &&
-            (source != InventoryPostingSource.ManagedDocument || request.DocumentType != "GoodsReceive" ||
+        var managed = source == InventoryPostingSource.ManagedDocument;
+        if (managed && request.DocumentType == InventoryDocuments.TransferDispatchType &&
+            movements.Any(x => x.QuantityDelta >= 0m || x.AcquisitionUnitCost is not null || x.OriginalLedgerId is not null))
+            throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);
+
+        if (((managed && request.DocumentType == InventoryDocuments.TransferReceiptType) ||
+            movements.Any(x => x.AcquisitionAmount.HasValue)) &&
+            (!managed || request.DocumentType is not ("GoodsReceive" or InventoryDocuments.TransferReceiptType) ||
                 movements.Any(x => x.QuantityDelta <= 0m || x.AcquisitionUnitCost is not null || x.OriginalLedgerId is not null ||
                     x.AcquisitionAmount is not decimal amount || !InventoryValuation.IsValidAcquisitionAmount(amount))))
             throw Error(nameof(InventoryTexts.InvalidQuantityPost), InventoryTexts.InvalidQuantityPost);

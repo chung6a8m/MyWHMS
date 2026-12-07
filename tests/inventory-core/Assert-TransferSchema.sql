@@ -1,0 +1,61 @@
+SET NOCOUNT ON;
+
+IF OBJECT_ID('dbo.WarehouseTransfer', 'U') IS NULL OR OBJECT_ID('dbo.WarehouseTransferCommand', 'U') IS NULL
+    OR OBJECT_ID('dbo.TR_WarehouseTransfer_Lifecycle', 'TR') IS NULL
+    OR OBJECT_ID('dbo.TR_WarehouseTransferCommand_Binding', 'TR') IS NULL
+    OR OBJECT_ID('dbo.TR_WarehouseTransfer_StockDocument', 'TR') IS NULL
+    THROW 51940, 'Missing transfer tables or lifecycle guards.', 1;
+
+IF EXISTS (
+    SELECT 1 FROM dbo.WarehouseTransfer AS transfer
+    JOIN dbo.InventoryDocument AS dispatch ON dispatch.Id = transfer.DispatchDocumentId
+    LEFT JOIN dbo.InventoryDocument AS receipt ON receipt.Id = transfer.ReceiptDocumentId
+    OUTER APPLY (
+        SELECT COUNT_BIG(*) AS ReceiptCount, MIN(child.Id) AS ReceiptId
+        FROM dbo.InventoryDocument AS child
+        WHERE child.DependsOnDocumentId = dispatch.Id AND child.DocumentType = 'TransferIn' AND child.State = 3
+    ) AS effective
+    WHERE transfer.SourceWarehouseId = transfer.DestinationWarehouseId OR dispatch.DocumentType <> 'TransferOut'
+        OR dispatch.State <> CASE transfer.State WHEN 4 THEN 3 WHEN 5 THEN 4 WHEN 6 THEN 5 ELSE transfer.State END
+        OR effective.ReceiptCount <> CASE transfer.State WHEN 4 THEN 1 ELSE 0 END
+        OR (transfer.State = 4 AND (transfer.ReceiptDocumentId IS NULL OR receipt.Id <> effective.ReceiptId))
+        OR (transfer.State <> 4 AND transfer.ReceiptDocumentId IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM dbo.InventoryDocumentLine WHERE DocumentId = dispatch.Id AND WarehouseId <> transfer.SourceWarehouseId)
+        OR EXISTS (SELECT 1 FROM dbo.InventoryDocumentLine WHERE DocumentId = receipt.Id AND WarehouseId <> transfer.DestinationWarehouseId)
+) THROW 51941, 'Transfer state and effective dispatch or receipt diverged.', 1;
+
+IF EXISTS (
+    SELECT 1 FROM dbo.InventoryDocument AS receipt
+    JOIN dbo.InventoryDocument AS dispatch ON dispatch.Id = receipt.DependsOnDocumentId
+    JOIN dbo.WarehouseTransfer AS transfer ON transfer.DispatchDocumentId = dispatch.Id
+    CROSS APPLY (
+        SELECT WarehouseId, LineId, ProductId, BaseUnitMeasureId, QuantityDelta, ValueDelta
+        FROM dbo.InventoryLedger WHERE OperationId = dispatch.PostedOperationId
+    ) AS issue
+    LEFT JOIN dbo.InventoryLedger AS incoming ON incoming.OperationId = receipt.PostedOperationId AND incoming.LineId = issue.LineId
+    LEFT JOIN dbo.InventoryDocumentReceiptAmount AS amount ON amount.DocumentId = receipt.Id AND amount.LineId = issue.LineId
+    WHERE receipt.DocumentType = 'TransferIn' AND receipt.State IN (3, 5) AND (
+        issue.WarehouseId <> transfer.SourceWarehouseId OR incoming.WarehouseId <> transfer.DestinationWarehouseId
+        OR incoming.Id IS NULL OR incoming.ProductId <> issue.ProductId OR incoming.BaseUnitMeasureId <> issue.BaseUnitMeasureId
+        OR incoming.QuantityDelta <> -issue.QuantityDelta OR ISNULL(incoming.ValueDelta, -1) <> -issue.ValueDelta
+        OR ISNULL(amount.Amount, -1) <> incoming.ValueDelta
+        OR EXISTS (SELECT 1 FROM dbo.InventoryValueAdjustment WHERE ReceiptLedgerId = incoming.Id)
+    )
+) THROW 51942, 'Transfer receipt did not carry the exact dispatch quantity and value.', 1;
+
+IF EXISTS (
+    SELECT 1 FROM dbo.WarehouseTransferCommand AS command
+    JOIN dbo.InventoryOperation AS operation ON operation.OperationId = command.OperationId
+    JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
+    JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = command.TransferId
+    WHERE operation.DocumentId <> document.Id OR operation.SourceNamespace <> 1
+        OR command.ResultingRevision <> command.InputRevision + 1 OR command.ResultingRevision > transfer.Revision
+        OR (command.Action IN (3, 6) AND transfer.DispatchDocumentId <> document.Id)
+        OR (command.Action IN (4, 5) AND (document.DocumentType <> 'TransferIn' OR document.DependsOnDocumentId <> transfer.DispatchDocumentId))
+        OR (command.Action IN (3, 4) AND (document.PostedOperationId <> command.OperationId OR operation.ReversesOperationId IS NOT NULL))
+        OR (command.Action IN (5, 6) AND (document.ReversalOperationId <> command.OperationId
+            OR operation.ReversesOperationId <> document.PostedOperationId
+            OR CONVERT(varbinary(500), operation.ReversalReason) <> CONVERT(varbinary(500), command.ReversalReason)))
+) THROW 51943, 'Transfer operation receipt disagrees with immutable inventory facts.', 1;
+
+PRINT '04A-ORACLE-01 PASS: independent transfer state, exact acquisition, and operation bindings';

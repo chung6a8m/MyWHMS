@@ -79,6 +79,9 @@ if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
     if (hasSales)
         SalesWorkflowContracts.ReplayAfterRestart(connectionString);
 #endif
+#if TRANSFER_CONTRACTS
+    TransferWorkflowContracts.ReplayAfterRestart(connectionString);
+#endif
     return;
 }
 
@@ -105,6 +108,9 @@ if (hasPurchasing)
 #if SALES_CONTRACTS
 if (hasSales)
     SalesWorkflowContracts.Run(connectionString);
+#endif
+#if TRANSFER_CONTRACTS
+TransferWorkflowContracts.Run(connectionString);
 #endif
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");

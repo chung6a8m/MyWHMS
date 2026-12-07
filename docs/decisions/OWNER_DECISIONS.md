@@ -78,3 +78,11 @@ The Owner authorized separate WHMS-03A and WHMS-03B pull requests, executed in s
 ## WHMS-03B sales and delivery workflow approved 2026-12-07
 
 Each sales order and its deliveries use the same warehouse. Resolve every Draft or Confirmed delivery by cancelling it before closing or cancelling its sales order. Q-05 applies when either action ends an order with effective deliveries. The action preserves fulfillment and releases only the remaining reservation. While the order is open an eligible whole delivery can be reversed and restore its own reservations under Q-10. A closed or cancelled order blocks new deliveries, postings and reversals. Authorized reads and exact retries of committed commands remain available.
+
+## WHMS-04A transfer approved 2026-12-07
+
+**Q-09.** A transfer uses two stages, dispatch and full receipt. Dispatch removes stock at the source's moving average. The exact dispatched quantity and value remain attributable to that transfer in transit until receipt. Transit is unavailable for allocation. Receipt posts all lines at the destination at the exact dispatched value. Reject receipt into a destination product balance with an open deficit. Each transfer action requires its functional permission and scope at both warehouses, including reads, command inspection and retries.
+
+**Transfer-specific Q-10.** Reverse a whole effective receipt before reversing its dispatch. Receipt reversal puts its exact original quantity and value back in transit. Dispatch reversal restores the source stock and ends the transfer. Apply all shared Q-10 guards. A rejected receipt leaves the dispatch in transit and available for a subsequent eligible receipt or dispatch reversal.
+
+The Owner authorized separate PRs for WHMS-04A through WHMS-04C, in sequence in the existing checkout, with actual laptop evidence and closeout for each increment before merge. Hosted CI completion is outside this closeout basis.

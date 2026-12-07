@@ -13,18 +13,20 @@ param(
     [string]$SalesBaselineDirectory,
     [string]$SalesBaselineHead = '1e4f9807ca9256ac0cd880da4e2c8a8a7790fc43',
     [string]$CommercialBaselineDirectory,
+    [string]$TransferBaselineDirectory,
     [switch]$BaselineOnly,
     [switch]$TerminalGuardBaseline,
     [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
-$withCommercialHardening = $Increment -eq 'WHMS-03R'
+$withTransfer = $Increment -eq 'WHMS-04A'
+$withCommercialHardening = $Increment -eq 'WHMS-03R' -or $withTransfer
 $withSales = $Increment -eq 'WHMS-03B' -or $withCommercialHardening
 $withPurchasing = $Increment -eq 'WHMS-03A' -or $withSales
 $withHardening = $Increment -eq 'WHMS-02R' -or $withPurchasing
@@ -35,10 +37,12 @@ if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 
 if ($withPurchasing -and !$PurchasingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0800 baseline publish.' }
 if ($withSales -and !$SalesBaselineDirectory) { throw 'Provide the qualified WHMS-03A baseline publish.' }
 if ($withCommercialHardening -and !$CommercialBaselineDirectory) { throw 'Provide the reviewed WHMS-03B baseline publish.' }
+if ($withTransfer -and !$TransferBaselineDirectory) { throw 'Provide the qualified WHMS-03R baseline publish.' }
 if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
     throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
 }
 $commercialBaselineHead = 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
+$transferBaselineHead = '7132901'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -68,8 +72,10 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-03A' { '20261207050000', '20261207100000' }
     'WHMS-03B' { '20261207050000', '20261207110000' }
     'WHMS-03R' { '20261207050000', '20261207120000' }
+    'WHMS-04A' { '20261207050000', '20261207140000' }
 }
-$candidateMigrations = if ($withPurchasing -and !$withSales) { '20261207090000', $migration } else { $migration }
+$candidateMigrations = if ($withTransfer) { '20261207130000', $migration }
+    elseif ($withPurchasing -and !$withSales) { '20261207090000', $migration } else { $migration }
 $fingerprintCount = switch ($Increment) {
     'WHMS-02A' { 3 }
     'WHMS-02B' { 7 }
@@ -79,6 +85,7 @@ $fingerprintCount = switch ($Increment) {
     'WHMS-03A' { 11 }
     'WHMS-03B' { 11 }
     'WHMS-03R' { 11 }
+    'WHMS-04A' { 11 }
 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $receiptPath = Join-Path $report 'inventory-acceptance.json'
@@ -174,6 +181,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withSales) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $salesOracle)) "$Stage-sales-sql"
     }
+    if ($withTransfer) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $transferOracle)) "$Stage-transfer-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $candidateMigrations) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -187,6 +197,7 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withHardening) { $receipt.checks[$Stage].hardeningSqlLog = "$Stage-hardening-sql.log" }
     if ($withPurchasing) { $receipt.checks[$Stage].purchasingSqlLog = "$Stage-purchasing-sql.log" }
     if ($withSales) { $receipt.checks[$Stage].salesSqlLog = "$Stage-sales-sql.log" }
+    if ($withTransfer) { $receipt.checks[$Stage].transferSqlLog = "$Stage-transfer-sql.log" }
 }
 
 function Read-StockFingerprint([string]$Stage, [string]$Database = $freshDb, [switch]$LegacyShape,
@@ -483,6 +494,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
             "-p:SmokePublishDirectory=$Application", '--nologo', '--tl:off')
         if ($LegacyApplication) { $buildArgs += '-p:IncludePurchasingContracts=false' }
         if ($LegacyApplication -or $BeforeSalesApplication) { $buildArgs += '-p:IncludeSalesContracts=false' }
+        if ($withTransfer -and $Mode -eq 'fresh') { $buildArgs += '-p:IncludeTransferContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
     } finally { Pop-Location }
 
@@ -637,6 +649,14 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $commercialBaselineHead, $receipt.head) 'commercial-baseline-ancestor'
         $receipt.commercialBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CommercialBaselineDirectory).Path $commercialBaseline $commercialBaselineHead
     }
+    if ($withTransfer) {
+        $transferBaseline = Join-Path $scratch 'transfer-baseline'
+        $transferHead = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
+            "$transferBaselineHead^{commit}") 'transfer-baseline-head').lines[0]
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $commercialBaselineHead, $transferHead) 'transfer-baseline-chain'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $transferHead, $receipt.head) 'transfer-baseline-ancestor'
+        $receipt.transferBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $TransferBaselineDirectory).Path $transferBaseline $transferHead
+    }
 
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
@@ -669,6 +689,10 @@ try {
     if ($withCommercialHardening) {
         $terminalGuard = Join-Path $source 'tests/inventory-core/Assert-TerminalSalesReservations.sql'
         $receipt.terminalGuardSha256 = (Get-FileHash -LiteralPath $terminalGuard).Hash
+    }
+    if ($withTransfer) {
+        $transferOracle = Join-Path $source 'tests/inventory-core/Assert-TransferSchema.sql'
+        $receipt.transferOracleSha256 = (Get-FileHash -LiteralPath $transferOracle).Hash
     }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
@@ -820,6 +844,16 @@ try {
             Assert-StockFingerprint $intact $restored 'restore-release-fixture' -IncludePurchasing -IncludeSales
             $receipt.checks.upgradeSeal = @{ status = 'passed'; versions = $afterRejection; guardsInstalled = 0;
                 fingerprints = 'preserved'; migrationLog = 'rejected-1200-migration.stdout.log' }
+        }
+        if ($withTransfer) {
+            Invoke-Migration $transferBaseline $upgradeDb 'baseline-1200'
+            $versions1200 = @(Read-Versions $upgradeDb 'baseline-1200')
+            if (($versions1200 -join ',') -cne (($baselineVersions + '20261207120000') -join ',')) {
+                throw 'The WHMS-03R baseline did not apply exactly migration 1200.'
+            }
+            $baselineVersions = $versions1200
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $terminalGuard)) 'baseline-1200-terminal-guard'
+            $receipt.checks.transferBaseline = @{ status = 'passed'; versions = $versions1200; sqlLog = 'baseline-1200-terminal-guard.log' }
         }
         $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening)
     }
