@@ -69,17 +69,22 @@ public sealed class DefaultDB_20261207_0700_InventoryHardening : Migration
 
                 IF EXISTS (
                     SELECT 1 FROM inserted AS document
-                    WHERE document.ConfirmedCurrency IS NOT NULL AND (
-                        (document.State = 2 AND NOT EXISTS (
+                    WHERE document.State = 2 AND (
+                        NOT EXISTS (
                             SELECT 1 FROM dbo.CompanySettings WITH (READCOMMITTEDLOCK)
                             WHERE Id = 1 AND BaseCurrency = document.ConfirmedCurrency
-                        ))
+                        )
                         OR NOT EXISTS (SELECT 1 FROM dbo.InventoryDocumentLine WITH (READCOMMITTEDLOCK) WHERE DocumentId = document.Id)
                         OR EXISTS (
                             SELECT 1 FROM dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK)
                             JOIN dbo.Product AS product ON product.Id = line.ProductId
+                            LEFT JOIN dbo.ProductUnitConversion AS conversion
+                                ON conversion.ProductId = line.ProductId AND conversion.UnitMeasureId = line.UnitMeasureId
                             WHERE line.DocumentId = document.Id AND (
                                 line.SnapshotBaseUnitMeasureId IS NULL OR line.SnapshotBaseUnitMeasureId <> product.BaseUnitMeasureId
+                                OR (line.UnitMeasureId = product.BaseUnitMeasureId AND line.SnapshotFactor <> 1)
+                                OR (line.UnitMeasureId <> product.BaseUnitMeasureId AND
+                                    (conversion.Factor IS NULL OR line.SnapshotFactor <> conversion.Factor))
                                 OR CONVERT(decimal(19,0), line.Quantity * 1000000) *
                                     CONVERT(decimal(19,0), line.SnapshotFactor * 1000000000)
                                     <> CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000) * 1000000000
@@ -144,6 +149,20 @@ public sealed class DefaultDB_20261207_0700_InventoryHardening : Migration
                             <> (SELECT COUNT_BIG(*) FROM dbo.InventoryLedger WHERE OperationId = reversal.OperationId)
                     )
                 ) THROW 51073, 'Inventory document reversal must bind complete exact compensation after its dependents.', 1;
+            END;
+            """);
+
+        Execute.Sql("""
+            CREATE TRIGGER dbo.TR_InventoryLedger_BoundDocument ON dbo.InventoryLedger AFTER INSERT AS
+            BEGIN
+                SET NOCOUNT ON;
+                IF EXISTS (
+                    SELECT 1 FROM inserted AS line
+                    JOIN dbo.InventoryDocument AS document WITH (READCOMMITTEDLOCK) ON document.PostedOperationId = line.OperationId
+                ) OR EXISTS (
+                    SELECT 1 FROM inserted AS line
+                    JOIN dbo.InventoryDocument AS document WITH (READCOMMITTEDLOCK) ON document.ReversalOperationId = line.OperationId
+                ) THROW 51077, 'Inventory movements are sealed once the operation is bound to a document.', 1;
             END;
             """);
     }

@@ -555,7 +555,7 @@ try {
         $null = Read-Database $directUpgradeDb "INSERT dbo.Warehouse (Name, Description) VALUES (N'$Increment upgrade sentinel', N'From the baseline publish');" 'direct-sentinel-insert'
         Add-UpgradeStockSentinel $directUpgradeDb
         Add-UpgradeReservationSentinel $directUpgradeDb
-        Test-UpgradeStockSentinel $directUpgradeDb
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $directUpgradeDb, '-i', $valuationOracle)) 'direct-baseline-valuation-sql'
         Invoke-Migration $application $directUpgradeDb 'direct-upgrade'
         Invoke-InventoryFixture $source $application 'direct-upgrade'
         Test-UpgradeStockSentinel $directUpgradeDb

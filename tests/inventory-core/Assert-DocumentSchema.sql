@@ -155,6 +155,7 @@ IF EXISTS (
         OR (document.ConfirmedCurrency IS NOT NULL
             AND (line.SnapshotBaseUnitMeasureId IS NULL OR line.SnapshotFactor IS NULL OR line.SnapshotBaseQuantity IS NULL
                 OR line.SnapshotFactor <= 0 OR line.SnapshotBaseQuantity <= 0
+                OR (line.UnitMeasureId = line.SnapshotBaseUnitMeasureId AND line.SnapshotFactor <> 1)
                 OR CONVERT(decimal(19,0), line.Quantity * 1000000) * CONVERT(decimal(19,0), line.SnapshotFactor * 1000000000)
                     <> CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000) * 1000000000))
 )

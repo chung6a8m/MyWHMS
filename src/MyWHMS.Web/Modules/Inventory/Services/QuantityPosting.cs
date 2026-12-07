@@ -124,7 +124,10 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
 
         if (existing.Length != 1 || existing[0] != new StoredOperation(request.OperationId, (byte)source,
                 request.DocumentType, request.DocumentId, request.DocumentDate.ToDateTime(TimeOnly.MinValue),
-                request.NegativeAdjustmentReason, request.ExpectedBaseCurrency ?? existing[0].BaseCurrency))
+                request.NegativeAdjustmentReason, request.ExpectedBaseCurrency ?? existing[0].BaseCurrency) ||
+            (source == InventoryPostingSource.External && connection.Query<int>("""
+                SELECT 1 FROM dbo.InventoryDocument WHERE PostedOperationId = @OperationId;
+                """, new { request.OperationId }).Any()))
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
 
         var storedLines = connection.Query<StoredMovement>("""
@@ -228,10 +231,10 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
                     INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
                         QuantityDelta, ReservationOrderId, ReservationLineId, AcquisitionUnitCost, OriginalLedgerId,
                         UnitCost, ValueDelta, PriorBasisQuantity, PriorBasisValue)
-                    OUTPUT inserted.Id
                     VALUES (@OperationId, @LineId, @WarehouseId, @ProductId, @BaseUnitMeasureId,
                         @QuantityDelta, @ReservationOrderId, @ReservationLineId, @AcquisitionUnitCost, @OriginalLedgerId,
                         @UnitCost, @ValueDelta, @PriorBasisQuantity, @PriorBasisValue);
+                    SELECT CONVERT(bigint, SCOPE_IDENTITY());
                     """, new { request.OperationId, movement.LineId, movement.WarehouseId, movement.ProductId,
                         movement.BaseUnitMeasureId, movement.QuantityDelta, ReservationOrderId = movement.Reservation?.OrderId,
                         ReservationLineId = movement.Reservation?.LineId, movement.AcquisitionUnitCost, movement.OriginalLedgerId,

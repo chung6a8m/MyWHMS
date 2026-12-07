@@ -21,6 +21,11 @@ IF NOT EXISTS (
     JOIN sys.trigger_events AS evt ON evt.object_id = trig.object_id
     WHERE trig.parent_id = OBJECT_ID(N'dbo.InventoryDocument') AND trig.name = N'TR_InventoryDocument_Lifecycle'
         AND trig.is_disabled = 0 AND evt.type_desc IN (N'INSERT', N'UPDATE', N'DELETE')
+) OR NOT EXISTS (
+    SELECT 1 FROM sys.triggers AS trig
+    JOIN sys.trigger_events AS evt ON evt.object_id = trig.object_id
+    WHERE trig.parent_id = OBJECT_ID(N'dbo.InventoryLedger') AND trig.name = N'TR_InventoryLedger_BoundDocument'
+        AND trig.is_disabled = 0 AND evt.type_desc = N'INSERT'
 )
     THROW 51075, 'Inventory document lifecycle or source namespace enforcement is missing.', 1;
 

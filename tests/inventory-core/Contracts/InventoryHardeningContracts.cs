@@ -117,7 +117,12 @@ internal sealed class InventoryHardeningContracts
     private static void VerifyUpgrade(string connectionString, IDbConnection observer)
     {
         var user = (int)Execute(observer, "SELECT UserId FROM dbo.Users WHERE Username = '02r-admin-baseline';")!;
-        var documents = new InventoryDocuments(Context(user));
+        var context = Context(user);
+        var documents = new InventoryDocuments(context);
+        var legacyLine = observer.Query<LegacyPostingLine>("""
+            SELECT WarehouseId, ProductId, BaseUnitMeasureId
+            FROM dbo.InventoryLedger WHERE OperationId = @LegacyPost;
+            """, new { LegacyPost }).Single();
         using var connection = OpenConnection(connectionString);
         using (var work = BusinessUnitOfWork.Begin(connection))
         {
@@ -131,6 +136,9 @@ internal sealed class InventoryHardeningContracts
             Check("F02-02 legacy exact Post and Reverse commands survive migration",
                 documents.Post(work, 2, 2, LegacyPost) is { Replayed: true, Revision: 3 } &&
                 documents.Reverse(work, 2, 3, LegacyReverse, Reason) is { Replayed: true, Revision: 4 });
+            Reject("F02-01 the raw quantity API cannot replay a bound legacy stock document", ReplayConflict,
+                () => new QuantityPosting(context).Post(work, new(LegacyPost, "GoodsReceive", 2, SourceDate,
+                    [new(1, legacyLine.WarehouseId, legacyLine.ProductId, legacyLine.BaseUnitMeasureId, 2m, AcquisitionUnitCost: 3m)])));
             var reversal = documents.Reverse(work, 3, 3, Guid.NewGuid(), Reason);
             Check("F02-01 a new namespaced reversal can link a legacy posting", reversal is
                 { State: InventoryDocumentState.Reversed, Revision: 4, Replayed: false });
@@ -220,8 +228,17 @@ internal sealed class InventoryHardeningContracts
             "UPDATE dbo.InventoryDocument SET Revision=Revision+1 WHERE Id=@id;");
         Probe("confirmed currency edit", 51070, "UPDATE dbo.InventoryDocument SET ConfirmedCurrency='USD' WHERE Id=@id;");
         Probe("frozen quantity edit", 51061, changeLine);
+        RejectSql("F02-03 SQL rejects extending a posted document's ledger movement set", 51077, () => Execute(observer, """
+            INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
+                QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta)
+            SELECT OperationId, LineId+1, WarehouseId, ProductId, BaseUnitMeasureId,
+                QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta
+            FROM dbo.InventoryLedger WHERE OperationId=@operation;
+            """, ("@operation", posted.OperationId)));
         Check("F02-03 rejected SQL preserves posted header, revision and historical movement",
             Persisted(posted.Id, 3, 3) && OperationCount(posted.OperationId!.Value) == 1 &&
+            Execute(observer, "SELECT COUNT(*) FROM dbo.InventoryLedger WHERE OperationId=@operation;",
+                ("@operation", posted.OperationId)) is 1 &&
             Execute(observer, "SELECT SnapshotBaseQuantity FROM dbo.InventoryDocumentLine WHERE DocumentId=@id;",
                 ("@id", posted.Id)) is 2m);
 
@@ -229,6 +246,16 @@ internal sealed class InventoryHardeningContracts
         RejectSql("F02-03 SQL rejects confirmation without a complete snapshot", 51071, () => Execute(observer, """
             UPDATE dbo.InventoryDocument SET State=2, Revision=Revision+1, ConfirmedCurrency='VND' WHERE Id=@id;
             """, ("@id", unsnapped.Id)));
+        RejectSql("F02-03 SQL rejects a forged base-unit factor even when the snapshot arithmetic agrees", 51071, () =>
+        {
+            using var connection = OpenConnection(connectionString);
+            using var work = BusinessUnitOfWork.Begin(connection);
+            Execute(connection, """
+                UPDATE dbo.InventoryDocumentLine SET SnapshotBaseUnitMeasureId=UnitMeasureId, SnapshotFactor=2, SnapshotBaseQuantity=4
+                WHERE DocumentId=@id;
+                UPDATE dbo.InventoryDocument SET State=2, Revision=Revision+1, ConfirmedCurrency='VND' WHERE Id=@id;
+                """, ("@id", unsnapped.Id));
+        });
         Check("F02-03 invalid confirmation preserves Draft revision and empty snapshots", Persisted(unsnapped.Id, 1, 1) &&
             Execute(observer, "SELECT COUNT(*) FROM dbo.InventoryDocumentLine WHERE DocumentId=@id AND SnapshotFactor IS NULL;",
                 ("@id", unsnapped.Id)) is 1);
@@ -484,4 +511,6 @@ internal sealed class InventoryHardeningContracts
     private static InventoryFixtureContext Context(int user) => new(Principal(user), WarehousePermissionKeys.Create,
         WarehousePermissionKeys.Update, WarehousePermissionKeys.Confirm, WarehousePermissionKeys.Cancel, WarehousePermissionKeys.Post,
         WarehousePermissionKeys.Reverse);
+
+    private sealed record LegacyPostingLine(int WarehouseId, int ProductId, int BaseUnitMeasureId);
 }
