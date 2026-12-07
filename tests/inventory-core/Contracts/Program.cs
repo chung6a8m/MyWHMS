@@ -12,13 +12,20 @@ using static InventoryFixture;
 var configuration = new SqlConnectionStringBuilder(
     Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_SQL") ??
         throw new InvalidOperationException("No isolated inventory SQL connection was provided."));
-if (!configuration.IntegratedSecurity || configuration.InitialCatalog != "InventoryFresh" ||
+var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING");
+var expectedCatalog = hardening is "baseline" or "upgrade" ? "InventoryUpgrade" : "InventoryFresh";
+if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expectedCatalog ||
     !Regex.IsMatch(configuration.DataSource, @"\A\(localdb\)\\MyWhms02A_[0-9a-f]{32}\z") ||
     configuration.UserID.Length != 0 || configuration.Password.Length != 0 ||
     configuration.AttachDBFilename.Length != 0 || configuration.FailoverPartner.Length != 0)
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+if (hardening is "baseline" or "upgrade")
+{
+    InventoryHardeningContracts.Run(connectionString, hardening);
+    return;
+}
 if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
 {
     InventoryDocumentContracts.ReplayAfterRestart(connectionString);
@@ -30,6 +37,8 @@ InventoryValuationContracts.Run(connectionString);
 InventoryReservationContracts.Run(connectionString);
 NegativeStockContracts.Run(connectionString);
 InventoryDocumentContracts.Run(connectionString);
+if (hardening == "fresh")
+    InventoryHardeningContracts.Run(connectionString, hardening);
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");
