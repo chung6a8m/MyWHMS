@@ -21,11 +21,12 @@ Use PowerShell 7 on Windows with SQL Server Express LocalDB, ODBC `sqlcmd`, and 
 ```powershell
 $report = Join-Path ([IO.Path]::GetTempPath()) ('mywhms-00c-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $report | Out-Null
+./tests/foundation/Test-FoundationCleanup.ps1
 ./tests/foundation/Invoke-FoundationPractice.ps1 -ReportDirectory $report 2>&1 |
     Tee-Object -FilePath (Join-Path $report 'practice.log')
 ```
 
-The Windows foundation smoke job runs this command and publishes `foundation-practice.json` and `practice.log` in the `foundation-practice-windows` artifact. The receipt records the exported application HEAD and the SHA-256 of the fixture, runner, and TypeScript checker inputs. CI requires the receipt and those inputs to match the selected revision. The existing build and published runtime regression runs on Windows and Linux and records the tested revision in its artifacts.
+The Windows foundation smoke job runs both tests and publishes `cleanup-faults.log`, `foundation-practice.json`, and `practice.log` in the `foundation-practice-windows` artifact. The practice receipt records the exported application HEAD and the SHA-256 of the fixture, runner, cleanup helper, and TypeScript checker. It reports the outcome of each database drop, instance stop and deletion, registration check, and directory cleanup. CI requires the receipt and its inputs to match the selected revision. Build and published runtime regressions run on Windows and Linux and record the tested revision in their artifacts.
 
 ## Acceptance checks
 
@@ -51,4 +52,4 @@ The native migration command rejected extra CLI arguments with exit 2, so the fi
 | `vendor-refresh` | The initial import exercise is recorded in [WHMS-00A](WHMS-00A.md). The existing source verification workflow supplies regression evidence. |
 | `whms-port-feature` | DRAFT until an approved, mapped business use case is ported. The next increment, WHMS-01A, establishes the source mapping. |
 
-The fixture checks static authorization wiring. Warehouse permission behavior, business workflows, migration rollback, and minimum production SQL Server qualification belong to later gates. The local practice records candidate evidence. The PR run and owner review are required for final acceptance.
+The fixture checks static authorization wiring. Warehouse permission behavior, business workflows, migration rollback, and minimum production SQL Server qualification belong to later gates. See the [review follow-up CI receipt](evidence/WHMS-00C-CI.md) for the tested revision, observed results, and artifact hashes. Owner acceptance and post-merge verification remain open.
