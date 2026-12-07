@@ -1,0 +1,308 @@
+{
+  "reviewedPrHead": "c04c1ec1a53778d331e556cc1cfa5c1c4b81c33f",
+  "reviewedPublishHead": "c9c1306b55bea91181090efc71b2389927f59d8b",
+  "testedHead": "3ec0f7c528a5e23e627abe9aeb357082fffce486",
+  "assemblySha256": "51A793B5CA899ACC2AB3FB462C4973618179B38DF50BE8865140119531B79136",
+  "provenanceSha256": "12228B4471EBF849258DAFA89993B1209BB19F324ABE3D9BC709D50CF97D6FE1",
+  "results": {
+    "freshInventory": 825,
+    "candidateUpgrade": 12,
+    "processReplay": 11,
+    "oracleMutations": 8,
+    "foundationHttpBrowser": 705,
+    "newBrowserGroups": 10,
+    "newBrowserSqlAssertions": 38
+  },
+  "browser": {
+    "purchasing": {
+      "red": [
+        {
+          "name": "03R F16-STALE-UNLOCK Purchasing/PurchaseReceipt baseline counterexample",
+          "observed": {
+            "cancel": {
+              "Id": "7",
+              "Revision": "1"
+            },
+            "revision": "2",
+            "restoredStaleActions": true
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Post baseline counterexample",
+          "observed": {
+            "tuple": {
+              "Id": "8",
+              "Revision": "2",
+              "OperationId": "3e700939-5495-44f4-a569-bc24a7024107"
+            },
+            "outcome": "Unknown"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Reverse baseline counterexample",
+          "observed": {
+            "tuple": {
+              "Id": "9",
+              "Revision": "3",
+              "OperationId": "a69ad0c9-7303-4461-a35e-0503ff6b9133",
+              "Reason": "Earlier unscoped reason"
+            },
+            "outcome": "Unknown"
+          }
+        }
+      ],
+      "green": [
+        {
+          "name": "03R F16-STALE-UNLOCK Purchasing/PurchaseReceipt",
+          "observed": {
+            "cancel": {
+              "Id": "14",
+              "Revision": "1"
+            },
+            "revision": "2",
+            "restoredStaleActions": false
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Post originalWins=false",
+          "observed": {
+            "tuple": {
+              "Id": "15",
+              "Revision": "2",
+              "OperationId": "ce4e0c02-b35c-4428-a50f-9afff63be8cf"
+            },
+            "replacement": {
+              "Id": "15",
+              "Revision": "2",
+              "OperationId": "e693b983-6cca-4f05-b69c-085aab95bcaf"
+            },
+            "revision": "3"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Post originalWins=true",
+          "observed": {
+            "tuple": {
+              "Id": "16",
+              "Revision": "2",
+              "OperationId": "9fc53ceb-7a7b-44e6-8f22-df7bb203ebd6"
+            },
+            "replacement": {
+              "Id": "16",
+              "Revision": "2",
+              "OperationId": "060cfdb8-2e1a-4056-b434-28a17f587dfa"
+            },
+            "revision": "3"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Reverse originalWins=false",
+          "observed": {
+            "tuple": {
+              "Id": "17",
+              "Revision": "3",
+              "OperationId": "a6d71332-df9f-44fd-a7a5-3a5d37cce3ba",
+              "Reason": "Earlier unscoped reason"
+            },
+            "replacement": {
+              "Id": "17",
+              "Revision": "3",
+              "OperationId": "2f83345f-932e-4c26-8e2f-4083b1dbe7a6",
+              "Reason": "Authorized replacement"
+            },
+            "revision": "4"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Purchasing/PurchaseReceipt Reverse originalWins=true",
+          "observed": {
+            "tuple": {
+              "Id": "18",
+              "Revision": "3",
+              "OperationId": "c1fc25aa-3167-4188-8ff5-40dd3761c7b1",
+              "Reason": "Earlier unscoped reason"
+            },
+            "replacement": {
+              "Id": "18",
+              "Revision": "3",
+              "OperationId": "5b089e8a-4b37-4349-b576-970c19309997",
+              "Reason": "Authorized replacement"
+            },
+            "revision": "4"
+          }
+        }
+      ],
+      "independentSqlAssertions": [
+        "PASS 03R purchasing browser draft 14 reconciles to its persisted revision and quantity",
+        "PASS 03R purchasing browser document 15 binds one exact Post and the expected reversal revision",
+        "PASS 03R purchasing browser document 15 reconciles source and acquisition amount",
+        "PASS 03R purchasing browser document 15 records a single original movement and warehouse valuation",
+        "PASS 03R purchasing browser document 15 has no operation for a rejected or superseded tuple",
+        "PASS 03R purchasing browser document 16 binds one exact Post and the expected reversal revision",
+        "PASS 03R purchasing browser document 16 reconciles source and acquisition amount",
+        "PASS 03R purchasing browser document 16 records a single original movement and warehouse valuation",
+        "PASS 03R purchasing browser document 16 has no operation for a rejected or superseded tuple",
+        "PASS 03R purchasing browser document 17 binds one exact Post and the expected reversal revision",
+        "PASS 03R purchasing browser document 17 reconciles source and acquisition amount",
+        "PASS 03R purchasing browser document 17 records a single original movement and warehouse valuation",
+        "PASS 03R purchasing browser document 17 records a single compensation with the normalized reason",
+        "PASS 03R purchasing browser document 17 has no operation for a rejected or superseded tuple",
+        "PASS 03R purchasing browser document 18 binds one exact Post and the expected reversal revision",
+        "PASS 03R purchasing browser document 18 reconciles source and acquisition amount",
+        "PASS 03R purchasing browser document 18 records a single original movement and warehouse valuation",
+        "PASS 03R purchasing browser document 18 records a single compensation with the normalized reason",
+        "PASS 03R purchasing browser document 18 has no operation for a rejected or superseded tuple"
+      ]
+    },
+    "sales": {
+      "red": [
+        {
+          "name": "03R F16-STALE-UNLOCK Sales/SalesDelivery baseline counterexample",
+          "observed": {
+            "cancel": {
+              "Id": "21",
+              "Revision": "1"
+            },
+            "revision": "2",
+            "restoredStaleActions": true
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Post baseline counterexample",
+          "observed": {
+            "tuple": {
+              "Id": "22",
+              "Revision": "2",
+              "OperationId": "bcd7e93e-e9ef-48e6-b4e9-9c70a5ed5b95"
+            },
+            "outcome": "Unknown"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Reverse baseline counterexample",
+          "observed": {
+            "tuple": {
+              "Id": "23",
+              "Revision": "3",
+              "OperationId": "cf9cc717-a41c-4587-9c7b-eb0c4a94817b",
+              "Reason": "Earlier unscoped reason"
+            },
+            "outcome": "Unknown"
+          }
+        }
+      ],
+      "green": [
+        {
+          "name": "03R F16-STALE-UNLOCK Sales/SalesDelivery",
+          "observed": {
+            "cancel": {
+              "Id": "37",
+              "Revision": "1"
+            },
+            "revision": "2",
+            "restoredStaleActions": false
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Post originalWins=false",
+          "observed": {
+            "tuple": {
+              "Id": "38",
+              "Revision": "2",
+              "OperationId": "34af2cde-60e0-4e8d-aef4-032bfc9a801b"
+            },
+            "replacement": {
+              "Id": "38",
+              "Revision": "2",
+              "OperationId": "d4ba22eb-e914-4eff-9d0c-21c05b9f7a24"
+            },
+            "revision": "3"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Post originalWins=true",
+          "observed": {
+            "tuple": {
+              "Id": "39",
+              "Revision": "2",
+              "OperationId": "60b64763-fe3a-45cb-b1d5-92d5ca4ebf21"
+            },
+            "replacement": {
+              "Id": "39",
+              "Revision": "2",
+              "OperationId": "e881a314-8e0c-4c96-8e1b-55d8a6b41833"
+            },
+            "revision": "3"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Reverse originalWins=false",
+          "observed": {
+            "tuple": {
+              "Id": "40",
+              "Revision": "3",
+              "OperationId": "5b07344d-7a16-43b9-b6a6-03a260d5e73a",
+              "Reason": "Earlier unscoped reason"
+            },
+            "replacement": {
+              "Id": "40",
+              "Revision": "3",
+              "OperationId": "17131ffa-5b97-4d6d-af86-8f4aa8e1e3ea",
+              "Reason": "Authorized replacement"
+            },
+            "revision": "4"
+          }
+        },
+        {
+          "name": "03R F16-LEGACY-REC Sales/SalesDelivery Reverse originalWins=true",
+          "observed": {
+            "tuple": {
+              "Id": "41",
+              "Revision": "3",
+              "OperationId": "ba58172f-2541-4471-bfa3-074eb6be25d6",
+              "Reason": "Earlier unscoped reason"
+            },
+            "replacement": {
+              "Id": "41",
+              "Revision": "3",
+              "OperationId": "cc39de22-2754-49eb-8e3f-7b7e4dd5e8ca",
+              "Reason": "Authorized replacement"
+            },
+            "revision": "4"
+          }
+        }
+      ],
+      "independentSqlAssertions": [
+        "PASS 03R sales browser draft 37 reconciles to its persisted revision and quantity",
+        "PASS 03R sales browser document 38 binds one exact Post and the expected reversal revision",
+        "PASS 03R sales browser document 38 reconciles source and reservation",
+        "PASS 03R sales browser document 38 records a single original movement and warehouse valuation",
+        "PASS 03R sales browser document 38 has no operation for a rejected or superseded tuple",
+        "PASS 03R sales browser document 39 binds one exact Post and the expected reversal revision",
+        "PASS 03R sales browser document 39 reconciles source and reservation",
+        "PASS 03R sales browser document 39 records a single original movement and warehouse valuation",
+        "PASS 03R sales browser document 39 has no operation for a rejected or superseded tuple",
+        "PASS 03R sales browser document 40 binds one exact Post and the expected reversal revision",
+        "PASS 03R sales browser document 40 reconciles source and reservation",
+        "PASS 03R sales browser document 40 records a single original movement and warehouse valuation",
+        "PASS 03R sales browser document 40 records a single compensation with the normalized reason",
+        "PASS 03R sales browser document 40 has no operation for a rejected or superseded tuple",
+        "PASS 03R sales browser document 41 binds one exact Post and the expected reversal revision",
+        "PASS 03R sales browser document 41 reconciles source and reservation",
+        "PASS 03R sales browser document 41 records a single original movement and warehouse valuation",
+        "PASS 03R sales browser document 41 records a single compensation with the normalized reason",
+        "PASS 03R sales browser document 41 has no operation for a rejected or superseded tuple"
+      ]
+    }
+  },
+  "upgradeSeal": {
+    "baselineFixtureHead": "77af36eb00eccbd52e54b5bde120779416f44c15",
+    "reviewed1200Applied": "20261207120000",
+    "baselineIndependentOracleError": 51926,
+    "fixed1200Rejected": true,
+    "versionAfterRejection": "20261207110000",
+    "guardsInstalledAfterRejection": 0,
+    "fingerprintsAfterRejection": "preserved",
+    "intactUpgrade": "passed"
+  }
+}

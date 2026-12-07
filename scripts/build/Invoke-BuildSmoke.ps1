@@ -220,8 +220,12 @@ try {
             $archiveGit = @('-C', $checkout, "--work-tree=$root")
             git @archiveGit read-tree $qualificationHead
             Assert-NativeSuccess $LASTEXITCODE 'Load qualification revision index'
-            $drift = git @archiveGit status --porcelain=v1 --untracked-files=all -- @trackedOutputs
-            Assert-NativeSuccess $LASTEXITCODE 'Generated source and dependency lock audit'
+            # The temporary index already represents the archived SHA. Compare the
+            # build tree to that index without comparing the index to the live HEAD.
+            $drift = @(git @archiveGit diff --name-status -- @trackedOutputs)
+            Assert-NativeSuccess $LASTEXITCODE 'Tracked generated source and dependency lock audit'
+            $drift += @(git @archiveGit ls-files --others --exclude-standard -- @trackedOutputs)
+            Assert-NativeSuccess $LASTEXITCODE 'Untracked generated source audit'
         } finally { $env:GIT_INDEX_FILE = $previousIndex }
     } else {
         $drift = git status --porcelain=v1 --untracked-files=all -- @trackedOutputs

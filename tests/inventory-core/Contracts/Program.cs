@@ -15,7 +15,8 @@ var configuration = new SqlConnectionStringBuilder(
 var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING");
 var expectedCatalog = hardening switch
 {
-    "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline" => "InventoryUpgrade",
+    "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline"
+        or "terminal-guard-upgrade" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -56,6 +57,11 @@ using (var schema = OpenConnection(connectionString))
 }
 #endif
 #if SALES_CONTRACTS
+if (hardening is "terminal-guard-baseline" or "terminal-guard-upgrade")
+{
+    SalesWorkflowContracts.SeedTerminalReservations(connectionString);
+    return;
+}
 bool hasSales;
 using (var schema = OpenConnection(connectionString))
     hasSales = Execute(schema, "SELECT OBJECT_ID('dbo.SalesOrder', 'U');") is int;

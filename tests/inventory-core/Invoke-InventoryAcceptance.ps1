@@ -12,24 +12,33 @@ param(
     [string]$PurchasingBaselineHead = '3ff2d936a36dd2f2fae10a46e6164bc488be6950',
     [string]$SalesBaselineDirectory,
     [string]$SalesBaselineHead = '1e4f9807ca9256ac0cd880da4e2c8a8a7790fc43',
+    [string]$CommercialBaselineDirectory,
     [switch]$BaselineOnly,
+    [switch]$TerminalGuardBaseline,
+    [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
-$withSales = $Increment -eq 'WHMS-03B'
+$withCommercialHardening = $Increment -eq 'WHMS-03R'
+$withSales = $Increment -eq 'WHMS-03B' -or $withCommercialHardening
 $withPurchasing = $Increment -eq 'WHMS-03A' -or $withSales
 $withHardening = $Increment -eq 'WHMS-02R' -or $withPurchasing
 if ($BaselineOnly -and $Increment -ne 'WHMS-02R') { throw 'BaselineOnly is available for WHMS-02R.' }
-if (!$BaselineOnly -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
+if (!$BaselineOnly -and !$TerminalGuardBaseline -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
 if ($withHardening -and !$DocumentBaselineDirectory) { throw 'Provide the qualified WHMS-02D baseline publish.' }
 if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0700 baseline publish.' }
 if ($withPurchasing -and !$PurchasingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0800 baseline publish.' }
 if ($withSales -and !$SalesBaselineDirectory) { throw 'Provide the qualified WHMS-03A baseline publish.' }
+if ($withCommercialHardening -and !$CommercialBaselineDirectory) { throw 'Provide the reviewed WHMS-03B baseline publish.' }
+if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
+    throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
+}
+$commercialBaselineHead = 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -58,6 +67,7 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-02R' { '20261207050000', '20261207080000' }
     'WHMS-03A' { '20261207050000', '20261207100000' }
     'WHMS-03B' { '20261207050000', '20261207110000' }
+    'WHMS-03R' { '20261207050000', '20261207120000' }
 }
 $candidateMigrations = if ($withPurchasing -and !$withSales) { '20261207090000', $migration } else { $migration }
 $fingerprintCount = switch ($Increment) {
@@ -68,6 +78,7 @@ $fingerprintCount = switch ($Increment) {
     'WHMS-02R' { 11 }
     'WHMS-03A' { 11 }
     'WHMS-03B' { 11 }
+    'WHMS-03R' { 11 }
 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $receiptPath = Join-Path $report 'inventory-acceptance.json'
@@ -458,7 +469,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     [switch]$LegacyApplication, [switch]$BeforeSalesApplication, [string]$LogName) {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -517,6 +528,49 @@ $failure = $null
 try {
     $receipt.head = Assert-QualificationHead $repository
     $receipt.inputsMatchHead = $true
+    if ($TerminalGuardBaseline -or $UpgradeSealBaseline) {
+        $null = New-Item -ItemType Directory -Path $scratch
+        $baselineApplication = Join-Path $scratch 'baseline-1100'
+        $receipt.baseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path $baselineApplication $commercialBaselineHead
+        $source = Join-Path $scratch 'source'
+        Export-QualificationSource $repository $receipt.head $source
+        $null = Invoke-Logged SqlLocalDB @('create', $instance) 'localdb-create'
+        $registered = $true
+        $null = Invoke-Logged SqlLocalDB @('start', $instance) 'localdb-start'
+        $started = $true
+        Invoke-Migration $baselineApplication $freshDb 'baseline-1100'
+        $versions = @(Read-Versions $freshDb 'baseline-1100')
+        if ($versions[-1] -cne '20261207110000') { throw 'The guard baseline must end at migration 1100.' }
+        Invoke-InventoryFixture $source $baselineApplication 'terminal-guard-baseline'
+        if ($UpgradeSealBaseline) {
+            $reviewed = Join-Path $scratch 'reviewed-1200'
+            $receipt.reviewedCandidate = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ApplicationDirectory).Path $reviewed 'c9c1306b55bea91181090efc71b2389927f59d8b'
+            $probe = Join-Path $source 'tests/inventory-core/Mutate-TerminalReleaseUpgrade.sql'
+            $oracle = Join-Path $source 'tests/inventory-core/Assert-SalesSchema.sql'
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $probe, '-v', 'ReleaseDelta=-1')) 'upgrade-seal-drift'
+            Invoke-Migration $reviewed $freshDb 'upgrade-seal-reviewed'
+            $reviewedVersions = @(Read-Versions $freshDb 'upgrade-seal-reviewed')
+            $negative = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $oracle)) 'upgrade-seal-oracle' -AllowFailure
+            if ($reviewedVersions[-1] -cne '20261207120000' -or $negative.exit -eq 0 -or
+                ($negative.lines -join [Environment]::NewLine) -notmatch '\b51926\b') {
+                throw 'Expected the reviewed 1200 migration to seal release-only drift detected by the independent oracle.'
+            }
+            $null = Assert-QualificationHead $repository $receipt.head
+            $receipt.checks.upgradeSeal = @{ status = 'baseline-counterexample-verified'; versions = $reviewedVersions; oracleError = 51926 }
+            $receipt.status = 'baseline-counterexamples-verified'
+            return
+        }
+        $guard = Join-Path $source 'tests/inventory-core/Assert-TerminalSalesReservations.sql'
+        $counterexample = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $guard)) 'baseline-terminal-guard' -AllowFailure
+        if ($counterexample.exit -eq 0 -or @($counterexample.lines -match '^RED SQL terminal guard case ').Count -ne 5 -or
+            ($counterexample.lines -join [Environment]::NewLine) -notmatch '\b51929\b') {
+            throw 'The reviewed baseline did not reproduce all five enabled-trigger counterexamples.'
+        }
+        $null = Assert-QualificationHead $repository $receipt.head
+        $receipt.checks.terminalGuard = @{ status = 'baseline-counterexamples-verified'; versions = $versions; sqlLog = 'baseline-terminal-guard.log' }
+        $receipt.status = 'baseline-counterexamples-verified'
+        return
+    }
     $previous = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
         "$PreviousHead^{commit}") 'previous-head').lines[0]
     if ($previous -ceq $receipt.head) { throw 'The previous publish must precede the qualification HEAD.' }
@@ -577,6 +631,12 @@ try {
         $receipt.salesBaseline.applicationDirectory = $salesInput
         $receipt.salesBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $salesBaseline 'MyWHMS.Web.dll')).Hash
     }
+    if ($withCommercialHardening) {
+        $commercialBaseline = Join-Path $scratch 'commercial-baseline'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $salesHead, $commercialBaselineHead) 'commercial-baseline-chain'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $commercialBaselineHead, $receipt.head) 'commercial-baseline-ancestor'
+        $receipt.commercialBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CommercialBaselineDirectory).Path $commercialBaseline $commercialBaselineHead
+    }
 
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
@@ -605,6 +665,10 @@ try {
     if ($withSales) {
         $salesOracle = Join-Path $source 'tests/inventory-core/Assert-SalesSchema.sql'
         $receipt.salesOracleSha256 = (Get-FileHash -LiteralPath $salesOracle).Hash
+    }
+    if ($withCommercialHardening) {
+        $terminalGuard = Join-Path $source 'tests/inventory-core/Assert-TerminalSalesReservations.sql'
+        $receipt.terminalGuardSha256 = (Get-FileHash -LiteralPath $terminalGuard).Hash
     }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
@@ -713,7 +777,51 @@ try {
             if ([long]$purchaseCount -lt 1) { throw 'The WHMS-03A baseline fixture must leave effective purchase history.' }
             $receipt.checks.salesBaseline = @{ status = 'passed'; versions = $salesVersions; effectiveReceipts = $purchaseCount }
         }
-        $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales)
+        if ($withCommercialHardening) {
+            $beforeSales = @(Read-StockFingerprint 'before-1100' $upgradeDb -IncludePurchasing)
+            Invoke-Migration $commercialBaseline $upgradeDb 'baseline-1100'
+            $commercialVersions = @(Read-Versions $upgradeDb 'baseline-1100')
+            if (($commercialVersions -join ',') -cne (($baselineVersions + '20261207110000') -join ',')) {
+                throw 'The reviewed WHMS-03B publish did not apply exactly migration 1100.'
+            }
+            $baselineVersions = $commercialVersions
+            $afterSales = @(Read-StockFingerprint 'after-1100' $upgradeDb -IncludePurchasing)
+            Assert-StockFingerprint $beforeSales $afterSales 'baseline-1100' -IncludePurchasing
+            $newSalesFacts = Read-Database $upgradeDb 'SELECT (SELECT COUNT_BIG(*) FROM dbo.SalesOrder) + (SELECT COUNT_BIG(*) FROM dbo.SalesReservationClaim) + (SELECT COUNT_BIG(*) FROM dbo.SalesDelivery);' 'baseline-1100-no-sales-history-check'
+            if ($newSalesFacts -cne '0') { throw 'The sales migration created unexpected sales history from legacy reservations or receipts.' }
+            Invoke-InventoryFixture $source $commercialBaseline 'terminal-guard-upgrade'
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $salesOracle)) 'baseline-1100-sales-sql'
+            $receipt.checks.commercialBaseline = @{ status = 'passed'; versions = $commercialVersions; sqlLog = 'baseline-1100-sales-sql.log' }
+
+            $probe = Join-Path $source 'tests/inventory-core/Mutate-TerminalReleaseUpgrade.sql'
+            $intact = @(Read-StockFingerprint 'before-release-drift' $upgradeDb -IncludePurchasing -IncludeSales)
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $probe, '-v', 'ReleaseDelta=-1')) 'release-drift'
+            $drifted = @(Read-StockFingerprint 'before-rejected-1200' $upgradeDb -IncludePurchasing -IncludeSales)
+            $failedMigration = $false
+            try { Invoke-Migration $application $upgradeDb 'rejected-1200' }
+            catch {
+                if ($_.Exception.Message -notmatch '^dotnet exited ') { throw }
+                $failedMigration = $true
+            }
+            $diagnostic = Get-Content -Raw -LiteralPath (Join-Path $report 'rejected-1200-migration.stderr.log')
+            $diagnostic += Get-Content -Raw -LiteralPath (Join-Path $report 'rejected-1200-migration.stdout.log')
+            if (!$failedMigration -or $diagnostic -notmatch 'Existing terminal sales reservations require reconciliation before upgrade\.') {
+                throw 'Migration 1200 must reject inconsistent historical released quantities.'
+            }
+            $afterRejection = @(Read-Versions $upgradeDb 'rejected-1200')
+            if (($afterRejection -join ',') -cne ($commercialVersions -join ',') -or
+                (Read-Database $upgradeDb "SELECT COUNT(*) FROM sys.triggers WHERE name IN ('TR_InventoryReservation_SalesRelease', 'TR_InventoryReservationOrder_SalesRelease');" 'rejected-1200-guards') -cne '0') {
+                throw 'Rejected migration left a version or a terminal trigger installed.'
+            }
+            $afterDrift = @(Read-StockFingerprint 'after-rejected-1200' $upgradeDb -IncludePurchasing -IncludeSales)
+            Assert-StockFingerprint $drifted $afterDrift 'rejected-1200' -IncludePurchasing -IncludeSales
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $probe, '-v', 'ReleaseDelta=1')) 'restore-release-fixture'
+            $restored = @(Read-StockFingerprint 'after-restored-fixture' $upgradeDb -IncludePurchasing -IncludeSales)
+            Assert-StockFingerprint $intact $restored 'restore-release-fixture' -IncludePurchasing -IncludeSales
+            $receipt.checks.upgradeSeal = @{ status = 'passed'; versions = $afterRejection; guardsInstalled = 0;
+                fingerprints = 'preserved'; migrationLog = 'rejected-1200-migration.stdout.log' }
+        }
+        $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening)
     }
     Invoke-Migration $application $upgradeDb 'upgrade'
     Test-Schema $upgradeDb 'upgrade'
@@ -727,10 +835,14 @@ try {
         if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
     }
     if ($withHardening) {
-        $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales)
-        Assert-StockFingerprint $beforeUpgrade $afterUpgrade 'upgrade' -IncludePurchasing:$withSales
+        $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening)
+        Assert-StockFingerprint $beforeUpgrade $afterUpgrade 'upgrade' -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening
         $receipt.checks.upgrade.stockFingerprints = if ($withPurchasing) { 'preserved on pre-migration columns' } else { 'preserved' }
-        if ($withSales) {
+        if ($withCommercialHardening) {
+            $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $terminalGuard)) 'upgrade-terminal-guard'
+            $receipt.checks.upgrade.terminalGuard = 'upgrade-terminal-guard.log'
+            $beforeBindingReplay = $afterUpgrade
+        } elseif ($withSales) {
             $newSalesFacts = Read-Database $upgradeDb 'SELECT (SELECT COUNT_BIG(*) FROM dbo.SalesOrder) + (SELECT COUNT_BIG(*) FROM dbo.SalesReservationClaim) + (SELECT COUNT_BIG(*) FROM dbo.SalesDelivery);' 'upgrade-no-sales-history-check'
             if ($newSalesFacts -cne '0') { throw 'The sales migration created unexpected sales history from legacy reservations or receipts.' }
             $receipt.checks.upgrade.salesHistory = 'unchanged'
@@ -748,8 +860,8 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
             $beforeBindingReplay = $afterUpgrade
         }
         Invoke-InventoryFixture $source $application 'binding-upgrade'
-        $afterBindingReplay = @(Read-StockFingerprint 'after-binding-replay' $upgradeDb -IncludePurchasing:$withPurchasing)
-        Assert-StockFingerprint $beforeBindingReplay $afterBindingReplay 'binding-replay' -IncludePurchasing:$withPurchasing
+        $afterBindingReplay = @(Read-StockFingerprint 'after-binding-replay' $upgradeDb -IncludePurchasing:$withPurchasing -IncludeSales:$withCommercialHardening)
+        Assert-StockFingerprint $beforeBindingReplay $afterBindingReplay 'binding-replay' -IncludePurchasing:$withPurchasing -IncludeSales:$withCommercialHardening
         $receipt.checks['fixture-binding-upgrade'].stockFingerprints = 'preserved'
         Invoke-InventoryFixture $source $application 'upgrade'
         Test-Schema $upgradeDb 'after-upgrade-fixture'
@@ -774,6 +886,10 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
     Test-Schema $freshDb 'fresh'
     Invoke-InventoryFixture $source $application $(if ($withHardening) { 'fresh' } else { '' })
     Test-Schema $freshDb 'after-fixture'
+    if ($withCommercialHardening) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $terminalGuard)) 'fresh-terminal-guard'
+        $receipt.checks['after-fixture'].terminalGuard = 'fresh-terminal-guard.log'
+    }
     if ($withHardening) { Test-DocumentOracleMutations }
     if ($withPurchasing) { Test-CommercialOracleMutations 'purchasing' 'Purchase' $purchasingOracle ([ordered]@{ Amount = 51909; Sequence = 51907; Source = 51905 }) }
     if ($withSales) { Test-CommercialOracleMutations 'sales' 'Sales' $salesOracle ([ordered]@{ Source = 51925; Release = 51926; Value = 51928 }) }
@@ -803,6 +919,10 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $before = @(Read-StockFingerprint 'before-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
     Invoke-Migration $application $freshDb 'repeat'
     Test-Schema $freshDb 'repeat'
+    if ($withCommercialHardening) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $terminalGuard)) 'repeat-terminal-guard'
+        $receipt.checks.repeat.terminalGuard = 'repeat-terminal-guard.log'
+    }
     $after = @(Read-StockFingerprint 'after-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
     Assert-StockFingerprint $before $after 'repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales
     $receipt.checks.repeat.stockFingerprints = 'preserved'
@@ -845,7 +965,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $receipt.cleanup = if ($cleanupFailures.Count) { 'failed' } else { 'passed' }
     if ($cleanupFailures.Count) { $receipt.status = 'failed' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
-    if ($BaselineOnly -and !$failure -and $cleanupFailures.Count) {
+    if (($BaselineOnly -or $TerminalGuardBaseline -or $UpgradeSealBaseline) -and !$failure -and $cleanupFailures.Count) {
         throw "Inventory cleanup failed: $($cleanupFailures -join ', ')."
     }
 }

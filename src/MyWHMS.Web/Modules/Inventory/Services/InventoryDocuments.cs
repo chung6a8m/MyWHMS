@@ -230,6 +230,34 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         return new(id, replayed ? document.Revision : revision + 1, InventoryDocumentState.Reversed, operationId, replayed);
     }
 
+    internal string InspectCommercialOperation(IUnitOfWork uow, long id, long revision, Guid operationId, string? reason,
+        bool reverse, bool orderOpen)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        ValidateCommandId(id, operationId);
+        var document = LockAndAuthorize(uow, connection, id, reverse ? WarehousePermissionKeys.Reverse : WarehousePermissionKeys.Post);
+        var boundId = reverse ? document.ReversalOperationId : document.PostedOperationId;
+        if (boundId is null)
+        {
+            var eligibleState = reverse ? InventoryDocumentState.Posted : InventoryDocumentState.Confirmed;
+            return orderOpen && document.Revision == revision && document.Status == eligibleState ? "Unknown" : "Conflicted";
+        }
+
+        var inputRevision = document.Revision - (!reverse && document.Status == InventoryDocumentState.Reversed ? 2 : 1);
+        if (boundId != operationId || inputRevision != revision)
+            return "Conflicted";
+        if (reverse)
+        {
+            var binding = connection.Query<OperationBinding>("""
+                SELECT ReversalReason FROM dbo.InventoryOperation
+                WHERE OperationId = @operationId AND DocumentId = @id AND ReversesOperationId = @PostedOperationId;
+                """, new { id, operationId, document.PostedOperationId }).SingleOrDefault();
+            if (binding is null || !string.Equals(binding.ReversalReason, reason?.Trim(), StringComparison.Ordinal))
+                return "Conflicted";
+        }
+        return "Committed";
+    }
+
     private InventoryDocumentDraft ValidateDraft(InventoryDocumentDraft draft)
     {
         var lines = draft?.Lines?.ToArray();
@@ -423,6 +451,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     {
         public InventoryDocumentState Status => (InventoryDocumentState)State;
     }
+
+    private sealed record OperationBinding(string? ReversalReason);
 
     private sealed record StoredLine(long LineId, int WarehouseId, int ProductId, int UnitMeasureId, decimal Quantity,
         decimal? AcquisitionUnitCost, long? ReservationOrderId, long? ReservationLineId, long? OriginalLedgerId,

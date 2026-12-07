@@ -7,6 +7,8 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Browser,
     [Parameter(ParameterSetName = 'Full')][switch]$Purchasing,
     [Parameter(ParameterSetName = 'Full')][switch]$Sales,
+    [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
+    [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
     [Parameter(Mandatory)][string]$ReportDirectory
 )
@@ -14,6 +16,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Master data and warehouse security acceptance require Windows SQL Server Express LocalDB.' }
+if (($CommercialHardeningBaseline -or $CommercialReviewBaseline) -and !($Browser -and $Purchasing -and $Sales)) {
+    throw 'The reviewed commercial baseline requires both commercial browser suites.'
+}
+if ($CommercialHardeningBaseline -and $CommercialReviewBaseline) { throw 'Choose one commercial baseline.' }
 
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
@@ -143,7 +149,12 @@ try {
     if (!$BaselineOnly) {
         $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
         $app = Join-Path $scratch 'candidate'
-        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $receipt.head
+        $publishHead = if ($CommercialHardeningBaseline) { 'f64f199ec3286f21bceede72b3b7b4a09c039ee7' }
+            elseif ($CommercialReviewBaseline) { 'c9c1306b55bea91181090efc71b2389927f59d8b' }
+            else { $receipt.head }
+        $receipt.commercialHardeningBaseline = [bool]$CommercialHardeningBaseline
+        $receipt.commercialReviewBaseline = [bool]$CommercialReviewBaseline
+        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $publishHead
         $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
     }
 
@@ -228,6 +239,8 @@ try {
             MYWHMS_PURCHASING_BROWSER_SCRIPT = $null
             MYWHMS_SALES = if ($Sales) { '1' } else { '0' }
             MYWHMS_SALES_BROWSER_SCRIPT = $null
+            MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
+            MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
         $previousBrowser = @{}
         foreach ($name in $browserEnvironment.Keys) {

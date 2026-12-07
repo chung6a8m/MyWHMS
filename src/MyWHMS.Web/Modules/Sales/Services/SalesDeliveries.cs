@@ -104,6 +104,13 @@ public sealed partial class SalesOrders
         return documents.Reverse(uow, id, revision, operationId, reason);
     }
 
+    internal string InspectDeliveryOperation(IUnitOfWork uow, long id, long revision, Guid operationId, string? reason, bool reverse)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        var (order, _) = LockDelivery(uow, connection, id, reverse ? WarehousePermissionKeys.Reverse : WarehousePermissionKeys.Post);
+        return documents.InspectCommercialOperation(uow, id, revision, operationId, reason, reverse, order.Status == SalesOrderState.Confirmed);
+    }
+
     private (StoredOrder Order, StoredDelivery Delivery) LockDelivery(IUnitOfWork uow, IDbConnection connection, long id, string permission)
     {
         context.Permissions.ValidatePermission(permission, context.Localizer);

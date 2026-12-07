@@ -1,0 +1,18 @@
+{
+  "Site.Commercial.SaveBeforeTransition": "Hãy lưu bản nháp hoặc tiếp tục chỉnh sửa.",
+  "Site.Commercial.DiscardDraft": "Bỏ các thay đổi chưa lưu?",
+  "Site.Commercial.LoadingSource": "Đang tải đơn nguồn…",
+  "Site.Commercial.SourceUnavailable": "Không tải được đơn nguồn.",
+  "Site.Commercial.RetrySource": "Tải lại đơn nguồn",
+  "Site.Commercial.ReloadDocument": "Tải lại chứng từ",
+  "Site.Commercial.CheckOperation": "Kiểm tra kết quả",
+  "Site.Commercial.LegacyOperation": "Thao tác đang chờ từ phiên bản trước chưa gắn với tài khoản. Hãy kiểm tra kết quả đã ghi nhận.",
+  "Site.Commercial.LegacyReplacementAvailable": "Chưa xác định được kết quả của thao tác cũ. Bạn có thể gửi thao tác thay thế cho phiên bản chứng từ này.",
+  "Site.Commercial.ReplaceLegacyOperation": "Thay thế thao tác cũ",
+  "Site.Commercial.ConfirmLegacyReplacement": "Yêu cầu cũ vẫn có thể đến máy chủ. Bạn có muốn gửi thao tác thay thế cho cùng phiên bản chứng từ không?",
+  "Site.Commercial.OperationStorageUnavailable": "Trình duyệt không thể lưu thao tác để thử lại an toàn.",
+  "Site.Commercial.OperationUnknown": "Chưa xác định được kết quả. Hãy kiểm tra hoặc thử lại cùng thao tác.",
+  "Site.Commercial.OperationRejected": "Thao tác bị từ chối. Bạn có thể sửa thông tin và thử lại.",
+  "Site.Commercial.OperationConflicted": "Thao tác đã được thay thế bởi thay đổi khác.",
+  "Site.Commercial.OperationCommitted": "Thao tác đã được ghi nhận."
+}

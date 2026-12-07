@@ -86,13 +86,25 @@ public sealed class SalesDeliveryEndpoint(IRequestContext context) : BusinessSer
         sales.CancelDelivery(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision)));
 
     [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Post)]
-    public SalesDeliveryCommandResponse Post(IUnitOfWork uow, SalesDeliveryOperationRequest request) => SalesDeliveryCommandResponse.From(
-        sales.PostDelivery(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId));
+    public SalesDeliveryCommandResponse Post(IUnitOfWork uow, SalesDeliveryOperationRequest request) => CommercialStockOperation.Execute(() =>
+        SalesDeliveryCommandResponse.From(sales.PostDelivery(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId)));
 
     [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Reverse)]
-    public SalesDeliveryCommandResponse Reverse(IUnitOfWork uow, SalesDeliveryOperationRequest request) => SalesDeliveryCommandResponse.From(
-        sales.ReverseDelivery(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision), request.OperationId,
-            request.Reason ?? ""));
+    public SalesDeliveryCommandResponse Reverse(IUnitOfWork uow, SalesDeliveryOperationRequest request) => CommercialStockOperation.Execute(() =>
+        SalesDeliveryCommandResponse.From(sales.ReverseDelivery(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision),
+            request.OperationId, request.Reason ?? "")));
+
+    [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Post)]
+    public StockOperationStatusResponse InspectPost(IUnitOfWork uow, SalesDeliveryOperationRequest request) =>
+        Inspect(uow, request, reverse: false);
+
+    [HttpPost, ServiceAuthorize(WarehousePermissionKeys.Reverse)]
+    public StockOperationStatusResponse InspectReverse(IUnitOfWork uow, SalesDeliveryOperationRequest request) =>
+        Inspect(uow, request, reverse: true);
+
+    private StockOperationStatusResponse Inspect(IUnitOfWork uow, SalesDeliveryOperationRequest request, bool reverse) =>
+        new() { Outcome = sales.InspectDeliveryOperation(uow, transport.PositiveId(request.Id), transport.PositiveId(request.Revision),
+            request.OperationId, request.Reason, reverse) };
 
     private SalesDeliveryDraft Draft(SalesDeliverySaveRequest request)
     {

@@ -126,14 +126,15 @@ public sealed class InventoryReservations(IRequestContext context)
         InventoryWrites.Atomic(connection, "InventoryReservationRelease", () =>
         {
             connection.Execute("""
-                UPDATE dbo.InventoryReservationOrder SET ReleaseAction = @action WHERE OrderId = @orderId;
-                """, new { orderId, action = (byte)action });
-            connection.Execute("""
                 UPDATE dbo.InventoryReservation
                 SET ReleasedQuantity = ReleasedQuantity + RemainingQuantity, RemainingQuantity = 0
                 WHERE OrderId = @orderId AND RemainingQuantity > 0;
                 """, new { orderId });
             ApplyTotals(connection, totals.Where(total => total.Quantity != 0).ToArray());
+            // Sales-owned quantities are sealed once this release marker is written.
+            connection.Execute("""
+                UPDATE dbo.InventoryReservationOrder SET ReleaseAction = @action WHERE OrderId = @orderId;
+                """, new { orderId, action = (byte)action });
         });
         return new(Replayed: false);
     }

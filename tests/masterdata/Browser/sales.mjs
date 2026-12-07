@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
-const { address, password } = JSON.parse(input);
+const { address, password, accountId } = JSON.parse(input);
 const url = new URL(address);
 assert.equal(url.hostname, "127.0.0.1");
 assert.equal(url.protocol, "http:");
@@ -142,6 +143,17 @@ try {
         { delivered: closed.Lines[0].DeliveredQuantity, released: closed.Lines[0].ReleasedQuantity });
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
+    const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate delivery product",
+        UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
+    await seedStock(warehouseId, vendorId, otherProduct, base);
+    await seedStock(warehouseId, vendorId, otherProduct, base);
+    await culture("vi-VN");
+    const hardening = await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: so, stockPath: delivery,
+        partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
+        parentLabel: local.order, warehouseId, base, alternate, tax, product, otherProduct, accountId });
+    evidence.sql = hardening.sql;
+    assert.deepEqual(evidence.pageErrors, []);
+    assert.deepEqual([...evidence.consoleErrors].sort(), hardening.expectedConsole.sort());
     evidence.status = "passed";
 } catch (error) {
     evidence.error = error.stack;
@@ -203,13 +215,13 @@ async function seedStock(warehouseId, vendorId, product, unit) {
 }
 
 async function create(path, entity) { return (await service(path, "Create", { Entity: entity })).EntityId; }
-async function service(path, endpoint, data) {
+async function service(path, endpoint, data, expectedError) {
     const csrf = (await context.cookies(url.href)).find(cookie => cookie.name === "CSRF-TOKEN");
     const response = await page.request.post(new URL(`Services/${path}/${endpoint}`, url).href, {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data
     });
     const body = await response.json();
-    assert.equal(body.Error?.Code, undefined, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
-    assert.equal(response.status(), 200);
+    assert.equal(body.Error?.Code, expectedError, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(response.status(), expectedError ? 400 : 200);
     return body;
 }

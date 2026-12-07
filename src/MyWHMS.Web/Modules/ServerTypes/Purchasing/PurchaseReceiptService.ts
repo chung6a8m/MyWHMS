@@ -1,4 +1,5 @@
 ﻿import { ListRequest, ListResponse, ServiceOptions, serviceRequest } from "@serenity-is/corelib";
+import { StockOperationStatusResponse } from "../Common/StockOperationStatusResponse";
 import { PurchaseReceiptCommandResponse } from "./PurchaseReceiptCommandResponse";
 import { PurchaseReceiptDetails } from "./PurchaseReceiptDetails";
 import { PurchaseReceiptOperationRequest } from "./PurchaseReceiptOperationRequest";
@@ -17,6 +18,8 @@ export namespace PurchaseReceiptService {
     export declare function Cancel(request: PurchasingDocumentRequest, onSuccess?: (response: PurchaseReceiptCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<PurchaseReceiptCommandResponse>;
     export declare function Post(request: PurchaseReceiptOperationRequest, onSuccess?: (response: PurchaseReceiptCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<PurchaseReceiptCommandResponse>;
     export declare function Reverse(request: PurchaseReceiptOperationRequest, onSuccess?: (response: PurchaseReceiptCommandResponse) => void, opt?: ServiceOptions<any>): PromiseLike<PurchaseReceiptCommandResponse>;
+    export declare function InspectPost(request: PurchaseReceiptOperationRequest, onSuccess?: (response: StockOperationStatusResponse) => void, opt?: ServiceOptions<any>): PromiseLike<StockOperationStatusResponse>;
+    export declare function InspectReverse(request: PurchaseReceiptOperationRequest, onSuccess?: (response: StockOperationStatusResponse) => void, opt?: ServiceOptions<any>): PromiseLike<StockOperationStatusResponse>;
 
     export const Methods = {
         List: "Purchasing/PurchaseReceipt/List",
@@ -26,7 +29,9 @@ export namespace PurchaseReceiptService {
         Confirm: "Purchasing/PurchaseReceipt/Confirm",
         Cancel: "Purchasing/PurchaseReceipt/Cancel",
         Post: "Purchasing/PurchaseReceipt/Post",
-        Reverse: "Purchasing/PurchaseReceipt/Reverse"
+        Reverse: "Purchasing/PurchaseReceipt/Reverse",
+        InspectPost: "Purchasing/PurchaseReceipt/InspectPost",
+        InspectReverse: "Purchasing/PurchaseReceipt/InspectReverse"
     } as const;
 
     [
@@ -37,7 +42,9 @@ export namespace PurchaseReceiptService {
         'Confirm',
         'Cancel',
         'Post',
-        'Reverse'
+        'Reverse',
+        'InspectPost',
+        'InspectReverse'
     ].forEach(x => {
         (<any>PurchaseReceiptService)[x] = function (r, s, o) {
             return serviceRequest(baseUrl + '/' + x, r, s, o);
