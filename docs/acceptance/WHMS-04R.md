@@ -1,6 +1,6 @@
 # WHMS-04R — Warehouse Operations Hardening & Returns Readiness
 
-**IMPLEMENTED / LOCAL VERIFIED CANDIDATE — 2026-12-07.** Reviewed baseline `9a25af1ee5513d07414bb5245d186e03b2462e95` matched the local `main` and fetched `origin/main`. Initial qualification ran from the existing checkout at implementation SHA `93ea0aaf30e7297e5b1483f435be36abe64b29d5`. The PR #20 follow-up qualified at `ad83a773517a57aada7b2cf05cf64d508954e1b1`. Independent re-review and Owner acceptance are pending. Hosted CI remediation is **OUT_OF_SCOPE**. Full G-PARITY and G-DEPLOY remain **NOT_VERIFIED**.
+**CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-07.** Reviewed baseline `9a25af1ee5513d07414bb5245d186e03b2462e95` matched the local `main` and fetched `origin/main`. Initial qualification ran from the existing checkout at implementation SHA `93ea0aaf30e7297e5b1483f435be36abe64b29d5`. The PR #20 follow-up qualified at `ad83a773517a57aada7b2cf05cf64d508954e1b1`. [Independent static review round 2](https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222789471) accepted both follow-up findings, with no new actionable findings. The Owner authorized merge at reviewed HEAD `eaa52616fcbc3407cfcbf37d81485a2861db5dfc` and closeout; merged at `7150c5d572e3b4b06c66e19e230bdee777b7aa45` with identical Git tree. See the [Owner-accepted closeout](evidence/WHMS-04R-CLOSEOUT.md). Hosted CI is **OUT_OF_SCOPE (Owner waiver)**; main runtime was not independently verified. Full G-PARITY and G-DEPLOY remain **NOT_VERIFIED**.
 
 ## Source mapping and review scope
 
@@ -10,7 +10,7 @@
 | F04-02 | Migration 1800 accepted a direct SQL audit-only completion after a new movement on a counted key, even with the required locks held. The lifecycle trigger validated the audit and variance facts without checking current movement position. | Migration 1900 enforces the [Owner's count snapshot rule](../decisions/OWNER_DECISIONS.md#whms-04c-stock-count-approved-2026-12-07) at SQL completion for every counted key. Direct SQL rejected stale audit-only and mixed counts with `51805`, including a matched line whose quantity and value were restored by compensation. Normal mixed posting succeeded. The fixture observed lock waits against dispatch, adjustment, scrap, receipt and delivery and verified rejected effects independently. | FIXED |
 | F04-03 | The old oracle accepted frozen amount drift, coordinated amount and projection drift, partial shortage drift, missing explicit cost and drift at both midpoint cases. It compared stored copies of the amount. | `Assert-StockCountSchema.sql` recomputes signed amounts and descriptive costs from frozen facts using exact integer micro-units and midpoint-to-even. The nine new mutations were rejected with the expected amount, cost or compensation error. The pristine fixtures covered explicit zero, full depletion, a wide ratio and the 04C descriptive-cost boundary. | FIXED |
 | F04-04 | The transfer oracle accepted missing and duplicate command bindings, changed explicit receipt dates, wrong revisions and missing reversal command audit. Fingerprints lacked the WHMS-04 groups. The baseline already rejected a changed reversal reason. | `Assert-TransferSchema.sql` verifies the command and stock directions and the revision sequence. Six transfer binding mutations were rejected. The named SHA-256 groups capture ordered JSON with explicit nulls and empty tables. Populated 1400 → 1600, 1600 → 1800 and 1800 → 1900 preserved the pre-existing groups. Separate process replay, rejected commands, mutation rollback, fresh and repeat recorded the corresponding checks. | FIXED |
-| F04-05 | The costing contract described amount-bearing commercial receipt posting as future work. The roadmap still listed 05A immediately after 04C. | The lifecycle and costing contracts describe current behavior. Roadmap, increment, acceptance, parity and index pages link to this candidate. WHMS-05A remains gated on re-review and Owner acceptance. | FIXED |
+| F04-05 | The costing contract described amount-bearing commercial receipt posting as future work. The roadmap still listed 05A immediately after 04C. | The lifecycle and costing contracts describe current behavior. Roadmap, increment, acceptance, parity and index pages link to the closed increment. The 04R re-review and Owner acceptance prerequisites for WHMS-05A entry design are satisfied; remaining return-specific decisions and acceptance cases must be resolved before implementation. | FIXED |
 
 ## Local qualification and evidence
 
@@ -22,7 +22,7 @@ The local raw archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/WHMS-04R-raw-e
 
 ## PR #20 review follow-up
 
-Both assurance findings from the review of `9d521301b023f8792c19ad4cc62187af37f3c59d` are **FIXED** in the candidate. [Review](https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222329405)
+Both assurance findings from the review of `9d521301b023f8792c19ad4cc62187af37f3c59d` are **FIXED** in the reviewed and merged revision. [Review](https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222329405)
 
 | Finding | Baseline reproduction | Verified follow-up |
 |---|---|---|
@@ -34,3 +34,7 @@ The original presence of an optional date can be independently verified for the 
 The clean follow-up qualification repeated locked restore, Release build, TypeScript, Sergen drift, archive publish, SQL Server LocalDB Inventory acceptance, Foundation Practice, HTTP/Chrome, provenance, vendor, source-inventory verification and cleanup. Comparison by case retained the 964/36/29/685 WHMS-04C groups, all 67 WHMS-04R hardening assertions and all seven historical count replay assertions. The follow-up adds four Chrome groups, eight historical transfer replay assertions and three SQL mutations. The grouped Foundation/HTTP/Chrome total is 690.
 
 The follow-up archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/PR20-review/WHMS-04R-PR20-review-raw.zip`. Its SHA-256 is `15FE193556C92BC8B053AE743C09A5B54A8A8D3FFFAB74019AED030A55A24BBD`. All 700 manifest entries were rehashed after packaging. [Machine-readable follow-up](evidence/WHMS-04R-PR20-REVIEW.json)
+
+## Owner-accepted closeout
+
+The initial and follow-up JSON files remain immutable historical qualification receipts, reflecting candidate/PENDING status at capture. The [closeout receipt](evidence/WHMS-04R-CLOSEOUT.md) records the subsequent Owner acceptance and exact merge provenance. The 700-file follow-up archive and its checksums were reported verified on the laptop, not independently rehashed; runtime tests were not independently re-executed. No hosted CI or production PASS is claimed.

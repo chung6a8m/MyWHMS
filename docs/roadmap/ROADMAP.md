@@ -22,8 +22,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-04A | Two-stage transfer — **CLOSED (LOCAL VERIFIED)** | 03R and [04A local acceptance](../acceptance/WHMS-04A.md) |
 | WHMS-04B | Adjustment + Scrapping — **CLOSED (LOCAL VERIFIED)** | 04A and [04B local acceptance](../acceptance/WHMS-04B.md) |
 | WHMS-04C | Stock Count — **CLOSED (LOCAL VERIFIED)** | 04B and [04C local acceptance](../acceptance/WHMS-04C.md) |
-| WHMS-04R | Warehouse operation identity, stale-count SQL guard and historical evidence — [review record](../acceptance/WHMS-04R.md) | 04A–C |
-| WHMS-05A | Sales/Purchase Returns | 04R re-review and Owner acceptance |
+| WHMS-04R | Warehouse operation identity, stale-count SQL guard and historical evidence — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)**. [Acceptance](../acceptance/WHMS-04R.md) · [Closeout](../acceptance/evidence/WHMS-04R-CLOSEOUT.md) | 04A–C |
+| WHMS-05A | Sales/Purchase Returns — **NEXT: ENTRY DESIGN** | Closed 04R; applicable Q-06/Q-10 return rules and entry acceptance |
 | WHMS-05B | Reports + dashboard | 05A |
 | WHMS-05C | Attachments, remaining baseline utilities | 05B |
 | WHMS-06A | Full parity and cross-module assurance | 05C |
@@ -44,5 +44,7 @@ WHMS-04A closed on 2026-12-07 after the laptop qualified two-stage dispatch and 
 WHMS-04B closed on 2026-12-07 after the laptop qualified positive and negative adjustment, scrap, Q-04 policy and reservation protection, frozen cost and UOM, scoped audit history and reversal. [Local evidence](../acceptance/WHMS-04B.md)
 
 WHMS-04C closed on 2026-12-07 after the laptop qualified confirmation snapshots, stale-post rejection, exact signed variance and audit-only completion for matched counts. [Local evidence](../acceptance/WHMS-04C.md) · [Owner decision](../decisions/OWNER_DECISIONS.md#whms-04c-stock-count-approved-2026-12-07)
+
+WHMS-04R was merged in [PR #20](https://github.com/chung6a8m/MyWHMS/pull/20) at `7150c5d572e3b4b06c66e19e230bdee777b7aa45` and **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-07.** F04-01–05 and F20-01–02 are FIXED, with no new actionable findings in [independent static review round 2](https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222789471). The reviewed HEAD `eaa52616fcbc3407cfcbf37d81485a2861db5dfc` and merge commit have identical Git trees; final tested revision `ad83a773517a57aada7b2cf05cf64d508954e1b1` differs only in the acceptance record and follow-up JSON. Hosted CI was explicitly excluded, and main runtime was not independently re-executed. [Closeout receipt](../acceptance/evidence/WHMS-04R-CLOSEOUT.md). WHMS-05A may proceed to entry design; resolve remaining return-specific policy questions and define acceptance before implementation. No returns acceptance or full parity claim.
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.
