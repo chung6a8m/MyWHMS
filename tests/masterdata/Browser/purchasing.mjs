@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -135,6 +136,12 @@ try {
     assert.equal(priorReceipt.Lines[0].AcquisitionAmount, "33.333333");
     pass("03A-UI-01 reverse, short close and English reopen preserve the original amount and residual",
         { received: closed.Lines[0].ReceivedAmount, residual: closed.Lines[0].UnfulfilledAmount });
+    const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate receipt product",
+        UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
+    await culture("vi-VN");
+    await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: po, stockPath: receipt,
+        partnerField: "VendorId", partnerId: vendorId, parentField: "PurchaseOrderId", lineField: "PurchaseOrderLineId",
+        parentLabel: local.po, warehouseId, base, product, otherProduct });
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
     evidence.status = "passed";

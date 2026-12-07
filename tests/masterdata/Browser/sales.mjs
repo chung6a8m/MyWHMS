@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -140,6 +141,14 @@ try {
     await page.screenshot({ path: join(report, "en-sales-order-closed.png") });
     pass("03B-UI-01 reverse restores allocation and short close releases four units while preserving two delivered",
         { delivered: closed.Lines[0].DeliveredQuantity, released: closed.Lines[0].ReleasedQuantity });
+    const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate delivery product",
+        UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
+    await seedStock(warehouseId, vendorId, otherProduct, base);
+    await seedStock(warehouseId, vendorId, otherProduct, base);
+    await culture("vi-VN");
+    await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: so, stockPath: delivery,
+        partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
+        parentLabel: local.order, warehouseId, base, product, otherProduct });
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
     evidence.status = "passed";

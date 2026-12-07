@@ -13,6 +13,7 @@ param(
     [string]$SalesBaselineDirectory,
     [string]$SalesBaselineHead = '1e4f9807ca9256ac0cd880da4e2c8a8a7790fc43',
     [switch]$BaselineOnly,
+    [switch]$TerminalGuardBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
     [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B')][string]$Increment = 'WHMS-02A'
 )
@@ -25,7 +26,7 @@ $withSales = $Increment -eq 'WHMS-03B'
 $withPurchasing = $Increment -eq 'WHMS-03A' -or $withSales
 $withHardening = $Increment -eq 'WHMS-02R' -or $withPurchasing
 if ($BaselineOnly -and $Increment -ne 'WHMS-02R') { throw 'BaselineOnly is available for WHMS-02R.' }
-if (!$BaselineOnly -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
+if (!$BaselineOnly -and !$TerminalGuardBaseline -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
 if ($withHardening -and !$DocumentBaselineDirectory) { throw 'Provide the qualified WHMS-02D baseline publish.' }
 if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0700 baseline publish.' }
 if ($withPurchasing -and !$PurchasingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0800 baseline publish.' }
@@ -517,6 +518,31 @@ $failure = $null
 try {
     $receipt.head = Assert-QualificationHead $repository
     $receipt.inputsMatchHead = $true
+    if ($TerminalGuardBaseline) {
+        $null = New-Item -ItemType Directory -Path $scratch
+        $baselineApplication = Join-Path $scratch 'baseline-1100'
+        $receipt.baseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path $baselineApplication 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
+        $source = Join-Path $scratch 'source'
+        Export-QualificationSource $repository $receipt.head $source
+        $null = Invoke-Logged SqlLocalDB @('create', $instance) 'localdb-create'
+        $registered = $true
+        $null = Invoke-Logged SqlLocalDB @('start', $instance) 'localdb-start'
+        $started = $true
+        Invoke-Migration $baselineApplication $freshDb 'baseline-1100'
+        $versions = @(Read-Versions $freshDb 'baseline-1100')
+        if ($versions[-1] -cne '20261207110000') { throw 'The guard baseline must end at migration 1100.' }
+        Invoke-InventoryFixture $source $baselineApplication 'terminal-guard-baseline'
+        $guard = Join-Path $source 'tests/inventory-core/Assert-TerminalSalesReservations.sql'
+        $counterexample = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $guard)) 'baseline-terminal-guard' -AllowFailure
+        if ($counterexample.exit -eq 0 -or @($counterexample.lines -match '^RED SQL terminal guard case ').Count -ne 5 -or
+            ($counterexample.lines -join [Environment]::NewLine) -notmatch '\b51929\b') {
+            throw 'The reviewed baseline did not reproduce all five enabled-trigger counterexamples.'
+        }
+        $null = Assert-QualificationHead $repository $receipt.head
+        $receipt.checks.terminalGuard = @{ status = 'baseline-counterexamples-verified'; versions = $versions; sqlLog = 'baseline-terminal-guard.log' }
+        $receipt.status = 'baseline-counterexamples-verified'
+        return
+    }
     $previous = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
         "$PreviousHead^{commit}") 'previous-head').lines[0]
     if ($previous -ceq $receipt.head) { throw 'The previous publish must precede the qualification HEAD.' }
@@ -845,7 +871,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $receipt.cleanup = if ($cleanupFailures.Count) { 'failed' } else { 'passed' }
     if ($cleanupFailures.Count) { $receipt.status = 'failed' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
-    if ($BaselineOnly -and !$failure -and $cleanupFailures.Count) {
+    if (($BaselineOnly -or $TerminalGuardBaseline) -and !$failure -and $cleanupFailures.Count) {
         throw "Inventory cleanup failed: $($cleanupFailures -join ', ')."
     }
 }

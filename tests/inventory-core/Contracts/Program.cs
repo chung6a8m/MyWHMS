@@ -56,6 +56,11 @@ using (var schema = OpenConnection(connectionString))
 }
 #endif
 #if SALES_CONTRACTS
+if (hardening == "terminal-guard-baseline")
+{
+    SalesWorkflowContracts.SeedTerminalReservations(connectionString);
+    return;
+}
 bool hasSales;
 using (var schema = OpenConnection(connectionString))
     hasSales = Execute(schema, "SELECT OBJECT_ID('dbo.SalesOrder', 'U');") is int;

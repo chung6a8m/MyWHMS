@@ -115,6 +115,13 @@ internal sealed class SalesWorkflowContracts : IDisposable
             ("@ReversedAtUtc", saved.ReversedAtUtc), ("@Reservation", saved.ReservationOrderId)) is 1);
     }
 
+    public static void SeedTerminalReservations(string connectionString)
+    {
+        using var fixture = new SalesWorkflowContracts(connectionString);
+        fixture.VerifyTerminalRelease(close: true);
+        fixture.VerifyTerminalRelease(close: false);
+    }
+
     private void VerifyLegacyReservationIdentity()
     {
         var product = AddProduct("LEGACY");
