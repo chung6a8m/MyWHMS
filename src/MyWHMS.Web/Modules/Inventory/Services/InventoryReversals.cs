@@ -161,11 +161,12 @@ internal sealed class InventoryReversals(IRequestContext context, TimeProvider? 
         InventoryWrites.Atomic(connection, "InventoryReversal", () =>
         {
             connection.Execute("""
-                INSERT dbo.InventoryOperation (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency, DocumentDate,
+                INSERT dbo.InventoryOperation (OperationId, SourceNamespace, DocumentType, DocumentId, BusinessDate, BaseCurrency, DocumentDate,
                     PostedAtUtc, ReversesOperationId, ReversalReason)
-                VALUES (@reversalOperationId, 'InventoryReversal', @documentId, @businessDate, @baseCurrency, @businessDate,
+                VALUES (@reversalOperationId, @sourceNamespace, 'InventoryReversal', @documentId, @businessDate, @baseCurrency, @businessDate,
                     CAST(@postedAtUtc AS datetime2(7)), @originalOperationId, @reason);
-                """, new { reversalOperationId, documentId, businessDate, baseCurrency, postedAtUtc, originalOperationId, reason });
+                """, new { reversalOperationId, sourceNamespace = (byte)InventoryPostingSource.ManagedDocument,
+                    documentId, businessDate, baseCurrency, postedAtUtc, originalOperationId, reason });
 
             foreach (var original in movements)
             {

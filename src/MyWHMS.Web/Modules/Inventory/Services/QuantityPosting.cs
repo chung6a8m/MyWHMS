@@ -16,12 +16,24 @@ public sealed record ReservationUse(long OrderId, long LineId);
 
 public sealed record QuantityPostResult(Guid OperationId, bool Replayed);
 
+internal enum InventoryPostingSource : byte
+{
+    External = 0,
+    ManagedDocument = 1
+}
+
 /// <summary>Appends quantity movements and updates their balance in the caller's transaction.</summary>
 public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock = null)
 {
     private const decimal MaxQuantity = 9999999999999.999999m;
 
-    public QuantityPostResult Post(IUnitOfWork unitOfWork, QuantityPost request)
+    public QuantityPostResult Post(IUnitOfWork unitOfWork, QuantityPost request) =>
+        Post(unitOfWork, request, InventoryPostingSource.External);
+
+    internal QuantityPostResult PostDocument(IUnitOfWork unitOfWork, QuantityPost request) =>
+        Post(unitOfWork, request, InventoryPostingSource.ManagedDocument);
+
+    private QuantityPostResult Post(IUnitOfWork unitOfWork, QuantityPost request, InventoryPostingSource source)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ArgumentNullException.ThrowIfNull(request);
@@ -35,9 +47,9 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Post, requestedWarehouses);
 
         InventoryLocks.Acquire(connection, $"Inventory:Operation:{request.OperationId:D}", context.Localizer);
-        InventoryLocks.Acquire(connection, FormattableString.Invariant($"Inventory:Document:{request.DocumentType}:{request.DocumentId}"),
+        InventoryLocks.Acquire(connection, FormattableString.Invariant($"Inventory:Document:{(byte)source}:{request.DocumentType}:{request.DocumentId}"),
             context.Localizer);
-        if (VerifyReplay(unitOfWork, scope, request, orderedLines, requestedWarehouses))
+        if (VerifyReplay(unitOfWork, scope, request, source, orderedLines, requestedWarehouses))
             return new(request.OperationId, Replayed: true);
 
         foreach (var orderId in orderedLines.Select(x => x.Reservation?.OrderId).OfType<long>().Distinct().Order())
@@ -59,7 +71,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         var allocations = new Dictionary<ReservationUse, Allocation>();
         var balances = CalculateBalances(unitOfWork, request, orderedLines, allocations);
         var (postedAt, businessDate) = InventoryMasterData.GetPostingTime(company.BusinessTimeZone, clock);
-        Persist(connection, request, company, postedAt, businessDate, orderedLines, balances, allocations);
+        Persist(connection, request, source, company, postedAt, businessDate, orderedLines, balances, allocations);
         return new(request.OperationId, Replayed: false);
     }
 
@@ -84,18 +96,20 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
     }
 
     private bool VerifyReplay(IUnitOfWork unitOfWork, WarehouseScope scope, QuantityPost request,
-        QuantityMovement[] orderedLines, int[] requestedWarehouses)
+        InventoryPostingSource source, QuantityMovement[] orderedLines, int[] requestedWarehouses)
     {
         var connection = unitOfWork.Connection;
         var existing = connection.Query<StoredOperation>("""
-            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason, BaseCurrency
+            SELECT OperationId, SourceNamespace, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate,
+                NegativeAdjustmentReason, BaseCurrency
             FROM dbo.InventoryOperation
             WHERE OperationId = @OperationId
             UNION
-            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason, BaseCurrency
+            SELECT OperationId, SourceNamespace, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate,
+                NegativeAdjustmentReason, BaseCurrency
             FROM dbo.InventoryOperation
-            WHERE DocumentType = CAST(@DocumentType AS varchar(40)) AND DocumentId = @DocumentId;
-            """, new { request.OperationId, request.DocumentType, request.DocumentId }).ToArray();
+            WHERE SourceNamespace = @sourceNamespace AND DocumentType = CAST(@DocumentType AS varchar(40)) AND DocumentId = @DocumentId;
+            """, new { request.OperationId, request.DocumentType, request.DocumentId, sourceNamespace = (byte)source }).ToArray();
         if (existing.Length == 0)
             return false;
 
@@ -108,7 +122,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
                 scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Post, otherWarehouses);
         }
 
-        if (existing.Length != 1 || existing[0] != new StoredOperation(request.OperationId,
+        if (existing.Length != 1 || existing[0] != new StoredOperation(request.OperationId, (byte)source,
                 request.DocumentType, request.DocumentId, request.DocumentDate.ToDateTime(TimeOnly.MinValue),
                 request.NegativeAdjustmentReason, request.ExpectedBaseCurrency ?? existing[0].BaseCurrency))
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
@@ -189,7 +203,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         allocations[use] = allocation with { RemainingQuantity = allocation.RemainingQuantity + movement.QuantityDelta };
     }
 
-    private static void Persist(IDbConnection connection, QuantityPost request, InventoryMasterData.CompanyIdentity company,
+    private static void Persist(IDbConnection connection, QuantityPost request, InventoryPostingSource source, InventoryMasterData.CompanyIdentity company,
         DateTimeOffset postedAtUtc, DateTime businessDate, QuantityMovement[] orderedLines, List<Balance> balances,
         Dictionary<ReservationUse, Allocation> allocations)
     {
@@ -197,11 +211,11 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         {
             connection.Execute("""
                 INSERT dbo.InventoryOperation
-                    (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency, NegativeAdjustmentReason,
+                    (OperationId, SourceNamespace, DocumentType, DocumentId, BusinessDate, BaseCurrency, NegativeAdjustmentReason,
                      DocumentDate, PostedAtUtc)
-                VALUES (@OperationId, @DocumentType, @DocumentId, @businessDate, @BaseCurrency, @NegativeAdjustmentReason,
+                VALUES (@OperationId, @sourceNamespace, @DocumentType, @DocumentId, @businessDate, @BaseCurrency, @NegativeAdjustmentReason,
                     CONVERT(date, @documentDate, 23), CAST(@postedAtUtc AS datetime2(7)));
-                """, new { request.OperationId, request.DocumentType, request.DocumentId,
+                """, new { request.OperationId, request.DocumentType, request.DocumentId, sourceNamespace = (byte)source,
                     businessDate, company.BaseCurrency, request.NegativeAdjustmentReason,
                     documentDate = request.DocumentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), postedAtUtc });
 
@@ -283,7 +297,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
 
     private ValidationError Error(string code, LocalText text) => new(code, text.ToString(context.Localizer));
 
-    private sealed record StoredOperation(Guid OperationId, string DocumentType, long DocumentId,
+    private sealed record StoredOperation(Guid OperationId, byte SourceNamespace, string DocumentType, long DocumentId,
         DateTime DocumentDate, string? NegativeAdjustmentReason, string BaseCurrency);
 
     private sealed record StoredMovement(long LineId, int WarehouseId, int ProductId, int BaseUnitMeasureId,

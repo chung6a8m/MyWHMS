@@ -136,6 +136,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withDocuments) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $documentOracle)) "$Stage-document-sql"
     }
+    if ($withHardening) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $hardeningOracle)) "$Stage-hardening-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -146,6 +149,7 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withReservations) { $receipt.checks[$Stage].reservationSqlLog = "$Stage-reservation-sql.log" }
     if ($withValuation) { $receipt.checks[$Stage].valuationSqlLog = "$Stage-valuation-sql.log" }
     if ($withDocuments) { $receipt.checks[$Stage].documentSqlLog = "$Stage-document-sql.log" }
+    if ($withHardening) { $receipt.checks[$Stage].hardeningSqlLog = "$Stage-hardening-sql.log" }
 }
 
 function Read-StockFingerprint([string]$Stage, [string]$Database = $freshDb, [switch]$LegacyShape) {
@@ -197,6 +201,45 @@ function Assert-StockFingerprint([string[]]$Before, [string[]]$After, [string]$S
     if (($Before -join ',') -cne ($After -join ',')) {
         throw "The $Stage changed persisted inventory. See the before-$Stage and after-$Stage fingerprint logs."
     }
+}
+
+function Test-DocumentOracleMutations {
+    $before = @(Read-StockFingerprint 'before-oracle-mutations')
+    $documentQuery = Get-Content -Raw -LiteralPath $documentOracle
+    $cases = [ordered]@{
+        'signed-movement' = @'
+UPDATE l SET QuantityDelta = -QuantityDelta, ValueDelta = -ValueDelta
+FROM dbo.InventoryLedger AS l JOIN dbo.InventoryDocument AS d ON d.PostedOperationId = l.OperationId
+WHERE d.DocumentType = 'Issue';
+'@
+        'acquisition-cost' = @'
+UPDATE l SET AcquisitionUnitCost = AcquisitionUnitCost + 1
+FROM dbo.InventoryLedger AS l JOIN dbo.InventoryDocument AS d ON d.PostedOperationId = l.OperationId
+WHERE l.ProductId = (SELECT Id FROM dbo.Product WHERE Number = '02R-HEADER');
+'@
+    }
+    foreach ($name in $cases.Keys) {
+        # A transaction in the disposable database isolates the injected corruption, including the trigger state.
+        $mutation = @"
+SET NOCOUNT ON;
+BEGIN TRANSACTION;
+DISABLE TRIGGER dbo.TR_InventoryLedger_Immutable ON dbo.InventoryLedger;
+$($cases[$name])
+IF @@ROWCOUNT = 0 THROW 51079, 'The oracle mutation found no target rows.', 1;
+GO
+$documentQuery
+ROLLBACK TRANSACTION;
+"@
+        $path = Join-Path $scratch "$name.sql"
+        Set-Content -LiteralPath $path -Value $mutation -Encoding utf8
+        $result = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $path)) "oracle-mutation-$name" -AllowFailure
+        if ($result.exit -eq 0 -or ($result.lines -join "`n") -notmatch '\b51068\b') {
+            throw "Document oracle failed to detect $name corruption. See oracle-mutation-$name.log."
+        }
+    }
+    $after = @(Read-StockFingerprint 'after-oracle-mutations')
+    Assert-StockFingerprint $before $after 'oracle-mutations'
+    $receipt.checks.oracleMutations = @{ status = 'passed'; cases = @($cases.Keys); fingerprints = 'preserved' }
 }
 
 function Add-UpgradeStockSentinel {
@@ -418,6 +461,10 @@ try {
         $documentOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentSchema.sql'
         $receipt.documentOracleSha256 = (Get-FileHash -LiteralPath $documentOracle).Hash
     }
+    if ($withHardening) {
+        $hardeningOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentHardeningSchema.sql'
+        $receipt.hardeningOracleSha256 = (Get-FileHash -LiteralPath $hardeningOracle).Hash
+    }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
@@ -498,6 +545,7 @@ try {
     Test-Schema $freshDb 'fresh'
     Invoke-InventoryFixture $source $application $(if ($withHardening) { 'fresh' } else { '' })
     Test-Schema $freshDb 'after-fixture'
+    if ($withHardening) { Test-DocumentOracleMutations }
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {
         throw 'The fixture did not leave any posted stock history to verify after migration repeat.'
     }
@@ -564,6 +612,9 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
     $receipt.cleanup = if ($cleanupFailures.Count) { 'failed' } else { 'passed' }
     if ($cleanupFailures.Count) { $receipt.status = 'failed' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    if ($BaselineOnly -and !$failure -and $cleanupFailures.Count) {
+        throw "Inventory cleanup failed: $($cleanupFailures -join ', ')."
+    }
 }
 
 Write-Host "Inventory acceptance evidence: $receiptPath"

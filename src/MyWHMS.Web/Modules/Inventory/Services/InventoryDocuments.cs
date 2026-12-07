@@ -33,6 +33,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         context.Permissions.ValidatePermission(WarehousePermissionKeys.Create, context.Localizer);
         draft = ValidateDraft(draft);
+        if (draft.DependsOnDocumentId is long parent)
+            LockDocument(connection, parent);
         var warehouses = draft.Lines.Select(line => line.WarehouseId).Concat(DependencyWarehouses(connection, draft.DependsOnDocumentId));
         Authorize(unitOfWork, WarehousePermissionKeys.Create, warehouses);
         ValidateLineReferences(connection, draft.Lines);
@@ -42,8 +44,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         {
             id = connection.Query<long>("""
                 INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId, NegativeAdjustmentReason)
-                OUTPUT inserted.Id
                 VALUES (@DocumentType, @DocumentDate, @State, 1, @DependsOnDocumentId, @NegativeAdjustmentReason);
+                SELECT CONVERT(bigint, SCOPE_IDENTITY());
                 """, new { draft.DocumentType, DocumentDate = draft.DocumentDate.ToDateTime(TimeOnly.MinValue),
                     State = (byte)InventoryDocumentState.Draft, draft.DependsOnDocumentId, draft.NegativeAdjustmentReason }).Single();
             InsertLines(connection, id, draft.Lines);
@@ -60,15 +62,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         if (draft.DependsOnDocumentId >= id)
             throw InvalidDependency();
 
-        var oldWarehouses = DocumentWarehouses(connection, id);
-        var warehouses = oldWarehouses.Concat(draft.Lines.Select(line => line.WarehouseId))
-            .Concat(DependencyWarehouses(connection, draft.DependsOnDocumentId));
-        Authorize(unitOfWork, WarehousePermissionKeys.Update, warehouses);
-        LockDocument(connection, id);
-
-        var document = ReadDocument(connection, id);
-        if (!oldWarehouses.SequenceEqual(ReadWarehouses(connection, id)))
-            throw RevisionConflict();
+        var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Update, draft);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
         ValidateLineReferences(connection, draft.Lines);
 
@@ -135,27 +129,17 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
     public InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
-        context.Permissions.ValidatePermission(WarehousePermissionKeys.Post, context.Localizer);
         ValidateCommandId(id, operationId);
-        var dependencyHint = connection.Query<DependencyHint>("""
-            SELECT DependsOnDocumentId FROM dbo.InventoryDocument WHERE Id = @id;
-            """, new { id }).SingleOrDefault()?.DependsOnDocumentId;
-        var warehouses = DocumentWarehouses(connection, id);
-        var parentWarehouses = DependencyWarehouses(connection, dependencyHint);
-        Authorize(unitOfWork, WarehousePermissionKeys.Post, warehouses.Concat(parentWarehouses));
-        if (dependencyHint is long parentId)
-            LockDocument(connection, parentId);
-        LockDocument(connection, id);
-        var document = ReadDocument(connection, id);
-        if (document.DependsOnDocumentId != dependencyHint || !warehouses.SequenceEqual(ReadWarehouses(connection, id)) ||
-            (dependencyHint is long parent && !parentWarehouses.SequenceEqual(ReadWarehouses(connection, parent))))
-            throw RevisionConflict();
+        var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Post);
 
         if (document.PostedOperationId is Guid postedOperationId)
         {
             if (postedOperationId != operationId)
                 throw ReplayConflict();
+            // Reversal is the only transition after posting and advances the revision exactly once.
             var postedRevision = document.Status == InventoryDocumentState.Reversed ? document.Revision - 1 : document.Revision;
+            if (revision != postedRevision - 1)
+                throw RevisionConflict();
             return new(id, postedRevision, InventoryDocumentState.Posted, operationId, Replayed: true);
         }
 
@@ -170,7 +154,7 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             movements, document.NegativeAdjustmentReason, ExpectedBaseCurrency: document.ConfirmedCurrency);
         InventoryWrites.Atomic(connection, "InventoryDocPost", () =>
         {
-            new QuantityPosting(context, clock).Post(unitOfWork, request);
+            new QuantityPosting(context, clock).PostDocument(unitOfWork, request);
             Advance(connection, document, InventoryDocumentState.Posted, postedOperationId: operationId);
         });
         return new(id, revision + 1, InventoryDocumentState.Posted, operationId);
@@ -186,6 +170,8 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         {
             if (document.ReversalOperationId != operationId)
                 throw ReplayConflict();
+            if (revision != document.Revision - 1)
+                throw RevisionConflict();
         }
         else
             RequireTransition(document, revision, InventoryDocumentState.Posted);
@@ -249,16 +235,26 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         }
     }
 
-    private DocumentHeader LockAndAuthorize(IUnitOfWork unitOfWork, IDbConnection connection, long id, string permission)
+    private DocumentHeader LockAndAuthorize(IUnitOfWork unitOfWork, IDbConnection connection, long id, string permission,
+        InventoryDocumentDraft? replacement = null)
     {
         context.Permissions.ValidatePermission(permission, context.Localizer);
         ValidateId(id);
-        var warehouses = DocumentWarehouses(connection, id);
-        Authorize(unitOfWork, permission, warehouses);
+        var hint = connection.Query<DependencyHint>("""
+            SELECT DependsOnDocumentId FROM dbo.InventoryDocument WHERE Id = @id;
+            """, new { id }).SingleOrDefault() ?? throw NotFound();
+        var parents = new[] { hint.DependsOnDocumentId, replacement?.DependsOnDocumentId }.OfType<long>().Distinct().Order().ToArray();
+        // Both dependency IDs precede the child. Lock the full intent before reading any warehouse membership.
+        foreach (var parent in parents)
+            LockDocument(connection, parent);
         LockDocument(connection, id);
         var document = ReadDocument(connection, id);
-        if (!warehouses.SequenceEqual(ReadWarehouses(connection, id)))
+        if (document.DependsOnDocumentId != hint.DependsOnDocumentId)
             throw RevisionConflict();
+        var warehouses = DocumentWarehouses(connection, id).Concat(parents.SelectMany(parent => DependencyWarehouses(connection, parent)));
+        if (replacement is not null)
+            warehouses = warehouses.Concat(replacement.Lines.Select(line => line.WarehouseId));
+        Authorize(unitOfWork, permission, warehouses);
         return document;
     }
 

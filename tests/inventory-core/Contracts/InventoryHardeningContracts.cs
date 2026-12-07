@@ -21,6 +21,7 @@ internal sealed class InventoryHardeningContracts
 
     private readonly string connectionString;
     private readonly IDbConnection observer;
+    private readonly InventoryFixtureContext adminContext;
     private readonly InventoryDocuments admin;
     private readonly InventoryDocuments limited;
     private readonly int limitedUser;
@@ -44,7 +45,8 @@ internal sealed class InventoryHardeningContracts
         AddGrant(observer, user, warehouse);
         AddGrant(observer, user, restrictedWarehouse);
         AddGrant(observer, limitedUser, warehouse);
-        admin = new(Context(user));
+        adminContext = Context(user);
+        admin = new(adminContext);
         limited = new(Context(limitedUser));
     }
 
@@ -198,7 +200,7 @@ internal sealed class InventoryHardeningContracts
         }
         Probe("reset of posted header", 51070, reset);
         Probe("historical date edit", 51070, "UPDATE dbo.InventoryDocument SET DocumentDate='20250101' WHERE Id=@id;");
-        Probe("historical document type edit during reversal", 51070,
+        Probe("historical document type edit", 51070,
             "UPDATE dbo.InventoryDocument SET DocumentType='Issue', Revision=Revision+1 WHERE Id=@id;");
         Probe("revision bump without lifecycle transition", 51070,
             "UPDATE dbo.InventoryDocument SET Revision=Revision+1 WHERE Id=@id;");
@@ -208,6 +210,33 @@ internal sealed class InventoryHardeningContracts
             Persisted(posted.Id, 3, 3) && OperationCount(posted.OperationId!.Value) == 1 &&
             Execute(observer, "SELECT SnapshotBaseQuantity FROM dbo.InventoryDocumentLine WHERE DocumentId=@id;",
                 ("@id", posted.Id)) is 2m);
+
+        var unsnapped = Commit(work => admin.Create(work, Draft("02R-UNSNAPPED")));
+        RejectSql("F02-03 SQL rejects confirmation without a complete snapshot", 51071, () => Execute(observer, """
+            UPDATE dbo.InventoryDocument SET State=2, Revision=Revision+1, ConfirmedCurrency='VND' WHERE Id=@id;
+            """, ("@id", unsnapped.Id)));
+        Check("F02-03 invalid confirmation preserves Draft revision and empty snapshots", Persisted(unsnapped.Id, 1, 1) &&
+            Execute(observer, "SELECT COUNT(*) FROM dbo.InventoryDocumentLine WHERE DocumentId=@id AND SnapshotFactor IS NULL;",
+                ("@id", unsnapped.Id)) is 1);
+
+        var draft = Draft("02R-FOREIGN-OP");
+        var binding = Confirm(draft);
+        var external = new QuantityPost(Guid.NewGuid(), draft.DocumentType, binding.Id, SourceDate,
+            [new(1, warehouse, draft.Lines[0].ProductId, unit, 2m, AcquisitionUnitCost: 3m)]);
+        var quantityPosting = new QuantityPosting(adminContext);
+        Commit(work => quantityPosting.Post(work, external));
+        RejectSql("F02-03 SQL rejects binding a matching external source to a managed document", 51072, () => Execute(observer, """
+            UPDATE dbo.InventoryDocument SET State=3, Revision=Revision+1, PostedOperationId=@operation WHERE Id=@id;
+            """, ("@id", binding.Id), ("@operation", external.OperationId)));
+        RejectSql("F02-03 SQL rejects unrelated reversal binding", 51073, () => Execute(observer, """
+            UPDATE dbo.InventoryDocument SET State=5, Revision=Revision+1, ReversalOperationId=@operation WHERE Id=@id;
+            """, ("@id", posted.Id), ("@operation", external.OperationId)));
+        var managed = Commit(work => admin.Post(work, binding.Id, binding.Revision, Guid.NewGuid()));
+        Reject("F02-01 external posting cannot claim the managed operation GUID", ReplayConflict,
+            () => Commit(work => quantityPosting.Post(work, external with { OperationId = managed.OperationId!.Value })));
+        Check("F02-03 invalid bindings preserve original receipts and both source namespaces are usable",
+            Persisted(posted.Id, 3, 3) && Persisted(managed.Id, 3, 3) && OperationCount(external.OperationId) == 1 &&
+            OperationCount(managed.OperationId!.Value) == 1 && Balance(observer, warehouse, draft.Lines[0].ProductId, unit) == 4m);
 
         void Probe(string name, int error, string sql) =>
             RejectSql($"F02-03 SQL rejects {name}", error, () => Execute(observer, sql, ("@id", posted.Id)));
@@ -267,6 +296,23 @@ internal sealed class InventoryHardeningContracts
         Reject("F02-04 replacement requires the new dependency's warehouse", ScopeDenied,
             () => Commit(work => limited.Update(work, attached.Id, changed.Revision, draft with { DependsOnDocumentId = remoteParent.Id })));
         Check("F02-04 authorized replacement commits exactly once", Persisted(attached.Id, 1, 2) && Dependency(attached.Id) == localParent.Id);
+
+        var remoteReceipt = Confirm(Draft("02R-REMOTE-P-POST", restrictedWarehouse));
+        var parent = Commit(work => admin.Post(work, remoteReceipt.Id, remoteReceipt.Revision, Guid.NewGuid()));
+        var child = Confirm(Draft("02R-SCOPE-POST") with { DependsOnDocumentId = parent.Id });
+        var operation = Guid.NewGuid();
+        Reject("F02-04 Post requires the current dependency's warehouse", ScopeDenied,
+            () => Commit(work => limited.Post(work, child.Id, child.Revision, operation)));
+        Check("F02-04 denied Post preserves confirmed state and writes no operation",
+            Persisted(child.Id, 2, 2) && OperationCount(operation) == 0);
+        var posted = Commit(work => admin.Post(work, child.Id, child.Revision, operation));
+        Reject("F02-04 historical Post replay still authorizes the current dependency", ScopeDenied,
+            () => Commit(work => limited.Post(work, child.Id, child.Revision, operation)));
+        var reversal = Guid.NewGuid();
+        Reject("F02-04 Reverse requires the current dependency's warehouse", ScopeDenied,
+            () => Commit(work => limited.Reverse(work, posted.Id, posted.Revision, reversal, Reason)));
+        Check("F02-04 denied Reverse preserves Posted state and writes no compensation",
+            Persisted(posted.Id, 3, 3) && OperationCount(reversal) == 0);
     }
 
     private void VerifyRevocation(bool rollback)

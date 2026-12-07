@@ -131,7 +131,9 @@ GO
 
 IF EXISTS (
     SELECT 1 FROM dbo.InventoryDocument AS document
-    WHERE document.State NOT BETWEEN 1 AND 5 OR document.Revision <= 0
+    WHERE document.State NOT BETWEEN 1 AND 5
+        OR document.Revision < CASE WHEN document.State = 5 THEN 4 WHEN document.State = 3 THEN 3
+            WHEN document.State = 4 AND document.ConfirmedCurrency IS NOT NULL THEN 3 WHEN document.State IN (2, 4) THEN 2 ELSE 1 END
         OR (document.State = 1 AND document.ConfirmedCurrency IS NOT NULL)
         OR (document.State IN (2, 3, 5) AND document.ConfirmedCurrency IS NULL)
         OR (document.State IN (1, 2, 4) AND document.PostedOperationId IS NOT NULL)
@@ -165,8 +167,13 @@ IF EXISTS (
     WHERE posted.DocumentId <> document.Id OR posted.DocumentType <> document.DocumentType
         OR posted.DocumentDate IS NULL OR posted.DocumentDate <> document.DocumentDate
         OR posted.BaseCurrency <> document.ConfirmedCurrency OR posted.ReversesOperationId IS NOT NULL
+        OR EXISTS (SELECT CONVERT(varbinary(500), posted.NegativeAdjustmentReason)
+            EXCEPT SELECT CONVERT(varbinary(500), document.NegativeAdjustmentReason))
+        OR (document.State = 3 AND document.DependsOnDocumentId IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM dbo.InventoryDocument AS parent WHERE parent.Id = document.DependsOnDocumentId AND parent.State = 3))
         OR (document.State = 5 AND (reversal.ReversesOperationId IS NULL
-            OR reversal.ReversesOperationId <> posted.OperationId))
+            OR reversal.ReversesOperationId <> posted.OperationId OR reversal.DocumentType <> 'InventoryReversal'
+            OR reversal.DocumentId <> document.Id OR reversal.DocumentDate IS NULL OR reversal.DocumentDate <> reversal.BusinessDate))
 )
     OR EXISTS (
         SELECT 1 FROM dbo.InventoryDocument AS document
@@ -174,7 +181,13 @@ IF EXISTS (
         LEFT JOIN dbo.InventoryLedger AS ledger ON ledger.OperationId = document.PostedOperationId AND ledger.LineId = line.LineId
         WHERE document.PostedOperationId IS NOT NULL
             AND (ledger.Id IS NULL OR ledger.WarehouseId <> line.WarehouseId OR ledger.ProductId <> line.ProductId
-                OR ledger.BaseUnitMeasureId <> line.SnapshotBaseUnitMeasureId OR ABS(ledger.QuantityDelta) <> line.SnapshotBaseQuantity
+                OR ledger.BaseUnitMeasureId <> line.SnapshotBaseUnitMeasureId
+                OR SIGN(ledger.QuantityDelta) <> CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn') THEN 1 ELSE -1 END
+                OR ABS(ledger.QuantityDelta) <> line.SnapshotBaseQuantity
+                OR EXISTS (SELECT ledger.AcquisitionUnitCost EXCEPT SELECT line.AcquisitionUnitCost)
+                OR (document.DocumentType = 'GoodsReceive' AND
+                    (line.AcquisitionUnitCost IS NULL OR ledger.UnitCost IS NULL OR ledger.UnitCost <> line.AcquisitionUnitCost))
+                OR ledger.ReversesLedgerId IS NOT NULL
                 OR ISNULL(ledger.ReservationOrderId, 0) <> ISNULL(line.ReservationOrderId, 0)
                 OR ISNULL(ledger.ReservationLineId, 0) <> ISNULL(line.ReservationLineId, 0)
                 OR ISNULL(ledger.OriginalLedgerId, 0) <> ISNULL(line.OriginalLedgerId, 0))
@@ -204,6 +217,7 @@ IF EXISTS (
                     OR (compensation.ReservationOrderId IS NOT NULL AND compensation.QuantityDelta > 0)))
             OR (reversal.ReversesOperationId IS NOT NULL
                 AND (original.Id IS NULL OR original.OperationId <> reversal.ReversesOperationId OR original.ReversesLedgerId IS NOT NULL
+                    OR compensation.LineId <> original.LineId
                     OR compensation.WarehouseId <> original.WarehouseId OR compensation.ProductId <> original.ProductId
                     OR compensation.BaseUnitMeasureId <> original.BaseUnitMeasureId OR compensation.QuantityDelta <> -original.QuantityDelta
                     OR original.ValueDelta IS NULL OR compensation.ValueDelta IS NULL OR compensation.ValueDelta <> -original.ValueDelta
