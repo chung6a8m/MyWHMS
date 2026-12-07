@@ -44,4 +44,4 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 
 ## WHMS-02R
 
-**LOCAL VERIFIED — 2026-12-07.** F02-01–04 passed local regression at `999c322e92d60999ed76a4de28092d4c0266603d`. The run passed 483 fresh inventory, 10 upgrade, four separate-process replay and 450 foundation checks. The independent SQL oracles passed and both targeted document mutations were detected. WHMS-03A entry is pending independent review and the applicable Owner decision. Hosted CI is **OUT_OF_SCOPE**. [Evidence and limitations](WHMS-02R.md)
+**LOCAL VERIFIED — 2026-12-07.** F13-01, the F02-03 review follow-up, reproduced five binding gaps on 0700 and passed local regression on migration 0800 at `849860f4602958d8c486ca19fc401db8cd1ff901`. The run passed 496 fresh inventory, 12 upgrade, four separate-process replay and 450 foundation checks. The independent SQL oracles passed and both targeted document mutations were detected. WHMS-03A entry is pending independent review and the applicable Owner decision. Hosted CI is **OUT_OF_SCOPE**. [Evidence and limitations](WHMS-02R.md)
