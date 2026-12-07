@@ -4,6 +4,8 @@
 
 The [upstream mapping](../porting/FEATURE_PARITY_MATRIX.md) identifies authenticated source services, page roles and live identity checks. MyWHMS uses native Serenity permissions and an independent warehouse grant. The migration adds an indexed grant for a user and one warehouse or an explicit all-warehouses grant. It creates no grants. Scope managers use the dedicated administration module. Its selection lists require the scope-management permission.
 
+After upgrade, a scope manager must grant access explicitly before an account can use warehouse records. The warehouse catalog uses the new `Warehouse:*` action permissions. An existing master data permission continues to govern the shared masters.
+
 ## Server security matrix
 
 | Test | Request or condition | Expected |
