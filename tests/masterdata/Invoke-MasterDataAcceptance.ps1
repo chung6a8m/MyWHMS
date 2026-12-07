@@ -52,6 +52,7 @@ $receipt = [ordered]@{
     browser = [bool]$Browser
     purchasing = [bool]$Purchasing
     sales = [bool]$Sales
+    returns = [bool]$Returns
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
