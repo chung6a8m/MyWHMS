@@ -125,8 +125,9 @@ internal static class ReturnSecurityMatrix
             await DenyUnavailable(action, posted.Id, id => new { Id = id, post.Revision, post.OperationId });
         foreach (var action in new[] { "Reverse", "InspectReverse" })
             await DenyUnavailable(action, posted.Id, id => new { Id = id, reverse.Revision, reverse.OperationId, Reason });
-        Check("revocation filters all return and source rows", (await List(Path + "/List", new { })).Length == 0 &&
-            (await List(Path + "/SourceList", new { Kind = PurchaseReturn })).Length == 0);
+        Check("revocation filters the affected return and purchase receipt", (await List(Path + "/List", new { })).Length == 0 &&
+            (await List(Path + "/SourceList", new { Kind = PurchaseReturn, ContainsText = purchase.Number })).Length == 0);
+        await Deny("SourceLines", new { Kind = PurchaseReturn, SourceId = purchase.Id }, "InvalidSource");
         await Create(Grant, new { UserId = actorId, WarehouseId = warehouse, AllWarehouses = false });
         var reversed = Require(await actor.Post(Path + "/Reverse", reverse), "reverse authorized return");
         var replay = Require(await actor.Post(Path + "/Post", post), "retry the original post after reversal");
