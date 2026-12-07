@@ -1,0 +1,75 @@
+name: WHMS-00B build and runtime smoke
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whms-00b-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-publish:
+    name: Build and runtime (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+      - name: Verify build, publish, and vendor isolation
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-build'
+          New-Item -ItemType Directory -Force $report | Out-Null
+          @(
+            "HEAD: $(git rev-parse HEAD)"
+            ".NET SDK: $(dotnet --version)"
+            ".NET runtimes:"
+            (dotnet --list-runtimes)
+            "Node.js: $(node --version)"
+            "npm: $(npm --version)"
+          ) | Set-Content (Join-Path $report 'toolchain.txt')
+          & ./scripts/build/Invoke-BuildSmoke.ps1 -ReportDirectory $report 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'build-smoke.log')
+      - name: Smoke test the published application with SQL Server
+        shell: pwsh
+        run: |
+          $publish = Join-Path $env:RUNNER_TEMP 'mywhms-build/published'
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-runtime'
+          if ($IsLinux) {
+            ./scripts/build/Invoke-SqlContainerSmoke.ps1 -PublishDirectory $publish -ReportDirectory $report
+          } else {
+            ./scripts/build/runtime/Invoke-RuntimeSmoke.ps1 -PublishDirectory $publish -ReportDirectory $report
+          }
+      - name: Upload build and vendor audit receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-vendor-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/mywhms-build/*.txt
+            ${{ runner.temp }}/mywhms-build/*.json
+            ${{ runner.temp }}/mywhms-build/build-smoke.log
+          retention-days: 7
+      - name: Upload runtime and SQL receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-sql-${{ matrix.os }}
+          path: ${{ runner.temp }}/mywhms-runtime/*.json
+          retention-days: 7

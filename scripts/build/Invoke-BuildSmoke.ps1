@@ -1,0 +1,181 @@
+param([Parameter(Mandatory)][string]$ReportDirectory)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$report = [IO.Path]::GetFullPath($ReportDirectory)
+[void][IO.Directory]::CreateDirectory($report)
+$app = Join-Path $root 'src/MyWHMS.Web'
+$project = Join-Path $app 'MyWHMS.Web.csproj'
+$solution = Join-Path $root 'MyWHMS.slnx'
+$build = Join-Path $app 'bin/Release/net10.0'
+$publish = Join-Path $report 'published'
+$targets = Join-Path $PSScriptRoot 'VendorIsolation.targets'
+$properties = @("-p:CustomAfterMicrosoftCommonTargets=$targets", "-p:MyWhmsVendorAuditPath=$report")
+$vendorPattern = '(?i)(^|[\\/])vendor([\\/]|$)'
+$fixtureId = [guid]::NewGuid().ToString('N')
+$fixtureFolder = "machine-settings-smoke-$fixtureId"
+$fixturePaths = @(
+    "appsettings.WhmsSmokeRoot-$fixtureId.machine.json"
+    "$fixtureFolder/appsettings.WhmsSmokeNested-$fixtureId.machine.json"
+)
+$createdFiles = [Collections.Generic.List[string]]::new()
+$createdDirectory = $null
+$machineSettings = [ordered]@{
+    head = $null
+    status = 'ERROR'
+    stage = 'setup'
+    expected = @{ copyToOutputDirectory = 'Never'; copyToPublishDirectory = 'Never' }
+    fixtures = @(foreach ($path in $fixturePaths) {
+        [ordered]@{
+            path = $path
+            contentItemCount = $null
+            copyToOutputDirectory = $null
+            copyToPublishDirectory = $null
+            buildOutputAbsent = $null
+            publishInputAbsent = $null
+            publishOutputAbsent = $null
+        }
+    })
+    normalAppsettings = [ordered]@{ buildOutputPresent = $null; publishInputPresent = $null; publishOutputPresent = $null }
+}
+
+function Assert-NativeSuccess([int]$Code, [string]$Step) {
+    if ($Code -ne 0) { throw "$Step failed with exit $Code" }
+}
+
+function Get-ArtifactPaths([string]$Directory) {
+    Get-ChildItem -LiteralPath $Directory -File -Recurse -Force |
+        ForEach-Object { [IO.Path]::GetRelativePath($Directory, $_.FullName) }
+}
+
+Push-Location $root
+try {
+    $machineSettings.head = git rev-parse --verify HEAD
+    Assert-NativeSuccess $LASTEXITCODE 'Resolve source revision'
+    $directory = New-Item -ItemType Directory -Path (Join-Path $app $fixtureFolder)
+    $createdDirectory = $directory.FullName
+    $fixtureBytes = [Text.Encoding]::UTF8.GetBytes('{}')
+    foreach ($fixture in $machineSettings.fixtures) {
+        $path = Join-Path $app $fixture.path
+        $file = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+        $createdFiles.Add($path)
+        try { $file.Write($fixtureBytes, 0, $fixtureBytes.Length) } finally { $file.Dispose() }
+    }
+
+    $machineSettings.stage = 'restore'
+    $package = Get-Content -Raw -LiteralPath (Join-Path $app 'package.json') | ConvertFrom-Json
+    $expectedNode = (Get-Content -Raw -LiteralPath '.node-version').Trim()
+    if ((node --version) -ne "v$expectedNode" -or (npm --version) -ne $package.engines.npm) {
+        throw "Use Node $expectedNode and npm $($package.engines.npm)"
+    }
+
+    dotnet restore $solution --locked-mode
+    Assert-NativeSuccess $LASTEXITCODE 'NuGet restore'
+    & (Join-Path $PSScriptRoot 'Test-ReleaseGeneratorFailure.ps1') -ProjectPath $project
+    $machineSettings.stage = 'evaluate-content'
+    $items = dotnet msbuild $project -nologo -p:Configuration=Release '-getItem:Compile,Content,None,EmbeddedResource,AdditionalFiles,ProjectReference'
+    Assert-NativeSuccess $LASTEXITCODE 'MSBuild evaluation'
+    $items | Set-Content -Encoding utf8 (Join-Path $report 'evaluated-inputs.json')
+    $evaluated = $items | Out-String | ConvertFrom-Json
+    foreach ($fixture in $machineSettings.fixtures) {
+        $path = [IO.Path]::GetFullPath((Join-Path $app $fixture.path))
+        $content = @($evaluated.Items.Content | Where-Object FullPath -eq $path)
+        $fixture.contentItemCount = $content.Count
+        if ($content.Count -eq 1) {
+            $fixture.copyToOutputDirectory = $content[0].CopyToOutputDirectory
+            $fixture.copyToPublishDirectory = $content[0].CopyToPublishDirectory
+        }
+    }
+    foreach ($group in $evaluated.Items.PSObject.Properties) {
+        $vendorItems = $group.Value | Where-Object { "$($_.FullPath) $($_.DefiningProjectFullPath)" -match $vendorPattern }
+        if ($vendorItems) { throw "Vendor path in evaluated $($group.Name) items" }
+    }
+
+    $machineSettings.stage = 'build'
+    dotnet build $solution -c Release --no-restore --tl:off @properties
+    Assert-NativeSuccess $LASTEXITCODE 'Release build'
+    $buildOutput = @(Get-ArtifactPaths $build)
+    $buildOutput | Set-Content -Encoding utf8 (Join-Path $report 'build-outputs.txt')
+    foreach ($fixture in $machineSettings.fixtures) {
+        $fixture.buildOutputAbsent = -not ($buildOutput -match [regex]::Escape([IO.Path]::GetFileName($fixture.path)))
+    }
+    $machineSettings.normalAppsettings.buildOutputPresent = $buildOutput -contains 'appsettings.json'
+
+    $machineSettings.stage = 'typecheck'
+    & (Join-Path $PSScriptRoot 'Test-TypeScript.ps1') -ProjectPath $project -ListFiles |
+        Set-Content -Encoding utf8 (Join-Path $report 'typescript-compiler.txt')
+
+    $machineSettings.stage = 'publish'
+    dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @properties
+    Assert-NativeSuccess $LASTEXITCODE 'Release publish'
+    $publishInputs = Get-Content -LiteralPath (Join-Path $report 'publish.txt')
+    $publishOutput = @(Get-ArtifactPaths $publish)
+    $publishOutput | Set-Content -Encoding utf8 (Join-Path $report 'publish-outputs.txt')
+    foreach ($fixture in $machineSettings.fixtures) {
+        $pattern = [regex]::Escape([IO.Path]::GetFileName($fixture.path))
+        $fixture.publishInputAbsent = -not ($publishInputs -match $pattern)
+        $fixture.publishOutputAbsent = -not ($publishOutput -match $pattern)
+    }
+    $machineSettings.normalAppsettings.publishInputPresent = [bool]($publishInputs -match '\|appsettings\.json$')
+    $machineSettings.normalAppsettings.publishOutputPresent = $publishOutput -contains 'appsettings.json'
+
+    $machineSettings.stage = 'assert'
+    $failedFixtures = $machineSettings.fixtures | Where-Object {
+        $_.contentItemCount -ne 1 -or
+        $_.copyToOutputDirectory -ne $machineSettings.expected.copyToOutputDirectory -or
+        $_.copyToPublishDirectory -ne $machineSettings.expected.copyToPublishDirectory -or
+        -not ($_.buildOutputAbsent -and $_.publishInputAbsent -and $_.publishOutputAbsent)
+    }
+    if ($failedFixtures -or $machineSettings.normalAppsettings.Values -contains $false) {
+        $machineSettings.status = 'FAIL'
+        throw 'Machine-local configuration exclusion failed. See machine-settings.json.'
+    }
+    $machineSettings.status = 'PASS'
+    $machineSettings.stage = 'complete'
+    'Build and publish excluded both synthetic machine-local settings files and retained appsettings.json.'
+
+    foreach ($name in 'compiler.txt','typescript.txt','typescript-compiler.txt','publish.txt') {
+        $paths = @(Get-Content -LiteralPath (Join-Path $report $name))
+        if ($paths.Count -eq 0 -or ($paths -match $vendorPattern)) { throw "Empty or vendor-containing audit report: $name" }
+        "$name - $($paths.Count) records, 0 vendor paths"
+    }
+
+    $artifactPaths = [ordered]@{
+        $build = $buildOutput
+        $publish = $publishOutput
+    }
+    foreach ($directory in $artifactPaths.Keys) {
+        $output = $artifactPaths[$directory]
+        if ($output.Count -eq 0 -or ($output -match "$vendorPattern|(?i)indotalent|syncfusion|serenity-docs")) {
+            throw "Empty or vendor-containing output: $directory"
+        }
+        if ($output -match '(?i)(^|[\\/])appsettings[^\\/]*\.machine\.json$') {
+            throw "Machine-local configuration found in output: $directory"
+        }
+        $deps = Get-Content -Raw -LiteralPath (Join-Path $directory 'MyWHMS.Web.deps.json') | ConvertFrom-Json
+        $projects = @($deps.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'project' } |
+            ForEach-Object Name)
+        if ($projects.Count -ne 1 -or $projects[0] -notlike 'MyWHMS.Web/*') {
+            throw "Unexpected project dependencies in $directory"
+        }
+        "$directory - $($output.Count) files, runtime project $($projects[0])"
+    }
+
+    $modules = @(Get-ChildItem -LiteralPath (Join-Path $publish 'wwwroot/esm') -File -Recurse -Filter '*.js')
+    if ($modules.Count -eq 0) { throw 'Publish is missing application ES modules' }
+    "Published ES modules: $($modules.Count)"
+
+    $drift = git status --porcelain=v1 --untracked-files=all -- src/MyWHMS.Web/Imports src/MyWHMS.Web/Modules/ServerTypes src/MyWHMS.Web/package-lock.json src/MyWHMS.Web/packages.lock.json
+    Assert-NativeSuccess $LASTEXITCODE 'Generated source and dependency lock audit'
+    if ($drift) { throw "Generated source or dependency lock drift:`n$($drift -join "`n")" }
+    'Generated sources and dependency locks match the checkout.'
+} finally {
+    try {
+        $machineSettings | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $report 'machine-settings.json')
+    } finally {
+        try {
+            foreach ($path in $createdFiles) { [IO.File]::Delete($path) }
+            if ($createdDirectory) { [IO.Directory]::Delete($createdDirectory) }
+        } finally { Pop-Location }
+    }
+}
