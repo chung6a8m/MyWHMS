@@ -97,12 +97,12 @@ public static class ProductUnitSnapshots
 internal static class ProductUnitConfiguration
 {
     internal static int? LockBaseUnitForCapture(IDbConnection connection, int productId) =>
-        connection.Query<int?>("SELECT BaseUnitMeasureId FROM dbo.Product WITH (HOLDLOCK) WHERE Id = @productId;",
+        connection.Query<int?>("SELECT BaseUnitMeasureId FROM dbo.Product WITH (HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
             new { productId }).SingleOrDefault();
 
     internal static int? LockBaseUnitForChange(IUnitOfWork unitOfWork, int productId) =>
         BusinessUnitOfWork.RequireActiveConnection(unitOfWork).Query<int?>(
-            "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK) WHERE Id = @productId;",
+            "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
             new { productId }).SingleOrDefault();
 }
 

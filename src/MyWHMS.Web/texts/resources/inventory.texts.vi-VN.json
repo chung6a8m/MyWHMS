@@ -1,0 +1,12 @@
+{
+  "WHMS.Inventory.InvalidQuantityPost": "Hãy cung cấp nghiệp vụ kho hợp lệ và số lượng chính xác khác 0 cho từng dòng.",
+  "WHMS.Inventory.ProductNotPhysical": "Chỉ sản phẩm vật lý đang tồn tại mới được ghi sổ kho.",
+  "WHMS.Inventory.InventoryBaseUnitMismatch": "Dòng ghi sổ phải dùng đơn vị tính cơ sở hiện tại của sản phẩm.",
+  "WHMS.Inventory.InventoryQuantityOverflow": "Tồn kho sau nghiệp vụ vượt phạm vi số lượng được hỗ trợ.",
+  "WHMS.Inventory.InsufficientOnHand": "Số lượng xuất vượt quá tồn kho thực tế.",
+  "WHMS.Inventory.InventoryReplayConflict": "Nghiệp vụ hoặc chứng từ nguồn đã được ghi sổ với nội dung khác.",
+  "WHMS.Inventory.InventoryBusy": "Kho đang xử lý nghiệp vụ khác. Hãy thử lại với cùng mã nghiệp vụ.",
+  "WHMS.Inventory.InventoryBaseUnitLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi đơn vị tính cơ sở.",
+  "WHMS.Inventory.InventoryPhysicalLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi thuộc tính vật lý.",
+  "WHMS.Inventory.InventoryCurrencyLocked": "Công ty đã có lịch sử kho nên không thể đổi đồng tiền cơ sở."
+}

@@ -6,7 +6,7 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 |---|---|---|
 | Q-01 | Owner-approved local-only pinned Serenity Docs reference on 2026-12-07. Public redistribution remains blocked. See the [vendor runbook](../../scripts/vendor/README.md#serenity-docs-local-only-reference). | 00A |
 | Q-02 | Exact NuGet template availability; no silent downgrade; verify template options/output and SDK/Node compatibility | 00B |
-| Q-03 | Minimum SQL Server version, migration compatibility, numeric limits and lock strategy | 00B/02A |
+| Q-03 | WHMS-02A qualifies SQL Server 2019 at compatibility level 150, exact `decimal(19,6)` quantities and transaction-owned locks on the laptop. Application migration and race receipts are part of the [02A acceptance](../acceptance/WHMS-02A.md). Production deployment qualification remains due in WHMS-06B. | 00B/02A |
 | Q-04 | Negative stock precedence (default deny; warehouse/product override), authorization and protected reservations; zero/negative available semantics | 02B |
 | Q-05 | Insufficient stock on Confirm: reject, partial allocation/backorder, or deferred fulfillment; reallocation and cancellation | 02B |
 | Q-06 | Negative provisional cost source, deficit settlement order, partial cover, transfer/return/reversal cost treatment | 02C |
