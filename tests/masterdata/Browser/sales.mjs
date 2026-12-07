@@ -148,11 +148,12 @@ try {
     await seedStock(warehouseId, vendorId, otherProduct, base);
     await seedStock(warehouseId, vendorId, otherProduct, base);
     await culture("vi-VN");
-    await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: so, stockPath: delivery,
+    const hardening = await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: so, stockPath: delivery,
         partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
-        parentLabel: local.order, warehouseId, base, product, otherProduct });
+        parentLabel: local.order, warehouseId, base, alternate, tax, product, otherProduct });
+    evidence.sql = hardening.sql;
     assert.deepEqual(evidence.pageErrors, []);
-    assert.deepEqual(evidence.consoleErrors, ["Failed to load resource: the server responded with a status of 400 (Bad Request)"]);
+    assert.deepEqual([...evidence.consoleErrors].sort(), hardening.expectedConsole.sort());
     evidence.status = "passed";
 } catch (error) {
     evidence.error = error.stack;

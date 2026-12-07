@@ -141,11 +141,12 @@ try {
     const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate receipt product",
         UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
     await culture("vi-VN");
-    await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: po, stockPath: receipt,
+    const hardening = await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: po, stockPath: receipt,
         partnerField: "VendorId", partnerId: vendorId, parentField: "PurchaseOrderId", lineField: "PurchaseOrderLineId",
-        parentLabel: local.po, warehouseId, base, product, otherProduct });
+        parentLabel: local.po, warehouseId, base, alternate, tax, product, otherProduct });
+    evidence.sql = hardening.sql;
     assert.deepEqual(evidence.pageErrors, []);
-    assert.deepEqual(evidence.consoleErrors, ["Failed to load resource: the server responded with a status of 400 (Bad Request)"]);
+    assert.deepEqual([...evidence.consoleErrors].sort(), hardening.expectedConsole.sort());
     evidence.status = "passed";
 } catch (error) {
     evidence.error = error.stack;
