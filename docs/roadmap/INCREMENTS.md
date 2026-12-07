@@ -25,7 +25,7 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 | 04R | Cross-module command identity and recovery, SQL enforcement of frozen count watermarks, independent valuation and historical fingerprints. **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)**; [acceptance](../acceptance/WHMS-04R.md) · [closeout](../acceptance/evidence/WHMS-04R-CLOSEOUT.md). | G-IDEMP,G-REC,G-SEC,G-TXN,G-CONC,G-MIG,G-VAL |
 | 05A | Linked returns, original costs and fulfillment dependencies. The [Owner-approved entry](../acceptance/WHMS-05A-ENTRY.md) records the source mapping, frozen UOM and applicable Q-06/Q-10 rules. **CLOSED (LOCAL VERIFIED)** after regression of prior commercial and warehouse workflows. [Closeout](../acceptance/WHMS-05A.md) | G-QTY,G-VAL,G-REV,G-STATE |
 | 05B | Scoped stock, movement, transaction and commercial reports, dashboard, XLSX and browser print. **CLOSED (LOCAL VERIFIED)**. [Entry](../acceptance/WHMS-05B-ENTRY.md) · [Closeout](../acceptance/WHMS-05B.md) | G-SEC,G-QTY,G-VAL,G-I18N |
-| 05C | File authorization and safe storage, remaining mapped utilities; no unsupported parity claim | G-SEC,G-PARITY |
+| 05C | Warehouse-owned attachments, private account Todo and native account utility regression. **CLOSED (LOCAL VERIFIED)**. [Entry](../acceptance/WHMS-05C-ENTRY.md) · [Closeout](../acceptance/WHMS-05C.md) | G-SEC,G-MIG,G-I18N,G-PARITY (scoped mapping and behavior) |
 | 06A | Full golden scenario, all applicable gates, security/concurrency/recovery regressions, baseline coverage | all applicable business gates |
 | 06B | Linux deployment, secrets, backups, restore, migration and rollback drill | G-DEPLOY,G-REC,G-MIG |
 
