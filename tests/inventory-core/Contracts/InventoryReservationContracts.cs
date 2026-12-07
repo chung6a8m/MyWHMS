@@ -220,7 +220,8 @@ internal static class InventoryReservationContracts
         }
 
         QuantityPost Request(string type, params QuantityMovement[] movements) =>
-            new(Guid.NewGuid(), type, ++documentId, new DateOnly(2026, 12, 7), movements);
+            new(Guid.NewGuid(), type, ++documentId, new DateOnly(2026, 12, 7),
+                movements.Select(WithZeroAcquisitionCost).ToArray());
 
         void RejectDelivery(string assertion, string code, QuantityMovement movement)
         {

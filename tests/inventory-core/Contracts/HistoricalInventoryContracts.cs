@@ -71,6 +71,16 @@ internal sealed class HistoricalInventoryContracts(
             (int)Execute(master, "SELECT COUNT(*) FROM dbo.InventoryLedger")! == 0);
 
         var rolledBack = Request(product, originalUnit);
+        Commit(master, work => SaveSettings(work, new() { BusinessTimeZone = "UTC" }));
+        Check("02C-DATE timezone is editable before any durable inventory history", ReadTimeZone() == "UTC");
+        using (var edit = BusinessUnitOfWork.Begin(master))
+        {
+            SaveSettings(edit, new() { BusinessTimeZone = "Asia/Ho_Chi_Minh" });
+            RejectSql("02C-DATE posting waits behind a pending timezone change", 1222,
+                () => PostCommitted(rolledBack));
+        }
+        Check("02C-DATE rollback preserves the previous committed timezone", ReadTimeZone() == "UTC");
+        Commit(master, work => SaveSettings(work, new() { BusinessTimeZone = "Asia/Ho_Chi_Minh" }));
         using (var post = BusinessUnitOfWork.Begin(poster))
         {
             posting.Post(post, rolledBack);
@@ -102,7 +112,7 @@ internal sealed class HistoricalInventoryContracts(
         Check($"{test} currency stays USD after the posting rollback", ReadCurrency() == "USD");
         Commit(master, work => SaveSettings(work, new() { BaseCurrency = "VND" }));
 
-        var postFirst = Request(product, originalUnit);
+        var postFirst = Request(product, originalUnit, acquisitionCost: 2m);
         using (var edit = BusinessUnitOfWork.Begin(master))
         {
             SaveSettings(edit, new() { BaseCurrency = "EUR" });
@@ -115,6 +125,8 @@ internal sealed class HistoricalInventoryContracts(
             posting.Post(post, postFirst);
             RejectSql($"{test} concurrent edit waits for the first durable post", 1222,
                 () => Commit(master, work => SaveSettings(work, new() { BaseCurrency = "EUR" })));
+            RejectSql("02C-DATE a timezone change waits for the first durable post", 1222,
+                () => Commit(master, work => SaveSettings(work, new() { BusinessTimeZone = "UTC" })));
             post.Commit();
         }
         Reject($"{test} retry cannot change currency after first posting", "InventoryCurrencyLocked",
@@ -128,13 +140,27 @@ internal sealed class HistoricalInventoryContracts(
         RequireZeroHistory($"{test} zero balance retains durable history", product, originalUnit);
         Reject($"{test} zero balance still freezes the company currency", "InventoryCurrencyLocked",
             () => Commit(master, work => SaveSettings(work, new() { BaseCurrency = "EUR" })));
+        Reject("02C-DATE zero balance keeps the historical timezone frozen", "InventoryTimeZoneLocked",
+            () => Commit(master, work => SaveSettings(work, new() { BusinessTimeZone = "UTC" })));
+        RejectSql("02C-DATE direct SQL cannot bypass the historical timezone lock", 51051,
+            () => Execute(master, "UPDATE dbo.CompanySettings SET BusinessTimeZone = 'UTC' WHERE Id = 1"));
         RejectSql($"{test} raw master update cannot bypass the company currency reference", 547,
             () => Execute(master, "UPDATE dbo.CompanySettings SET BaseCurrency = 'EUR' WHERE Id = 1"));
-        Commit(master, work => SaveSettings(work, new() { BaseCurrency = "VND", DisplayDecimals = 4 }));
+        Commit(master, work => SaveSettings(work, new()
+        {
+            BaseCurrency = "VND", BusinessTimeZone = "Asia/Ho_Chi_Minh", DisplayDecimals = 4
+        }));
         Check($"{test} unchanged currency and display precision save without changing operation currencies",
             ReadCurrency() == "VND" && ReadOperationCurrency(master, postFirst) == "VND" &&
             ReadOperationCurrency(master, zero) == "VND" &&
             (short)Execute(master, "SELECT DisplayDecimals FROM dbo.CompanySettings WHERE Id = 1")! == 4);
+        Check("02C-VAL currency and display edits preserve nonzero valued history after depletion",
+            Equals(Execute(master, "SELECT ValueDelta FROM dbo.InventoryLedger WHERE OperationId = @id",
+                ("@id", postFirst.OperationId)), 6.246912m) &&
+            Equals(Execute(master, "SELECT ValueDelta FROM dbo.InventoryLedger WHERE OperationId = @id",
+                ("@id", zero.OperationId)), -6.246912m) &&
+            Equals(Execute(master, "SELECT InventoryValue FROM dbo.InventoryBalance WHERE ProductId = @product",
+                ("@product", product)), 0m));
     }
 
     private void VerifyProductHistory(ProductHistoryCase rule)
@@ -212,9 +238,9 @@ internal sealed class HistoricalInventoryContracts(
                 ("@productId", product)) == $"Saved historical {rule.Field}");
     }
 
-    private QuantityPost Request(int productId, int unitId, decimal quantity = TestQuantity) =>
+    private QuantityPost Request(int productId, int unitId, decimal quantity = TestQuantity, decimal? acquisitionCost = null) =>
         new(Guid.NewGuid(), "HistoricalInventoryContract", ++nextDocumentId, new DateOnly(2026, 12, 7),
-            [new(1, warehouseId, productId, unitId, quantity)]);
+            [WithZeroAcquisitionCost(new(1, warehouseId, productId, unitId, quantity, AcquisitionUnitCost: acquisitionCost))]);
 
     private void PostCommitted(QuantityPost request) => Commit(poster, work => posting.Post(work, request));
 
@@ -228,6 +254,9 @@ internal sealed class HistoricalInventoryContracts(
 
     private string? ReadCurrency() =>
         (string?)Execute(master, "SELECT BaseCurrency FROM dbo.CompanySettings WHERE Id = 1");
+
+    private string? ReadTimeZone() =>
+        (string?)Execute(master, "SELECT BusinessTimeZone FROM dbo.CompanySettings WHERE Id = 1");
 
     private static string? ReadOperationCurrency(IDbConnection connection, QuantityPost request) =>
         Execute(connection, "SELECT BaseCurrency FROM dbo.InventoryOperation WHERE OperationId = @operationId",

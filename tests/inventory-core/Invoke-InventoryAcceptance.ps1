@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$PreviousApplicationDirectory,
     [string]$PreviousHead = 'HEAD^',
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,17 +21,18 @@ $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $suffix = [guid]::NewGuid().ToString('N')
 $scratchName = "$($Increment.ToLowerInvariant())-$suffix"
 $scratch = Join-Path $tempRoot $scratchName
-# Both increments run the 02A fixtures, which allowlist this instance prefix and database name.
+# The inherited fixtures allowlist this instance prefix and database name.
 $instance = "MyWhms02A_$suffix"
 $server = "(localdb)\$instance"
 $sqlArgs = @('-S', $server, '-E', '-C', '-b', '-r1', '-l', '15', '-t', '45')
 $freshDb = 'InventoryFresh'
 $upgradeDb = 'InventoryUpgrade'
-$withReservations = $Increment -eq 'WHMS-02B'
-$baselineMigration, $migration = if ($withReservations) {
-    '20261207030000', '20261207040000'
-} else {
-    '20261207020000', '20261207030000'
+$withReservations = $Increment -ne 'WHMS-02A'
+$withValuation = $Increment -eq 'WHMS-02C'
+$baselineMigration, $migration = switch ($Increment) {
+    'WHMS-02A' { '20261207020000', '20261207030000' }
+    'WHMS-02B' { '20261207030000', '20261207040000' }
+    'WHMS-02C' { '20261207040000', '20261207050000' }
 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $receiptPath = Join-Path $report 'inventory-acceptance.json'
@@ -112,6 +113,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ($withReservations) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $reservationOracle)) "$Stage-reservation-sql"
     }
+    if ($withValuation) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $valuationOracle)) "$Stage-valuation-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -120,6 +124,7 @@ function Test-Schema([string]$Database, [string]$Stage) {
     if ([int]$compatibility -lt 150) { throw "SQL compatibility level 150 or greater is required at $Stage." }
     $receipt.checks[$Stage] = @{ status = 'passed'; versions = $versions; compatibilityLevel = $compatibility; sqlLog = "$Stage-sql.log" }
     if ($withReservations) { $receipt.checks[$Stage].reservationSqlLog = "$Stage-reservation-sql.log" }
+    if ($withValuation) { $receipt.checks[$Stage].valuationSqlLog = "$Stage-valuation-sql.log" }
 }
 
 function Read-StockFingerprint([string]$Stage) {
@@ -143,19 +148,27 @@ SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.Inven
     ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
 '@ "$Stage-reservation-fingerprint"
     }
+    if ($withValuation) {
+        Read-Database $freshDb @'
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryDeficit
+    ORDER BY IssueLedgerId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryValueAdjustment
+    ORDER BY ReceiptLedgerId, IssueLedgerId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
+'@ "$Stage-valuation-fingerprint"
+    }
 }
 
 function Add-UpgradeStockSentinel {
-    $null = Read-Database $upgradeDb @'
+    $null = Read-Database $upgradeDb @"
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
-DECLARE @WarehouseId int = (SELECT Id FROM dbo.Warehouse WHERE Name = N'WHMS-02B upgrade sentinel');
-INSERT dbo.UnitMeasure (Name) VALUES (N'WHMS-02B upgrade unit');
+DECLARE @WarehouseId int = (SELECT Id FROM dbo.Warehouse WHERE Name = N'$Increment upgrade sentinel');
+INSERT dbo.UnitMeasure (Name) VALUES (N'$Increment upgrade unit');
 DECLARE @UnitId int = SCOPE_IDENTITY();
-INSERT dbo.ProductGroup (Name) VALUES (N'WHMS-02B upgrade group');
+INSERT dbo.ProductGroup (Name) VALUES (N'$Increment upgrade group');
 DECLARE @GroupId int = SCOPE_IDENTITY();
 INSERT dbo.Product (Number, Name, BaseUnitMeasureId, ProductGroupId)
-VALUES ('WHMS-02B-UPGRADE', N'WHMS-02B upgrade product', @UnitId, @GroupId);
+VALUES ('$($Increment)-UPGRADE', N'$Increment upgrade product', @UnitId, @GroupId);
 DECLARE @ProductId int = SCOPE_IDENTITY();
 DECLARE @OperationId uniqueidentifier = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002';
 INSERT dbo.InventoryOperation (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency)
@@ -165,11 +178,33 @@ VALUES (@OperationId, 1, @WarehouseId, @ProductId, @UnitId, 5.000001);
 INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQuantity)
 VALUES (@WarehouseId, @ProductId, @UnitId, 5.000001);
 COMMIT TRANSACTION;
-'@ 'upgrade-stock-sentinel-insert'
+"@ 'upgrade-stock-sentinel-insert'
+}
+
+function Add-UpgradeReservationSentinel {
+    $null = Read-Database $upgradeDb @'
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DECLARE @OrderId bigint = 825436281965174077;
+INSERT dbo.InventoryReservationOrder (OrderId) VALUES (@OrderId);
+INSERT dbo.InventoryReservation (OrderId, LineId, WarehouseId, ProductId, BaseUnitMeasureId, OriginalQuantity, RemainingQuantity)
+SELECT @OrderId, 1, balance.WarehouseId, balance.ProductId, balance.BaseUnitMeasureId, 1.000001, 1.000001
+FROM dbo.InventoryBalance AS balance
+JOIN dbo.Product AS product ON product.Id = balance.ProductId
+JOIN dbo.Warehouse AS warehouse ON warehouse.Id = balance.WarehouseId
+WHERE product.Number = 'WHMS-02C-UPGRADE' AND warehouse.Name = N'WHMS-02C upgrade sentinel';
+UPDATE balance SET ReservedQuantity = 1.000001
+FROM dbo.InventoryBalance AS balance
+JOIN dbo.InventoryReservation AS reservation
+    ON reservation.WarehouseId = balance.WarehouseId AND reservation.ProductId = balance.ProductId
+WHERE reservation.OrderId = @OrderId;
+COMMIT TRANSACTION;
+'@ 'upgrade-reservation-sentinel-insert'
 }
 
 function Test-UpgradeStockSentinel {
-    $observed = Read-Database $upgradeDb @'
+    $expectedReserved = if ($withValuation) { '1.000001' } else { '0' }
+    $query = @"
 SELECT COUNT(*)
 FROM dbo.InventoryOperation AS op
 JOIN dbo.InventoryLedger AS ledger ON ledger.OperationId = op.OperationId
@@ -181,11 +216,32 @@ WHERE op.OperationId = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002'
   AND op.NegativeAdjustmentReason IS NULL
   AND ledger.LineId = 1 AND ledger.QuantityDelta = 5.000001
   AND ledger.ReservationOrderId IS NULL AND ledger.ReservationLineId IS NULL
-  AND balance.OnHandQuantity = 5.000001 AND balance.ReservedQuantity = 0
-  AND product.Number = 'WHMS-02B-UPGRADE' AND warehouse.Name = N'WHMS-02B upgrade sentinel';
-'@ 'upgrade-stock-sentinel-check'
-    if ($observed -cne '1') { throw 'The reservation migration lost or altered the baseline stock sentinel.' }
+  AND balance.OnHandQuantity = 5.000001 AND balance.ReservedQuantity = $expectedReserved
+  AND product.Number = '$($Increment)-UPGRADE' AND warehouse.Name = N'$Increment upgrade sentinel'
+"@
+    if ($withValuation) {
+        $query += @'
+
+  AND op.DocumentDate IS NULL
+  AND ledger.AcquisitionUnitCost IS NULL AND ledger.OriginalLedgerId IS NULL
+  AND ledger.UnitCost IS NULL AND ledger.ValueDelta IS NULL
+  AND ledger.PriorBasisQuantity IS NULL AND ledger.PriorBasisValue IS NULL
+  AND balance.InventoryValue IS NULL AND balance.BasisQuantity IS NULL AND balance.BasisValue IS NULL
+  AND EXISTS (
+      SELECT 1
+      FROM dbo.InventoryReservation AS reservation
+      JOIN dbo.InventoryReservationOrder AS reservationOrder ON reservationOrder.OrderId = reservation.OrderId
+      WHERE reservation.OrderId = 825436281965174077 AND reservation.LineId = 1 AND reservationOrder.ReleaseAction IS NULL
+        AND reservation.WarehouseId = balance.WarehouseId AND reservation.ProductId = balance.ProductId
+        AND reservation.BaseUnitMeasureId = balance.BaseUnitMeasureId
+        AND reservation.OriginalQuantity = 1.000001 AND reservation.RemainingQuantity = 1.000001 AND reservation.ReleasedQuantity = 0
+  )
+'@
+    }
+    $observed = Read-Database $upgradeDb $query 'upgrade-stock-sentinel-check'
+    if ($observed -cne '1') { throw 'The candidate migration lost or altered the baseline stock sentinel.' }
     $receipt.checks.upgrade.stockSentinel = 'preserved'
+    if ($withValuation) { $receipt.checks.upgrade.legacyValuation = 'unvalued' }
 }
 
 function Invoke-InventoryFixture([string]$Source, [string]$Application) {
@@ -255,6 +311,10 @@ try {
         $reservationOracle = Join-Path $source 'tests/inventory-core/Assert-ReservationSchema.sql'
         $receipt.reservationOracleSha256 = (Get-FileHash -LiteralPath $reservationOracle).Hash
     }
+    if ($withValuation) {
+        $valuationOracle = Join-Path $source 'tests/inventory-core/Assert-ValuationSchema.sql'
+        $receipt.valuationOracleSha256 = (Get-FileHash -LiteralPath $valuationOracle).Hash
+    }
     $receipt.sdk = (Invoke-Logged dotnet @('--version') 'dotnet-version').lines[0]
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
@@ -275,7 +335,13 @@ try {
     $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name, Description) VALUES (N'$Increment upgrade sentinel', N'From the baseline publish');" 'upgrade-sentinel-insert'
     if ($withReservations) {
         Add-UpgradeStockSentinel
+        if ($withValuation) { Add-UpgradeReservationSentinel }
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $oracle)) 'baseline-sql'
+    }
+    if ($withValuation) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $upgradeDb, '-i', $reservationOracle)) 'baseline-reservation-sql'
+        $baselineOracle, $baselineLog, $expectedError, $expectedText = $valuationOracle, 'baseline-valuation-sql', 51050, 'The inventory valuation schema is missing.'
+    } elseif ($withReservations) {
         $baselineOracle, $baselineLog, $expectedError, $expectedText = $reservationOracle, 'baseline-reservation-sql', 51040, 'The inventory reservation schema is missing.'
     } else {
         $baselineOracle, $baselineLog, $expectedError, $expectedText = $oracle, 'baseline-sql', 51030, 'An inventory core table is missing.'
@@ -286,6 +352,7 @@ try {
     }
     $receipt.checks.baseline = @{ status = 'passed'; versions = $baselineVersions; oracleExit = $negative.exit; sqlError = $expectedError; sqlLog = "$baselineLog.log" }
     if ($withReservations) { $receipt.checks.baseline.coreSqlLog = 'baseline-sql.log' }
+    if ($withValuation) { $receipt.checks.baseline.reservationSqlLog = 'baseline-reservation-sql.log' }
 
     Invoke-Migration $application $upgradeDb 'upgrade'
     Test-Schema $upgradeDb 'upgrade'
@@ -302,12 +369,22 @@ try {
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {
         throw 'The fixture did not leave any posted stock history to verify after migration repeat.'
     }
+    if ($withValuation) {
+        $valuationsExist = Read-Database $freshDb @'
+SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryLedger WHERE ValueDelta IS NOT NULL)
+    AND EXISTS (SELECT 1 FROM dbo.InventoryDeficit)
+    AND EXISTS (SELECT 1 FROM dbo.InventoryValueAdjustment) THEN 1 ELSE 0 END;
+'@ 'repeat-valuation-sentinel-count'
+        if ($valuationsExist -cne '1') {
+            throw 'The fixture did not leave valued stock, a deficit layer and a value adjustment for migration repeat.'
+        }
+    }
 
     $before = @(Read-StockFingerprint 'before-repeat')
     Invoke-Migration $application $freshDb 'repeat'
     Test-Schema $freshDb 'repeat'
     $after = @(Read-StockFingerprint 'after-repeat')
-    $fingerprintCount = if ($withReservations) { 7 } else { 3 }
+    $fingerprintCount = if ($withValuation) { 9 } elseif ($withReservations) { 7 } else { 3 }
     if ($before.Count -ne $fingerprintCount -or @($before | Where-Object { $_ -cnotmatch '^[A-F0-9]{64}$' }).Count -ne 0) {
         throw 'The expected inventory SHA-256 fingerprints are missing. See the before-repeat fingerprint logs.'
     }

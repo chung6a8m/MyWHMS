@@ -20,6 +20,7 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != "Invent
 
 var connectionString = configuration.ConnectionString;
 HistoricalInventoryContracts.Run(connectionString);
+InventoryValuationContracts.Run(connectionString);
 InventoryReservationContracts.Run(connectionString);
 NegativeStockContracts.Run(connectionString);
 using var observer = OpenConnection(connectionString);
@@ -37,11 +38,11 @@ AddGrant(observer, userId, first);
 AddGrant(observer, userId, second);
 var posting = new QuantityPosting(new InventoryFixtureContext(Principal(userId), WarehousePermissionKeys.Post));
 const decimal largestQuantity = 9999999999999.999999m;
-var businessDate = new DateOnly(2026, 12, 7);
+var documentDate = new DateOnly(2026, 12, 7);
 
 QuantityMovement Move(long line, int warehouse, decimal quantity) => new(line, warehouse, product, unit, quantity);
 QuantityPost Request(long document, params QuantityMovement[] movements) =>
-    new(Guid.NewGuid(), "QuantityFixture", document, businessDate, movements);
+    new(Guid.NewGuid(), "QuantityFixture", document, documentDate, movements.Select(WithZeroAcquisitionCost).ToArray());
 
 var receive = Request(1, Move(1, first, 7.654321m), Move(2, first, 2.345679m), Move(3, second, 4.000001m));
 var before = (string)Execute(observer, "SELECT CONVERT(varchar(33), SYSUTCDATETIME(), 126);")!;
@@ -54,11 +55,12 @@ Check("02A-LEDGER-01 all three authoritative ledger deltas match the source line
     LedgerDelta(observer, receive, 1, first, product, unit) == 7.654321m &&
     LedgerDelta(observer, receive, 2, first, product, unit) == 2.345679m &&
     LedgerDelta(observer, receive, 3, second, product, unit) == 4.000001m);
-Check("02A-LEDGER-02 operation stores document identity, separate business date, UTC audit time and VND",
+Check("02A-LEDGER-02 operation stores document identity, source date, local business date, UTC audit time and VND",
     Execute(observer, """
         SELECT COUNT(*) FROM dbo.InventoryOperation
         WHERE OperationId = @Operation AND DocumentType = 'QuantityFixture' AND DocumentId = 1
-          AND BusinessDate = DATEFROMPARTS(2026, 12, 7)
+          AND DocumentDate = DATEFROMPARTS(2026, 12, 7)
+          AND BusinessDate = CONVERT(date, DATEADD(hour, 7, PostedAtUtc))
           AND PostedAtUtc BETWEEN CONVERT(datetime2, @Before, 126) AND SYSUTCDATETIME() AND BaseCurrency = 'VND';
         """, ("@Operation", receive.OperationId), ("@Before", before)) is 1);
 
@@ -77,8 +79,8 @@ Check("02A-IDEMP-01 order-independent replay preserves the original operation id
     new QuantityPostResult(receive.OperationId, true));
 foreach (var changed in new[]
 {
-    receive with { Movements = [Move(1, first, 7.654320m), receive.Movements[1], receive.Movements[2]] },
-    receive with { BusinessDate = businessDate.AddDays(1) },
+    receive with { Movements = [WithZeroAcquisitionCost(Move(1, first, 7.654320m)), receive.Movements[1], receive.Movements[2]] },
+    receive with { DocumentDate = documentDate.AddDays(1) },
     receive with { DocumentId = 100 },
     receive with { OperationId = Guid.NewGuid() }
 })
@@ -223,7 +225,7 @@ var secondUser = CreateUser(observer, "quantity-fixture-second-warehouse");
 AddGrant(observer, secondUser, second);
 var secondWarehousePosting = new QuantityPosting(
     new InventoryFixtureContext(Principal(secondUser), WarehousePermissionKeys.Post));
-var alteredReplay = sameOperation with { Movements = [new QuantityMovement(1, second, raceProduct, unit, 0.25m)] };
+var alteredReplay = sameOperation with { Movements = [new QuantityMovement(1, second, raceProduct, unit, 0.25m, AcquisitionUnitCost: 0m)] };
 Reject("02A-SEC-03 altered operation replay still requires scope over stored movements", "WarehouseScopeDenied",
     () => Commit(alteredReplay, secondWarehousePosting));
 Reject("02A-SEC-03 alternate operation ID still requires scope over the stored document", "WarehouseScopeDenied",

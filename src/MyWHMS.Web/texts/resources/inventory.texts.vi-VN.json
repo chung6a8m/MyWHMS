@@ -16,5 +16,15 @@
   "WHMS.Inventory.InventoryReservationNotFound": "Không tìm thấy giữ chỗ đã xác nhận cho đơn bán.",
   "WHMS.Inventory.InsufficientAvailableStock": "Số lượng có thể sử dụng không đủ để xác nhận toàn bộ đơn bán.",
   "WHMS.Inventory.ReservedStockProtected": "Nghiệp vụ sẽ sử dụng tồn kho đã được giữ cho dòng đơn bán khác.",
-  "WHMS.Inventory.InvalidReservationConsumption": "Giao hàng phải sử dụng phần giữ chỗ còn hiệu lực của đúng dòng đơn bán và số lượng đã giữ."
+  "WHMS.Inventory.InvalidReservationConsumption": "Giao hàng phải sử dụng phần giữ chỗ còn hiệu lực của đúng dòng đơn bán và số lượng đã giữ.",
+  "WHMS.Inventory.InventoryTimeZoneLocked": "Công ty đã có lịch sử kho nên không thể đổi múi giờ nghiệp vụ.",
+  "WHMS.Inventory.InventoryUnvaluedStock": "Tồn kho cũ chưa có định giá. Cần định giá đầu kỳ được phê duyệt trước khi ghi sổ tiếp.",
+  "WHMS.Inventory.InventoryAcquisitionCostRequired": "Hãy nhập giá vốn nhập kho, kể cả khi giá vốn bằng 0.",
+  "WHMS.Inventory.InvalidInventoryCostInput": "Giá vốn nhập kho không hợp lệ cho nghiệp vụ này.",
+  "WHMS.Inventory.InventoryProvisionalCostUnavailable": "Chưa có căn cứ giá vốn tạm tính cho số lượng tồn âm.",
+  "WHMS.Inventory.InventoryValuationOverflow": "Giá vốn hoặc giá trị tồn kho vượt phạm vi được hỗ trợ.",
+  "WHMS.Inventory.InvalidInventoryReturn": "Dòng trả hàng phải khớp với nghiệp vụ nguồn đã định giá và không vượt số lượng có thể trả.",
+  "WHMS.Inventory.InventoryReturnValuationConflict": "Giá vốn gốc của dòng trả hàng sẽ làm giá trị tồn kho không hợp lệ.",
+  "WHMS.Inventory.InventoryTransferIntoDeficit": "Chưa hỗ trợ chuyển hàng vào kho đang thiếu tồn cho sản phẩm này.",
+  "WHMS.Inventory.InventoryValuationStateInvalid": "Dữ liệu định giá tồn kho không khớp với số lượng hoặc thiếu hụt đã ghi sổ."
 }
