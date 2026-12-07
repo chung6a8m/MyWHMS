@@ -92,3 +92,11 @@ The Owner authorized separate PRs for WHMS-04A through WHMS-04C, in sequence in 
 **Stock-count Q-10.** Capture counted quantities, frozen UOM, book stock and movement position at confirmation. Stock movements remain available during the count. If any counted warehouse/product has a committed movement after confirmation, reject the whole posting and recount from a new snapshot. An issue followed by compensation or an offsetting movement still makes the snapshot stale. Apply the existing reservation guards and whole-operation reversal rules to stock variances.
 
 Reject confirmation for a counted item with negative on-hand stock until that deficit is resolved. Value a positive variance at the warehouse's current moving average when on-hand is positive. When on-hand is zero, require an explicit acquisition cost per base unit and allow zero. A count that matches the books completes with its audit and no stock movement. A fresh count corrects an audit-only count.
+
+## WHMS-05A commercial returns approved 2026-12-07
+
+A purchase or sales return references one effective posted receipt or delivery, including after the associated PO or SO ends. A return and its reversal change inventory quantity and valuation. The original order state, fulfillment and reservation stay as recorded. Derive the return warehouse and product from the original line. Enter the returned quantity in the source line's original UOM at its frozen conversion factor, or in its base UOM at factor 1.
+
+Before reversing the source receipt or delivery, cancel every Draft or Confirmed return and reverse every effective posted return. Apply the existing Q-06 and Q-10 guards and the source workflow's existing reversal rules. [05A entry contract](../acceptance/WHMS-05A-ENTRY.md)
+
+The Owner authorized separate WHMS-05A through WHMS-05C pull requests and merges in roadmap order from the existing checkout, each after a local verification closeout. Hosted CI completion is outside this closeout basis.

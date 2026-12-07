@@ -249,7 +249,7 @@ interface StockOperationResult extends ServiceResponse {
 }
 
 type StockAction = "Post" | "Reverse" | "Dispatch" | "Receive" | "ReverseReceipt" | "ReverseDispatch";
-type StockNamespace = "PurchaseReceipt" | "SalesDelivery" | "WarehouseTransfer" | "StockAdjustment" | "StockCount";
+type StockNamespace = "PurchaseReceipt" | "SalesDelivery" | "WarehouseTransfer" | "StockAdjustment" | "StockCount" | "CommercialReturn";
 
 interface PendingStockOperation {
     version: 1;

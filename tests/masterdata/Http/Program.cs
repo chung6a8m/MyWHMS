@@ -258,6 +258,11 @@ try
         if (Environment.GetEnvironmentVariable("MYWHMS_COUNTS") == "1")
             await StockCountSecurityMatrix.Run(admin, viewer, adminId, viewerId);
         await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_COUNTS_BROWSER_SCRIPT", adminId);
+        if (Environment.GetEnvironmentVariable("MYWHMS_RETURNS") == "1")
+        {
+            var returns = await ReturnSecurityMatrix.Run(admin, viewer, adminId, viewerId);
+            await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_RETURNS_BROWSER_SCRIPT", adminId, returns);
+        }
     }
     finally
     {

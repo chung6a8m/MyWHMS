@@ -17,18 +17,20 @@ param(
     [string]$AdjustmentBaselineDirectory,
     [string]$CountBaselineDirectory,
     [string]$WarehouseBaselineDirectory,
+    [string]$ReturnBaselineDirectory,
     [switch]$BaselineOnly,
     [switch]$TerminalGuardBaseline,
     [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
-$withWarehouseHardening = $Increment -eq 'WHMS-04R'
+$withReturns = $Increment -eq 'WHMS-05A'
+$withWarehouseHardening = $Increment -eq 'WHMS-04R' -or $withReturns
 $withCount = $Increment -eq 'WHMS-04C' -or $withWarehouseHardening
 $withAdjustment = $Increment -eq 'WHMS-04B' -or $withCount
 $withTransfer = $Increment -eq 'WHMS-04A' -or $withAdjustment
@@ -47,6 +49,7 @@ if ($withTransfer -and !$TransferBaselineDirectory) { throw 'Provide the qualifi
 if ($withAdjustment -and !$AdjustmentBaselineDirectory) { throw 'Provide the qualified WHMS-04A baseline publish.' }
 if ($withCount -and !$CountBaselineDirectory) { throw 'Provide the qualified WHMS-04B baseline publish.' }
 if ($withWarehouseHardening -and !$WarehouseBaselineDirectory) { throw 'Provide the qualified WHMS-04C reviewed baseline publish.' }
+if ($withReturns -and !$ReturnBaselineDirectory) { throw 'Provide the qualified WHMS-04R closed baseline publish.' }
 if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
     throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
 }
@@ -55,6 +58,7 @@ $transferBaselineHead = '713290100ca9c558908f69cac315bebc49fa90c2'
 $adjustmentBaselineHead = 'e49719d5f5b4e67fb72d3b3df1ab4618545b1b1a'
 $countBaselineHead = '9565e97e7c99f4890f5e4e73194cf42d06770ee0'
 $warehouseBaselineHead = '9a25af1ee5513d07414bb5245d186e03b2462e95'
+$returnBaselineHead = '61dc492ca130965227488af281c6c2f890c43ba7'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -88,6 +92,7 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-04B' { '20261207050000', '20261207160000' }
     'WHMS-04C' { '20261207050000', '20261207180000' }
     'WHMS-04R' { '20261207050000', '20261207190000' }
+    'WHMS-05A' { '20261207050000', '20261207200000' }
 }
 $candidateMigrations = if ($withWarehouseHardening) { $migration }
     elseif ($withCount) { '20261207170000', $migration }
@@ -107,6 +112,7 @@ $fingerprintCount = switch ($Increment) {
     'WHMS-04B' { 11 }
     'WHMS-04C' { 11 }
     'WHMS-04R' { 11 }
+    'WHMS-05A' { 11 }
 }
 $latestWarehouseFacts = if (!$withWarehouseHardening) { 0 } else { 1800 }
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -223,6 +229,9 @@ IF (SELECT COUNT(*) FROM dbo.NumberSequence
 PRINT '04R-SCHEMA PASS: enabled count watermark trigger';
 '@)) "$Stage-warehouse-hardening-sql"
     }
+    if ($withReturns) {
+        $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $returnOracle)) "$Stage-returns-sql"
+    }
     $versions = @(Read-Versions $Database $Stage)
     if (($versions -join ',') -cne (($baselineVersions + $candidateMigrations) -join ',')) {
         throw "Unexpected migration history at $Stage. See $Stage-versions.log."
@@ -239,6 +248,7 @@ PRINT '04R-SCHEMA PASS: enabled count watermark trigger';
     if ($withTransfer) { $receipt.checks[$Stage].transferSqlLog = "$Stage-transfer-sql.log" }
     if ($withAdjustment) { $receipt.checks[$Stage].adjustmentSqlLog = "$Stage-adjustment-sql.log" }
     if ($withCount) { $receipt.checks[$Stage].countSqlLog = "$Stage-count-sql.log" }
+    if ($withReturns) { $receipt.checks[$Stage].returnSqlLog = "$Stage-returns-sql.log" }
 }
 
 function Get-WarehouseFingerprintGroups([int]$Version) {
@@ -259,6 +269,10 @@ function Get-WarehouseFingerprintGroups([int]$Version) {
         $groups.StockCountAudit = 'dbo.StockCountAudit ORDER BY CountId, Revision'
         $groups.InventoryDocumentCountVariance = 'dbo.InventoryDocumentCountVariance ORDER BY DocumentId, LineId'
         $groups['NumberSequence.StockCount'] = "dbo.NumberSequence WHERE SequenceKey = 'StockCount' ORDER BY Id"
+    }
+    if ($Version -ge 2000) {
+        $groups.CommercialReturn = 'dbo.CommercialReturn ORDER BY DocumentId'
+        $groups['NumberSequence.CommercialReturn'] = "dbo.NumberSequence WHERE SequenceKey = 'CommercialReturn' ORDER BY Id"
     }
     return $groups
 }
@@ -560,7 +574,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     [switch]$LegacyApplication, [switch]$BeforeSalesApplication, [string]$LogName) {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'transfer-upgrade-replay', 'adjustment-upgrade', 'count-upgrade', 'count-upgrade-replay' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade', 'transfer-upgrade-replay', 'adjustment-upgrade', 'count-upgrade', 'count-upgrade-replay', 'returns-upgrade', 'returns-upgrade-replay' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -577,6 +591,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
         if ($withTransfer -and $Mode -in 'fresh', 'transfer-upgrade', 'transfer-upgrade-replay') { $buildArgs += '-p:IncludeTransferContracts=true' }
         if ($withAdjustment -and $Mode -in 'fresh', 'adjustment-upgrade') { $buildArgs += '-p:IncludeAdjustmentContracts=true' }
         if ($withCount -and $Mode -in 'fresh', 'count-upgrade', 'count-upgrade-replay', 'count-hardening') { $buildArgs += '-p:IncludeCountContracts=true' }
+        if ($withReturns -and $Mode -like 'returns*') { $buildArgs += '-p:IncludeCommercialReturnContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
     } finally { Pop-Location }
 
@@ -585,14 +600,14 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     Copy-Item -LiteralPath (Join-Path $output $fixture) -Destination $destination
     try {
         $fixtureHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-        if ($database -eq $freshDb) { $receipt.fixtureAssemblySha256 = $fixtureHash }
+        if ($database -eq $freshDb -and $Mode -notlike 'returns*') { $receipt.fixtureAssemblySha256 = $fixtureHash }
         $launchArguments = @('exec', '--depsfile', 'MyWHMS.Web.deps.json', '--runtimeconfig', 'MyWHMS.Web.runtimeconfig.json', $fixture)
         Invoke-DotnetChild $Application $launchArguments @{
             MYWHMS_INVENTORY_SQL = New-TestConnection $database
             MYWHMS_INVENTORY_HARDENING = $Mode
         } $log
         $receipt.checks[$log] = @{ status = 'passed'; outputLog = "$log.stdout.log"; assemblySha256 = $fixtureHash }
-        if ($withDocuments -and $database -eq $freshDb -and $Mode -ne 'count-hardening') {
+        if ($withDocuments -and $database -eq $freshDb -and $Mode -ne 'count-hardening' -and $Mode -notlike 'returns*') {
             $before = @(Read-StockFingerprint 'before-restart' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
             Invoke-DotnetChild $Application $launchArguments @{
                 MYWHMS_INVENTORY_SQL = New-TestConnection $freshDb
@@ -603,6 +618,16 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
             $receipt.checks.restart = @{ status = 'passed'; outputLog = 'fixture-restart.stdout.log'; stockFingerprints = 'preserved' }
         }
     } finally { Remove-Item -LiteralPath $destination }
+}
+
+function Invoke-ReturnFixture([string]$Database, [string]$Mode) {
+    Invoke-InventoryFixture $source $application $Mode -LogName "fixture-$Mode"
+    $replay = "$Mode-replay"
+    $before = @(Read-StockFingerprint "before-$replay" $Database -IncludePurchasing -IncludeSales -WarehouseVersion 2000)
+    Invoke-InventoryFixture $source $application $replay -LogName "fixture-$replay"
+    $after = @(Read-StockFingerprint "after-$replay" $Database -IncludePurchasing -IncludeSales -WarehouseVersion 2000)
+    Assert-StockFingerprint $before $after $replay -IncludePurchasing -IncludeSales -WarehouseVersion 2000
+    $receipt.checks["fixture-$replay"].stockFingerprints = 'preserved'
 }
 
 function Invoke-CleanupStep([string]$Name, [scriptblock]$Action) {
@@ -756,6 +781,11 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $warehouseBaselineHead, $receipt.head) 'warehouse-baseline-ancestor'
         $receipt.warehouseBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $WarehouseBaselineDirectory).Path $warehouseBaseline $warehouseBaselineHead
     }
+    if ($withReturns) {
+        $returnBaseline = Join-Path $scratch 'return-baseline'
+        $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $returnBaselineHead, $receipt.head) 'return-baseline-ancestor'
+        $receipt.returnBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ReturnBaselineDirectory).Path $returnBaseline $returnBaselineHead
+    }
 
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
@@ -772,6 +802,10 @@ try {
     if ($withDocuments) {
         $documentOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentSchema.sql'
         $receipt.documentOracleSha256 = (Get-FileHash -LiteralPath $documentOracle).Hash
+    }
+    if ($withReturns) {
+        $returnOracle = Join-Path $source 'tests/inventory-core/Assert-CommercialReturnSchema.sql'
+        $receipt.returnOracleSha256 = (Get-FileHash -LiteralPath $returnOracle).Hash
     }
     if ($withHardening) {
         $hardeningOracle = Join-Path $source 'tests/inventory-core/Assert-DocumentHardeningSchema.sql'
@@ -1004,6 +1038,18 @@ try {
             Invoke-InventoryFixture $source $warehouseBaseline 'count-upgrade' -LogName 'fixture-baseline-1800-counts'
             $receipt.checks.warehouseBaseline = @{ status = 'passed'; versions = $versions1800; fingerprints = 'preserved at 1400 and 1600' }
         }
+        if ($withReturns) {
+            $before1900 = @(Read-StockFingerprint 'before-1800-to-1900' $upgradeDb -IncludePurchasing -IncludeSales -WarehouseVersion 1800)
+            Invoke-Migration $returnBaseline $upgradeDb 'baseline-1900'
+            $versions1900 = @(Read-Versions $upgradeDb 'baseline-1900')
+            if (($versions1900 -join ',') -cne (($baselineVersions + '20261207190000') -join ',')) {
+                throw 'The WHMS-04R baseline did not apply exactly migration 1900.'
+            }
+            $baselineVersions = $versions1900
+            $after1900 = @(Read-StockFingerprint 'after-1800-to-1900' $upgradeDb -IncludePurchasing -IncludeSales -WarehouseVersion 1800)
+            Assert-StockFingerprint $before1900 $after1900 '1800-to-1900' -IncludePurchasing -IncludeSales -WarehouseVersion 1800
+            $receipt.checks.returnBaseline = @{ status = 'passed'; versions = $versions1900; stockFingerprints = 'preserved' }
+        }
         $beforeUpgrade = @(Read-StockFingerprint 'before-upgrade' $upgradeDb -BeforeReceiptAmounts:($withPurchasing -and !$withSales) -IncludePurchasing:$withSales -IncludeSales:$withCommercialHardening -WarehouseVersion $latestWarehouseFacts)
     }
     Invoke-Migration $application $upgradeDb 'upgrade'
@@ -1057,6 +1103,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         } elseif ($withCount) { Invoke-InventoryFixture $source $application 'count-upgrade' }
         elseif ($withAdjustment) { Invoke-InventoryFixture $source $application 'adjustment-upgrade' }
         elseif ($withTransfer) { Invoke-InventoryFixture $source $application 'transfer-upgrade' }
+        if ($withReturns) { Invoke-ReturnFixture $upgradeDb 'returns-upgrade' }
         Test-Schema $upgradeDb 'after-upgrade-fixture'
 
         Invoke-Migration $baseline $directUpgradeDb 'direct-baseline'
@@ -1084,6 +1131,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
     }
     Invoke-InventoryFixture $source $application $(if ($withHardening) { 'fresh' } else { '' })
     if ($withWarehouseHardening) { Invoke-InventoryFixture $source $application 'count-hardening' -LogName 'fixture-warehouse-hardening' }
+    if ($withReturns) { Invoke-ReturnFixture $freshDb 'returns' }
     Test-Schema $freshDb 'after-fixture'
     if ($withCommercialHardening) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $terminalGuard)) 'fresh-terminal-guard'
@@ -1128,15 +1176,16 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
         }
     }
 
-    $before = @(Read-StockFingerprint 'before-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
+    $repeatFacts = if ($withReturns) { 2000 } else { $latestWarehouseFacts }
+    $before = @(Read-StockFingerprint 'before-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales -WarehouseVersion $repeatFacts)
     Invoke-Migration $application $freshDb 'repeat'
     Test-Schema $freshDb 'repeat'
     if ($withCommercialHardening) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $terminalGuard)) 'repeat-terminal-guard'
         $receipt.checks.repeat.terminalGuard = 'repeat-terminal-guard.log'
     }
-    $after = @(Read-StockFingerprint 'after-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
-    Assert-StockFingerprint $before $after 'repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales -WarehouseVersion $latestWarehouseFacts
+    $after = @(Read-StockFingerprint 'after-repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales -WarehouseVersion $repeatFacts)
+    Assert-StockFingerprint $before $after 'repeat' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales -WarehouseVersion $repeatFacts
     $receipt.checks.repeat.stockFingerprints = 'preserved'
 
     $receipt.inputsMatchHead = $false

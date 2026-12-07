@@ -135,13 +135,20 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         return new(id, revision + 1, InventoryDocumentState.Draft);
     }
 
-    public InventoryDocumentResult Confirm(IUnitOfWork unitOfWork, long id, long revision)
+    public InventoryDocumentResult Confirm(IUnitOfWork unitOfWork, long id, long revision) =>
+        Confirm(unitOfWork, id, revision, useSourceUnits: false);
+
+    internal InventoryDocumentResult ConfirmReturn(IUnitOfWork unitOfWork, long id, long revision) =>
+        Confirm(unitOfWork, id, revision, useSourceUnits: true);
+
+    private InventoryDocumentResult Confirm(IUnitOfWork unitOfWork, long id, long revision, bool useSourceUnits)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Confirm);
         RequireTransition(document, revision, InventoryDocumentState.Draft);
         var lines = ReadLines(connection, id);
         ValidateConfirmLines(document, lines);
+        var sourceUnits = useSourceUnits ? ReadReturnSourceUnits(connection, document) : null;
         var company = InventoryMasterData.LockCompany(connection);
         var snapshots = new List<(long LineId, ProductUnitSnapshot Snapshot)>(lines.Length);
         foreach (var product in lines.GroupBy(line => line.ProductId).OrderBy(group => group.Key))
@@ -149,8 +156,9 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             if (InventoryMasterData.LockProduct(connection, product.Key) is not { Physical: true })
                 throw Error(nameof(InventoryTexts.ProductNotPhysical), InventoryTexts.ProductNotPhysical);
             foreach (var line in product)
-                snapshots.Add((line.LineId, ProductUnitSnapshots.Capture(unitOfWork, line.ProductId, line.UnitMeasureId,
-                    line.Quantity, context.Localizer)));
+                snapshots.Add((line.LineId, sourceUnits is null
+                    ? ProductUnitSnapshots.Capture(unitOfWork, line.ProductId, line.UnitMeasureId, line.Quantity, context.Localizer)
+                    : ReturnSnapshot(line, sourceUnits)));
         }
 
         InventoryWrites.Atomic(connection, "InventoryDocConfirm", () =>
@@ -168,6 +176,33 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
             Advance(connection, document, InventoryDocumentState.Confirmed, confirmedCurrency: company.BaseCurrency);
         });
         return new(id, revision + 1, InventoryDocumentState.Confirmed);
+    }
+
+    private Dictionary<long, ReturnSourceUnit> ReadReturnSourceUnits(IDbConnection connection, DocumentHeader document)
+    {
+        if (document.DependsOnDocumentId is not long sourceId)
+            throw InvalidDependency();
+
+        return connection.Query<ReturnSourceUnit>("""
+            SELECT ledger.Id AS LedgerId, line.WarehouseId, line.ProductId, line.UnitMeasureId,
+                line.SnapshotBaseUnitMeasureId AS BaseUnitMeasureId, line.SnapshotFactor AS Factor
+            FROM dbo.InventoryDocument AS source
+            JOIN dbo.InventoryDocumentLine AS line ON line.DocumentId = source.Id
+            JOIN dbo.InventoryLedger AS ledger ON ledger.OperationId = source.PostedOperationId AND ledger.LineId = line.LineId
+            WHERE source.Id = @sourceId AND source.State = 3 AND line.SnapshotBaseUnitMeasureId IS NOT NULL
+                AND line.SnapshotFactor IS NOT NULL;
+            """, new { sourceId }).ToDictionary(unit => unit.LedgerId);
+    }
+
+    private ProductUnitSnapshot ReturnSnapshot(StoredLine line, Dictionary<long, ReturnSourceUnit> sourceUnits)
+    {
+        if (line.OriginalLedgerId is not long ledgerId || !sourceUnits.TryGetValue(ledgerId, out var source) ||
+            line.WarehouseId != source.WarehouseId || line.ProductId != source.ProductId ||
+            (line.UnitMeasureId != source.UnitMeasureId && line.UnitMeasureId != source.BaseUnitMeasureId))
+            throw InvalidDependency();
+
+        return ProductUnitSnapshots.FromFrozenFactor(line.Quantity, line.UnitMeasureId, source.BaseUnitMeasureId,
+            line.UnitMeasureId == source.BaseUnitMeasureId ? 1m : source.Factor, context.Localizer);
     }
 
     public InventoryDocumentResult Cancel(IUnitOfWork unitOfWork, long id, long revision)
@@ -596,6 +631,9 @@ public sealed class InventoryDocuments(IRequestContext context, TimeProvider? cl
         int? SnapshotBaseUnitMeasureId, decimal? SnapshotFactor, decimal? SnapshotBaseQuantity);
 
     private sealed record DependencyHint(long? DependsOnDocumentId);
+
+    private sealed record ReturnSourceUnit(long LedgerId, int WarehouseId, int ProductId, int UnitMeasureId,
+        int BaseUnitMeasureId, decimal Factor);
 }
 
 [NestedLocalTexts(Prefix = InventoryTexts.Prefix)]

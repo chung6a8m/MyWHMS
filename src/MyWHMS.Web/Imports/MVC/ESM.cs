@@ -7,6 +7,8 @@ namespace MyWHMS.MVC;
 /// <summary>Provides paths to ECMAScript module entry points.</summary>
 public static partial class ESM
 {
+    /// <summary>The module path for the <c>CommercialReturnPage</c> entry point.</summary>
+    public const string CommercialReturnPage = "~/esm/Modules/Returns/CommercialReturnPage.js";
     /// <summary>The module path for the <c>CompanySettingsPage</c> entry point.</summary>
     public const string CompanySettingsPage = "~/esm/Modules/Settings/CompanySettings/CompanySettingsPage.js";
     /// <summary>The module path for the <c>CustomerCategoryPage</c> entry point.</summary>
@@ -243,6 +245,13 @@ public static partial class ESM
             public const string PurchaseOrderPage = "~/esm/Modules/Purchasing/PurchaseOrderPage.js";
             /// <summary>The module path for the <c>PurchaseReceiptPage</c> entry point.</summary>
             public const string PurchaseReceiptPage = "~/esm/Modules/Purchasing/PurchaseReceiptPage.js";
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Returns</c> folder.</summary>
+        public static partial class Returns
+        {
+            /// <summary>The module path for the <c>CommercialReturnPage</c> entry point.</summary>
+            public const string CommercialReturnPage = "~/esm/Modules/Returns/CommercialReturnPage.js";
         }
 
         /// <summary>Provides module entry points in the <c>Modules/Sales</c> folder.</summary>

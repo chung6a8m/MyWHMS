@@ -17,7 +17,8 @@ var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING")
 var expectedCatalog = hardening switch
 {
     "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline"
-        or "terminal-guard-upgrade" or "transfer-upgrade" or "transfer-upgrade-replay" or "adjustment-upgrade" or "count-upgrade" or "count-upgrade-replay" => "InventoryUpgrade",
+        or "terminal-guard-upgrade" or "transfer-upgrade" or "transfer-upgrade-replay" or "adjustment-upgrade" or "count-upgrade"
+        or "count-upgrade-replay" or "returns-upgrade" or "returns-upgrade-replay" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -28,6 +29,21 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+#if COMMERCIAL_RETURN_CONTRACTS
+if (hardening is "returns" or "returns-upgrade")
+{
+    CommercialReturnContracts.Run(connectionString);
+    return;
+}
+if (hardening is "returns-replay" or "returns-upgrade-replay")
+{
+    CommercialReturnContracts.ReplayAfterRestart(connectionString);
+    return;
+}
+#else
+if (hardening is "returns" or "returns-upgrade" or "returns-replay" or "returns-upgrade-replay")
+    throw new InvalidOperationException("Build with IncludeCommercialReturnContracts=true for return verification.");
+#endif
 #if COUNT_CONTRACTS
 if (hardening == "count-upgrade-replay")
 {

@@ -10,6 +10,7 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Transfers,
     [Parameter(ParameterSetName = 'Full')][switch]$Adjustments,
     [Parameter(ParameterSetName = 'Full')][switch]$Counts,
+    [Parameter(ParameterSetName = 'Full')][switch]$Returns,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
@@ -51,6 +52,7 @@ $receipt = [ordered]@{
     browser = [bool]$Browser
     purchasing = [bool]$Purchasing
     sales = [bool]$Sales
+    returns = [bool]$Returns
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
@@ -248,6 +250,8 @@ try {
             MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT = $null
             MYWHMS_COUNTS = if ($Counts) { '1' } else { '0' }
             MYWHMS_COUNTS_BROWSER_SCRIPT = $null
+            MYWHMS_RETURNS = if ($Returns) { '1' } else { '0' }
+            MYWHMS_RETURNS_BROWSER_SCRIPT = $null
             MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
             MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
@@ -274,6 +278,7 @@ try {
                 if ($Transfers) { $browserEnvironment['MYWHMS_TRANSFERS_BROWSER_SCRIPT'] = Join-Path $browserTests 'transfers.mjs' }
                 if ($Adjustments) { $browserEnvironment['MYWHMS_ADJUSTMENTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'adjustments.mjs' }
                 if ($Counts) { $browserEnvironment['MYWHMS_COUNTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'counts.mjs' }
+                if ($Returns) { $browserEnvironment['MYWHMS_RETURNS_BROWSER_SCRIPT'] = Join-Path $browserTests 'returns.mjs' }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }

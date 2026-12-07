@@ -52,6 +52,13 @@ public static class ProductUnitSnapshots
         decimal inputQuantity, ITextLocalizer localizer) =>
         Capture(unitOfWork, productId, unitMeasureId, inputQuantity, localizer, allowZero: true);
 
+    internal static ProductUnitSnapshot FromFrozenFactor(decimal inputQuantity, int unitMeasureId,
+        int baseUnitMeasureId, decimal factor, ITextLocalizer localizer)
+    {
+        ValidateInputQuantity(inputQuantity, localizer);
+        return ConvertQuantity(inputQuantity, unitMeasureId, baseUnitMeasureId, factor, localizer);
+    }
+
     private static ProductUnitSnapshot Capture(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
         decimal inputQuantity, ITextLocalizer localizer, bool allowZero)
     {
