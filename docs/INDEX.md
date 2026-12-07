@@ -20,4 +20,4 @@
 - [WHMS-02R inventory hardening evidence](acceptance/WHMS-02R.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-02R-CLOSEOUT.md)
 - [WHMS-03A local acceptance](acceptance/WHMS-03A.md), [source mapping and design](acceptance/WHMS-03A-DESIGN.md), [entry cases](acceptance/WHMS-03A-ENTRY.md), [purchase receipt contract](domain/PURCHASE_RECEIPT_ENTRY.md) and [Q-12 decision](decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md)
 - [WHMS-03B local acceptance](acceptance/WHMS-03B.md) and [source mapping and design](acceptance/WHMS-03B-DESIGN.md)
-- [WHMS-03R acceptance and evidence](acceptance/WHMS-03R.md) and [finding dispositions](acceptance/WHMS-03R-DESIGN.md)
+- [WHMS-03R acceptance and evidence](acceptance/WHMS-03R.md), [finding dispositions](acceptance/WHMS-03R-DESIGN.md), [committed remediation receipts](acceptance/evidence/WHMS-03R-REVIEW-1.json) and [Owner-accepted closeout](acceptance/evidence/WHMS-03R-CLOSEOUT.md)

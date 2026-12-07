@@ -1,8 +1,8 @@
 # WHMS-03R commercial workflow hardening acceptance
 
-**IMPLEMENTED CANDIDATE / LOCAL VERIFIED — 2026-12-07.** Round-one fixes were qualified at `3ec0f7c528a5e23e627abe9aeb357082fffce486`. The evidence commit changes documentation only. Independent re-review and Owner acceptance remain pending.
+**CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-07.** Round-one fixes were qualified at `3ec0f7c528a5e23e627abe9aeb357082fffce486`. The evidence commit changes documentation only. [independent static review round 2](https://github.com/chung6a8m/MyWHMS/pull/16#pullrequestreview-6219139130) accepted the three fixes at `47a300b3e403b8155f27fba2dfe1db9c0130604a`; the Owner authorized merge on that exact HEAD and closeout excluding hosted CI. [PR #16](https://github.com/chung6a8m/MyWHMS/pull/16) merged at `b7f3cff699d86a29420a9332f9d05790bdfa5ca6` with the same reviewed Git tree. See the [closeout receipt](evidence/WHMS-03R-CLOSEOUT.md) for provenance and acceptance boundaries.
 
-The reviewed baseline is `f64f199ec3286f21bceede72b3b7b4a09c039ee7` through migration 1100. [WHMS-03A](WHMS-03A.md) and [WHMS-03B](WHMS-03B.md) retain their Owner-approved local closeouts. WHMS-03R carries separate evidence for independent review and Owner acceptance. Hosted CI remediation is outside scope.
+The reviewed baseline is `f64f199ec3286f21bceede72b3b7b4a09c039ee7` through migration 1100. [WHMS-03A](WHMS-03A.md) and [WHMS-03B](WHMS-03B.md) retain their Owner-approved local closeouts. WHMS-03R is separately closed on the Owner-authorized local evidence and independent static re-review. Hosted CI was explicitly waived for this closeout; neither hosted nor main runtime PASS is claimed.
 
 ## Findings and case mapping
 
@@ -27,7 +27,7 @@ The published application at `c9c1306b55bea91181090efc71b2389927f59d8b` supplied
 
 The full round-one qualification passed 825 fresh Inventory checks, 12 candidate upgrade checks, 11 separate-process replay checks, eight independent oracle mutations and 705 Foundation, HTTP and Chrome checks. The prior named browser cases were preserved. The 48 additional checks are ten browser groups and 38 independent SQL assertions. The clean archive build, TypeScript, Sergen, Foundation Practice, provenance, source inventory and vendor checks passed.
 
-The tested DLL SHA-256 is `51A793B5CA899ACC2AB3FB462C4973618179B38DF50BE8865140119531B79136`. The round-one laptop archive is `%TEMP%/mywhms-03r-review/WHMS-03R-review-1-evidence.zip` with SHA-256 `017997B2A9742C5913A06446F22A6F6DFEA73E37CCF755BC6DDAFC9DC6CCE5F8`. All 417 checksums in the archive manifest were verified.
+The tested DLL SHA-256 is `51A793B5CA899ACC2AB3FB462C4973618179B38DF50BE8865140119531B79136`. The round-one laptop archive is `%TEMP%/mywhms-03r-review/WHMS-03R-review-1-evidence.zip` with SHA-256 `017997B2A9742C5913A06446F22A6F6DFEA73E37CCF755BC6DDAFC9DC6CCE5F8`. The laptop run reports all 417 checksums in the archive manifest verified. The independent reviewer inspected the committed JSON receipts, not the full laptop ZIP or its raw checksums; no independent runtime rerun was performed.
 
 ## Original candidate results and raw evidence
 
