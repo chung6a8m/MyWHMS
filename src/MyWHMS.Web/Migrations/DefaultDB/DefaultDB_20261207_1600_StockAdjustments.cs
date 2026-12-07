@@ -20,8 +20,7 @@ public sealed class DefaultDB_20261207_1600_StockAdjustments : Migration
                 CONSTRAINT CK_StockAdjustment_Reason CHECK (Reason IS NULL OR
                     (DATALENGTH(Reason) > 0 AND DATALENGTH(Reason) = DATALENGTH(LTRIM(RTRIM(Reason)))))
             );
-            CREATE INDEX IX_StockAdjustment_ScrapWarehouse ON dbo.StockAdjustment(ScrapWarehouseId, DocumentId)
-                WHERE ScrapWarehouseId IS NOT NULL;
+            CREATE INDEX IX_StockAdjustment_ScrapWarehouse ON dbo.StockAdjustment(ScrapWarehouseId, DocumentId);
 
             CREATE TABLE dbo.StockAdjustmentAudit (
                 DocumentId bigint NOT NULL CONSTRAINT FK_StockAdjustmentAudit_Adjustment REFERENCES dbo.StockAdjustment(DocumentId),
