@@ -7,20 +7,52 @@ namespace MyWHMS.MVC;
 /// <summary>Provides paths to ECMAScript module entry points.</summary>
 public static partial class ESM
 {
+    /// <summary>The module path for the <c>CompanySettingsPage</c> entry point.</summary>
+    public const string CompanySettingsPage = "~/esm/Modules/Settings/CompanySettings/CompanySettingsPage.js";
+    /// <summary>The module path for the <c>CustomerCategoryPage</c> entry point.</summary>
+    public const string CustomerCategoryPage = "~/esm/Modules/MasterData/CustomerCategory/CustomerCategoryPage.js";
+    /// <summary>The module path for the <c>CustomerContactPage</c> entry point.</summary>
+    public const string CustomerContactPage = "~/esm/Modules/MasterData/CustomerContact/CustomerContactPage.js";
+    /// <summary>The module path for the <c>CustomerGroupPage</c> entry point.</summary>
+    public const string CustomerGroupPage = "~/esm/Modules/MasterData/CustomerGroup/CustomerGroupPage.js";
+    /// <summary>The module path for the <c>CustomerPage</c> entry point.</summary>
+    public const string CustomerPage = "~/esm/Modules/MasterData/Customer/CustomerPage.js";
     /// <summary>The module path for the <c>LanguagePage</c> entry point.</summary>
     public const string LanguagePage = "~/esm/Modules/Administration/Language/LanguagePage.js";
     /// <summary>The module path for the <c>LoginPage</c> entry point.</summary>
     public const string LoginPage = "~/esm/Modules/Membership/Account/Login/LoginPage.js";
+    /// <summary>The module path for the <c>NumberSequencePage</c> entry point.</summary>
+    public const string NumberSequencePage = "~/esm/Modules/Settings/NumberSequence/NumberSequencePage.js";
+    /// <summary>The module path for the <c>ProductGroupPage</c> entry point.</summary>
+    public const string ProductGroupPage = "~/esm/Modules/MasterData/ProductGroup/ProductGroupPage.js";
+    /// <summary>The module path for the <c>ProductPage</c> entry point.</summary>
+    public const string ProductPage = "~/esm/Modules/MasterData/Product/ProductPage.js";
+    /// <summary>The module path for the <c>ProductUnitConversionPage</c> entry point.</summary>
+    public const string ProductUnitConversionPage = "~/esm/Modules/MasterData/ProductUnitConversion/ProductUnitConversionPage.js";
     /// <summary>The module path for the <c>RolePage</c> entry point.</summary>
     public const string RolePage = "~/esm/Modules/Administration/Role/RolePage.js";
     /// <summary>The module path for the <c>ScriptInit</c> entry point.</summary>
     public const string ScriptInit = "~/esm/Modules/Common/ScriptInit.js";
     /// <summary>The module path for the <c>SignUpPage</c> entry point.</summary>
     public const string SignUpPage = "~/esm/Modules/Membership/Account/SignUp/SignUpPage.js";
+    /// <summary>The module path for the <c>TaxPage</c> entry point.</summary>
+    public const string TaxPage = "~/esm/Modules/Settings/Tax/TaxPage.js";
     /// <summary>The module path for the <c>TranslationPage</c> entry point.</summary>
     public const string TranslationPage = "~/esm/Modules/Administration/Translation/TranslationPage.js";
+    /// <summary>The module path for the <c>UnitMeasurePage</c> entry point.</summary>
+    public const string UnitMeasurePage = "~/esm/Modules/MasterData/UnitMeasure/UnitMeasurePage.js";
     /// <summary>The module path for the <c>UserPage</c> entry point.</summary>
     public const string UserPage = "~/esm/Modules/Administration/User/UserPage.js";
+    /// <summary>The module path for the <c>VendorCategoryPage</c> entry point.</summary>
+    public const string VendorCategoryPage = "~/esm/Modules/MasterData/VendorCategory/VendorCategoryPage.js";
+    /// <summary>The module path for the <c>VendorContactPage</c> entry point.</summary>
+    public const string VendorContactPage = "~/esm/Modules/MasterData/VendorContact/VendorContactPage.js";
+    /// <summary>The module path for the <c>VendorGroupPage</c> entry point.</summary>
+    public const string VendorGroupPage = "~/esm/Modules/MasterData/VendorGroup/VendorGroupPage.js";
+    /// <summary>The module path for the <c>VendorPage</c> entry point.</summary>
+    public const string VendorPage = "~/esm/Modules/MasterData/Vendor/VendorPage.js";
+    /// <summary>The module path for the <c>WarehousePage</c> entry point.</summary>
+    public const string WarehousePage = "~/esm/Modules/MasterData/Warehouse/WarehousePage.js";
 
     /// <summary>Provides module entry points in the <c>Modules</c> folder.</summary>
     public static partial class Modules
@@ -64,6 +96,101 @@ public static partial class ESM
             public const string ScriptInit = "~/esm/Modules/Common/ScriptInit.js";
         }
 
+        /// <summary>Provides module entry points in the <c>Modules/MasterData</c> folder.</summary>
+        public static partial class MasterData
+        {
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/Customer</c> folder.</summary>
+            public static partial class Customer
+            {
+                /// <summary>The module path for the <c>CustomerPage</c> entry point.</summary>
+                public const string CustomerPage = "~/esm/Modules/MasterData/Customer/CustomerPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/CustomerCategory</c> folder.</summary>
+            public static partial class CustomerCategory
+            {
+                /// <summary>The module path for the <c>CustomerCategoryPage</c> entry point.</summary>
+                public const string CustomerCategoryPage = "~/esm/Modules/MasterData/CustomerCategory/CustomerCategoryPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/CustomerContact</c> folder.</summary>
+            public static partial class CustomerContact
+            {
+                /// <summary>The module path for the <c>CustomerContactPage</c> entry point.</summary>
+                public const string CustomerContactPage = "~/esm/Modules/MasterData/CustomerContact/CustomerContactPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/CustomerGroup</c> folder.</summary>
+            public static partial class CustomerGroup
+            {
+                /// <summary>The module path for the <c>CustomerGroupPage</c> entry point.</summary>
+                public const string CustomerGroupPage = "~/esm/Modules/MasterData/CustomerGroup/CustomerGroupPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/Product</c> folder.</summary>
+            public static partial class Product
+            {
+                /// <summary>The module path for the <c>ProductPage</c> entry point.</summary>
+                public const string ProductPage = "~/esm/Modules/MasterData/Product/ProductPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/ProductGroup</c> folder.</summary>
+            public static partial class ProductGroup
+            {
+                /// <summary>The module path for the <c>ProductGroupPage</c> entry point.</summary>
+                public const string ProductGroupPage = "~/esm/Modules/MasterData/ProductGroup/ProductGroupPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/ProductUnitConversion</c> folder.</summary>
+            public static partial class ProductUnitConversion
+            {
+                /// <summary>The module path for the <c>ProductUnitConversionPage</c> entry point.</summary>
+                public const string ProductUnitConversionPage = "~/esm/Modules/MasterData/ProductUnitConversion/ProductUnitConversionPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/UnitMeasure</c> folder.</summary>
+            public static partial class UnitMeasure
+            {
+                /// <summary>The module path for the <c>UnitMeasurePage</c> entry point.</summary>
+                public const string UnitMeasurePage = "~/esm/Modules/MasterData/UnitMeasure/UnitMeasurePage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/Vendor</c> folder.</summary>
+            public static partial class Vendor
+            {
+                /// <summary>The module path for the <c>VendorPage</c> entry point.</summary>
+                public const string VendorPage = "~/esm/Modules/MasterData/Vendor/VendorPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/VendorCategory</c> folder.</summary>
+            public static partial class VendorCategory
+            {
+                /// <summary>The module path for the <c>VendorCategoryPage</c> entry point.</summary>
+                public const string VendorCategoryPage = "~/esm/Modules/MasterData/VendorCategory/VendorCategoryPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/VendorContact</c> folder.</summary>
+            public static partial class VendorContact
+            {
+                /// <summary>The module path for the <c>VendorContactPage</c> entry point.</summary>
+                public const string VendorContactPage = "~/esm/Modules/MasterData/VendorContact/VendorContactPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/VendorGroup</c> folder.</summary>
+            public static partial class VendorGroup
+            {
+                /// <summary>The module path for the <c>VendorGroupPage</c> entry point.</summary>
+                public const string VendorGroupPage = "~/esm/Modules/MasterData/VendorGroup/VendorGroupPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/MasterData/Warehouse</c> folder.</summary>
+            public static partial class Warehouse
+            {
+                /// <summary>The module path for the <c>WarehousePage</c> entry point.</summary>
+                public const string WarehousePage = "~/esm/Modules/MasterData/Warehouse/WarehousePage.js";
+            }
+        }
+
         /// <summary>Provides module entry points in the <c>Modules/Membership</c> folder.</summary>
         public static partial class Membership
         {
@@ -83,6 +210,31 @@ public static partial class ESM
                     /// <summary>The module path for the <c>SignUpPage</c> entry point.</summary>
                     public const string SignUpPage = "~/esm/Modules/Membership/Account/SignUp/SignUpPage.js";
                 }
+            }
+        }
+
+        /// <summary>Provides module entry points in the <c>Modules/Settings</c> folder.</summary>
+        public static partial class Settings
+        {
+            /// <summary>Provides module entry points in the <c>Modules/Settings/CompanySettings</c> folder.</summary>
+            public static partial class CompanySettings
+            {
+                /// <summary>The module path for the <c>CompanySettingsPage</c> entry point.</summary>
+                public const string CompanySettingsPage = "~/esm/Modules/Settings/CompanySettings/CompanySettingsPage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/Settings/NumberSequence</c> folder.</summary>
+            public static partial class NumberSequence
+            {
+                /// <summary>The module path for the <c>NumberSequencePage</c> entry point.</summary>
+                public const string NumberSequencePage = "~/esm/Modules/Settings/NumberSequence/NumberSequencePage.js";
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/Settings/Tax</c> folder.</summary>
+            public static partial class Tax
+            {
+                /// <summary>The module path for the <c>TaxPage</c> entry point.</summary>
+                public const string TaxPage = "~/esm/Modules/Settings/Tax/TaxPage.js";
             }
         }
     }

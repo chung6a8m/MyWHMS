@@ -1,6 +1,10 @@
 ﻿export const AdministrationNS: "MyWHMS.Administration" = "MyWHMS.Administration";
 export const nsAdministration: "MyWHMS.Administration." = "MyWHMS.Administration.";
+export const MasterDataNS: "MyWHMS.MasterData" = "MyWHMS.MasterData";
+export const nsMasterData: "MyWHMS.MasterData." = "MyWHMS.MasterData.";
 export const MembershipNS: "MyWHMS.Membership" = "MyWHMS.Membership";
 export const nsMembership: "MyWHMS.Membership." = "MyWHMS.Membership.";
 export const MyWHMSNS: "MyWHMS" = "MyWHMS";
 export const nsMyWHMS: "MyWHMS." = "MyWHMS.";
+export const SettingsNS: "MyWHMS.Settings" = "MyWHMS.Settings";
+export const nsSettings: "MyWHMS.Settings." = "MyWHMS.Settings.";

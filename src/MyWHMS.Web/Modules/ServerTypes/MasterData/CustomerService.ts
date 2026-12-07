@@ -1,0 +1,32 @@
+﻿import { DeleteRequest, DeleteResponse, ListRequest, ListResponse, RetrieveRequest, RetrieveResponse, SaveRequest, SaveResponse, ServiceOptions, serviceRequest } from "@serenity-is/corelib";
+import { CustomerRow } from "./CustomerRow";
+
+export namespace CustomerService {
+    export const baseUrl = 'MasterData/Customer';
+
+    export declare function Create(request: SaveRequest<CustomerRow>, onSuccess?: (response: SaveResponse) => void, opt?: ServiceOptions<any>): PromiseLike<SaveResponse>;
+    export declare function Update(request: SaveRequest<CustomerRow>, onSuccess?: (response: SaveResponse) => void, opt?: ServiceOptions<any>): PromiseLike<SaveResponse>;
+    export declare function Delete(request: DeleteRequest, onSuccess?: (response: DeleteResponse) => void, opt?: ServiceOptions<any>): PromiseLike<DeleteResponse>;
+    export declare function Retrieve(request: RetrieveRequest, onSuccess?: (response: RetrieveResponse<CustomerRow>) => void, opt?: ServiceOptions<any>): PromiseLike<RetrieveResponse<CustomerRow>>;
+    export declare function List(request: ListRequest, onSuccess?: (response: ListResponse<CustomerRow>) => void, opt?: ServiceOptions<any>): PromiseLike<ListResponse<CustomerRow>>;
+
+    export const Methods = {
+        Create: "MasterData/Customer/Create",
+        Update: "MasterData/Customer/Update",
+        Delete: "MasterData/Customer/Delete",
+        Retrieve: "MasterData/Customer/Retrieve",
+        List: "MasterData/Customer/List"
+    } as const;
+
+    [
+        'Create',
+        'Update',
+        'Delete',
+        'Retrieve',
+        'List'
+    ].forEach(x => {
+        (<any>CustomerService)[x] = function (r, s, o) {
+            return serviceRequest(baseUrl + '/' + x, r, s, o);
+        };
+    });
+}

@@ -1,0 +1,216 @@
+#Requires -Version 7.0
+[CmdletBinding(DefaultParameterSetName = 'Full')]
+param(
+    [Parameter(Mandatory, ParameterSetName = 'Full')][string]$ApplicationDirectory,
+    [Parameter(Mandatory, ParameterSetName = 'Baseline')][switch]$BaselineOnly,
+    [Parameter(Mandatory)][string]$ReportDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+if (!$IsWindows) { throw 'WHMS-01B acceptance requires Windows SQL Server Express LocalDB.' }
+
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
+$report = [IO.Path]::GetFullPath($ReportDirectory)
+$suffix = [guid]::NewGuid().ToString('N')
+$scratchName = "mywhms-masterdata-$suffix"
+$scratch = Join-Path $temp $scratchName
+$instance = "MyWhms01B_$suffix"
+$baseline = '33a68093f378f78f305023c89fa421d115cd26ac'
+$migration = '20261207010000'
+$upgradeDb = 'MasterDataUpgrade'
+$freshDb = 'MasterDataFresh'
+$sqlServer = "(localdb)\$instance"
+$sqlArgs = @('-S', $sqlServer, '-E', '-C', '-b', '-l', '15')
+$oracle = Join-Path $PSScriptRoot 'Assert-MasterData.sql'
+$registered = $false
+$started = $false
+$receiptPath = Join-Path $report 'master-data-acceptance.json'
+$receipt = [ordered]@{ status = 'failed'; mode = $PSCmdlet.ParameterSetName; baseline = $baseline; checks = [ordered]@{} }
+
+. (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
+
+function Invoke-Checked([string]$Command, [string[]]$Arguments) {
+    & $Command @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Command exited $LASTEXITCODE." }
+}
+
+function Get-TestConnection([string]$Database) {
+    "Server=$sqlServer;Database=$Database;Integrated Security=true;Encrypt=false"
+}
+
+function Invoke-Migration([string]$Directory, [string]$Database) {
+    $start = [Diagnostics.ProcessStartInfo]::new('dotnet')
+    $start.WorkingDirectory = $Directory
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.ArgumentList.Add('MyWHMS.Web.dll')
+    $start.ArgumentList.Add('migrate')
+    $start.Environment.Clear()
+    foreach ($name in 'PATH', 'TEMP', 'TMP', 'SYSTEMROOT', 'WINDIR', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'DOTNET_ROOT', 'DOTNET_ROOT_X64') {
+        $value = [Environment]::GetEnvironmentVariable($name)
+        if ($value) { $start.Environment[$name] = $value }
+    }
+    $start.Environment['Data__Default__ConnectionString'] = Get-TestConnection $Database
+    $start.Environment['Data__Default__ProviderName'] = 'Microsoft.Data.SqlClient'
+    $start.Environment['DOTNET_ENVIRONMENT'] = 'Production'
+    $start.Environment['DataProtection__FolderPath'] = 'master-data-test-keys'
+    $start.Environment['BackgroundJobs__Enabled'] = 'false'
+
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $stdout = $process.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null)
+        $stderr = $process.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
+        if (!$process.WaitForExit(90000)) { throw "Migration timed out for $Database." }
+        $null = $stdout.GetAwaiter().GetResult()
+        $null = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw "Migration failed for $Database (exit $($process.ExitCode))." }
+    } finally {
+        if (!$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+        $process.Dispose()
+    }
+}
+
+function Read-Database([string]$Database, [string]$Query) {
+    Invoke-Checked sqlcmd ($sqlArgs + @('-d', $Database, '-h', '-1', '-W', '-Q', "SET NOCOUNT ON; $Query")) |
+        ForEach-Object Trim | Where-Object { $_ }
+}
+
+function Test-Schema([string]$Database, [string]$Stage) {
+    Invoke-Checked sqlcmd ($sqlArgs + @('-d', $Database, '-i', $oracle)) |
+        Tee-Object -FilePath (Join-Path $report "$Stage-sql.log") | Out-Host
+    $versions = @(Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
+    if (($versions -join ',') -cne (($baselineVersions + $migration) -join ',')) {
+        throw "Unexpected VersionInfo sequence in $Stage."
+    }
+    $receipt.checks[$Stage] = @{ status = 'passed'; versions = $versions }
+}
+
+function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly) {
+    $output = Join-Path $scratch $Name
+    $arguments = @('build', $Project, '--configuration', 'Release', '--artifacts-path', (Join-Path $output 'artifacts'),
+        '--output', $output, "-p:SmokePublishDirectory=$app", '--nologo', '--tl:off')
+    Invoke-Checked dotnet $arguments | Out-Host
+    $fixture = Join-Path $output $OutputAssembly
+    $destination = Join-Path $app $OutputAssembly
+    Copy-Item -LiteralPath $fixture -Destination $destination
+    Push-Location $app
+    try {
+        $launch = @('exec', '--depsfile', './MyWHMS.Web.deps.json', '--runtimeconfig', './MyWHMS.Web.runtimeconfig.json', $destination)
+        & dotnet @launch 2>&1 | Tee-Object -FilePath (Join-Path $report "$Name.log") | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "$Name exited $LASTEXITCODE." }
+    } finally { Pop-Location }
+}
+
+$null = New-Item -ItemType Directory -Path $report -Force
+$null = New-Item -ItemType Directory -Path $scratch
+try {
+    $receipt.head = Invoke-Checked git @('-C', $root, 'rev-parse', '--verify', 'HEAD')
+    $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata'))
+    $receipt.sdk = Invoke-Checked dotnet @('--version')
+    $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
+    $receipt.oracleSha256 = (Get-FileHash -LiteralPath $oracle).Hash
+
+    $baselineRoot = Join-Path $scratch 'baseline'
+    $null = New-Item -ItemType Directory -Path $baselineRoot
+    $archive = Join-Path $scratch 'baseline.tar'
+    Invoke-Checked git @('-C', $root, 'archive', '--format=tar', "--output=$archive", $baseline,
+        'global.json', 'NuGet.Config', 'MyWHMS.slnx', 'src/MyWHMS.Web')
+    Invoke-Checked tar @('-xf', $archive, '-C', $baselineRoot)
+    Push-Location $baselineRoot
+    try {
+        Invoke-Checked dotnet @('build', 'MyWHMS.slnx', '-c', 'Release', '-p:SkipTSBuild=true',
+            '-p:RestoreLockedMode=true', '--nologo', '--tl:off') | Out-Host
+    } finally { Pop-Location }
+
+    Invoke-Checked SqlLocalDB @('create', $instance) | Out-Host
+    $registered = $true
+    Invoke-Checked SqlLocalDB @('start', $instance) | Out-Host
+    $started = $true
+    $receipt.sqlVersion = Read-Database 'master' "SELECT CONVERT(varchar(32), SERVERPROPERTY('ProductVersion'));"
+
+    $baselineApp = Join-Path $baselineRoot 'src/MyWHMS.Web/bin/Release/net10.0'
+    Invoke-Migration $baselineApp $upgradeDb
+    $baselineVersions = @(Read-Database $upgradeDb 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
+    if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid WHMS-01A migration history.' }
+    $negative = & sqlcmd @sqlArgs -d $upgradeDb -i $oracle 2>&1
+    $negativeExit = $LASTEXITCODE
+    $negative | Set-Content -LiteralPath (Join-Path $report 'baseline-sql.log') -Encoding utf8
+    if ($negativeExit -eq 0 -or ($negative -join "`n") -notmatch '(?s)\b51010\b.*A master data table is missing') {
+        throw 'The WHMS-01A baseline must fail specifically because master data tables are absent.'
+    }
+    $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = 51010; versions = $baselineVersions }
+
+    if (!$BaselineOnly) {
+        $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+        if (Get-ChildItem -LiteralPath $candidate -Filter 'appsettings*.machine.json' -Recurse -File -Force) {
+            throw 'Candidate publish output contains machine-local configuration.'
+        }
+        $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $candidate 'MyWHMS.Web.dll')).Hash
+        $app = Join-Path $scratch 'candidate'
+        Copy-Item -LiteralPath $candidate -Destination $app -Recurse
+
+        $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
+        Invoke-Migration $app $upgradeDb
+        Test-Schema $upgradeDb 'upgrade'
+        if ((Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Languages WHERE LanguageId = N'zz-01b' AND LanguageName = N'WHMS-01B upgrade sentinel';") -cne '1') {
+            throw 'The upgrade lost the baseline sentinel.'
+        }
+        $receipt.checks.upgrade.sentinel = 'preserved'
+
+        Invoke-Migration $app $freshDb
+        Test-Schema $freshDb 'fresh'
+        $null = Read-Database $freshDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01B repeat sentinel');"
+        Invoke-Migration $app $freshDb
+        Test-Schema $freshDb 'repeat'
+        if ((Read-Database $freshDb "SELECT COUNT(*) FROM dbo.Warehouse WHERE Name = N'WHMS-01B repeat sentinel';") -cne '1') {
+            throw 'Repeated migration lost or duplicated the warehouse sentinel.'
+        }
+        $receipt.checks.repeat.sentinel = 'preserved'
+
+        $previousConnection = $env:MYWHMS_MASTERDATA_SQL
+        try {
+            $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
+            Invoke-Fixture 'master-data-http' (Join-Path $PSScriptRoot 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
+            $receipt.checks.http = 'passed'
+            Invoke-Fixture 'master-data-contracts' (Join-Path $PSScriptRoot 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
+            $receipt.checks.contracts = 'passed'
+        } finally { $env:MYWHMS_MASTERDATA_SQL = $previousConnection }
+    }
+    $receipt.status = 'passed'
+} catch {
+    $receipt.error = $_.Exception.Message
+    throw
+} finally {
+    try {
+        if ($registered) {
+            $dropFailures = @()
+            if ($started) {
+                foreach ($database in $freshDb, $upgradeDb) {
+                    $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
+                    & sqlcmd @sqlArgs -d master -Q $drop *> $null
+                    if ($LASTEXITCODE -ne 0) { $dropFailures += $database }
+                }
+            }
+            & SqlLocalDB stop $instance -k *> $null
+            & SqlLocalDB delete $instance *> $null
+            $instances = Invoke-Checked SqlLocalDB @('info') | ForEach-Object Trim
+            if ($instances -contains $instance) { throw 'The disposable LocalDB instance remains registered.' }
+            $localInstances = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft/Microsoft SQL Server Local DB/Instances'
+            Remove-PracticeDirectory $localInstances $instance
+        }
+        Remove-PracticeDirectory $temp $scratchName
+        if ($dropFailures) { throw "Could not explicitly drop test databases: $($dropFailures -join ', ')." }
+        $receipt.cleanup = 'passed'
+    } catch {
+        $receipt.status = 'failed'
+        $receipt.cleanup = $_.Exception.Message
+        if (!$receipt.error) { throw }
+    } finally {
+        $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
+    }
+}
+Write-Host "WHMS-01B acceptance evidence: $receiptPath"
