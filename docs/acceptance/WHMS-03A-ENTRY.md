@@ -1,6 +1,6 @@
 # WHMS-03A — Purchase Order / Goods Receive: entry and acceptance
 
-**2026-12-07 — PLANNED / NOT_VERIFIED.** This is the entry contract and planned acceptance matrix, not a test receipt. WHMS-02R is [closed](evidence/WHMS-02R-CLOSEOUT.md). [Q-12 B](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and its short-close and PO-line reverse-order rules are Owner-approved. All other applicable Owner decisions, including Q-06/07/08 and Q-10, remain in force.
+**2026-12-07 — Entry contract.** [Local acceptance](WHMS-03A.md) records execution and closeout. WHMS-02R is [closed](evidence/WHMS-02R-CLOSEOUT.md). [Q-12 B](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and its short-close and PO-line reverse-order rules are Owner-approved. All other applicable Owner decisions, including Q-06/07/08 and Q-10, remain in force.
 
 ## Entry checklist
 
