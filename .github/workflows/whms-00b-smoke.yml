@@ -2,6 +2,8 @@ name: WHMS foundation build and runtime smoke
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
