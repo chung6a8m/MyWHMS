@@ -13,7 +13,12 @@ var configuration = new SqlConnectionStringBuilder(
     Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_SQL") ??
         throw new InvalidOperationException("No isolated inventory SQL connection was provided."));
 var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING");
-var expectedCatalog = hardening is "baseline" or "upgrade" ? "InventoryUpgrade" : "InventoryFresh";
+var expectedCatalog = hardening switch
+{
+    "baseline" or "upgrade" => "InventoryUpgrade",
+    "direct-upgrade" => "InventoryDirectUpgrade",
+    _ => "InventoryFresh"
+};
 if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expectedCatalog ||
     !Regex.IsMatch(configuration.DataSource, @"\A\(localdb\)\\MyWhms02A_[0-9a-f]{32}\z") ||
     configuration.UserID.Length != 0 || configuration.Password.Length != 0 ||
@@ -21,7 +26,7 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
-if (hardening is "baseline" or "upgrade")
+if (hardening is "baseline" or "upgrade" or "direct-upgrade")
 {
     InventoryHardeningContracts.Run(connectionString, hardening);
     return;

@@ -70,9 +70,13 @@ public sealed class DefaultDB_20261207_0700_InventoryHardening : Migration
                 IF EXISTS (
                     SELECT 1 FROM inserted AS document
                     WHERE document.ConfirmedCurrency IS NOT NULL AND (
-                        NOT EXISTS (SELECT 1 FROM dbo.InventoryDocumentLine WHERE DocumentId = document.Id)
+                        (document.State = 2 AND NOT EXISTS (
+                            SELECT 1 FROM dbo.CompanySettings WITH (READCOMMITTEDLOCK)
+                            WHERE Id = 1 AND BaseCurrency = document.ConfirmedCurrency
+                        ))
+                        OR NOT EXISTS (SELECT 1 FROM dbo.InventoryDocumentLine WITH (READCOMMITTEDLOCK) WHERE DocumentId = document.Id)
                         OR EXISTS (
-                            SELECT 1 FROM dbo.InventoryDocumentLine AS line
+                            SELECT 1 FROM dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK)
                             JOIN dbo.Product AS product ON product.Id = line.ProductId
                             WHERE line.DocumentId = document.Id AND (
                                 line.SnapshotBaseUnitMeasureId IS NULL OR line.SnapshotBaseUnitMeasureId <> product.BaseUnitMeasureId
@@ -97,7 +101,7 @@ public sealed class DefaultDB_20261207_0700_InventoryHardening : Migration
                             EXCEPT SELECT CONVERT(varbinary(500), document.NegativeAdjustmentReason)
                         )
                         OR (document.DependsOnDocumentId IS NOT NULL AND NOT EXISTS (
-                            SELECT 1 FROM dbo.InventoryDocument AS parent
+                            SELECT 1 FROM dbo.InventoryDocument AS parent WITH (READCOMMITTEDLOCK)
                             WHERE parent.Id = document.DependsOnDocumentId AND parent.State = 3
                         ))
                         OR EXISTS (
@@ -124,7 +128,8 @@ public sealed class DefaultDB_20261207_0700_InventoryHardening : Migration
                         OR reversal.ReversesOperationId IS NULL OR reversal.ReversesOperationId <> document.PostedOperationId
                         OR reversal.BaseCurrency <> document.ConfirmedCurrency
                         OR EXISTS (
-                            SELECT 1 FROM dbo.InventoryDocument AS child WHERE child.DependsOnDocumentId = document.Id AND child.State = 3
+                            SELECT 1 FROM dbo.InventoryDocument AS child WITH (READCOMMITTEDLOCK)
+                            WHERE child.DependsOnDocumentId = document.Id AND child.State = 3
                         )
                         OR EXISTS (
                             SELECT Id, LineId, WarehouseId, ProductId, BaseUnitMeasureId, -QuantityDelta,

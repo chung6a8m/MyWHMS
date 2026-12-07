@@ -34,6 +34,7 @@ $server = "(localdb)\$instance"
 $sqlArgs = @('-S', $server, '-E', '-C', '-I', '-b', '-r1', '-l', '15', '-t', '45')
 $freshDb = 'InventoryFresh'
 $upgradeDb = 'InventoryUpgrade'
+$directUpgradeDb = 'InventoryDirectUpgrade'
 $withReservations = $Increment -ne 'WHMS-02A'
 $withValuation = $Increment -in 'WHMS-02C', 'WHMS-02D', 'WHMS-02R'
 $withDocuments = $Increment -in 'WHMS-02D', 'WHMS-02R'
@@ -242,7 +243,7 @@ ROLLBACK TRANSACTION;
     $receipt.checks.oracleMutations = @{ status = 'passed'; cases = @($cases.Keys); fingerprints = 'preserved' }
 }
 
-function Add-UpgradeStockSentinel {
+function Add-UpgradeStockSentinel([string]$Database = $upgradeDb) {
     $sourceType = if ($withHardening) { 'GoodsReceive' } else { 'UpgradeFixture' }
     $setup = @"
 SET XACT_ABORT ON;
@@ -279,11 +280,11 @@ INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQu
 VALUES (@WarehouseId, @ProductId, @UnitId, 5.000001);
 '@
     }
-    $null = Read-Database $upgradeDb ($setup, $posting, 'COMMIT TRANSACTION;' -join "`n") 'upgrade-stock-sentinel-insert'
+    $null = Read-Database $Database ($setup, $posting, 'COMMIT TRANSACTION;' -join "`n") "$Database-stock-sentinel-insert"
 }
 
-function Add-UpgradeReservationSentinel {
-    $null = Read-Database $upgradeDb @"
+function Add-UpgradeReservationSentinel([string]$Database = $upgradeDb) {
+    $null = Read-Database $Database @"
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 DECLARE @OrderId bigint = 825436281965174077;
@@ -300,10 +301,10 @@ JOIN dbo.InventoryReservation AS reservation
     ON reservation.WarehouseId = balance.WarehouseId AND reservation.ProductId = balance.ProductId
 WHERE reservation.OrderId = @OrderId;
 COMMIT TRANSACTION;
-"@ 'upgrade-reservation-sentinel-insert'
+"@ "$Database-reservation-sentinel-insert"
 }
 
-function Test-UpgradeStockSentinel {
+function Test-UpgradeStockSentinel([string]$Database = $upgradeDb) {
     $expectedReserved = if ($withValuation) { '1.000001' } else { '0' }
     $sourceType = if ($withHardening) { 'GoodsReceive' } else { 'UpgradeFixture' }
     $query = @"
@@ -355,15 +356,18 @@ WHERE op.OperationId = 'c8d0eb06-5541-4a86-a552-a6e5dc3d0002'
   AND balance.InventoryValue IS NULL AND balance.BasisQuantity IS NULL AND balance.BasisValue IS NULL
 '@
     }
-    $observed = Read-Database $upgradeDb $query 'upgrade-stock-sentinel-check'
+    $observed = Read-Database $Database $query "$Database-stock-sentinel-check"
     if ($observed -cne '1') { throw 'The candidate migration lost or altered the baseline stock sentinel.' }
-    $receipt.checks.upgrade.stockSentinel = 'preserved'
-    if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
 }
 
 function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]$Mode = '') {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
-    $log = if ($Mode -in 'baseline', 'upgrade') { "fixture-$Mode" } else { 'fixture' }
+    $database = switch ($Mode) {
+        { $_ -in 'baseline', 'upgrade' } { $upgradeDb }
+        'direct-upgrade' { $directUpgradeDb }
+        default { $freshDb }
+    }
+    $log = if ($database -eq $freshDb) { 'fixture' } else { "fixture-$Mode" }
     $output = Join-Path $scratch $log
     $fixture = 'InventoryContracts.dll'
     Push-Location -LiteralPath $Source
@@ -378,15 +382,14 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     Copy-Item -LiteralPath (Join-Path $output $fixture) -Destination $destination
     try {
         $fixtureHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-        if ($Mode -notin 'baseline', 'upgrade') { $receipt.fixtureAssemblySha256 = $fixtureHash }
+        if ($database -eq $freshDb) { $receipt.fixtureAssemblySha256 = $fixtureHash }
         $launchArguments = @('exec', '--depsfile', 'MyWHMS.Web.deps.json', '--runtimeconfig', 'MyWHMS.Web.runtimeconfig.json', $fixture)
-        $database = if ($Mode -in 'baseline', 'upgrade') { $upgradeDb } else { $freshDb }
         Invoke-DotnetChild $Application $launchArguments @{
             MYWHMS_INVENTORY_SQL = New-TestConnection $database
             MYWHMS_INVENTORY_HARDENING = $Mode
         } $log
         $receipt.checks[$log] = @{ status = 'passed'; outputLog = "$log.stdout.log"; assemblySha256 = $fixtureHash }
-        if ($withDocuments -and $Mode -notin 'baseline', 'upgrade') {
+        if ($withDocuments -and $database -eq $freshDb) {
             $before = @(Read-StockFingerprint 'before-restart')
             Invoke-DotnetChild $Application $launchArguments @{
                 MYWHMS_INVENTORY_SQL = New-TestConnection $freshDb
@@ -532,13 +535,32 @@ try {
         throw 'The candidate upgrade lost or altered the baseline sentinel.'
     }
     $receipt.checks.upgrade.sentinel = 'preserved'
-    if ($withReservations) { Test-UpgradeStockSentinel }
+    if ($withReservations) {
+        Test-UpgradeStockSentinel
+        $receipt.checks.upgrade.stockSentinel = 'preserved'
+        if ($withValuation) { $receipt.checks.upgrade.legacyValuation = if ($withDocuments) { 'preserved' } else { 'unvalued' } }
+    }
     if ($withHardening) {
         $afterUpgrade = @(Read-StockFingerprint 'after-upgrade' $upgradeDb -LegacyShape)
         Assert-StockFingerprint $beforeUpgrade $afterUpgrade 'upgrade'
         $receipt.checks.upgrade.stockFingerprints = 'preserved on pre-migration columns'
         Invoke-InventoryFixture $source $application 'upgrade'
         Test-Schema $upgradeDb 'after-upgrade-fixture'
+
+        Invoke-Migration $baseline $directUpgradeDb 'direct-baseline'
+        $directVersions = @(Read-Versions $directUpgradeDb 'direct-baseline')
+        if (($directVersions -join ',') -cne ($baselineVersions[0..($baselineVersions.Count - 2)] -join ',')) {
+            throw 'The direct upgrade did not start from the WHMS-02C baseline.'
+        }
+        $null = Read-Database $directUpgradeDb "INSERT dbo.Warehouse (Name, Description) VALUES (N'$Increment upgrade sentinel', N'From the baseline publish');" 'direct-sentinel-insert'
+        Add-UpgradeStockSentinel $directUpgradeDb
+        Add-UpgradeReservationSentinel $directUpgradeDb
+        Test-UpgradeStockSentinel $directUpgradeDb
+        Invoke-Migration $application $directUpgradeDb 'direct-upgrade'
+        Invoke-InventoryFixture $source $application 'direct-upgrade'
+        Test-UpgradeStockSentinel $directUpgradeDb
+        Test-Schema $directUpgradeDb 'after-direct-upgrade'
+        $receipt.checks['after-direct-upgrade'].stockSentinel = 'preserved'
     }
 
     Invoke-Migration $application $freshDb 'fresh'
@@ -586,7 +608,9 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
 } finally {
     if ($registered) {
         if ($started) {
-            foreach ($database in $freshDb, $upgradeDb) {
+            $databases = @($freshDb, $upgradeDb)
+            if ($withHardening -and !$BaselineOnly) { $databases += $directUpgradeDb }
+            foreach ($database in $databases) {
                 Invoke-CleanupStep $database {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
                     $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', 'master', '-Q', $drop)) "cleanup-$database"

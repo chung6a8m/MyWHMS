@@ -59,7 +59,19 @@ internal sealed class InventoryHardeningContracts
             return;
         }
         var fixture = new InventoryHardeningContracts(connectionString, observer, mode);
-        if (mode == "baseline")
+        if (mode == "direct-upgrade")
+        {
+            var confirmed = fixture.Confirm(fixture.Draft("02R-NEW-AFTER-UPGRADE"));
+            Check("F02-01 new receipt created and confirmed after direct 02C upgrade has the colliding source ID",
+                confirmed.Id == 1 && fixture.Persisted(confirmed.Id, 2, 2));
+            var posted = fixture.Commit(work => fixture.admin.Post(work, confirmed.Id, confirmed.Revision, UpgradePost));
+            Check("F02-01 new receipt after direct 02C upgrade posts once and exact command retry returns its receipt",
+                posted is { Replayed: false, State: InventoryDocumentState.Posted, Revision: 3 } &&
+                fixture.Commit(work => fixture.admin.Post(work, confirmed.Id, confirmed.Revision, UpgradePost)) ==
+                    posted with { Replayed = true });
+            AssertCollisionStock(observer);
+        }
+        else if (mode == "baseline")
         {
             fixture.SeedUpgrade();
             fixture.VerifyRevision(baseline: true);
@@ -124,6 +136,10 @@ internal sealed class InventoryHardeningContracts
                 { State: InventoryDocumentState.Reversed, Revision: 4, Replayed: false });
             work.Commit();
         }
+        AssertCollisionStock(observer);
+    }
+
+    private static void AssertCollisionStock(IDbConnection observer) =>
         Check("F02-01 persisted operation identities, immutable ledger deltas and stock separate old and new receipts",
             Execute(observer, """
                 SELECT COUNT(*) FROM dbo.InventoryOperation AS op
@@ -135,8 +151,6 @@ internal sealed class InventoryHardeningContracts
                     OR (op.SourceNamespace = 1 AND op.OperationId = @post AND l.QuantityDelta = 2 AND l.ValueDelta = 6
                         AND b.OnHandQuantity = 2 AND b.ReservedQuantity = 0 AND b.InventoryValue = 6));
                 """, ("@post", UpgradePost)) is 2);
-    }
-
     private void VerifyRevision(bool baseline)
     {
         var confirmed = Confirm(Draft(baseline ? "02R-BASE-REV" : "02R-REPLAY"));
@@ -221,6 +235,12 @@ internal sealed class InventoryHardeningContracts
 
         var draft = Draft("02R-FOREIGN-OP");
         var binding = Confirm(draft);
+        RejectSql("F02-03 SQL rejects changing a confirmed dependency during an otherwise legal cancellation", 51070,
+            () => Execute(observer, """
+                UPDATE dbo.InventoryDocument SET State=4, Revision=Revision+1, DependsOnDocumentId=@parent WHERE Id=@id;
+                """, ("@id", binding.Id), ("@parent", unsnapped.Id)));
+        Check("F02-03 denied cancellation preserves the confirmed dependency and revision",
+            Persisted(binding.Id, 2, 2) && Dependency(binding.Id) is null);
         var external = new QuantityPost(Guid.NewGuid(), draft.DocumentType, binding.Id, SourceDate,
             [new(1, warehouse, draft.Lines[0].ProductId, unit, 2m, AcquisitionUnitCost: 3m)]);
         var quantityPosting = new QuantityPosting(adminContext);
