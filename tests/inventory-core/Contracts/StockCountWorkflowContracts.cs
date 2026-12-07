@@ -127,7 +127,7 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
         Commit(work => documents.Reverse(work, movement.Id, movement.Revision, Guid.NewGuid(), Correction));
         AssertBalance(matched, 2m, 6m);
         var operation = Guid.NewGuid();
-        var before = CountAndStockFingerprint();
+        var before = ReadFixtureFingerprints("before-stale-mixed-count");
 
         using (var writer = OpenConnection(connectionString))
         using (var uow = BusinessUnitOfWork.Begin(writer))
@@ -153,22 +153,40 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
         }
 
         Check("04R-F02 mixed stale rejection preserves ledger, balance, reservations, revisions and audit bindings",
-            before == CountAndStockFingerprint());
+            before.SequenceEqual(ReadFixtureFingerprints("after-stale-mixed-count")));
     }
 
-    private string CountAndStockFingerprint() => (string)Execute(observer, """
-        SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT
-            JSON_QUERY((SELECT * FROM dbo.StockCount ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES)) AS StockCount,
-            JSON_QUERY((SELECT * FROM dbo.StockCountLine ORDER BY CountId, LineId FOR JSON PATH, INCLUDE_NULL_VALUES)) AS StockCountLine,
-            JSON_QUERY((SELECT * FROM dbo.StockCountAudit ORDER BY CountId, Revision FOR JSON PATH, INCLUDE_NULL_VALUES)) AS StockCountAudit,
-            JSON_QUERY((SELECT * FROM dbo.InventoryDocument ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES)) AS InventoryDocument,
-            JSON_QUERY((SELECT * FROM dbo.InventoryDocumentCountVariance ORDER BY DocumentId, LineId FOR JSON PATH, INCLUDE_NULL_VALUES)) AS Variance,
-            JSON_QUERY((SELECT * FROM dbo.InventoryOperation ORDER BY OperationId FOR JSON PATH, INCLUDE_NULL_VALUES)) AS InventoryOperation,
-            JSON_QUERY((SELECT * FROM dbo.InventoryLedger ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES)) AS InventoryLedger,
-            JSON_QUERY((SELECT * FROM dbo.InventoryBalance ORDER BY WarehouseId, ProductId FOR JSON PATH, INCLUDE_NULL_VALUES)) AS InventoryBalance,
-            JSON_QUERY((SELECT * FROM dbo.InventoryReservation ORDER BY OrderId, LineId FOR JSON PATH, INCLUDE_NULL_VALUES)) AS InventoryReservation
-            FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
-        """)!;
+    private string[] ReadFixtureFingerprints(string stage, bool excludeAuditedCount = false)
+    {
+        (string Name, string Source)[] groups = [
+            ("WarehouseTransfer", "dbo.WarehouseTransfer ORDER BY Id"),
+            ("WarehouseTransferCommand", "dbo.WarehouseTransferCommand ORDER BY OperationId"),
+            ("StockAdjustment", "dbo.StockAdjustment ORDER BY DocumentId"),
+            ("StockAdjustmentAudit", "dbo.StockAdjustmentAudit ORDER BY DocumentId, Revision"),
+            ("StockCount", "dbo.StockCount ORDER BY Id"),
+            ("StockCountLine", "dbo.StockCountLine ORDER BY CountId, LineId"),
+            ("StockCountAudit", "dbo.StockCountAudit ORDER BY CountId, Revision"),
+            ("NumberSequence.WHMS04", "dbo.NumberSequence WHERE SequenceKey IN ('WarehouseTransfer', 'PositiveAdjustment', 'NegativeAdjustment', 'Scrapping', 'StockCount') ORDER BY Id"),
+            ("InventoryDocument", "dbo.InventoryDocument ORDER BY Id"),
+            ("InventoryDocumentCountVariance", "dbo.InventoryDocumentCountVariance ORDER BY DocumentId, LineId"),
+            ("InventoryOperation", "dbo.InventoryOperation ORDER BY OperationId"),
+            ("InventoryLedger", "dbo.InventoryLedger ORDER BY Id"),
+            ("InventoryBalance", "dbo.InventoryBalance ORDER BY WarehouseId, ProductId"),
+            ("InventoryReservation", "dbo.InventoryReservation ORDER BY OrderId, LineId"),
+            ("PurchaseReceipt", "dbo.PurchaseReceipt ORDER BY DocumentId"),
+            ("SalesDelivery", "dbo.SalesDelivery ORDER BY DocumentId")
+        ];
+        var queries = groups.Select(group => $"""
+            SELECT '{group.Name}=' + CONVERT(char(64), HASHBYTES('SHA2_256',
+                COALESCE((SELECT * FROM {group.Source} FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2) AS Fact
+            """);
+        var hashes = observer.Query<string>(string.Join(" UNION ALL ", queries) + " ORDER BY Fact;").ToArray();
+        if (hashes.Length != groups.Length || hashes.Any(hash => hash.Split('=')[^1].Length != 64))
+            throw new InvalidOperationException($"Missing warehouse fixture fingerprints at {stage}.");
+        foreach (var hash in hashes) Console.WriteLine($"FINGERPRINT {stage} {hash}");
+        return excludeAuditedCount ? hashes.Where(hash => !hash.StartsWith("StockCount=", StringComparison.Ordinal) &&
+            !hash.StartsWith("StockCountAudit=", StringComparison.Ordinal)).ToArray() : hashes;
+    }
 
     private static void TakeLock(IDbConnection writer, string resource) => Execute(writer, """
         DECLARE @result int;
@@ -229,7 +247,10 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
         Move(warehouse, product, 4m, 3m);
         var count = Change(Save(new StockCountDraftLine(product, each, 4m)), StockCountAction.Confirm);
         var collision = Guid.NewGuid();
+        var beforeAuditOnly = ReadFixtureFingerprints("before-audit-only-post", excludeAuditedCount: true);
         Change(count, StockCountAction.Post, collision);
+        Check("04R-F04 audit-only completion preserves all fact groups outside the count header and audit",
+            beforeAuditOnly.SequenceEqual(ReadFixtureFingerprints("after-audit-only-post", excludeAuditedCount: true)));
         var transfers = new TransferWorkflow(account);
         var transfer = Commit(work => transfers.Save(work, null, null, warehouse, otherWarehouse, Date, [new(product, each, 1m)]));
         transfer = Commit(work => transfers.Change(work, transfer.Id, transfer.Revision, TransferAction.Confirm));
@@ -290,11 +311,13 @@ internal sealed class StockCountWorkflowContracts(string connectionString, IDbCo
             () => Commit(work => new StockCountWorkflow(account).Inspect(work, target.Id, target.Revision, StockCountAction.Post, operation)),
             () => Change(target, StockCountAction.Post, operation));
 
-        static void AssertCollision(string name, Func<string> inspect, Action submit)
+        void AssertCollision(string name, Func<string> inspect, Action submit)
         {
+            var before = ReadFixtureFingerprints($"before-collision {name}");
             var outcome = inspect();
             Check($"04R-F01 {name} inspects a consumed operation as Conflicted (actual {outcome})", outcome == "Conflicted");
             Reject($"04R-F01 {name} rejects reuse as a structured business conflict", "InventoryReplayConflict", submit);
+            Check($"04R-F04 {name} rejection preserves all fact groups", before.SequenceEqual(ReadFixtureFingerprints($"after-collision {name}")));
         }
     }
 

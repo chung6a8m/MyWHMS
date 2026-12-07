@@ -217,6 +217,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
 IF NOT EXISTS (SELECT 1 FROM sys.triggers WHERE object_id = OBJECT_ID('dbo.TR_StockCount_PostingWatermark', 'TR')
     AND parent_id = OBJECT_ID('dbo.StockCount', 'U') AND is_disabled = 0)
     THROW 51978, 'Missing enabled WHMS-04R stock count posting watermark guard.', 1;
+IF (SELECT COUNT(*) FROM dbo.NumberSequence
+    WHERE SequenceKey IN ('WarehouseTransfer', 'PositiveAdjustment', 'NegativeAdjustment', 'Scrapping', 'StockCount')) <> 5
+    THROW 51978, 'Missing historical WHMS-04 number sequence entries.', 1;
 PRINT '04R-SCHEMA PASS: enabled count watermark trigger';
 '@)) "$Stage-warehouse-hardening-sql"
     }

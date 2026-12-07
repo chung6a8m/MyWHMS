@@ -384,12 +384,21 @@ export function appendStockOperation(options: StockOperationOptions) {
         }
         if (Outcome !== "Committed" && Outcome !== "Conflicted" && !(Outcome === "Unknown" && rejection)) return;
 
+        const inspectLegacy = Outcome === "Conflicted" && pending && legacy?.Revision === target.Revision ? legacy : undefined;
         if (Outcome === "Committed" || (Outcome === "Conflicted" && !pending)) retireLegacy(target);
         if (pending) {
             sessionStorage.removeItem(storageKey);
             pending = undefined;
         }
         update();
+        if (inspectLegacy) {
+            // A GUID collision can settle the replacement while leaving the earlier tuple eligible.
+            const earlier = await options.inspect(inspectLegacy);
+            if (earlier.Outcome === "Committed" || earlier.Outcome === "Conflicted") {
+                retireLegacy(inspectLegacy);
+                update();
+            }
+        }
         if (Outcome === "Committed") {
             notifyInfo(localText("Site.Commercial.OperationCommitted", "The operation was committed."));
             await options.refresh(Id);
