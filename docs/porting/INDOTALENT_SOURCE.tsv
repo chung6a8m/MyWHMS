@@ -1,0 +1,706 @@
+kind	source_path	symbol_or_route	related
+API	Presentation/ASPNET/BackEnd/Controllers/CompanyController.cs	GET /api/Company/GetCompanyList	GetCompanyListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CompanyController.cs	GET /api/Company/GetCompanySingle	GetCompanySingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CompanyController.cs	POST /api/Company/UpdateCompany	UpdateCompanyAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerCategoryController.cs	GET /api/CustomerCategory/GetCustomerCategoryList	GetCustomerCategoryListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerCategoryController.cs	POST /api/CustomerCategory/CreateCustomerCategory	CreateCustomerCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerCategoryController.cs	POST /api/CustomerCategory/DeleteCustomerCategory	DeleteCustomerCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerCategoryController.cs	POST /api/CustomerCategory/UpdateCustomerCategory	UpdateCustomerCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerContactController.cs	GET /api/CustomerContact/GetCustomerContactByCustomerIdList	GetCustomerContactByCustomerIdListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerContactController.cs	GET /api/CustomerContact/GetCustomerContactList	GetCustomerContactListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerContactController.cs	POST /api/CustomerContact/CreateCustomerContact	CreateCustomerContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerContactController.cs	POST /api/CustomerContact/DeleteCustomerContact	DeleteCustomerContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerContactController.cs	POST /api/CustomerContact/UpdateCustomerContact	UpdateCustomerContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerController.cs	GET /api/Customer/GetCustomerList	GetCustomerListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerController.cs	POST /api/Customer/CreateCustomer	CreateCustomerAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerController.cs	POST /api/Customer/DeleteCustomer	DeleteCustomerAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerController.cs	POST /api/Customer/UpdateCustomer	UpdateCustomerAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerGroupController.cs	GET /api/CustomerGroup/GetCustomerGroupList	GetCustomerGroupListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerGroupController.cs	POST /api/CustomerGroup/CreateCustomerGroup	CreateCustomerGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerGroupController.cs	POST /api/CustomerGroup/DeleteCustomerGroup	DeleteCustomerGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/CustomerGroupController.cs	POST /api/CustomerGroup/UpdateCustomerGroup	UpdateCustomerGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DashboardController.cs	GET /api/Dashboard/GetCardsDashboard	GetCardsDashboardAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DashboardController.cs	GET /api/Dashboard/GetInventoryDashboard	GetInventoryDashboardAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DashboardController.cs	GET /api/Dashboard/GetPurchaseDashboard	GetPurchaseDashboardAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DashboardController.cs	GET /api/Dashboard/GetSalesDashboard	GetSalesDashboardAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	GET /api/DeliveryOrder/GetDeliveryOrderList	GetDeliveryOrderListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	GET /api/DeliveryOrder/GetDeliveryOrderSingle	GetDeliveryOrderSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	GET /api/DeliveryOrder/GetDeliveryOrderStatusList	GetDeliveryOrderStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	POST /api/DeliveryOrder/CreateDeliveryOrder	CreateDeliveryOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	POST /api/DeliveryOrder/DeleteDeliveryOrder	DeleteDeliveryOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/DeliveryOrderController.cs	POST /api/DeliveryOrder/UpdateDeliveryOrder	UpdateDeliveryOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/FileDocumentController.cs	GET /api/FileDocument/GetDocument	GetDocumentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/FileDocumentController.cs	POST /api/FileDocument/UploadDocument	UploadDocumentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/FileImageController.cs	GET /api/FileImage/GetImage	GetImageAsync
+API	Presentation/ASPNET/BackEnd/Controllers/FileImageController.cs	POST /api/FileImage/UploadImage	UploadImageAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	GET /api/GoodsReceive/GetGoodsReceiveList	GetGoodsReceiveListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	GET /api/GoodsReceive/GetGoodsReceiveSingle	GetGoodsReceiveSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	GET /api/GoodsReceive/GetGoodsReceiveStatusList	GetGoodsReceiveStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	POST /api/GoodsReceive/CreateGoodsReceive	CreateGoodsReceiveAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	POST /api/GoodsReceive/DeleteGoodsReceive	DeleteGoodsReceiveAsync
+API	Presentation/ASPNET/BackEnd/Controllers/GoodsReceiveController.cs	POST /api/GoodsReceive/UpdateGoodsReceive	UpdateGoodsReceiveAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/DeliveryOrderGetInvenTransList	DeliveryOrderGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/GetInventoryStockList	GetInventoryStockListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/GetInventoryTransactionList	GetInventoryTransactionListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/GoodsReceiveGetInvenTransList	GoodsReceiveGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/NegativeAdjustmentGetInvenTransList	NegativeAdjustmentGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/PositiveAdjustmentGetInvenTransList	PositiveAdjustmentGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/PurchaseReturnGetInvenTransList	PurchaseReturnGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/SalesReturnGetInvenTransList	SalesReturnGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/ScrappingGetInvenTransList	ScrappingGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/StockCountGetInvenTransList	StockCountGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/TransferInGetInvenTransList	TransferInGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	GET /api/InventoryTransaction/TransferOutGetInvenTransList	TransferOutGetInvenTransListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/DeliveryOrderCreateInvenTrans	DeliveryOrderCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/DeliveryOrderDeleteInvenTrans	DeliveryOrderDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/DeliveryOrderUpdateInvenTrans	DeliveryOrderUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/GoodsReceiveCreateInvenTrans	GoodsReceiveCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/GoodsReceiveDeleteInvenTrans	GoodsReceiveDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/GoodsReceiveUpdateInvenTrans	GoodsReceiveUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/NegativeAdjustmentCreateInvenTrans	NegativeAdjustmentCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/NegativeAdjustmentDeleteInvenTrans	NegativeAdjustmentDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/NegativeAdjustmentUpdateInvenTrans	NegativeAdjustmentUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PositiveAdjustmentCreateInvenTrans	PositiveAdjustmentCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PositiveAdjustmentDeleteInvenTrans	PositiveAdjustmentDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PositiveAdjustmentUpdateInvenTrans	PositiveAdjustmentUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PurchaseReturnCreateInvenTrans	PurchaseReturnCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PurchaseReturnDeleteInvenTrans	PurchaseReturnDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/PurchaseReturnUpdateInvenTrans	PurchaseReturnUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/SalesReturnCreateInvenTrans	SalesReturnCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/SalesReturnDeleteInvenTrans	SalesReturnDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/SalesReturnUpdateInvenTrans	SalesReturnUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/ScrappingCreateInvenTrans	ScrappingCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/ScrappingDeleteInvenTrans	ScrappingDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/ScrappingUpdateInvenTrans	ScrappingUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/StockCountCreateInvenTrans	StockCountCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/StockCountDeleteInvenTrans	StockCountDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/StockCountUpdateInvenTrans	StockCountUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferInCreateInvenTrans	TransferInCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferInDeleteInvenTrans	TransferInDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferInUpdateInvenTrans	TransferInUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferOutCreateInvenTrans	TransferOutCreateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferOutDeleteInvenTrans	TransferOutDeleteInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/InventoryTransactionController.cs	POST /api/InventoryTransaction/TransferOutUpdateInvenTrans	TransferOutUpdateInvenTransAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	GET /api/NegativeAdjustment/GetNegativeAdjustmentList	GetNegativeAdjustmentListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	GET /api/NegativeAdjustment/GetNegativeAdjustmentSingle	GetNegativeAdjustmentSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	GET /api/NegativeAdjustment/GetNegativeAdjustmentStatusList	GetNegativeAdjustmentStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	POST /api/NegativeAdjustment/CreateNegativeAdjustment	CreateNegativeAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	POST /api/NegativeAdjustment/DeleteNegativeAdjustment	DeleteNegativeAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NegativeAdjustmentController.cs	POST /api/NegativeAdjustment/UpdateNegativeAdjustment	UpdateNegativeAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/NumberSequenceController.cs	GET /api/NumberSequence/GetNumberSequenceList	GetNumberSequenceListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	GET /api/PositiveAdjustment/GetPositiveAdjustmentList	GetPositiveAdjustmentListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	GET /api/PositiveAdjustment/GetPositiveAdjustmentSingle	GetPositiveAdjustmentSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	GET /api/PositiveAdjustment/GetPositiveAdjustmentStatusList	GetPositiveAdjustmentStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	POST /api/PositiveAdjustment/CreatePositiveAdjustment	CreatePositiveAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	POST /api/PositiveAdjustment/DeletePositiveAdjustment	DeletePositiveAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PositiveAdjustmentController.cs	POST /api/PositiveAdjustment/UpdatePositiveAdjustment	UpdatePositiveAdjustmentAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductController.cs	GET /api/Product/GetProductList	GetProductListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductController.cs	POST /api/Product/CreateProduct	CreateProductAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductController.cs	POST /api/Product/DeleteProduct	DeleteProductAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductController.cs	POST /api/Product/UpdateProduct	UpdateProductAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductGroupController.cs	GET /api/ProductGroup/GetProductGroupList	GetProductGroupListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductGroupController.cs	POST /api/ProductGroup/CreateProductGroup	CreateProductGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductGroupController.cs	POST /api/ProductGroup/DeleteProductGroup	DeleteProductGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ProductGroupController.cs	POST /api/ProductGroup/UpdateProductGroup	UpdateProductGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	GET /api/PurchaseOrder/GetPurchaseOrderList	GetPurchaseOrderListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	GET /api/PurchaseOrder/GetPurchaseOrderSingle	GetPurchaseOrderSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	GET /api/PurchaseOrder/GetPurchaseOrderStatusList	GetPurchaseOrderStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	POST /api/PurchaseOrder/CreatePurchaseOrder	CreatePurchaseOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	POST /api/PurchaseOrder/DeletePurchaseOrder	DeletePurchaseOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderController.cs	POST /api/PurchaseOrder/UpdatePurchaseOrder	UpdatePurchaseOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderItemController.cs	GET /api/PurchaseOrderItem/GetPurchaseOrderItemByPurchaseOrderIdList	GetPurchaseOrderItemByPurchaseOrderIdListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderItemController.cs	GET /api/PurchaseOrderItem/GetPurchaseOrderItemList	GetPurchaseOrderItemListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderItemController.cs	POST /api/PurchaseOrderItem/CreatePurchaseOrderItem	CreatePurchaseOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderItemController.cs	POST /api/PurchaseOrderItem/DeletePurchaseOrderItem	DeletePurchaseOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseOrderItemController.cs	POST /api/PurchaseOrderItem/UpdatePurchaseOrderItem	UpdatePurchaseOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	GET /api/PurchaseReturn/GetPurchaseReturnList	GetPurchaseReturnListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	GET /api/PurchaseReturn/GetPurchaseReturnSingle	GetPurchaseReturnSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	GET /api/PurchaseReturn/GetPurchaseReturnStatusList	GetPurchaseReturnStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	POST /api/PurchaseReturn/CreatePurchaseReturn	CreatePurchaseReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	POST /api/PurchaseReturn/DeletePurchaseReturn	DeletePurchaseReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/PurchaseReturnController.cs	POST /api/PurchaseReturn/UpdatePurchaseReturn	UpdatePurchaseReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	GET /api/SalesOrder/GetSalesOrderList	GetSalesOrderListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	GET /api/SalesOrder/GetSalesOrderSingle	GetSalesOrderSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	GET /api/SalesOrder/GetSalesOrderStatusList	GetSalesOrderStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	POST /api/SalesOrder/CreateSalesOrder	CreateSalesOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	POST /api/SalesOrder/DeleteSalesOrder	DeleteSalesOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderController.cs	POST /api/SalesOrder/UpdateSalesOrder	UpdateSalesOrderAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderItemController.cs	GET /api/SalesOrderItem/GetSalesOrderItemBySalesOrderIdList	GetSalesOrderItemBySalesOrderIdListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderItemController.cs	GET /api/SalesOrderItem/GetSalesOrderItemList	GetSalesOrderItemListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderItemController.cs	POST /api/SalesOrderItem/CreateSalesOrderItem	CreateSalesOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderItemController.cs	POST /api/SalesOrderItem/DeleteSalesOrderItem	DeleteSalesOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesOrderItemController.cs	POST /api/SalesOrderItem/UpdateSalesOrderItem	UpdateSalesOrderItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	GET /api/SalesReturn/GetSalesReturnList	GetSalesReturnListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	GET /api/SalesReturn/GetSalesReturnSingle	GetSalesReturnSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	GET /api/SalesReturn/GetSalesReturnStatusList	GetSalesReturnStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	POST /api/SalesReturn/CreateSalesReturn	CreateSalesReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	POST /api/SalesReturn/DeleteSalesReturn	DeleteSalesReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SalesReturnController.cs	POST /api/SalesReturn/UpdateSalesReturn	UpdateSalesReturnAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	GET /api/Scrapping/GetScrappingList	GetScrappingListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	GET /api/Scrapping/GetScrappingSingle	GetScrappingSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	GET /api/Scrapping/GetScrappingStatusList	GetScrappingStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	POST /api/Scrapping/CreateScrapping	CreateScrappingAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	POST /api/Scrapping/DeleteScrapping	DeleteScrappingAsync
+API	Presentation/ASPNET/BackEnd/Controllers/ScrappingController.cs	POST /api/Scrapping/UpdateScrapping	UpdateScrappingAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	GET /api/Security/ConfirmEmail	ConfirmEmailAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	GET /api/Security/ForgotPasswordConfirmation	ForgotPasswordConfirmationAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	GET /api/Security/GetMyProfileList	GetMyProfileListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	GET /api/Security/GetRoleList	GetRoleListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	GET /api/Security/GetUserList	GetUserListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/CreateUser	CreateUserAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/DeleteUser	DeleteUserAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/ForgotPassword	ForgotPasswordAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/GetUserRoles	GetUserRolesAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/Login	LoginAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/Logout	LogoutAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/RefreshToken	RefreshTokenAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/Register	RegisterAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdateMyProfile	UpdateMyProfileAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdateMyProfileAvatar	UpdateMyProfileAvatarAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdateMyProfilePassword	UpdateMyProfilePasswordAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdatePasswordUser	UpdatePasswordUserAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdateUser	UpdateUserAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/UpdateUserRole	UpdateUserRoleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/SecurityController.cs	POST /api/Security/ValidateToken	ValidateTokenAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	GET /api/StockCount/GetStockCountList	GetStockCountListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	GET /api/StockCount/GetStockCountSingle	GetStockCountSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	GET /api/StockCount/GetStockCountStatusList	GetStockCountStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	POST /api/StockCount/CreateStockCount	CreateStockCountAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	POST /api/StockCount/DeleteStockCount	DeleteStockCountAsync
+API	Presentation/ASPNET/BackEnd/Controllers/StockCountController.cs	POST /api/StockCount/UpdateStockCount	UpdateStockCountAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TaxController.cs	GET /api/Tax/GetTaxList	GetTaxListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TaxController.cs	POST /api/Tax/CreateTax	CreateTaxAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TaxController.cs	POST /api/Tax/DeleteTax	DeleteTaxAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TaxController.cs	POST /api/Tax/UpdateTax	UpdateTaxAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoController.cs	GET /api/Todo/GetTodoList	GetTodoListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoController.cs	GET /api/Todo/GetTodoSingle	GetTodoSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoController.cs	POST /api/Todo/CreateTodo	CreateTodoAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoController.cs	POST /api/Todo/DeleteTodo	DeleteTodoAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoController.cs	POST /api/Todo/UpdateTodo	UpdateTodoAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoItemController.cs	GET /api/TodoItem/GetTodoItemList	GetTodoItemListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoItemController.cs	GET /api/TodoItem/GetTodoItemSingle	GetTodoItemSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoItemController.cs	POST /api/TodoItem/CreateTodoItem	CreateTodoItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoItemController.cs	POST /api/TodoItem/DeleteTodoItem	DeleteTodoItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TodoItemController.cs	POST /api/TodoItem/UpdateTodoItem	UpdateTodoItemAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	GET /api/TransferIn/GetTransferInList	GetTransferInListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	GET /api/TransferIn/GetTransferInSingle	GetTransferInSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	GET /api/TransferIn/GetTransferInStatusList	GetTransferInStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	POST /api/TransferIn/CreateTransferIn	CreateTransferInAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	POST /api/TransferIn/DeleteTransferIn	DeleteTransferInAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferInController.cs	POST /api/TransferIn/UpdateTransferIn	UpdateTransferInAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	GET /api/TransferOut/GetTransferOutList	GetTransferOutListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	GET /api/TransferOut/GetTransferOutSingle	GetTransferOutSingleAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	GET /api/TransferOut/GetTransferOutStatusList	GetTransferOutStatusListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	POST /api/TransferOut/CreateTransferOut	CreateTransferOutAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	POST /api/TransferOut/DeleteTransferOut	DeleteTransferOutAsync
+API	Presentation/ASPNET/BackEnd/Controllers/TransferOutController.cs	POST /api/TransferOut/UpdateTransferOut	UpdateTransferOutAsync
+API	Presentation/ASPNET/BackEnd/Controllers/UnitMeasureController.cs	GET /api/UnitMeasure/GetUnitMeasureList	GetUnitMeasureListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/UnitMeasureController.cs	POST /api/UnitMeasure/CreateUnitMeasure	CreateUnitMeasureAsync
+API	Presentation/ASPNET/BackEnd/Controllers/UnitMeasureController.cs	POST /api/UnitMeasure/DeleteUnitMeasure	DeleteUnitMeasureAsync
+API	Presentation/ASPNET/BackEnd/Controllers/UnitMeasureController.cs	POST /api/UnitMeasure/UpdateUnitMeasure	UpdateUnitMeasureAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorCategoryController.cs	GET /api/VendorCategory/GetVendorCategoryList	GetVendorCategoryListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorCategoryController.cs	POST /api/VendorCategory/CreateVendorCategory	CreateVendorCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorCategoryController.cs	POST /api/VendorCategory/DeleteVendorCategory	DeleteVendorCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorCategoryController.cs	POST /api/VendorCategory/UpdateVendorCategory	UpdateVendorCategoryAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorContactController.cs	GET /api/VendorContact/GetVendorContactByVendorIdList	GetVendorContactByVendorIdListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorContactController.cs	GET /api/VendorContact/GetVendorContactList	GetVendorContactListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorContactController.cs	POST /api/VendorContact/CreateVendorContact	CreateVendorContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorContactController.cs	POST /api/VendorContact/DeleteVendorContact	DeleteVendorContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorContactController.cs	POST /api/VendorContact/UpdateVendorContact	UpdateVendorContactAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorController.cs	GET /api/Vendor/GetVendorList	GetVendorListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorController.cs	POST /api/Vendor/CreateVendor	CreateVendorAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorController.cs	POST /api/Vendor/DeleteVendor	DeleteVendorAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorController.cs	POST /api/Vendor/UpdateVendor	UpdateVendorAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorGroupController.cs	GET /api/VendorGroup/GetVendorGroupList	GetVendorGroupListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorGroupController.cs	POST /api/VendorGroup/CreateVendorGroup	CreateVendorGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorGroupController.cs	POST /api/VendorGroup/DeleteVendorGroup	DeleteVendorGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/VendorGroupController.cs	POST /api/VendorGroup/UpdateVendorGroup	UpdateVendorGroupAsync
+API	Presentation/ASPNET/BackEnd/Controllers/WarehouseController.cs	GET /api/Warehouse/GetWarehouseList	GetWarehouseListAsync
+API	Presentation/ASPNET/BackEnd/Controllers/WarehouseController.cs	POST /api/Warehouse/CreateWarehouse	CreateWarehouseAsync
+API	Presentation/ASPNET/BackEnd/Controllers/WarehouseController.cs	POST /api/Warehouse/DeleteWarehouse	DeleteWarehouseAsync
+API	Presentation/ASPNET/BackEnd/Controllers/WarehouseController.cs	POST /api/Warehouse/UpdateWarehouse	UpdateWarehouseAsync
+ENTITY	Core/Domain/Entities/Company.cs	Company	-
+ENTITY	Core/Domain/Entities/Customer.cs	Customer	-
+ENTITY	Core/Domain/Entities/CustomerCategory.cs	CustomerCategory	-
+ENTITY	Core/Domain/Entities/CustomerContact.cs	CustomerContact	-
+ENTITY	Core/Domain/Entities/CustomerGroup.cs	CustomerGroup	-
+ENTITY	Core/Domain/Entities/DeliveryOrder.cs	DeliveryOrder	-
+ENTITY	Core/Domain/Entities/FileDocument.cs	FileDocument	-
+ENTITY	Core/Domain/Entities/FileImage.cs	FileImage	-
+ENTITY	Core/Domain/Entities/GoodsReceive.cs	GoodsReceive	-
+ENTITY	Core/Domain/Entities/InventoryTransaction.cs	InventoryTransaction	-
+ENTITY	Core/Domain/Entities/NegativeAdjustment.cs	NegativeAdjustment	-
+ENTITY	Core/Domain/Entities/NumberSequence.cs	NumberSequence	-
+ENTITY	Core/Domain/Entities/PositiveAdjustment.cs	PositiveAdjustment	-
+ENTITY	Core/Domain/Entities/Product.cs	Product	-
+ENTITY	Core/Domain/Entities/ProductGroup.cs	ProductGroup	-
+ENTITY	Core/Domain/Entities/PurchaseOrder.cs	PurchaseOrder	-
+ENTITY	Core/Domain/Entities/PurchaseOrderItem.cs	PurchaseOrderItem	-
+ENTITY	Core/Domain/Entities/PurchaseReturn.cs	PurchaseReturn	-
+ENTITY	Core/Domain/Entities/SalesOrder.cs	SalesOrder	-
+ENTITY	Core/Domain/Entities/SalesOrderItem.cs	SalesOrderItem	-
+ENTITY	Core/Domain/Entities/SalesReturn.cs	SalesReturn	-
+ENTITY	Core/Domain/Entities/Scrapping.cs	Scrapping	-
+ENTITY	Core/Domain/Entities/StockCount.cs	StockCount	-
+ENTITY	Core/Domain/Entities/Tax.cs	Tax	-
+ENTITY	Core/Domain/Entities/Todo.cs	Todo	-
+ENTITY	Core/Domain/Entities/TodoItem.cs	TodoItem	-
+ENTITY	Core/Domain/Entities/Token.cs	Token	-
+ENTITY	Core/Domain/Entities/TransferIn.cs	TransferIn	-
+ENTITY	Core/Domain/Entities/TransferOut.cs	TransferOut	-
+ENTITY	Core/Domain/Entities/UnitMeasure.cs	UnitMeasure	-
+ENTITY	Core/Domain/Entities/Vendor.cs	Vendor	-
+ENTITY	Core/Domain/Entities/VendorCategory.cs	VendorCategory	-
+ENTITY	Core/Domain/Entities/VendorContact.cs	VendorContact	-
+ENTITY	Core/Domain/Entities/VendorGroup.cs	VendorGroup	-
+ENTITY	Core/Domain/Entities/Warehouse.cs	Warehouse	-
+ENUM	Core/Domain/Enums/AdjustmentStatus.cs	AdjustmentStatus	-
+ENUM	Core/Domain/Enums/DeliveryOrderStatus.cs	DeliveryOrderStatus	-
+ENUM	Core/Domain/Enums/GoodsReceiveStatus.cs	GoodsReceiveStatus	-
+ENUM	Core/Domain/Enums/InventoryTransType.cs	InventoryTransType	-
+ENUM	Core/Domain/Enums/InventoryTransactionStatus.cs	InventoryTransactionStatus	-
+ENUM	Core/Domain/Enums/PurchaseOrderStatus.cs	PurchaseOrderStatus	-
+ENUM	Core/Domain/Enums/PurchaseReturnStatus.cs	PurchaseReturnStatus	-
+ENUM	Core/Domain/Enums/SalesOrderStatus.cs	SalesOrderStatus	-
+ENUM	Core/Domain/Enums/SalesReturnStatus.cs	SalesReturnStatus	-
+ENUM	Core/Domain/Enums/ScrappingStatus.cs	ScrappingStatus	-
+ENUM	Core/Domain/Enums/StockCountStatus.cs	StockCountStatus	-
+ENUM	Core/Domain/Enums/TransferStatus.cs	TransferStatus	-
+ENUM	Core/Domain/Enums/UserType.cs	UserType	-
+FEATURE	Core/Application/Features/CompanyManager/Commands/UpdateCompany.cs	UpdateCompany	CompanyManager
+FEATURE	Core/Application/Features/CompanyManager/Queries/GetCompanyList.cs	GetCompanyList	CompanyManager
+FEATURE	Core/Application/Features/CompanyManager/Queries/GetCompanySingle.cs	GetCompanySingle	CompanyManager
+FEATURE	Core/Application/Features/CustomerCategoryManager/Commands/CreateCustomerCategory.cs	CreateCustomerCategory	CustomerCategoryManager
+FEATURE	Core/Application/Features/CustomerCategoryManager/Commands/DeleteCustomerCategory.cs	DeleteCustomerCategory	CustomerCategoryManager
+FEATURE	Core/Application/Features/CustomerCategoryManager/Commands/UpdateCustomerCategory.cs	UpdateCustomerCategory	CustomerCategoryManager
+FEATURE	Core/Application/Features/CustomerCategoryManager/Queries/GetCustomerCategoryList.cs	GetCustomerCategoryList	CustomerCategoryManager
+FEATURE	Core/Application/Features/CustomerContactManager/Commands/CreateCustomerContact.cs	CreateCustomerContact	CustomerContactManager
+FEATURE	Core/Application/Features/CustomerContactManager/Commands/DeleteCustomerContact.cs	DeleteCustomerContact	CustomerContactManager
+FEATURE	Core/Application/Features/CustomerContactManager/Commands/UpdateCustomerContact.cs	UpdateCustomerContact	CustomerContactManager
+FEATURE	Core/Application/Features/CustomerContactManager/Queries/GetCustomerContactByCustomerIdList.cs	GetCustomerContactByCustomerIdList	CustomerContactManager
+FEATURE	Core/Application/Features/CustomerContactManager/Queries/GetCustomerContactList.cs	GetCustomerContactList	CustomerContactManager
+FEATURE	Core/Application/Features/CustomerGroupManager/Commands/CreateCustomerGroup.cs	CreateCustomerGroup	CustomerGroupManager
+FEATURE	Core/Application/Features/CustomerGroupManager/Commands/DeleteCustomerGroup.cs	DeleteCustomerGroup	CustomerGroupManager
+FEATURE	Core/Application/Features/CustomerGroupManager/Commands/UpdateCustomerGroup.cs	UpdateCustomerGroup	CustomerGroupManager
+FEATURE	Core/Application/Features/CustomerGroupManager/Queries/GetCustomerGroupList.cs	GetCustomerGroupList	CustomerGroupManager
+FEATURE	Core/Application/Features/CustomerManager/Commands/CreateCustomer.cs	CreateCustomer	CustomerManager
+FEATURE	Core/Application/Features/CustomerManager/Commands/DeleteCustomer.cs	DeleteCustomer	CustomerManager
+FEATURE	Core/Application/Features/CustomerManager/Commands/UpdateCustomer.cs	UpdateCustomer	CustomerManager
+FEATURE	Core/Application/Features/CustomerManager/Queries/GetCustomerList.cs	GetCustomerList	CustomerManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/BarDataItem.cs	BarDataItem	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/BarSeries.cs	BarSeries	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/CardsItem.cs	CardsItem	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/GetCardsDashboard.cs	GetCardsDashboard	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/GetInventoryDashboard.cs	GetInventoryDashboard	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/GetPurchaseDashboard.cs	GetPurchaseDashboard	DashboardManager
+FEATURE	Core/Application/Features/DashboardManager/Queries/GetSalesDashboard.cs	GetSalesDashboard	DashboardManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Commands/CreateDeliveryOrder.cs	CreateDeliveryOrder	DeliveryOrderManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Commands/DeleteDeliveryOrder.cs	DeleteDeliveryOrder	DeliveryOrderManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Commands/UpdateDeliveryOrder.cs	UpdateDeliveryOrder	DeliveryOrderManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Queries/GetDeliveryOrderList.cs	GetDeliveryOrderList	DeliveryOrderManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Queries/GetDeliveryOrderSingle.cs	GetDeliveryOrderSingle	DeliveryOrderManager
+FEATURE	Core/Application/Features/DeliveryOrderManager/Queries/GetDeliveryOrderStatusList.cs	GetDeliveryOrderStatusList	DeliveryOrderManager
+FEATURE	Core/Application/Features/FileDocumentManager/Commands/CreateDocument.cs	CreateDocument	FileDocumentManager
+FEATURE	Core/Application/Features/FileDocumentManager/Queries/GetDocument.cs	GetDocument	FileDocumentManager
+FEATURE	Core/Application/Features/FileImageManager/Commands/CreateImage.cs	CreateImage	FileImageManager
+FEATURE	Core/Application/Features/FileImageManager/Queries/GetImage.cs	GetImage	FileImageManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Commands/CreateGoodsReceive.cs	CreateGoodsReceive	GoodsReceiveManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Commands/DeleteGoodsReceive.cs	DeleteGoodsReceive	GoodsReceiveManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Commands/UpdateGoodsReceive.cs	UpdateGoodsReceive	GoodsReceiveManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Queries/GetGoodsReceiveList.cs	GetGoodsReceiveList	GoodsReceiveManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Queries/GetGoodsReceiveSingle.cs	GetGoodsReceiveSingle	GoodsReceiveManager
+FEATURE	Core/Application/Features/GoodsReceiveManager/Queries/GetGoodsReceiveStatusList.cs	GetGoodsReceiveStatusList	GoodsReceiveManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/DeliveryOrderCreateInvenTrans.cs	DeliveryOrderCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/DeliveryOrderDeleteInvenTrans.cs	DeliveryOrderDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/DeliveryOrderUpdateInvenTrans.cs	DeliveryOrderUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/GoodsReceiveCreateInvenTrans.cs	GoodsReceiveCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/GoodsReceiveDeleteInvenTrans.cs	GoodsReceiveDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/GoodsReceiveUpdateInvenTrans.cs	GoodsReceiveUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/NegativeAdjustmentCreateInvenTrans.cs	NegativeAdjustmentCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/NegativeAdjustmentDeleteInvenTrans.cs	NegativeAdjustmentDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/NegativeAdjustmentUpdateInvenTrans.cs	NegativeAdjustmentUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PositiveAdjustmentCreateInvenTrans.cs	PositiveAdjustmentCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PositiveAdjustmentDeleteInvenTrans.cs	PositiveAdjustmentDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PositiveAdjustmentUpdateInvenTrans.cs	PositiveAdjustmentUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PurchaseReturnCreateInvenTrans.cs	PurchaseReturnCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PurchaseReturnDeleteInvenTrans.cs	PurchaseReturnDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/PurchaseReturnUpdateInvenTrans.cs	PurchaseReturnUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/SalesReturnCreateInvenTrans.cs	SalesReturnCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/SalesReturnDeleteInvenTrans.cs	SalesReturnDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/SalesReturnUpdateInvenTrans.cs	SalesReturnUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/ScrappingCreateInvenTrans.cs	ScrappingCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/ScrappingDeleteInvenTrans.cs	ScrappingDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/ScrappingUpdateInvenTrans.cs	ScrappingUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/StockCountCreateInvenTrans.cs	StockCountCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/StockCountDeleteInvenTrans.cs	StockCountDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/StockCountUpdateInvenTrans.cs	StockCountUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferInCreateInvenTrans.cs	TransferInCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferInDeleteInvenTrans.cs	TransferInDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferInUpdateInvenTrans.cs	TransferInUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferOutCreateInvenTrans.cs	TransferOutCreateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferOutDeleteInvenTrans.cs	TransferOutDeleteInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Commands/TransferOutUpdateInvenTrans.cs	TransferOutUpdateInvenTrans	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.DeliveryOrder.cs	InventoryTransactionService.DeliveryOrder	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.GoodsReceive.cs	InventoryTransactionService.GoodsReceive	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.NegativeAdjustment.cs	InventoryTransactionService.NegativeAdjustment	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.PositiveAdjustment.cs	InventoryTransactionService.PositiveAdjustment	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.PurchaseReturn.cs	InventoryTransactionService.PurchaseReturn	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.SalesReturn.cs	InventoryTransactionService.SalesReturn	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.Scrapping.cs	InventoryTransactionService.Scrapping	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.StockCount.cs	InventoryTransactionService.StockCount	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.TransferIn.cs	InventoryTransactionService.TransferIn	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.TransferOut.cs	InventoryTransactionService.TransferOut	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/InventoryTransactionService.cs	InventoryTransactionService	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/DeliveryOrderGetInvenTransList.cs	DeliveryOrderGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/GetInventoryStockList.cs	GetInventoryStockList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/GetInventoryTransactionList.cs	GetInventoryTransactionList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/GoodsReceiveGetInvenTransList.cs	GoodsReceiveGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/NegativeAdjustmentGetInvenTransList.cs	NegativeAdjustmentGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/PositiveAdjustmentGetInvenTransList.cs	PositiveAdjustmentGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/PurchaseReturnGetInvenTransList.cs	PurchaseReturnGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/SalesReturnGetInvenTransList.cs	SalesReturnGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/ScrappingGetInvenTransList.cs	ScrappingGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/StockCountGetInvenTransList.cs	StockCountGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/TransferInGetInvenTransList.cs	TransferInGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/InventoryTransactionManager/Queries/TransferOutGetInvenTransList.cs	TransferOutGetInvenTransList	InventoryTransactionManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Commands/CreateNegativeAdjustment.cs	CreateNegativeAdjustment	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Commands/DeleteNegativeAdjustment.cs	DeleteNegativeAdjustment	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Commands/UpdateNegativeAdjustment.cs	UpdateNegativeAdjustment	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Queries/GetNegativeAdjustmentList.cs	GetNegativeAdjustmentList	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Queries/GetNegativeAdjustmentSingle.cs	GetNegativeAdjustmentSingle	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NegativeAdjustmentManager/Queries/GetNegativeAdjustmentStatusList.cs	GetNegativeAdjustmentStatusList	NegativeAdjustmentManager
+FEATURE	Core/Application/Features/NumberSequenceManager/NumberSequenceService.cs	NumberSequenceService	NumberSequenceManager
+FEATURE	Core/Application/Features/NumberSequenceManager/Queries/GetNumberSequenceList.cs	GetNumberSequenceList	NumberSequenceManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Commands/CreatePositiveAdjustment.cs	CreatePositiveAdjustment	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Commands/DeletePositiveAdjustment.cs	DeletePositiveAdjustment	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Commands/UpdatePositiveAdjustment.cs	UpdatePositiveAdjustment	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Queries/GetPositiveAdjustmentList.cs	GetPositiveAdjustmentList	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Queries/GetPositiveAdjustmentSingle.cs	GetPositiveAdjustmentSingle	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/PositiveAdjustmentManager/Queries/GetPositiveAdjustmentStatusList.cs	GetPositiveAdjustmentStatusList	PositiveAdjustmentManager
+FEATURE	Core/Application/Features/ProductGroupManager/Commands/CreateProductGroup.cs	CreateProductGroup	ProductGroupManager
+FEATURE	Core/Application/Features/ProductGroupManager/Commands/DeleteProductGroup.cs	DeleteProductGroup	ProductGroupManager
+FEATURE	Core/Application/Features/ProductGroupManager/Commands/UpdateProductGroup.cs	UpdateProductGroup	ProductGroupManager
+FEATURE	Core/Application/Features/ProductGroupManager/Queries/GetProductGroupList.cs	GetProductGroupList	ProductGroupManager
+FEATURE	Core/Application/Features/ProductManager/Commands/CreateProduct.cs	CreateProduct	ProductManager
+FEATURE	Core/Application/Features/ProductManager/Commands/DeleteProduct.cs	DeleteProduct	ProductManager
+FEATURE	Core/Application/Features/ProductManager/Commands/UpdateProduct.cs	UpdateProduct	ProductManager
+FEATURE	Core/Application/Features/ProductManager/Queries/GetProductList.cs	GetProductList	ProductManager
+FEATURE	Core/Application/Features/PurchaseOrderItemManager/Commands/CreatePurchaseOrderItem.cs	CreatePurchaseOrderItem	PurchaseOrderItemManager
+FEATURE	Core/Application/Features/PurchaseOrderItemManager/Commands/DeletePurchaseOrderItem.cs	DeletePurchaseOrderItem	PurchaseOrderItemManager
+FEATURE	Core/Application/Features/PurchaseOrderItemManager/Commands/UpdatePurchaseOrderItem.cs	UpdatePurchaseOrderItem	PurchaseOrderItemManager
+FEATURE	Core/Application/Features/PurchaseOrderItemManager/Queries/GetPurchaseOrderItemByPurchaseOrderIdList.cs	GetPurchaseOrderItemByPurchaseOrderIdList	PurchaseOrderItemManager
+FEATURE	Core/Application/Features/PurchaseOrderItemManager/Queries/GetPurchaseOrderItemList.cs	GetPurchaseOrderItemList	PurchaseOrderItemManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Commands/CreatePurchaseOrder.cs	CreatePurchaseOrder	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Commands/DeletePurchaseOrder.cs	DeletePurchaseOrder	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Commands/UpdatePurchaseOrder.cs	UpdatePurchaseOrder	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/PurchaseOrderService.cs	PurchaseOrderService	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Queries/GetPurchaseOrderList.cs	GetPurchaseOrderList	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Queries/GetPurchaseOrderSingle.cs	GetPurchaseOrderSingle	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseOrderManager/Queries/GetPurchaseOrderStatusList.cs	GetPurchaseOrderStatusList	PurchaseOrderManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Commands/CreatePurchaseReturn.cs	CreatePurchaseReturn	PurchaseReturnManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Commands/DeletePurchaseReturn.cs	DeletePurchaseReturn	PurchaseReturnManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Commands/UpdatePurchaseReturn.cs	UpdatePurchaseReturn	PurchaseReturnManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Queries/GetPurchaseReturnList.cs	GetPurchaseReturnList	PurchaseReturnManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Queries/GetPurchaseReturnSingle.cs	GetPurchaseReturnSingle	PurchaseReturnManager
+FEATURE	Core/Application/Features/PurchaseReturnManager/Queries/GetPurchaseReturnStatusList.cs	GetPurchaseReturnStatusList	PurchaseReturnManager
+FEATURE	Core/Application/Features/SalesOrderItemManager/Commands/CreateSalesOrderItem.cs	CreateSalesOrderItem	SalesOrderItemManager
+FEATURE	Core/Application/Features/SalesOrderItemManager/Commands/DeleteSalesOrderItem.cs	DeleteSalesOrderItem	SalesOrderItemManager
+FEATURE	Core/Application/Features/SalesOrderItemManager/Commands/UpdateSalesOrderItem.cs	UpdateSalesOrderItem	SalesOrderItemManager
+FEATURE	Core/Application/Features/SalesOrderItemManager/Queries/GetSalesOrderItemBySalesOrderIdList.cs	GetSalesOrderItemBySalesOrderIdList	SalesOrderItemManager
+FEATURE	Core/Application/Features/SalesOrderItemManager/Queries/GetSalesOrderItemList.cs	GetSalesOrderItemList	SalesOrderItemManager
+FEATURE	Core/Application/Features/SalesOrderManager/Commands/CreateSalesOrder.cs	CreateSalesOrder	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/Commands/DeleteSalesOrder.cs	DeleteSalesOrder	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/Commands/UpdateSalesOrder.cs	UpdateSalesOrder	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/Queries/GetSalesOrderList.cs	GetSalesOrderList	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/Queries/GetSalesOrderSingle.cs	GetSalesOrderSingle	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/Queries/GetSalesOrderStatusList.cs	GetSalesOrderStatusList	SalesOrderManager
+FEATURE	Core/Application/Features/SalesOrderManager/SalesOrderService.cs	SalesOrderService	SalesOrderManager
+FEATURE	Core/Application/Features/SalesReturnManager/Commands/CreateSalesReturn.cs	CreateSalesReturn	SalesReturnManager
+FEATURE	Core/Application/Features/SalesReturnManager/Commands/DeleteSalesReturn.cs	DeleteSalesReturn	SalesReturnManager
+FEATURE	Core/Application/Features/SalesReturnManager/Commands/UpdateSalesReturn.cs	UpdateSalesReturn	SalesReturnManager
+FEATURE	Core/Application/Features/SalesReturnManager/Queries/GetSalesReturnList.cs	GetSalesReturnList	SalesReturnManager
+FEATURE	Core/Application/Features/SalesReturnManager/Queries/GetSalesReturnSingle.cs	GetSalesReturnSingle	SalesReturnManager
+FEATURE	Core/Application/Features/SalesReturnManager/Queries/GetSalesReturnStatusList.cs	GetSalesReturnStatusList	SalesReturnManager
+FEATURE	Core/Application/Features/ScrappingManager/Commands/CreateScrapping.cs	CreateScrapping	ScrappingManager
+FEATURE	Core/Application/Features/ScrappingManager/Commands/DeleteScrapping.cs	DeleteScrapping	ScrappingManager
+FEATURE	Core/Application/Features/ScrappingManager/Commands/UpdateScrapping.cs	UpdateScrapping	ScrappingManager
+FEATURE	Core/Application/Features/ScrappingManager/Queries/GetScrappingList.cs	GetScrappingList	ScrappingManager
+FEATURE	Core/Application/Features/ScrappingManager/Queries/GetScrappingSingle.cs	GetScrappingSingle	ScrappingManager
+FEATURE	Core/Application/Features/ScrappingManager/Queries/GetScrappingStatusList.cs	GetScrappingStatusList	ScrappingManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/ConfirmEmail.cs	ConfirmEmail	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/CreateUser.cs	CreateUser	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/DeleteUser.cs	DeleteUser	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/ForgotPassword.cs	ForgotPassword	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/ForgotPasswordConfirmation.cs	ForgotPasswordConfirmation	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/Logout.cs	Logout	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/RefreshToken.cs	RefreshToken	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/Register.cs	Register	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdateMyProfile.cs	UpdateMyProfile	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdateMyProfileAvatar.cs	UpdateMyProfileAvatar	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdateMyProfilePassword.cs	UpdateMyProfilePassword	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdatePasswordUser.cs	UpdatePasswordUser	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdateUser.cs	UpdateUser	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Commands/UpdateUserRole.cs	UpdateUserRole	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/GetMyProfileList.cs	GetMyProfileList	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/GetRoleList.cs	GetRoleList	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/GetUserList.cs	GetUserList	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/GetUserRoles.cs	GetUserRoles	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/Login.cs	Login	SecurityManager
+FEATURE	Core/Application/Features/SecurityManager/Queries/ValidateToken.cs	ValidateToken	SecurityManager
+FEATURE	Core/Application/Features/StockCountManager/Commands/CreateStockCount.cs	CreateStockCount	StockCountManager
+FEATURE	Core/Application/Features/StockCountManager/Commands/DeleteStockCount.cs	DeleteStockCount	StockCountManager
+FEATURE	Core/Application/Features/StockCountManager/Commands/UpdateStockCount.cs	UpdateStockCount	StockCountManager
+FEATURE	Core/Application/Features/StockCountManager/Queries/GetStockCountList.cs	GetStockCountList	StockCountManager
+FEATURE	Core/Application/Features/StockCountManager/Queries/GetStockCountSingle.cs	GetStockCountSingle	StockCountManager
+FEATURE	Core/Application/Features/StockCountManager/Queries/GetStockCountStatusList.cs	GetStockCountStatusList	StockCountManager
+FEATURE	Core/Application/Features/TaxManager/Commands/CreateTax.cs	CreateTax	TaxManager
+FEATURE	Core/Application/Features/TaxManager/Commands/DeleteTax.cs	DeleteTax	TaxManager
+FEATURE	Core/Application/Features/TaxManager/Commands/UpdateTax.cs	UpdateTax	TaxManager
+FEATURE	Core/Application/Features/TaxManager/Queries/GetTaxList.cs	GetTaxList	TaxManager
+FEATURE	Core/Application/Features/TodoItemManager/Commands/CreateTodoItem.cs	CreateTodoItem	TodoItemManager
+FEATURE	Core/Application/Features/TodoItemManager/Commands/DeleteTodoItem.cs	DeleteTodoItem	TodoItemManager
+FEATURE	Core/Application/Features/TodoItemManager/Commands/UpdateTodoItem.cs	UpdateTodoItem	TodoItemManager
+FEATURE	Core/Application/Features/TodoItemManager/Queries/GetTodoItemList.cs	GetTodoItemList	TodoItemManager
+FEATURE	Core/Application/Features/TodoItemManager/Queries/GetTodoItemSingle.cs	GetTodoItemSingle	TodoItemManager
+FEATURE	Core/Application/Features/TodoManager/Commands/CreateTodo.cs	CreateTodo	TodoManager
+FEATURE	Core/Application/Features/TodoManager/Commands/DeleteTodo.cs	DeleteTodo	TodoManager
+FEATURE	Core/Application/Features/TodoManager/Commands/UpdateTodo.cs	UpdateTodo	TodoManager
+FEATURE	Core/Application/Features/TodoManager/Queries/GetTodoList.cs	GetTodoList	TodoManager
+FEATURE	Core/Application/Features/TodoManager/Queries/GetTodoSingle.cs	GetTodoSingle	TodoManager
+FEATURE	Core/Application/Features/TransferInManager/Commands/CreateTransferIn.cs	CreateTransferIn	TransferInManager
+FEATURE	Core/Application/Features/TransferInManager/Commands/DeleteTransferIn.cs	DeleteTransferIn	TransferInManager
+FEATURE	Core/Application/Features/TransferInManager/Commands/UpdateTransferIn.cs	UpdateTransferIn	TransferInManager
+FEATURE	Core/Application/Features/TransferInManager/Queries/GetTransferInList.cs	GetTransferInList	TransferInManager
+FEATURE	Core/Application/Features/TransferInManager/Queries/GetTransferInSingle.cs	GetTransferInSingle	TransferInManager
+FEATURE	Core/Application/Features/TransferInManager/Queries/GetTransferInStatusList.cs	GetTransferInStatusList	TransferInManager
+FEATURE	Core/Application/Features/TransferOutManager/Commands/CreateTransferOut.cs	CreateTransferOut	TransferOutManager
+FEATURE	Core/Application/Features/TransferOutManager/Commands/DeleteTransferOut.cs	DeleteTransferOut	TransferOutManager
+FEATURE	Core/Application/Features/TransferOutManager/Commands/UpdateTransferOut.cs	UpdateTransferOut	TransferOutManager
+FEATURE	Core/Application/Features/TransferOutManager/Queries/GetTransferOutList.cs	GetTransferOutList	TransferOutManager
+FEATURE	Core/Application/Features/TransferOutManager/Queries/GetTransferOutSingle.cs	GetTransferOutSingle	TransferOutManager
+FEATURE	Core/Application/Features/TransferOutManager/Queries/GetTransferOutStatusList.cs	GetTransferOutStatusList	TransferOutManager
+FEATURE	Core/Application/Features/UnitMeasureManager/Commands/CreateUnitMeasure.cs	CreateUnitMeasure	UnitMeasureManager
+FEATURE	Core/Application/Features/UnitMeasureManager/Commands/DeleteUnitMeasure.cs	DeleteUnitMeasure	UnitMeasureManager
+FEATURE	Core/Application/Features/UnitMeasureManager/Commands/UpdateUnitMeasure.cs	UpdateUnitMeasure	UnitMeasureManager
+FEATURE	Core/Application/Features/UnitMeasureManager/Queries/GetUnitMeasureList.cs	GetUnitMeasureList	UnitMeasureManager
+FEATURE	Core/Application/Features/VendorCategoryManager/Commands/CreateVendorCategory.cs	CreateVendorCategory	VendorCategoryManager
+FEATURE	Core/Application/Features/VendorCategoryManager/Commands/DeleteVendorCategory.cs	DeleteVendorCategory	VendorCategoryManager
+FEATURE	Core/Application/Features/VendorCategoryManager/Commands/UpdateVendorCategory.cs	UpdateVendorCategory	VendorCategoryManager
+FEATURE	Core/Application/Features/VendorCategoryManager/Queries/GetVendorCategoryList.cs	GetVendorCategoryList	VendorCategoryManager
+FEATURE	Core/Application/Features/VendorContactManager/Commands/CreateVendorContact.cs	CreateVendorContact	VendorContactManager
+FEATURE	Core/Application/Features/VendorContactManager/Commands/DeleteVendorContact.cs	DeleteVendorContact	VendorContactManager
+FEATURE	Core/Application/Features/VendorContactManager/Commands/UpdateVendorContact.cs	UpdateVendorContact	VendorContactManager
+FEATURE	Core/Application/Features/VendorContactManager/Queries/GetVendorContactByVendorIdList.cs	GetVendorContactByVendorIdList	VendorContactManager
+FEATURE	Core/Application/Features/VendorContactManager/Queries/GetVendorContactList.cs	GetVendorContactList	VendorContactManager
+FEATURE	Core/Application/Features/VendorGroupManager/Commands/CreateVendorGroup.cs	CreateVendorGroup	VendorGroupManager
+FEATURE	Core/Application/Features/VendorGroupManager/Commands/DeleteVendorGroup.cs	DeleteVendorGroup	VendorGroupManager
+FEATURE	Core/Application/Features/VendorGroupManager/Commands/UpdateVendorGroup.cs	UpdateVendorGroup	VendorGroupManager
+FEATURE	Core/Application/Features/VendorGroupManager/Queries/GetVendorGroupList.cs	GetVendorGroupList	VendorGroupManager
+FEATURE	Core/Application/Features/VendorManager/Commands/CreateVendor.cs	CreateVendor	VendorManager
+FEATURE	Core/Application/Features/VendorManager/Commands/DeleteVendor.cs	DeleteVendor	VendorManager
+FEATURE	Core/Application/Features/VendorManager/Commands/UpdateVendor.cs	UpdateVendor	VendorManager
+FEATURE	Core/Application/Features/VendorManager/Queries/GetVendorList.cs	GetVendorList	VendorManager
+FEATURE	Core/Application/Features/WarehouseManager/Commands/CreateWarehouse.cs	CreateWarehouse	WarehouseManager
+FEATURE	Core/Application/Features/WarehouseManager/Commands/DeleteWarehouse.cs	DeleteWarehouse	WarehouseManager
+FEATURE	Core/Application/Features/WarehouseManager/Commands/UpdateWarehouse.cs	UpdateWarehouse	WarehouseManager
+FEATURE	Core/Application/Features/WarehouseManager/Queries/GetWarehouseList.cs	GetWarehouseList	WarehouseManager
+FEATURE	Core/Application/Features/WarehouseManager/WarehouseService.cs	WarehouseService	WarehouseManager
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/AspNetIdentity/ApplicationUser.cs	ApplicationUser	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/AspNetIdentity/ApplicationUserConfiguration.cs	ApplicationUserConfiguration	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/AspNetIdentity/DI.cs	DI	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/AspNetIdentity/IdentitySettings.cs	IdentitySettings	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/AspNetIdentity/SecurityService.cs	SecurityService	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/NavigationMenu/NavigationTreeStructure.cs	NavigationTreeStructure	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Roles/RoleHelper.cs	RoleHelper	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Tokens/DI.cs	DI	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Tokens/LiveUserClaimsValidator.cs	LiveUserClaimsValidator	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Tokens/TokenService.cs	TokenService	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Tokens/TokenSettings.cs	TokenSettings	-
+IDENTITY	Infrastructure/Infrastructure/SecurityManager/Tokens/TokenSettingsValidation.cs	TokenSettingsValidation	-
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/EmailConfirm.cshtml	/Accounts/EmailConfirm	Presentation/ASPNET/FrontEnd/Pages/Accounts/EmailConfirm.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/ForgotPassword.cshtml	/Accounts/ForgotPassword	Presentation/ASPNET/FrontEnd/Pages/Accounts/ForgotPassword.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/ForgotPasswordConfirmation.cshtml	/Accounts/ForgotPasswordConfirmation	Presentation/ASPNET/FrontEnd/Pages/Accounts/ForgotPasswordConfirmation.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/Login.cshtml	/Accounts/Login	Presentation/ASPNET/FrontEnd/Pages/Accounts/Login.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/Logout.cshtml	/Accounts/Logout	Presentation/ASPNET/FrontEnd/Pages/Accounts/Logout.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Accounts/Register.cshtml	/Accounts/Register	Presentation/ASPNET/FrontEnd/Pages/Accounts/Register.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Companies/MyCompany.cshtml	/Companies/MyCompany	Presentation/ASPNET/FrontEnd/Pages/Companies/MyCompany.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/CustomerCategories/CustomerCategoryList.cshtml	/CustomerCategories/CustomerCategoryList	Presentation/ASPNET/FrontEnd/Pages/CustomerCategories/CustomerCategoryList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/CustomerContacts/CustomerContactList.cshtml	/CustomerContacts/CustomerContactList	Presentation/ASPNET/FrontEnd/Pages/CustomerContacts/CustomerContactList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/CustomerGroups/CustomerGroupList.cshtml	/CustomerGroups/CustomerGroupList	Presentation/ASPNET/FrontEnd/Pages/CustomerGroups/CustomerGroupList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Customers/CustomerList.cshtml	/Customers/CustomerList	Presentation/ASPNET/FrontEnd/Pages/Customers/CustomerList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Dashboards/DefaultDashboard.cshtml	/Dashboards/DefaultDashboard	Presentation/ASPNET/FrontEnd/Pages/Dashboards/DefaultDashboard.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/DeliveryOrders/DeliveryOrderList.cshtml	/DeliveryOrders/DeliveryOrderList	Presentation/ASPNET/FrontEnd/Pages/DeliveryOrders/DeliveryOrderList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/DeliveryOrders/DeliveryOrderPdf.cshtml	/DeliveryOrders/DeliveryOrderPdf	Presentation/ASPNET/FrontEnd/Pages/DeliveryOrders/DeliveryOrderPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/GoodsReceives/GoodsReceiveList.cshtml	/GoodsReceives/GoodsReceiveList	Presentation/ASPNET/FrontEnd/Pages/GoodsReceives/GoodsReceiveList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/GoodsReceives/GoodsReceivePdf.cshtml	/GoodsReceives/GoodsReceivePdf	Presentation/ASPNET/FrontEnd/Pages/GoodsReceives/GoodsReceivePdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Index.cshtml	/Index (also /)	-
+PAGE	Presentation/ASPNET/FrontEnd/Pages/MovementReports/MovementReportList.cshtml	/MovementReports/MovementReportList	Presentation/ASPNET/FrontEnd/Pages/MovementReports/MovementReportList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/NegativeAdjustments/NegativeAdjustmentList.cshtml	/NegativeAdjustments/NegativeAdjustmentList	Presentation/ASPNET/FrontEnd/Pages/NegativeAdjustments/NegativeAdjustmentList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/NegativeAdjustments/NegativeAdjustmentPdf.cshtml	/NegativeAdjustments/NegativeAdjustmentPdf	Presentation/ASPNET/FrontEnd/Pages/NegativeAdjustments/NegativeAdjustmentPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/NumberSequences/NumberSequenceList.cshtml	/NumberSequences/NumberSequenceList	Presentation/ASPNET/FrontEnd/Pages/NumberSequences/NumberSequenceList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PositiveAdjustments/PositiveAdjustmentList.cshtml	/PositiveAdjustments/PositiveAdjustmentList	Presentation/ASPNET/FrontEnd/Pages/PositiveAdjustments/PositiveAdjustmentList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PositiveAdjustments/PositiveAdjustmentPdf.cshtml	/PositiveAdjustments/PositiveAdjustmentPdf	Presentation/ASPNET/FrontEnd/Pages/PositiveAdjustments/PositiveAdjustmentPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/ProductGroups/ProductGroupList.cshtml	/ProductGroups/ProductGroupList	Presentation/ASPNET/FrontEnd/Pages/ProductGroups/ProductGroupList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Products/ProductList.cshtml	/Products/ProductList	Presentation/ASPNET/FrontEnd/Pages/Products/ProductList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Profiles/MyProfile.cshtml	/Profiles/MyProfile	Presentation/ASPNET/FrontEnd/Pages/Profiles/MyProfile.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PurchaseOrders/PurchaseOrderList.cshtml	/PurchaseOrders/PurchaseOrderList	Presentation/ASPNET/FrontEnd/Pages/PurchaseOrders/PurchaseOrderList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PurchaseOrders/PurchaseOrderPdf.cshtml	/PurchaseOrders/PurchaseOrderPdf	Presentation/ASPNET/FrontEnd/Pages/PurchaseOrders/PurchaseOrderPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PurchaseReports/PurchaseReportList.cshtml	/PurchaseReports/PurchaseReportList	Presentation/ASPNET/FrontEnd/Pages/PurchaseReports/PurchaseReportList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PurchaseReturns/PurchaseReturnList.cshtml	/PurchaseReturns/PurchaseReturnList	Presentation/ASPNET/FrontEnd/Pages/PurchaseReturns/PurchaseReturnList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/PurchaseReturns/PurchaseReturnPdf.cshtml	/PurchaseReturns/PurchaseReturnPdf	Presentation/ASPNET/FrontEnd/Pages/PurchaseReturns/PurchaseReturnPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Roles/RoleList.cshtml	/Roles/RoleList	Presentation/ASPNET/FrontEnd/Pages/Roles/RoleList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/SalesOrders/SalesOrderList.cshtml	/SalesOrders/SalesOrderList	Presentation/ASPNET/FrontEnd/Pages/SalesOrders/SalesOrderList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/SalesOrders/SalesOrderPdf.cshtml	/SalesOrders/SalesOrderPdf	Presentation/ASPNET/FrontEnd/Pages/SalesOrders/SalesOrderPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/SalesReports/SalesReportList.cshtml	/SalesReports/SalesReportList	Presentation/ASPNET/FrontEnd/Pages/SalesReports/SalesReportList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/SalesReturns/SalesReturnList.cshtml	/SalesReturns/SalesReturnList	Presentation/ASPNET/FrontEnd/Pages/SalesReturns/SalesReturnList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/SalesReturns/SalesReturnPdf.cshtml	/SalesReturns/SalesReturnPdf	Presentation/ASPNET/FrontEnd/Pages/SalesReturns/SalesReturnPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Scrappings/ScrappingList.cshtml	/Scrappings/ScrappingList	Presentation/ASPNET/FrontEnd/Pages/Scrappings/ScrappingList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Scrappings/ScrappingPdf.cshtml	/Scrappings/ScrappingPdf	Presentation/ASPNET/FrontEnd/Pages/Scrappings/ScrappingPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/StockCounts/StockCountList.cshtml	/StockCounts/StockCountList	Presentation/ASPNET/FrontEnd/Pages/StockCounts/StockCountList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/StockCounts/StockCountPdf.cshtml	/StockCounts/StockCountPdf	Presentation/ASPNET/FrontEnd/Pages/StockCounts/StockCountPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/StockReports/StockReportList.cshtml	/StockReports/StockReportList	Presentation/ASPNET/FrontEnd/Pages/StockReports/StockReportList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Taxs/TaxList.cshtml	/Taxs/TaxList	Presentation/ASPNET/FrontEnd/Pages/Taxs/TaxList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TodoItems/TodoItemList.cshtml	/TodoItems/TodoItemList	Presentation/ASPNET/FrontEnd/Pages/TodoItems/TodoItemList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Todos/TodoList.cshtml	/Todos/TodoList	Presentation/ASPNET/FrontEnd/Pages/Todos/TodoList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TransactionReports/TransactionReportList.cshtml	/TransactionReports/TransactionReportList	Presentation/ASPNET/FrontEnd/Pages/TransactionReports/TransactionReportList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TransferIns/TransferInList.cshtml	/TransferIns/TransferInList	Presentation/ASPNET/FrontEnd/Pages/TransferIns/TransferInList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TransferIns/TransferInPdf.cshtml	/TransferIns/TransferInPdf	Presentation/ASPNET/FrontEnd/Pages/TransferIns/TransferInPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TransferOuts/TransferOutList.cshtml	/TransferOuts/TransferOutList	Presentation/ASPNET/FrontEnd/Pages/TransferOuts/TransferOutList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/TransferOuts/TransferOutPdf.cshtml	/TransferOuts/TransferOutPdf	Presentation/ASPNET/FrontEnd/Pages/TransferOuts/TransferOutPdf.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/UnitMeasures/UnitMeasureList.cshtml	/UnitMeasures/UnitMeasureList	Presentation/ASPNET/FrontEnd/Pages/UnitMeasures/UnitMeasureList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Users/UserList.cshtml	/Users/UserList	Presentation/ASPNET/FrontEnd/Pages/Users/UserList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/VendorCategories/VendorCategoryList.cshtml	/VendorCategories/VendorCategoryList	Presentation/ASPNET/FrontEnd/Pages/VendorCategories/VendorCategoryList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/VendorContacts/VendorContactList.cshtml	/VendorContacts/VendorContactList	Presentation/ASPNET/FrontEnd/Pages/VendorContacts/VendorContactList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/VendorGroups/VendorGroupList.cshtml	/VendorGroups/VendorGroupList	Presentation/ASPNET/FrontEnd/Pages/VendorGroups/VendorGroupList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Vendors/VendorList.cshtml	/Vendors/VendorList	Presentation/ASPNET/FrontEnd/Pages/Vendors/VendorList.cshtml.js
+PAGE	Presentation/ASPNET/FrontEnd/Pages/Warehouses/WarehouseList.cshtml	/Warehouses/WarehouseList	Presentation/ASPNET/FrontEnd/Pages/Warehouses/WarehouseList.cshtml.js
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Common/BaseEntityConfiguration.cs	BaseEntityConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/CompanyConfiguration.cs	CompanyConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/CustomerCategoryConfiguration.cs	CustomerCategoryConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/CustomerConfiguration.cs	CustomerConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/CustomerContactConfiguration.cs	CustomerContactConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/CustomerGroupConfiguration.cs	CustomerGroupConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/DeliveryOrderConfiguration.cs	DeliveryOrderConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/FileDocumentConfiguration.cs	FileDocumentConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/FileImageConfiguration.cs	FileImageConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/GoodsReceiveConfiguration.cs	GoodsReceiveConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/InventoryTransactionConfiguration.cs	InventoryTransactionConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/NegativeAdjustmentConfiguration.cs	NegativeAdjustmentConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/NumberSequenceConfiguration.cs	NumberSequenceConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/PositiveAdjustmentConfiguration.cs	PositiveAdjustmentConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/ProductConfiguration.cs	ProductConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/ProductGroupConfiguration.cs	ProductGroupConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/PurchaseOrderConfiguration.cs	PurchaseOrderConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/PurchaseOrderItemConfiguration.cs	PurchaseOrderItemConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/PurchaseReturnConfiguration.cs	PurchaseReturnConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/SalesOrderConfiguration.cs	SalesOrderConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/SalesOrderItemConfiguration.cs	SalesOrderItemConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/SalesReturnConfiguration.cs	SalesReturnConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/ScrappingConfiguration.cs	ScrappingConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/StockCountConfiguration.cs	StockCountConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TaxConfiguration.cs	TaxConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TodoConfiguration.cs	TodoConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TodoItemConfiguration.cs	TodoItemConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TokenConfiguration.cs	TokenConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TransferInConfiguration.cs	TransferInConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/TransferOutConfiguration.cs	TransferOutConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/UnitMeasureConfiguration.cs	UnitMeasureConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/VendorCategoryConfiguration.cs	VendorCategoryConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/VendorConfiguration.cs	VendorConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/VendorContactConfiguration.cs	VendorContactConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/VendorGroupConfiguration.cs	VendorGroupConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Configurations/WarehouseConfiguration.cs	WarehouseConfiguration	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Contexts/CommandContext.cs	CommandContext	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Contexts/DataContext.cs	DataContext	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Contexts/QueryContext.cs	QueryContext	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/DI.cs	DI	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Repositories/CommadRepository.cs	CommadRepository	-
+PERSISTENCE	Infrastructure/Infrastructure/DataAccessManager/EFCore/Repositories/UnitOfWork.cs	UnitOfWork	-
+SEED	Infrastructure/Infrastructure/SeedManager/DI.cs	DI	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/CustomerCategorySeeder.cs	CustomerCategorySeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/CustomerContactSeeder.cs	CustomerContactSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/CustomerGroupSeeder.cs	CustomerGroupSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/CustomerSeeder.cs	CustomerSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/DeliveryOrderSeeder.cs	DeliveryOrderSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/GoodsReceiveSeeder.cs	GoodsReceiveSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/NegativeAdjustmentSeeder.cs	NegativeAdjustmentSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/PositiveAdjustmentSeeder.cs	PositiveAdjustmentSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/ProductGroupSeeder.cs	ProductGroupSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/ProductSeeder.cs	ProductSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/PurchaseOrderSeeder.cs	PurchaseOrderSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/PurchaseReturnSeeder.cs	PurchaseReturnSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/SalesOrderSeeder.cs	SalesOrderSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/SalesReturnSeeder.cs	SalesReturnSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/ScrappingSeeder.cs	ScrappingSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/StockCountSeeder.cs	StockCountSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/TaxSeeder.cs	TaxSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/TransferInSeeder.cs	TransferInSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/TransferOutSeeder.cs	TransferOutSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/UnitMeasureSeeder.cs	UnitMeasureSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/UserSeeder.cs	UserSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/VendorCategorySeeder.cs	VendorCategorySeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/VendorContactSeeder.cs	VendorContactSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/VendorGroupSeeder.cs	VendorGroupSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/VendorSeeder.cs	VendorSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Demos/WarehouseSeeder.cs	WarehouseSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Systems/CompanySeeder.cs	CompanySeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Systems/DefaultAdminCredentialPolicy.cs	DefaultAdminCredentialPolicy	-
+SEED	Infrastructure/Infrastructure/SeedManager/Systems/RoleSeeder.cs	RoleSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Systems/SystemWarehouseSeeder.cs	SystemWarehouseSeeder	-
+SEED	Infrastructure/Infrastructure/SeedManager/Systems/UserAdminSeeder.cs	UserAdminSeeder	-
+TEST	Tests/E2E/Tests/CustomerCrudTests.cs	AddForm_WithoutName_ShowsRequiredMessage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/CustomerCrudTests.cs	Create_ShowsSuccessAlertAndNewGridRow	1 NUnit case(s)
+TEST	Tests/E2E/Tests/CustomerCrudTests.cs	Delete_RemovesRowFromGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/CustomerCrudTests.cs	Update_ChangesNameInGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ExceptionHandlingTests.cs	AuthenticationFailure_KeepsHttp401	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ExceptionHandlingTests.cs	UnhandledException_ReturnsHttp500WithoutInternals	1 NUnit case(s)
+TEST	Tests/E2E/Tests/FileDownloadSecurityTests.cs	FileNameThatEscapesTheStorageFolder_IsRejected	10 NUnit case(s)
+TEST	Tests/E2E/Tests/FileDownloadSecurityTests.cs	MissingFileName_ServesThePlaceholderFile	4 NUnit case(s)
+TEST	Tests/E2E/Tests/LoginTests.cs	InvalidPassword_ShowsErrorAndStaysOnLoginPage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LoginTests.cs	ValidCredentials_RedirectToProfile	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LogoutSecurityTests.cs	LogoutPage_ClearsLocalStateWhenSessionIsAlreadyInvalid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LogoutSecurityTests.cs	LogoutPage_SignsOutAndClearsLocalStorage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LogoutSecurityTests.cs	Logout_DoesNotRevokeAnotherUsersTokens	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LogoutSecurityTests.cs	Logout_RequiresAuthentication	1 NUnit case(s)
+TEST	Tests/E2E/Tests/LogoutSecurityTests.cs	Logout_RevokesOwnRefreshToken	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProductCrudTests.cs	AddForm_WithoutName_ShowsRequiredMessage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProductCrudTests.cs	Create_ShowsSuccessAlertAndNewGridRow	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProductCrudTests.cs	Delete_RemovesRowFromGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProductCrudTests.cs	Update_ChangesNameInGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProfileAuthorizationTests.cs	ProfileEndpoints_RejectAnotherUsersId	1 NUnit case(s)
+TEST	Tests/E2E/Tests/ProfileAuthorizationTests.cs	ProfileEndpoints_RequireAuthentication	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiGridLayoutTests.cs	EveryListPage_RendersAFullBleedControlAboveTheFooter	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiGridLayoutTests.cs	FullBleedLayout_StaysFlushAfterAViewportResize	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiGridLayoutTests.cs	ModalSubGrids_KeepTheirConfiguredHeight	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiGridLayoutTests.cs	Pager_SitsAtTheBottomOfAPopulatedGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiSmokeTests.cs	DashboardPage_LoadsAfterLogin	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiSmokeTests.cs	HomePage_ShowsApplicationName	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiSmokeTests.cs	LoginPage_ShowsEmailAndPasswordForm	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiSmokeTests.cs	ProfilePage_LoadsAfterLogin	1 NUnit case(s)
+TEST	Tests/E2E/Tests/UiSmokeTests.cs	WarehousePage_LoadsAfterLogin	1 NUnit case(s)
+TEST	Tests/E2E/Tests/VendorCrudTests.cs	AddForm_WithoutName_ShowsRequiredMessage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/VendorCrudTests.cs	Create_ShowsSuccessAlertAndNewGridRow	1 NUnit case(s)
+TEST	Tests/E2E/Tests/VendorCrudTests.cs	Delete_RemovesRowFromGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/VendorCrudTests.cs	Update_ChangesNameInGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/WarehouseCrudTests.cs	AddForm_WithoutName_ShowsRequiredMessage	1 NUnit case(s)
+TEST	Tests/E2E/Tests/WarehouseCrudTests.cs	Create_ShowsSuccessAlertAndNewGridRow	1 NUnit case(s)
+TEST	Tests/E2E/Tests/WarehouseCrudTests.cs	Delete_RemovesRowFromGrid	1 NUnit case(s)
+TEST	Tests/E2E/Tests/WarehouseCrudTests.cs	Update_ChangesNameInGrid	1 NUnit case(s)
+TEST	Tests/Unit/FileStorage/StoragePathGuardTests.cs	IsPlainFileName_RejectsEveryPathLikeValue	20 NUnit case(s)
+TEST	Tests/Unit/FileStorage/StoragePathGuardTests.cs	TryResolveInsideFolder_RejectsNamesOutsideTheFolder	7 NUnit case(s)
+TEST	Tests/Unit/FileStorage/StoragePathGuardTests.cs	TryResolveInsideFolder_ResolvesAMissingPlainFile	1 NUnit case(s)
+TEST	Tests/Unit/FileStorage/StoragePathGuardTests.cs	TryResolveInsideFolder_ResolvesAPlainFile	1 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	DemoMode_AcceptsAConfiguredPassword	1 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	DemoMode_AcceptsThePublishedDemoPassword	1 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	EmptyEmail_IsRejectedInBothModes	3 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	EmptyPassword_IsRejectedInBothModes	3 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	ProductionMode_AcceptsAStrongPassword	1 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	ProductionMode_RejectsAPasswordShorterThanTheMinimum	1 NUnit case(s)
+TEST	Tests/Unit/Security/DefaultAdminCredentialPolicyTests.cs	ProductionMode_RejectsThePublishedDemoPassword	1 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	DemoMode_AcceptsThePublishedDemoKey	1 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	EmptyIssuerOrAudience_IsRejected	2 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	EmptyKey_IsRejectedInBothModes	2 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	MissingSettings_IsRejected	1 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	ProductionMode_RejectsThePublishedDemoKey	1 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	ShortKey_IsRejectedInBothModes	2 NUnit case(s)
+TEST	Tests/Unit/Security/TokenSettingsValidationTests.cs	ValidKey_IsAcceptedInBothModes	2 NUnit case(s)

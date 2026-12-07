@@ -9,3 +9,4 @@
 - [Roadmap](roadmap/ROADMAP.md), [increment contracts](roadmap/INCREMENTS.md)
 - [Acceptance gates](acceptance/ACCEPTANCE_GATES.md), [matrix](acceptance/ACCEPTANCE_MATRIX.md), [golden scenario](acceptance/GOLDEN_BUSINESS_SCENARIO.md)
 - [WHMS-00C foundation skill evidence](acceptance/WHMS-00C.md)
+- [WHMS-01A source mapping evidence](acceptance/WHMS-01A.md)

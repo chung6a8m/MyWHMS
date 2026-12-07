@@ -1,14 +1,14 @@
 # Roadmap
 
-WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS/pull/1) and [PR #2](https://github.com/chung6a8m/MyWHMS/pull/2). Serenity is the public snapshot. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. WHMS-00C was merged in [PR #3](https://github.com/chung6a8m/MyWHMS/pull/3) at `e1cff3527896942b06347a5fb3f6cfd848c056c6` (reviewed PR HEAD `7b72b1b`). Main CI trigger follow-up [PR #4](https://github.com/chung6a8m/MyWHMS/pull/4) was merged at `e167784e782948ee49aaa2e533c777655d5f03a8`. **WHMS-00C: CLOSED (2026-12-07)**, owner accepted after independent main CI 4/4 and raw evidence verification. See the [main closeout receipt](../acceptance/evidence/WHMS-00C-MAIN.md). WHMS-01A is next; the foundation dependency is satisfied. Validate the pinned local-only references before source mapping. See the [increment contracts](INCREMENTS.md) and [WHMS-00C foundation evidence](../acceptance/WHMS-00C.md).
+WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS/pull/1) and [PR #2](https://github.com/chung6a8m/MyWHMS/pull/2). Serenity is the public snapshot. Serenity Docs and Indotalent WHMS use Owner-approved local-only checkouts. WHMS-00C was merged in [PR #3](https://github.com/chung6a8m/MyWHMS/pull/3) at `e1cff3527896942b06347a5fb3f6cfd848c056c6` (reviewed PR HEAD `7b72b1b`). Main CI trigger follow-up [PR #4](https://github.com/chung6a8m/MyWHMS/pull/4) was merged at `e167784e782948ee49aaa2e533c777655d5f03a8`. **WHMS-00C: CLOSED (2026-12-07)**, owner accepted after independent main CI 4/4 and raw evidence verification. See the [main closeout receipt](../acceptance/evidence/WHMS-00C-MAIN.md). WHMS-01A source mapping is closed on the Owner-approved local evidence. See the [mapping receipt](../acceptance/WHMS-01A.md). See the [increment contracts](INCREMENTS.md) and [WHMS-00C foundation evidence](../acceptance/WHMS-00C.md).
 
 | Increment | Outcome | Depends |
 |---|---|---|
 | WHMS-00A | Vendor snapshots, legal/provenance gate and integrity | Docs baseline |
 | WHMS-00B | Exact Serene bootstrap, root slnx, dev SQL, CI smoke | 00A or explicit approved partial vendor exception |
 | WHMS-00C | Foundation skills validated against generated app — **CLOSED** | 00B |
-| WHMS-01A | Full source inventory, rule mapping, domain decisions — **READY** | 00A–C |
-| WHMS-01B | Master data, UOM/settings/numbering/localization | 01A |
+| WHMS-01A | Full source inventory, rule mapping and decision boundaries — **CLOSED (LOCAL VERIFIED)** | 00A–C |
+| WHMS-01B | Master data, UOM/settings/numbering/localization — **READY** | 01A |
 | WHMS-01C | Warehouse scope and security matrix | 01B |
 | WHMS-02A | Immutable quantity ledger, transactional balance, concurrency | 01C |
 | WHMS-02B | Reservation + configurable negative quantity policy | 02A |
