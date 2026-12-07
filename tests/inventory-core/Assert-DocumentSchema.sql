@@ -187,7 +187,7 @@ IF EXISTS (
         WHERE document.PostedOperationId IS NOT NULL
             AND (ledger.Id IS NULL OR ledger.WarehouseId <> line.WarehouseId OR ledger.ProductId <> line.ProductId
                 OR ledger.BaseUnitMeasureId <> line.SnapshotBaseUnitMeasureId
-                OR SIGN(ledger.QuantityDelta) <> CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn') THEN 1 ELSE -1 END
+                OR SIGN(ledger.QuantityDelta) <> CASE WHEN document.DocumentType IN ('GoodsReceive', 'SalesReturn', 'TransferIn') THEN 1 ELSE -1 END
                 OR ABS(ledger.QuantityDelta) <> line.SnapshotBaseQuantity
                 OR EXISTS (SELECT ledger.AcquisitionUnitCost EXCEPT SELECT line.AcquisitionUnitCost)
                 OR (document.DocumentType = 'GoodsReceive' AND NOT EXISTS (
@@ -231,7 +231,7 @@ BEGIN
             LEFT JOIN dbo.InventoryLedger AS movement
                 ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
             CROSS APPLY (VALUES (
-                CONVERT(decimal(34,0), acquisition.Amount * 1000000000000),
+                CONVERT(decimal(28,0), acquisition.Amount * 1000000) * 1000000,
                 NULLIF(CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000), 0)
             )) AS scaled(Numerator, Denominator)
             CROSS APPLY (VALUES (CASE WHEN scaled.Numerator < 10000000000000000000 * scaled.Denominator

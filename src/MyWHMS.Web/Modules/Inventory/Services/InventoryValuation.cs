@@ -45,7 +45,10 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
         var valuedMovements = new List<ValuedMovement>(movements.Length);
         var settlements = new List<DeficitSettlement>();
         var linkedReturn = documentType is "SalesReturn" or "PurchaseReturn";
-        var transfer = documentType is "Transfer" or "TransferIn";
+        var transfer = documentType is "Transfer" or InventoryDocuments.TransferReceiptType;
+        var dispatch = documentType == InventoryDocuments.TransferDispatchType;
+        var transitQuantity = BigInteger.Zero;
+        var transitValue = BigInteger.Zero;
 
         foreach (var movement in movements)
         {
@@ -64,6 +67,17 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
                 cost = delta.Sign > 0
                     ? CostReceipt(movement, delta)
                     : CostIssue(movement.LineId, quantity, value, -delta, priorBasis, layers, openLayers);
+            }
+
+            if (dispatch)
+            {
+                // The exact issue amount must support both the receipt cost and each resulting average at an empty destination.
+                var receivedQuantity = -delta;
+                var receivedValue = -cost.ValueDelta;
+                _ = ToQuantityOrCost(RoundedUnitCost(new CostBasis(receivedQuantity, receivedValue)));
+                transitQuantity += receivedQuantity;
+                transitValue += receivedValue;
+                _ = ToQuantityOrCost(RoundedUnitCost(new CostBasis(transitQuantity, transitValue)));
             }
 
             var settlementDelta = delta.Sign > 0 && quantity.Sign < 0

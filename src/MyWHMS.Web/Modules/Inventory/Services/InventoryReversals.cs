@@ -42,7 +42,8 @@ internal sealed class InventoryReversals(IRequestContext context, TimeProvider? 
         }
 
         if (connection.Query<int>("""
-                SELECT TOP (1) 1 FROM dbo.InventoryDocument WHERE DependsOnDocumentId = @documentId AND State = 3;
+                SELECT TOP (1) 1 FROM dbo.InventoryDocument WHERE DependsOnDocumentId = @documentId
+                    AND (State = 3 OR (DocumentType = 'TransferIn' AND State <= 2));
                 """, new { documentId }).Any())
             throw Error(nameof(InventoryReversalTexts.InventoryReversalHasDependents), InventoryReversalTexts.InventoryReversalHasDependents);
 

@@ -239,6 +239,7 @@ interface StockOperationRequest {
     Revision: string;
     OperationId: string;
     Reason?: string;
+    ReceiptDate?: string;
 }
 
 interface StockOperationResult extends ServiceResponse {
@@ -247,8 +248,8 @@ interface StockOperationResult extends ServiceResponse {
     OperationId?: string;
 }
 
-type StockAction = "Post" | "Reverse";
-type StockNamespace = "PurchaseReceipt" | "SalesDelivery";
+type StockAction = "Post" | "Reverse" | "Dispatch" | "Receive" | "ReverseReceipt" | "ReverseDispatch";
+type StockNamespace = "PurchaseReceipt" | "SalesDelivery" | "WarehouseTransfer";
 
 interface PendingStockOperation {
     version: 1;
@@ -266,6 +267,7 @@ interface StockOperationOptions {
     label: string;
     retryLabel: string;
     reasonLabel: string;
+    receiptDateLabel?: string;
     invalidMessage: string;
     content: HTMLElement;
     summary: HTMLElement;
@@ -283,6 +285,14 @@ const reasonWhitespace = /^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u
 const normalizeReason = (value: string) => value.replace(reasonWhitespace, "");
 const validReason = (value: unknown): value is string => typeof value === "string" &&
     value.length > 0 && value.length <= 250 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) && normalizeReason(value) === value;
+const isReversal = (action: StockAction) => action.startsWith("Reverse");
+
+function validReceiptDate(value: unknown): value is string {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-") || value === "0001-01-01")
+        return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 function parseStoredOperation(stored: string): unknown {
     if (stored.length > 2048) return undefined;
@@ -297,8 +307,10 @@ function parseStoredOperation(stored: string): unknown {
 function validateStoredOperation(value: unknown, id: string, action: StockAction) {
     const request = value as Partial<StockOperationRequest> | undefined;
     if (request?.Id === id && positiveInt64(request.Revision) &&
-        operationId(request.OperationId) && (action === "Reverse" ? validReason(request.Reason) : request.Reason === undefined))
-        return { Id: request.Id, Revision: request.Revision, OperationId: request.OperationId, Reason: request.Reason };
+        operationId(request.OperationId) && (isReversal(action) ? validReason(request.Reason) : request.Reason === undefined) &&
+        (request.ReceiptDate === undefined || (action === "Receive" && validReceiptDate(request.ReceiptDate))))
+        return { Id: request.Id, Revision: request.Revision, OperationId: request.OperationId,
+            Reason: request.Reason, ReceiptDate: request.ReceiptDate };
     return undefined;
 }
 
@@ -317,7 +329,8 @@ export function appendStockOperation(options: StockOperationOptions) {
     const { action, namespace, eligible, content, summary, actions, label, retryLabel, reasonLabel, invalidMessage } = options;
     const { Id, Revision } = options.document;
     const account = (Authorization.userDefinition as ScriptUserDefinition)?.UserId;
-    if (!account || !positiveInt64(Id) || !positiveInt64(Revision) || !warehousePermission(action)) return;
+    const reverse = isReversal(action);
+    if (!account || !positiveInt64(Id) || !positiveInt64(Revision) || !warehousePermission(reverse ? "Reverse" : "Post")) return;
 
     const storageKey = `MyWHMS.StockOperation.v1.${account}.${namespace}.${Id}.${action}`;
     const legacyKey = `MyWHMS.${namespace}.${Id}.${action}`;
@@ -326,7 +339,8 @@ export function appendStockOperation(options: StockOperationOptions) {
     let replacementAuthorized = false;
     try {
         pending = readPending(storageKey, account, namespace, action, Id);
-        legacy = readPending(legacyKey, account, namespace, action, Id, true);
+        if (namespace !== "WarehouseTransfer")
+            legacy = readPending(legacyKey, account, namespace, action, Id, true);
     } catch (error) {
         if (!(error instanceof DOMException)) throw error;
         if (eligible) summary.append(el("span", "text-body-secondary",
@@ -335,11 +349,16 @@ export function appendStockOperation(options: StockOperationOptions) {
     }
     if (!eligible && !pending && !legacy) return;
 
-    const reverse = action === "Reverse";
     const reason = input("text", reasonLabel, pending?.Reason ?? "");
     reason.maxLength = 250;
     if (reverse) summary.append(field(reasonLabel, reason));
     reason.addEventListener("input", () => reason.setCustomValidity(""));
+    const receiptDate = action === "Receive" && options.receiptDateLabel
+        ? input("date", options.receiptDateLabel, pending?.ReceiptDate ?? "") : undefined;
+    if (receiptDate) {
+        summary.append(field(options.receiptDateLabel, receiptDate));
+        receiptDate.addEventListener("input", () => receiptDate.setCustomValidity(""));
+    }
 
     const progress = el("span", "text-body-secondary");
     progress.role = "status";
@@ -392,10 +411,16 @@ export function appendStockOperation(options: StockOperationOptions) {
             return;
         }
         if (!pending) {
+            if (receiptDate && (receiptDate.validity.badInput || (receiptDate.value && !validReceiptDate(receiptDate.value)))) {
+                receiptDate.setCustomValidity(invalidMessage);
+                receiptDate.reportValidity();
+                return;
+            }
             // New identity and fresh authorization, but the same server revision
             // fence. An earlier request can win the race only once.
             const request = { Id, Revision: replace ? legacy.Revision : Revision,
-                OperationId: crypto.randomUUID(), Reason: reverse ? reasonText : undefined };
+                OperationId: crypto.randomUUID(), Reason: reverse ? reasonText : undefined,
+                ReceiptDate: receiptDate?.value || undefined };
             const entry: PendingStockOperation = { version: 1, account, namespace, action, request };
             sessionStorage.setItem(storageKey, JSON.stringify(entry));
             pending = request;
@@ -435,6 +460,7 @@ export function appendStockOperation(options: StockOperationOptions) {
         command(content, () => reconcile(), invalidMessage));
     const update = () => {
         reason.readOnly = pending != null || (!!legacy && !replacementAuthorized);
+        if (receiptDate) receiptDate.readOnly = pending != null;
         submit.textContent = pending ? retryLabel : label;
         submit.hidden = !pending && (!!legacy || !eligible);
         replace.hidden = !legacy || !!pending || !replacementAuthorized;

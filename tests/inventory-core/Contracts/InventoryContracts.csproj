@@ -8,6 +8,7 @@
     <IncludeSalesContracts Condition="'$(IncludeSalesContracts)' == ''">true</IncludeSalesContracts>
     <DefineConstants Condition="'$(IncludePurchasingContracts)' == 'true'">$(DefineConstants);PURCHASING_CONTRACTS</DefineConstants>
     <DefineConstants Condition="'$(IncludeSalesContracts)' == 'true'">$(DefineConstants);SALES_CONTRACTS</DefineConstants>
+    <DefineConstants Condition="'$(IncludeTransferContracts)' == 'true'">$(DefineConstants);TRANSFER_CONTRACTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -21,5 +22,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(IncludeSalesContracts)' != 'true'">
     <Compile Remove="SalesWorkflowContracts.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludeTransferContracts)' != 'true'">
+    <Compile Remove="TransferWorkflowContracts.cs;TransferConcurrencyContracts.cs" />
   </ItemGroup>
 </Project>
