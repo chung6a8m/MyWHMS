@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
-const { address, password } = JSON.parse(input);
+const { address, password, accountId } = JSON.parse(input);
 const url = new URL(address);
 assert.equal(url.hostname, "127.0.0.1");
 assert.equal(url.protocol, "http:");
@@ -150,7 +150,7 @@ try {
     await culture("vi-VN");
     const hardening = await commercialHardening({ page, modal, confirm, open, reopen, picker, service, local, pass, orderPath: so, stockPath: delivery,
         partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
-        parentLabel: local.order, warehouseId, base, alternate, tax, product, otherProduct });
+        parentLabel: local.order, warehouseId, base, alternate, tax, product, otherProduct, accountId });
     evidence.sql = hardening.sql;
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual([...evidence.consoleErrors].sort(), hardening.expectedConsole.sort());

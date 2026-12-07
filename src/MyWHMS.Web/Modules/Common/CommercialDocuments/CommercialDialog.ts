@@ -276,23 +276,33 @@ const normalizeReason = (value: string) => value.replace(reasonWhitespace, "");
 const validReason = (value: unknown): value is string => typeof value === "string" &&
     value.length > 0 && value.length <= 250 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) && normalizeReason(value) === value;
 
-function readPending(key: string, account: number, namespace: StockNamespace, action: StockAction, id: string) {
-    const stored = sessionStorage.getItem(key);
-    if (stored == null) return undefined;
-    let candidate: PendingStockOperation;
+function parseStoredOperation(stored: string): unknown {
+    if (stored.length > 2048) return undefined;
     try {
-        if (stored.length <= 2048) candidate = JSON.parse(stored);
+        return JSON.parse(stored);
     } catch (error) {
         if (!(error instanceof SyntaxError)) throw error;
+        return undefined;
     }
-    const request = candidate?.request;
-    if (candidate?.version === 1 && candidate.account === account && candidate.namespace === namespace &&
-        candidate.action === action && request?.Id === id && positiveInt64(request.Revision) &&
+}
+
+function validateStoredOperation(value: unknown, id: string, action: StockAction) {
+    const request = value as Partial<StockOperationRequest> | undefined;
+    if (request?.Id === id && positiveInt64(request.Revision) &&
         operationId(request.OperationId) && (action === "Reverse" ? validReason(request.Reason) : request.Reason === undefined))
         return { Id: request.Id, Revision: request.Revision, OperationId: request.OperationId, Reason: request.Reason };
-
-    sessionStorage.removeItem(key);
     return undefined;
+}
+
+function readPending(key: string, account: number, namespace: StockNamespace, action: StockAction, id: string, legacy = false) {
+    const stored = sessionStorage.getItem(key);
+    if (stored == null) return undefined;
+    const entry = parseStoredOperation(stored) as Partial<PendingStockOperation> | undefined;
+    const request = legacy ? validateStoredOperation(entry, id, action) :
+        entry?.version === 1 && entry.account === account && entry.namespace === namespace && entry.action === action
+            ? validateStoredOperation(entry.request, id, action) : undefined;
+    if (!request) sessionStorage.removeItem(key);
+    return request;
 }
 
 export function appendStockOperation(options: StockOperationOptions) {
@@ -302,11 +312,25 @@ export function appendStockOperation(options: StockOperationOptions) {
     if (!account || !positiveInt64(Id) || !positiveInt64(Revision) || !warehousePermission(action)) return;
 
     const storageKey = `MyWHMS.StockOperation.v1.${account}.${namespace}.${Id}.${action}`;
-    let pending = readPending(storageKey, account, namespace, action, Id);
+    const legacyKey = `MyWHMS.${namespace}.${Id}.${action}`;
+    let pending: StockOperationRequest | undefined;
+    let legacy = false;
+    try {
+        pending = readPending(storageKey, account, namespace, action, Id);
+        if (!pending) {
+            pending = readPending(legacyKey, account, namespace, action, Id, true);
+            legacy = pending != null;
+        }
+    } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+        if (eligible) summary.append(el("span", "text-body-secondary",
+            localText("Site.Commercial.OperationStorageUnavailable", "The browser cannot preserve the operation for a safe retry.")));
+        return;
+    }
     if (!eligible && !pending) return;
 
     const reverse = action === "Reverse";
-    const reason = input("text", reasonLabel, pending?.Reason ?? "");
+    const reason = input("text", reasonLabel, legacy ? "" : pending?.Reason ?? "");
     reason.maxLength = 250;
     if (reverse) summary.append(field(reasonLabel, reason));
     reason.addEventListener("input", () => reason.setCustomValidity(""));
@@ -319,8 +343,9 @@ export function appendStockOperation(options: StockOperationOptions) {
         const { Outcome } = await options.inspect(pending);
         if (Outcome !== "Committed" && Outcome !== "Conflicted" && !(Outcome === "Unknown" && rejection)) return;
 
-        sessionStorage.removeItem(storageKey);
+        sessionStorage.removeItem(legacy ? legacyKey : storageKey);
         pending = undefined;
+        legacy = false;
         update();
         if (Outcome === "Committed") {
             notifyInfo(localText("Site.Commercial.OperationCommitted", "The operation was committed."));
@@ -335,6 +360,7 @@ export function appendStockOperation(options: StockOperationOptions) {
     };
 
     const invoke = command(content, async () => {
+        if (legacy) return;
         const reasonText = normalizeReason(reason.value);
         if (!pending && reverse && !validReason(reasonText)) {
             reason.setCustomValidity(invalidMessage);
@@ -379,9 +405,11 @@ export function appendStockOperation(options: StockOperationOptions) {
     const update = () => {
         reason.readOnly = pending != null;
         submit.textContent = pending ? retryLabel : label;
-        submit.hidden = !eligible && !pending;
+        submit.hidden = legacy || (!eligible && !pending);
         inspect.hidden = !pending;
-        progress.textContent = pending ? unknown : "";
+        progress.textContent = legacy
+            ? localText("Site.Commercial.LegacyOperation", "An earlier pending operation has no account binding. Check its recorded outcome.")
+            : pending ? unknown : "";
     };
     actions.append(submit, inspect);
     summary.append(progress);

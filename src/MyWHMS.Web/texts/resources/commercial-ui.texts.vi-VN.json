@@ -6,6 +6,8 @@
   "Site.Commercial.RetrySource": "Tải lại đơn nguồn",
   "Site.Commercial.ReloadDocument": "Tải lại chứng từ",
   "Site.Commercial.CheckOperation": "Kiểm tra kết quả",
+  "Site.Commercial.LegacyOperation": "Thao tác đang chờ từ phiên bản trước chưa gắn với tài khoản. Hãy kiểm tra kết quả đã ghi nhận.",
+  "Site.Commercial.OperationStorageUnavailable": "Trình duyệt không thể lưu thao tác để thử lại an toàn.",
   "Site.Commercial.OperationUnknown": "Chưa xác định được kết quả. Hãy kiểm tra hoặc thử lại cùng thao tác.",
   "Site.Commercial.OperationRejected": "Thao tác bị từ chối. Bạn có thể sửa thông tin và thử lại.",
   "Site.Commercial.OperationConflicted": "Thao tác đã được thay thế bởi thay đổi khác.",

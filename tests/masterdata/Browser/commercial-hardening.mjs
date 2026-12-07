@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 export async function commercialHardening(fixture) {
     const { page, modal, confirm, open, reopen, picker, service, orderPath, stockPath, local, pass,
-        warehouseId, partnerField, partnerId, parentField, lineField, parentLabel, base, alternate, tax, product, otherProduct } = fixture;
+        warehouseId, partnerField, partnerId, parentField, lineField, parentLabel, base, alternate, tax, product, otherProduct, accountId } = fixture;
     const baseline = process.env.MYWHMS_COMMERCIAL_HARDENING_BASELINE === "1";
     const expectedConsole = [];
     const sql = { drafts: [], operations: [], emptyParents: [] };
@@ -240,7 +240,7 @@ export async function commercialHardening(fixture) {
     const grantsPath = "WarehouseSecurity/UserWarehouseGrant";
     const withoutScope = async run => {
         const grants = await service(grantsPath, "List", {});
-        const grant = grants.Entities.find(row => row.Username === "admin" && row.AllWarehouses);
+        const grant = grants.Entities.find(row => row.UserId === accountId && row.AllWarehouses);
         assert.ok(grant, "Expected the explicit admin warehouse grant");
         await service(grantsPath, "Delete", { EntityId: grant.Id });
         try {
@@ -249,7 +249,7 @@ export async function commercialHardening(fixture) {
             await service(grantsPath, "Create", { Entity: { UserId: grant.UserId, AllWarehouses: true } });
         }
     };
-    const orderC = await createOrder(otherProduct);
+    const orderC = await createOrder(product);
     await open(stockPath, "vi-VN");
     await page.locator(".add-button:visible").click();
     const sourceOption = () => modal().getByLabel(local.orderLine, { exact: true }).first().locator('option[value="1"]');
@@ -281,6 +281,7 @@ export async function commercialHardening(fixture) {
     await picker(parentLabel, orderC.Id);
     assert.equal((await c).status(), 200);
     await sourceOption().waitFor({ state: "attached" });
+    const currentCaption = await sourceOption().textContent();
     await picker(local.orderLine, "1");
     await qty().fill("1,25");
     const b = responseFor(orderB.Id);
@@ -290,6 +291,7 @@ export async function commercialHardening(fixture) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
     assert.equal(await qty().inputValue(), "1,25");
     assert.equal(await modal().getByLabel(parentLabel, { exact: true }).inputValue(), orderC.Id);
+    assert.equal(await sourceOption().textContent(), currentCaption);
     await picker(parentLabel, "");
     await confirm();
     assert.equal(await sourceOption().count(), 0);
@@ -333,6 +335,29 @@ export async function commercialHardening(fixture) {
         const draft = await service(stockPath, "Create", stockDraft(id));
         return service(stockPath, "Confirm", { Id: draft.Id, Revision: draft.Revision });
     };
+    const legacyParent = await createOrder(otherProduct);
+    const legacy = await stockReady(legacyParent.Id);
+    const legacyPath = stockPath.split("/")[1];
+    const legacyKey = `MyWHMS.${legacyPath}.${legacy.Id}.Post`;
+    const legacyTuple = { Id: legacy.Id, Revision: legacy.Revision, OperationId: randomUUID() };
+    await page.evaluate(([key, tuple]) => sessionStorage.setItem(key, JSON.stringify(tuple)), [legacyKey, legacyTuple]);
+    await reopenDocument(stockPath, legacy.Id);
+    assert.equal(await button(local.post).isVisible(), false);
+    assert.equal(await button(local.retry).isVisible(), false);
+    const legacyInspection = response(stockPath, "InspectPost");
+    await button("Kiểm tra kết quả").click();
+    assert.equal((await (await legacyInspection).json()).Outcome, "Unknown");
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), legacyKey), JSON.stringify(legacyTuple));
+    await service(stockPath, "Post", legacyTuple);
+    const legacySettled = response(stockPath, "InspectPost");
+    await button("Kiểm tra kết quả").click();
+    assert.equal((await (await legacySettled).json()).Outcome, "Committed");
+    await busy(false);
+    assert.equal(await page.evaluate(key => sessionStorage.getItem(key), legacyKey), null);
+    sql.operations.push({ id: legacy.Id, post: legacyTuple.OperationId, parent: legacyParent.Id, losing: [] });
+    pass(`03R REC-08 legacy pending tuple permits inspection without cross-account retry ${stockPath}`,
+        { attempted: legacyTuple, outcomes: ["Unknown", "Committed"] });
+
     const other = await stockReady(orderB.Id);
     await reopenDocument(stockPath, other.Id);
     let notReceived;
@@ -344,6 +369,9 @@ export async function commercialHardening(fixture) {
     await button(local.post).click();
     await confirm();
     await lostAtNetwork;
+    await page.locator('.modal [aria-busy="false"]').waitFor();
+    const transportAlert = page.locator(".s-AlertDialog.show .modal-footer button");
+    if (await transportAlert.count()) await transportAlert.click();
     const pendingEntry = await page.evaluate(uuid => Object.entries(sessionStorage).find(([, value]) => value.includes(uuid)), notReceived.OperationId);
     assert.ok(pendingEntry);
     await withoutScope(async () => {
@@ -432,6 +460,8 @@ export async function commercialHardening(fixture) {
     await reopenDocument(stockPath, firstPost.Id);
     assert.equal(await reason().inputValue(), lostReverse.Reason);
     assert.equal(await reason().isEditable(), false);
+    assert.equal((await service(stockPath, "InspectReverse", lostReverse)).Outcome, "Committed");
+    assert.equal((await service(stockPath, "InspectReverse", { ...lostReverse, Reason: "A different reason" })).Outcome, "Conflicted");
     const replayedReverse = response(stockPath, "Reverse");
     await button("Thử lại đảo giao dịch").click();
     await confirm();
