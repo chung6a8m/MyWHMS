@@ -8,8 +8,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-00B | Exact Serene bootstrap, root slnx, dev SQL, CI smoke | 00A or explicit approved partial vendor exception |
 | WHMS-00C | Foundation skills validated against generated app — **CLOSED** | 00B |
 | WHMS-01A | Full source inventory, rule mapping and decision boundaries — **CLOSED (LOCAL VERIFIED)** | 00A–C |
-| WHMS-01B | Master data, UOM/settings/numbering/localization — **READY** | 01A |
-| WHMS-01C | Warehouse scope and security matrix | 01B |
+| WHMS-01B | Master data, UOM/settings/numbering/localization — **CLOSED (LOCAL VERIFIED)** | 01A |
+| WHMS-01C | Warehouse scope and security matrix — **READY** | 01B |
 | WHMS-02A | Immutable quantity ledger, transactional balance, concurrency | 01C |
 | WHMS-02B | Reservation + configurable negative quantity policy | 02A |
 | WHMS-02C | Warehouse moving average + deficit cost settlement | 02B |

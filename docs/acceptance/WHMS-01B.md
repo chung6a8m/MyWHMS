@@ -1,5 +1,7 @@
 # WHMS-01B master data acceptance
 
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** The Owner authorized laptop evidence for closeout and merge. The PR records the final tested HEAD and replay results.
+
 Source mapping starts with the [WHMS-01A parity register](../porting/FEATURE_PARITY_MATRIX.md). The application uses native Serenity grids, dialogs, handlers and permissions. Sergen `10.12.1` produced the 16 starting modules from the isolated migrated schema. The relevant Serenity serialization, save handler and generator source blobs match release commit `1ff34a2e903ae8c06a76a7d2699fe62137633873`.
 
 ## Contract exercised locally
@@ -12,6 +14,10 @@ Source mapping starts with the [WHMS-01A parity register](../porting/FEATURE_PAR
 | `01B-NUMBER-01` | Number allocation uses the same SQL transaction as the save. Concurrent commits have distinct numbers. Rollback releases the allocation. The sequence endpoint only exposes read operations. |
 | `01B-SETTINGS-01` | A single company row supplies editable base currency, display decimals and business time zone. Tax rate is a decimal. A second singleton and mutable sequence requests are rejected. |
 | `01B-I18N-01` | Vietnamese is the default and English remains available. The product grid uses request culture and configured precision/currency. Edit values travel as invariant decimal strings and round-trip exactly. |
+
+The local verification on Windows and LocalDB `15.0.4382.1` passed 194 HTTP assertions and 19 SQL-backed contract assertions. The schema oracle rejected the WHMS-01A application with SQL error `51010`. Fresh, true upgrade and repeated migration reported six version rows through `20261207010000`, with the upgrade and repeat sentinels preserved. The receipt confirmed LocalDB cleanup.
+
+The build audit initially matched the application module directory `MasterData/Vendor` as if it were the repository-level reference directory. The audit now checks the actual `vendor` root for evaluated and build paths and admits that business module. A compiler audit probe with `vendor/serenity/LICENSE.md` as a synthetic content item was rejected.
 
 ## Reproduce
 
