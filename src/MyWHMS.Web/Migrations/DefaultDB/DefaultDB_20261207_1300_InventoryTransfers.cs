@@ -23,6 +23,90 @@ public sealed class DefaultDB_20261207_1300_InventoryTransfers : Migration
                 WHERE DocumentType = 'TransferIn' AND State <= 3;
             """);
 
+        // Convert the amount to integer micro-units before multiplying for the rounded cost comparison.
+        Execute.Sql("""
+            ALTER TRIGGER dbo.TR_InventoryDocument_SealFacts ON dbo.InventoryDocument AFTER UPDATE AS
+            BEGIN
+                SET NOCOUNT ON;
+
+                IF EXISTS (
+                    SELECT 1 FROM inserted AS document JOIN deleted AS beforeDoc ON beforeDoc.Id = document.Id
+                    WHERE beforeDoc.UsesAcquisitionAmounts <> document.UsesAcquisitionAmounts
+                ) THROW 51081, 'A stock document cannot change its acquisition mode.', 1;
+
+                IF EXISTS (
+                    SELECT 1 FROM inserted AS document
+                    JOIN dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentLine (DocumentId)))
+                        ON line.DocumentId = document.Id
+                    WHERE document.State = 2 AND document.UsesAcquisitionAmounts = 1 AND line.AcquisitionUnitCost IS NOT NULL
+                ) THROW 51081, 'Amount-bearing receipts cannot accept a price-only line.', 1;
+
+                IF EXISTS (SELECT 1 FROM inserted WHERE State = 3)
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM inserted AS document
+                        JOIN dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentLine (DocumentId)))
+                            ON line.DocumentId = document.Id
+                        JOIN dbo.InventoryLedger AS movement WITH (READCOMMITTEDLOCK, FORCESEEK (AK_InventoryLedger_OperationLine (OperationId, LineId)))
+                            ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
+                        LEFT JOIN dbo.InventoryDocumentReceiptAmount AS acquisition WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentReceiptAmount (DocumentId, LineId)))
+                            ON acquisition.DocumentId = line.DocumentId AND acquisition.LineId = line.LineId
+                        -- Compare the integer distance from the proposed cost to the exact quotient.
+                        -- The boundary belongs to the candidate only when its last digit is even.
+                        CROSS APPLY (VALUES (
+                            CONVERT(decimal(28,0), acquisition.Amount * 1000000) * 1000000,
+                            CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000),
+                            CONVERT(decimal(19,0), movement.UnitCost * 1000000)
+                        )) AS scaled(Numerator, Quantity, Cost)
+                        CROSS APPLY (VALUES (
+                            ABS(scaled.Numerator - scaled.Quantity * scaled.Cost), scaled.Quantity / 2
+                        )) AS rounding(Distance, Midpoint)
+                        WHERE document.State = 3 AND (
+                            movement.ReversesLedgerId IS NOT NULL
+                            OR (document.DocumentType = 'GoodsReceive' AND document.UsesAcquisitionAmounts = 0 AND (
+                                movement.UnitCost IS NULL OR line.AcquisitionUnitCost IS NULL
+                                OR movement.UnitCost <> line.AcquisitionUnitCost
+                            ))
+                            OR (document.UsesAcquisitionAmounts = 1 AND (
+                                acquisition.Amount IS NULL OR movement.ValueDelta IS NULL OR movement.ValueDelta <> acquisition.Amount
+                                OR movement.UnitCost IS NULL OR line.AcquisitionUnitCost IS NOT NULL
+                                OR rounding.Distance > rounding.Midpoint
+                                OR (rounding.Distance = rounding.Midpoint AND scaled.Cost % 2 <> 0)
+                            ))
+                        )
+                    ) THROW 51080, 'A posting must bind original movements and retain its receipt cost facts.', 1;
+                END;
+
+                IF EXISTS (SELECT 1 FROM inserted WHERE State = 5)
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM inserted AS document
+                        JOIN dbo.InventoryOperation AS reversal ON reversal.OperationId = document.ReversalOperationId
+                            AND reversal.ReversesOperationId = document.PostedOperationId
+                        WHERE document.State = 5 AND (reversal.DocumentDate IS NULL OR reversal.DocumentDate <> reversal.BusinessDate)
+                    ) THROW 51080, 'A reversal document date must equal its business date.', 1;
+                END;
+
+                IF EXISTS (
+                    SELECT 1 FROM inserted AS document
+                    JOIN dbo.InventoryDocumentReceiptAmount AS amount WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentReceiptAmount (DocumentId)))
+                        ON amount.DocumentId = document.Id
+                    WHERE document.State = 4
+                ) THROW 51081, 'A cancelled receipt cannot retain an acquisition allocation.', 1;
+
+                IF EXISTS (SELECT 1 FROM inserted WHERE State = 4 AND ConfirmedCurrency IS NULL)
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM inserted AS document
+                        JOIN dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentLine (DocumentId)))
+                            ON line.DocumentId = document.Id
+                        WHERE document.State = 4 AND document.ConfirmedCurrency IS NULL
+                            AND (line.SnapshotBaseUnitMeasureId IS NOT NULL OR line.SnapshotFactor IS NOT NULL OR line.SnapshotBaseQuantity IS NOT NULL)
+                    ) THROW 51080, 'Document cancellation from Draft requires empty confirmation snapshots.', 1;
+                END;
+            END;
+            """);
+
         Execute.Sql("""
             ALTER TRIGGER dbo.TR_InventoryDocument_Lifecycle ON dbo.InventoryDocument AFTER INSERT, UPDATE, DELETE AS
             BEGIN

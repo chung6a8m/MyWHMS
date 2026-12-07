@@ -1,10 +1,10 @@
-import { confirmDialog, notifyError } from "@serenity-is/corelib";
+import { Authorization, ColumnSelection, confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, decimalInput, decimalValue,
     draftDecimal, el, field, input, lineTable, localDate, openDialog, refreshAfterCommand, select, setDraftCheck,
     warehousePermission
 } from "../Common/CommercialDocuments/CommercialDialog";
-import { ProductService, UnitMeasureRow, WarehouseService } from "../ServerTypes/MasterData";
+import { ProductRow, ProductService, UnitMeasureRow, UnitMeasureService, WarehouseService } from "../ServerTypes/MasterData";
 import {
     TransferUiTexts as text, WarehouseTransferDetails, WarehouseTransferLineRequest, WarehouseTransferLineView,
     WarehouseTransferService as service
@@ -14,6 +14,20 @@ const enum State { Draft = 1, Confirmed, Dispatched, Received, Cancelled, Revers
 
 export function transferStatus(state: number) {
     return ["", text.Draft, text.Confirmed, text.Dispatched, text.Received, text.Cancelled, text.Reversed][state] ?? "";
+}
+
+export function canEditTransferDraft(action: "Create" | "Update") {
+    return warehousePermission(action) && Authorization.hasPermission(ProductRow.readPermission) &&
+        Authorization.hasPermission(UnitMeasureRow.readPermission);
+}
+
+async function loadDraftOptions() {
+    const options = { errorMode: "none" } as const;
+    return Promise.all([
+        WarehouseService.List({ ColumnSelection: ColumnSelection.Lookup }, undefined, options),
+        ProductService.List({ ColumnSelection: ColumnSelection.Lookup, EqualityFilter: { Physical: true } }, undefined, options),
+        UnitMeasureService.List({ ColumnSelection: ColumnSelection.Lookup }, undefined, options)
+    ]);
 }
 
 interface DraftLine {
@@ -28,7 +42,8 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
 
     const render = async ({ Entity: transfer, Lines: lines }: WarehouseTransferDetails) => {
         const state = transfer.State ?? State.Draft;
-        const editing = state === State.Draft && warehousePermission(transfer.Id ? "Update" : "Create");
+        const canEdit = state === State.Draft && canEditTransferDraft(transfer.Id ? "Update" : "Create");
+        const draftOptions = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
         const header = el("div", "d-flex align-items-center gap-3");
         if (transfer.Number) header.append(el("strong", "fs-5", transfer.Number));
         const badge = el("span", "badge bg-secondary", transferStatus(state));
@@ -42,12 +57,8 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
         };
         const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
 
-        if (editing) {
-            const [warehouses, products, units] = await Promise.all([
-                WarehouseService.List({ ColumnSelection: 1 }),
-                ProductService.List({ ColumnSelection: 1, EqualityFilter: { Physical: true } }),
-                UnitMeasureRow.getLookupAsync()
-            ]);
+        if (draftOptions) {
+            const [warehouses, products, units] = draftOptions;
             const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
             const source = select(text.SourceWarehouse, warehouseOptions, String(transfer.SourceWarehouseId ?? ""), text.SelectValue);
             const destination = select(text.DestinationWarehouse, warehouseOptions, String(transfer.DestinationWarehouseId ?? ""), text.SelectValue);
@@ -56,7 +67,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
 
             const table = lineTable([text.Product, text.Unit, text.Quantity, ""]);
             const productOptions = products.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
-            const unitOptions = units.items.map(row => ({ value: String(row.Id), label: row.Name }));
+            const unitOptions = units.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
             const fields = new Set<DraftLine>();
             const addLine = (line?: WarehouseTransferLineView) => {
                 const productId = String(line?.ProductId ?? "");
@@ -107,6 +118,12 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
                 field(text.DestinationWarehouse, transfer.DestinationWarehouseName ?? ""),
                 field(text.DocumentDate, transfer.DocumentDate?.slice(0, 10) ?? ""));
             if (transfer.ReceiptDate) summary.append(field(text.ReceiptDate, transfer.ReceiptDate.slice(0, 10)));
+            if (canEdit) {
+                const lookupStatus = el("div", "text-body-secondary", localText("Site.Transfers.DraftLookupsUnavailable",
+                    "Could not load the draft fields. Reopen the transfer to edit."));
+                lookupStatus.role = "status";
+                summary.append(lookupStatus);
+            }
             content.replaceChildren(header, summary, showLines(lines, state, transfer.ConfirmedCurrency), actions);
         }
 

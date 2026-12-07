@@ -231,7 +231,7 @@ BEGIN
             LEFT JOIN dbo.InventoryLedger AS movement
                 ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
             CROSS APPLY (VALUES (
-                CONVERT(decimal(34,0), acquisition.Amount * 1000000000000),
+                CONVERT(decimal(28,0), acquisition.Amount * 1000000) * 1000000,
                 NULLIF(CONVERT(decimal(19,0), line.SnapshotBaseQuantity * 1000000), 0)
             )) AS scaled(Numerator, Denominator)
             CROSS APPLY (VALUES (CASE WHEN scaled.Numerator < 10000000000000000000 * scaled.Denominator

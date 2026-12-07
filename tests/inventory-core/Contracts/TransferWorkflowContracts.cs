@@ -34,6 +34,7 @@ internal sealed class TransferWorkflowContracts(string connectionString, IDbConn
         fixture.ConfirmedTransferAndCompensations();
         fixture.DeniedStockAndRoute();
         fixture.RejectUnreceivableCost();
+        fixture.ReceiveWideExactAmount();
         fixture.RollbackAndCompetingReceipts();
         fixture.AuthorizedScopeOnRetry();
     }
@@ -225,6 +226,22 @@ internal sealed class TransferWorkflowContracts(string connectionString, IDbConn
             () => Change(confirmed, TransferAction.Dispatch, operation));
         Check("04A-VAL-02 cost rejection commits no stock command", !HasOperation(operation));
         AssertStock(source, item, 1m, maxCost, "04A-VAL-02 cost rejection preserves exact source projection");
+    }
+
+    private void ReceiveWideExactAmount()
+    {
+        var item = AddProduct("WIDE-AMOUNT");
+        const decimal quantity = 100000000m;
+        const decimal price = 1000000000000m;
+        const decimal amount = 100000000000000000000m;
+        Seed(source, item, quantity, price);
+        var confirmed = Change(Save(new TransferDraftLine(item, each, quantity)), TransferAction.Confirm);
+        var dispatched = Change(confirmed, TransferAction.Dispatch, Guid.NewGuid());
+        var operation = Guid.NewGuid();
+        var received = Change(dispatched, TransferAction.Receive, operation);
+        Check("04A-VAL-03 wide exact amount fits the receipt binding without intermediate SQL overflow",
+            received.State == TransferState.Received && LedgerMatches(operation, destination, item, quantity, amount));
+        AssertStock(destination, item, quantity, amount, "04A-VAL-03 wide exact destination value reconciles");
     }
 
     private void AuthorizedScopeOnRetry()

@@ -24,6 +24,6 @@
     <Compile Remove="SalesWorkflowContracts.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(IncludeTransferContracts)' != 'true'">
-    <Compile Remove="TransferWorkflowContracts.cs" />
+    <Compile Remove="TransferWorkflowContracts.cs;TransferConcurrencyContracts.cs" />
   </ItemGroup>
 </Project>

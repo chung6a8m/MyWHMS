@@ -42,7 +42,7 @@ if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Inc
     throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
 }
 $commercialBaselineHead = 'f64f199ec3286f21bceede72b3b7b4a09c039ee7'
-$transferBaselineHead = '7132901'
+$transferBaselineHead = '713290100ca9c558908f69cac315bebc49fa90c2'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
@@ -480,7 +480,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     [switch]$LegacyApplication, [switch]$BeforeSalesApplication, [string]$LogName) {
     $fixtureProject = Join-Path $Source 'tests/inventory-core/Contracts/InventoryContracts.csproj'
     $database = switch ($Mode) {
-        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade' } { $upgradeDb }
+        { $_ -in 'baseline', 'upgrade', 'binding-baseline', 'binding-upgrade', 'purchasing-upgrade-baseline', 'terminal-guard-upgrade', 'transfer-upgrade' } { $upgradeDb }
         'direct-upgrade' { $directUpgradeDb }
         default { $freshDb }
     }
@@ -494,7 +494,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
             "-p:SmokePublishDirectory=$Application", '--nologo', '--tl:off')
         if ($LegacyApplication) { $buildArgs += '-p:IncludePurchasingContracts=false' }
         if ($LegacyApplication -or $BeforeSalesApplication) { $buildArgs += '-p:IncludeSalesContracts=false' }
-        if ($withTransfer -and $Mode -eq 'fresh') { $buildArgs += '-p:IncludeTransferContracts=true' }
+        if ($withTransfer -and $Mode -in 'fresh', 'transfer-upgrade') { $buildArgs += '-p:IncludeTransferContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
     } finally { Pop-Location }
 
@@ -898,6 +898,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         Assert-StockFingerprint $beforeBindingReplay $afterBindingReplay 'binding-replay' -IncludePurchasing:$withPurchasing -IncludeSales:$withCommercialHardening
         $receipt.checks['fixture-binding-upgrade'].stockFingerprints = 'preserved'
         Invoke-InventoryFixture $source $application 'upgrade'
+        if ($withTransfer) { Invoke-InventoryFixture $source $application 'transfer-upgrade' }
         Test-Schema $upgradeDb 'after-upgrade-fixture'
 
         Invoke-Migration $baseline $directUpgradeDb 'direct-baseline'
@@ -927,6 +928,7 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
     if ($withHardening) { Test-DocumentOracleMutations }
     if ($withPurchasing) { Test-CommercialOracleMutations 'purchasing' 'Purchase' $purchasingOracle ([ordered]@{ Amount = 51909; Sequence = 51907; Source = 51905 }) }
     if ($withSales) { Test-CommercialOracleMutations 'sales' 'Sales' $salesOracle ([ordered]@{ Source = 51925; Release = 51926; Value = 51928 }) }
+    if ($withTransfer) { Test-CommercialOracleMutations 'transfer' 'Transfer' $transferOracle ([ordered]@{ Amount = 51942 }) }
     if ([long](Read-Database $freshDb 'SELECT COUNT_BIG(*) FROM dbo.InventoryLedger;' 'repeat-sentinel-count') -lt 1) {
         throw 'The fixture did not leave any posted stock history to verify after migration repeat.'
     }

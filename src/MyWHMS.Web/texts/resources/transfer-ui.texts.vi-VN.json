@@ -10,6 +10,7 @@
   "Db.Transfers.WarehouseTransfer.State": "Trạng thái",
   "Site.Transfers.InvalidRequest": "Nhập thông tin phiếu hợp lệ và số lượng đúng độ chính xác.",
   "Site.Transfers.DocumentUnavailable": "Không tìm thấy phiếu chuyển kho có thể truy cập.",
+  "Site.Transfers.DraftLookupsUnavailable": "Không tải được các trường bản nháp. Hãy mở lại phiếu để chỉnh sửa.",
   "Site.Transfers.Transfer": "Phiếu chuyển kho",
   "Site.Transfers.Draft": "Bản nháp",
   "Site.Transfers.Confirmed": "Đã xác nhận",

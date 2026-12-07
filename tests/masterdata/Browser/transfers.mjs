@@ -152,10 +152,15 @@ try {
     const cancelled = await service(path, "Create", draftRequest);
     const cancelView = await service(path, "Retrieve", { Id: cancelled.Id });
     await open("en-US");
+    await page.route("**/Services/MasterData/Product/List", route => route.abort(), { times: 1 });
     await reopen(cancelView.Entity.Number);
+    await modal().getByRole("status").filter({ hasText: "Could not load the draft fields." }).waitFor();
+    await modal().getByText("04A browser product", { exact: true }).waitFor();
+    assert.equal(await button("Save draft").count(), 0);
+    await button("Confirm").waitFor();
     await action("Cancel", "Cancel transfer", true);
     await status(5, "Cancelled");
-    pass("04A browser cancels a draft", { id: cancelled.Id });
+    pass("04A browser keeps draft lifecycle actions available when lookup fails", { id: cancelled.Id });
 
     evidence.sql = { transferId: draft.Id, sourceId, destinationId, productId, dispatchId: dispatch.OperationId,
         receiptId: replay.OperationId, reverseReceiptId: reverseReceipt.OperationId, reverseDispatchId: reverseDispatch.OperationId };
@@ -197,7 +202,7 @@ async function action(endpoint, label, confirmation = false) {
     if (confirmation) await confirm();
     const response = await responseTask;
     const body = await response.json();
-    assert.equal(body.Error, undefined, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(body.Error ?? null, null, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
     assert.equal(response.status(), 200);
     return [response.request().postDataJSON(), body];
 }
@@ -212,7 +217,7 @@ async function service(servicePath, endpoint, data) {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data
     });
     const body = await response.json();
-    assert.equal(body.Error, undefined, `${servicePath}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(body.Error ?? null, null, `${servicePath}/${endpoint} ${JSON.stringify(body.Error)}`);
     assert.equal(response.status(), 200);
     return body;
 }
