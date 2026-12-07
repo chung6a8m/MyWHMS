@@ -244,6 +244,9 @@ try
         if (Environment.GetEnvironmentVariable("MYWHMS_PURCHASING") == "1")
             await PurchaseSecurityMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
         await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_PURCHASING_BROWSER_SCRIPT");
+        if (Environment.GetEnvironmentVariable("MYWHMS_SALES") == "1")
+            await SalesSecurityMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
+        await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_SALES_BROWSER_SCRIPT");
     }
     finally
     {

@@ -1,0 +1,10 @@
+{
+  "WHMS.Sales.InvalidSalesOrder": "Nhập đơn bán có kho, khách hàng, ngày và các dòng hàng có đơn giá hợp lệ.",
+  "WHMS.Sales.SalesOrderNotFound": "Không thể truy cập đơn bán này.",
+  "WHMS.Sales.SalesOrderRevisionConflict": "Đơn bán đã thay đổi. Hãy tải lại trước khi thử lại thao tác.",
+  "WHMS.Sales.SalesOrderTransitionInvalid": "Không thể thực hiện thao tác ở trạng thái hiện tại của đơn bán.",
+  "WHMS.Sales.SalesOrderPendingDeliveries": "Hủy các phiếu giao nháp và đã xác nhận trước khi kết thúc đơn bán.",
+  "WHMS.Sales.InvalidSalesDelivery": "Nhập phiếu giao hợp lệ với tối đa một dòng giao cho mỗi dòng đơn bán.",
+  "WHMS.Sales.SalesCurrencyMismatch": "Tiền tệ đã xác nhận của đơn bán khác với tiền tệ hiện tại của công ty.",
+  "WHMS.Sales.SalesAmountOverflow": "Số tiền bán vượt giới hạn hỗ trợ."
+}

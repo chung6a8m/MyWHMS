@@ -20,7 +20,13 @@ public sealed class InventoryReservations(IRequestContext context)
 {
     private const decimal MaxQuantity = 9999999999999.999999m;
 
-    public ReservationResult Confirm(IUnitOfWork unitOfWork, long orderId, IReadOnlyList<ReservationLine> lines)
+    public ReservationResult Confirm(IUnitOfWork unitOfWork, long orderId, IReadOnlyList<ReservationLine> lines) =>
+        Confirm(unitOfWork, orderId, salesOrderId: null, lines);
+
+    internal ReservationResult ConfirmSalesOrder(IUnitOfWork unitOfWork, long salesOrderId, long orderId, IReadOnlyList<ReservationLine> lines) =>
+        Confirm(unitOfWork, orderId, salesOrderId, lines);
+
+    private ReservationResult Confirm(IUnitOfWork unitOfWork, long orderId, long? salesOrderId, IReadOnlyList<ReservationLine> lines)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var requested = lines?.ToArray();
@@ -35,6 +41,7 @@ public sealed class InventoryReservations(IRequestContext context)
         var warehouses = requested.Select(line => line.WarehouseId).Distinct().ToArray();
         scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Confirm, warehouses);
         InventoryLocks.Acquire(connection, OrderResource(orderId), context.Localizer);
+        RequireOwner(connection, orderId, salesOrderId);
 
         if (ReadOrder(connection, orderId) is not null)
         {
@@ -77,7 +84,13 @@ public sealed class InventoryReservations(IRequestContext context)
         return new(Replayed: false);
     }
 
-    public ReservationResult Release(IUnitOfWork unitOfWork, long orderId, ReservationRelease action)
+    public ReservationResult Release(IUnitOfWork unitOfWork, long orderId, ReservationRelease action) =>
+        Release(unitOfWork, orderId, salesOrderId: null, action);
+
+    internal ReservationResult ReleaseSalesOrder(IUnitOfWork unitOfWork, long salesOrderId, long orderId, ReservationRelease action) =>
+        Release(unitOfWork, orderId, salesOrderId, action);
+
+    private ReservationResult Release(IUnitOfWork unitOfWork, long orderId, long? salesOrderId, ReservationRelease action)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         if (orderId <= 0 || action is not (ReservationRelease.Cancel or ReservationRelease.Close))
@@ -94,6 +107,7 @@ public sealed class InventoryReservations(IRequestContext context)
             throw Error(nameof(ReservationTexts.InventoryReservationNotFound), ReservationTexts.InventoryReservationNotFound);
         new WarehouseScope(context).RequireForWrite(unitOfWork, permission, warehouses);
         InventoryLocks.Acquire(connection, OrderResource(orderId), context.Localizer);
+        RequireOwner(connection, orderId, salesOrderId);
         var order = ReadOrder(connection, orderId) ??
             throw Error(nameof(ReservationTexts.InventoryReservationNotFound), ReservationTexts.InventoryReservationNotFound);
         if (order.ReleaseAction is { } releaseAction)
@@ -103,7 +117,8 @@ public sealed class InventoryReservations(IRequestContext context)
             return new(Replayed: true);
         }
 
-        var totals = Aggregate(ReadLines(connection, orderId).Where(line => line.RemainingQuantity > 0)
+        // Sales close/cancel also seals the current projection for its already-fulfilled stock keys.
+        var totals = Aggregate(ReadLines(connection, orderId).Where(line => salesOrderId.HasValue || line.RemainingQuantity > 0)
             .Select(line => (line.WarehouseId, line.ProductId, Quantity: -line.RemainingQuantity)));
         foreach (var total in totals)
             LockBalance(connection, total);
@@ -118,13 +133,22 @@ public sealed class InventoryReservations(IRequestContext context)
                 SET ReleasedQuantity = ReleasedQuantity + RemainingQuantity, RemainingQuantity = 0
                 WHERE OrderId = @orderId AND RemainingQuantity > 0;
                 """, new { orderId });
-            ApplyTotals(connection, totals);
+            ApplyTotals(connection, totals.Where(total => total.Quantity != 0).ToArray());
         });
         return new(Replayed: false);
     }
 
     internal static string OrderResource(long orderId) =>
         FormattableString.Invariant($"Inventory:ReservationOrder:{orderId}");
+
+    private void RequireOwner(IDbConnection connection, long orderId, long? salesOrderId)
+    {
+        var owner = connection.Query<long?>("""
+            SELECT SalesOrderId FROM dbo.SalesReservationClaim WHERE ReservationOrderId = @orderId;
+            """, new { orderId }).SingleOrDefault();
+        if (owner != salesOrderId)
+            throw Conflict();
+    }
 
     private void ValidateProducts(IDbConnection connection, ReservationLine[] lines)
     {

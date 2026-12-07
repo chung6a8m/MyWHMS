@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+let input = "";
+for await (const chunk of process.stdin) input += chunk;
+const { address, password } = JSON.parse(input);
+const url = new URL(address);
+assert.equal(url.hostname, "127.0.0.1");
+assert.equal(url.protocol, "http:");
+assert.match(password, /^[a-f0-9]{32}$/);
+const { chromium } = await import(pathToFileURL(process.env.MYWHMS_BROWSER_PLAYWRIGHT));
+const report = join(process.env.MYWHMS_BROWSER_REPORT, "sales");
+const evidence = { status: "failed", viewport: { width: 1440, height: 900 }, checks: [], consoleErrors: [], pageErrors: [] };
+await mkdir(report, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+evidence.chrome = browser.version();
+const context = await browser.newContext({ viewport: evidence.viewport });
+const page = await context.newPage();
+page.setDefaultTimeout(10000);
+page.on("console", message => {
+    if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
+        evidence.consoleErrors.push(message.text());
+});
+page.on("pageerror", error => evidence.pageErrors.push(error.message));
+const so = "Sales/SalesOrder";
+const delivery = "Sales/SalesDelivery";
+const local = { order: "Đơn bán hàng", orderLine: "Dòng đơn bán", warehouse: "Kho", customer: "Khách hàng", product: "Sản phẩm",
+    unit: "Đơn vị tính", quantity: "Số lượng", unitPrice: "Đơn giá chưa thuế", tax: "Thuế", save: "Lưu nháp", confirm: "Xác nhận",
+    post: "Ghi sổ", posted: "Đã ghi sổ", reverse: "Đảo giao dịch", reversed: "Đã đảo giao dịch", retry: "Thử lại ghi sổ",
+    reason: "Lý do đảo giao dịch", close: "Đóng đơn bán", delivery: "Phiếu giao hàng", closed: "Đã đóng" };
+
+try {
+    await page.goto(new URL("Account/Login", url).href);
+    await page.locator('input[name="Username"]').fill("admin");
+    await page.locator('input[name="Password"]').fill(password);
+    await Promise.all([page.waitForURL(candidate => candidate.pathname === "/"), page.locator('#LoginPanel button[type="submit"]').click()]);
+    const warehouseId = await create("MasterData/Warehouse", { Name: "03B browser warehouse" });
+    const base = await create("MasterData/UnitMeasure", { Name: "03B browser each" });
+    const alternate = await create("MasterData/UnitMeasure", { Name: "03B browser case" });
+    const group = await create("MasterData/ProductGroup", { Name: "03B browser group" });
+    const customerGroup = await create("MasterData/CustomerGroup", { Name: "03B browser customers" });
+    const customerCategory = await create("MasterData/CustomerCategory", { Name: "03B browser customer category" });
+    const vendorGroup = await create("MasterData/VendorGroup", { Name: "03B browser vendors" });
+    const vendorCategory = await create("MasterData/VendorCategory", { Name: "03B browser vendor category" });
+    const contact = { Street: "Fixture street", City: "Fixture city", State: "Fixture state", ZipCode: "10000", PhoneNumber: "5550100" };
+    const customerId = await create("MasterData/Customer", { ...contact, Name: "03B browser customer", EmailAddress: "03b-customer@example.test",
+        CustomerGroupId: customerGroup, CustomerCategoryId: customerCategory });
+    const vendorId = await create("MasterData/Vendor", { ...contact, Name: "03B browser vendor", EmailAddress: "03b-vendor@example.test",
+        VendorGroupId: vendorGroup, VendorCategoryId: vendorCategory });
+    const product = await create("MasterData/Product", { Name: "03B browser product", UnitPriceText: "0.000000", BaseUnitMeasureId: base, ProductGroupId: group });
+    const tax = await create("Settings/Tax", { Name: "03B browser tax", PercentageText: "10.000000" });
+    await create("MasterData/ProductUnitConversion", { ProductId: product, UnitMeasureId: alternate, FactorText: "3.000000000" });
+    await seedStock(warehouseId, vendorId, product, base);
+
+    await culture("vi-VN");
+    await open(so, "vi-VN");
+    await page.locator(".add-button:visible").click();
+    await picker(local.warehouse, warehouseId);
+    await picker(local.customer, customerId);
+    await picker(local.tax, tax);
+    await picker(local.product, product);
+    await picker(local.unit, alternate);
+    await modal().getByLabel(local.quantity, { exact: true }).fill("2,000000");
+    await modal().getByLabel(local.unitPrice, { exact: true }).fill("100,000000");
+    const [saved, order] = await action(so, "Create", local.save);
+    assert.equal(saved.Lines[0].Quantity, "2.000000");
+    assert.equal(saved.Lines[0].UnitPrice, "100.000000");
+    await action(so, "Confirm", local.confirm);
+    await status("order", "Đã xác nhận");
+    const initial = await service(so, "Retrieve", { Id: order.Id });
+    assert.equal(initial.Entity.Subtotal, "200.000000");
+    assert.equal(initial.Entity.TaxAmount, "20.000000");
+    assert.equal(initial.Entity.Total, "220.000000");
+    assert.equal(initial.Lines[0].ReservedQuantity, "6.000000");
+    pass("03B-UI-01 Vietnamese confirmation freezes exact tax and reserves six base units", { tax: initial.Entity.TaxAmount });
+
+    await Promise.all([page.waitForURL(candidate => candidate.pathname === `/${delivery}`),
+        modal().getByRole("link", { name: local.delivery }).click()]);
+    const first = await deliveryDraft(base, "2");
+    await action(delivery, "Confirm", local.confirm);
+    await status("delivery", "Đã xác nhận");
+    await action(delivery, "Post", local.post, true);
+    await status("delivery", local.posted);
+    const firstPost = await service(delivery, "Retrieve", { Id: first.Id });
+    assert.equal(firstPost.Lines[0].StockValue, "-16.000000");
+    assert.equal(firstPost.Lines[0].UnitCost, "8.000000");
+    await modal().getByText(/^-16,000000 /).waitFor();
+    await page.screenshot({ path: join(report, "vi-delivery-posted.png") });
+    pass("03B-UI-01 partial delivery costs eight per base unit despite the selling price", { value: firstPost.Lines[0].StockValue });
+
+    await open(delivery, "vi-VN");
+    await page.locator(".add-button:visible").click();
+    await picker(local.order, order.Id);
+    const second = await deliveryDraft(base, "1");
+    await action(delivery, "Confirm", local.confirm);
+    await status("delivery", "Đã xác nhận");
+    let committed;
+    let lostRequest;
+    await page.route(`**/Services/${delivery}/Post`, async route => {
+        lostRequest = route.request().postDataJSON();
+        committed = await (await route.fetch()).json();
+        await route.abort();
+    }, { times: 1 });
+    const failedPost = page.waitForEvent("requestfailed", { predicate: req => req.url().endsWith(`/${delivery}/Post`) });
+    await modal().getByRole("button", { name: local.post, exact: true }).click();
+    await confirm();
+    await failedPost;
+    assert.equal(committed.OperationId, lostRequest.OperationId);
+    const posted = await service(delivery, "Retrieve", { Id: second.Id });
+    await open(delivery, "vi-VN");
+    await reopen(posted.Entity.Number);
+    const [retry, replay] = await action(delivery, "Post", local.retry, true);
+    assert.deepEqual(retry, lostRequest);
+    assert.equal(replay.Replayed, true);
+    assert.equal(replay.OperationId, committed.OperationId);
+    pass("03B-UI-01 delivery retry after losing the response and reloading uses the original command", { revision: replay.Revision });
+
+    await modal().getByLabel(local.reason, { exact: true }).fill("03B browser reversal");
+    await action(delivery, "Reverse", local.reverse, true);
+    await status("delivery", local.reversed);
+    await open(so, "vi-VN");
+    await reopen(initial.Entity.Number);
+    await status("order", "Đã giao một phần");
+    const afterReverse = await service(so, "Retrieve", { Id: order.Id });
+    assert.equal(afterReverse.Lines[0].ReservedQuantity, "4.000000");
+    assert.equal(afterReverse.Lines[0].DeliveredQuantity, "2.000000");
+    await action(so, "Close", local.close, true);
+    await status("order", local.closed);
+    const closed = await service(so, "Retrieve", { Id: order.Id });
+    assert.equal(closed.Lines[0].DeliveredQuantity, "2.000000");
+    assert.equal(closed.Lines[0].ReservedQuantity, "0.000000");
+    assert.equal(closed.Lines[0].ReleasedQuantity, "4.000000");
+    await culture("en-US");
+    await open(so, "en-US");
+    await reopen(initial.Entity.Number);
+    await status("order", "Closed");
+    await modal().getByRole("columnheader", { name: "Released quantity" }).waitFor();
+    await page.screenshot({ path: join(report, "en-sales-order-closed.png") });
+    pass("03B-UI-01 reverse restores allocation and short close releases four units while preserving two delivered",
+        { delivered: closed.Lines[0].DeliveredQuantity, released: closed.Lines[0].ReleasedQuantity });
+    assert.deepEqual(evidence.pageErrors, []);
+    assert.deepEqual(evidence.consoleErrors, []);
+    evidence.status = "passed";
+} catch (error) {
+    evidence.error = error.stack;
+    await page.screenshot({ path: join(report, "failure.png") }).catch(() => {});
+    throw error;
+} finally {
+    await writeFile(join(report, "browser.json"), JSON.stringify(evidence, null, 2));
+    await browser.close();
+}
+
+function modal() { return page.locator('.modal.show').last(); }
+async function picker(name, value) { await modal().getByLabel(name, { exact: true }).selectOption(String(value)); }
+async function status(kind, expected) { await modal().locator(`[data-sales-status="${kind}"]:text-is("${expected}")`).waitFor(); }
+async function confirm() { await modal().locator(".modal-footer .btn-primary").click(); }
+async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
+async function culture(value) { await context.addCookies([{ name: "LanguagePreference", value, url: url.href }]); }
+function pass(name, observed) { evidence.checks.push({ name, observed }); console.log(`PASS ${name}`); }
+
+async function open(route, language) {
+    await page.goto(new URL(route, url).href);
+    assert.equal(new URL(page.url()).pathname, "/" + route);
+    assert.equal(await page.locator("html").getAttribute("lang"), language);
+    assert.match(await page.title(), /\S/);
+    await page.locator(".slick-header-column").first().waitFor();
+}
+
+async function action(path, endpoint, label, confirmation = false) {
+    const responseTask = page.waitForResponse(response => response.url().endsWith(`/Services/${path}/${endpoint}`));
+    await modal().getByRole("button", { name: label, exact: true }).click();
+    if (confirmation) await confirm();
+    const response = await responseTask;
+    const body = await response.json();
+    assert.equal(body.Error?.Code, undefined, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(response.status(), 200);
+    return [response.request().postDataJSON(), body];
+}
+
+async function deliveryDraft(base, quantity) {
+    await picker(local.orderLine, "1");
+    await picker(local.unit, base);
+    await modal().getByLabel(local.quantity, { exact: true }).fill(`${quantity},000000`);
+    const [request, response] = await action(delivery, "Create", local.save);
+    assert.equal(request.Lines[0].Quantity, `${quantity}.000000`);
+    return response;
+}
+
+async function seedStock(warehouseId, vendorId, product, unit) {
+    const po = "Purchasing/PurchaseOrder";
+    const receipt = "Purchasing/PurchaseReceipt";
+    const date = "2026-12-07";
+    const order = await service(po, "Create", { WarehouseId: warehouseId, VendorId: vendorId, OrderDate: date,
+        Lines: [{ LineId: "1", ProductId: product, UnitMeasureId: unit, Quantity: "10", UnitPrice: "8" }] });
+    await service(po, "Confirm", { Id: order.Id, Revision: order.Revision });
+    const draft = await service(receipt, "Create", { PurchaseOrderId: order.Id, DocumentDate: date,
+        Lines: [{ LineId: "1", PurchaseOrderLineId: "1", UnitMeasureId: unit, Quantity: "10" }] });
+    const confirmed = await service(receipt, "Confirm", { Id: draft.Id, Revision: draft.Revision });
+    const { randomUUID } = await import("node:crypto");
+    await service(receipt, "Post", { Id: confirmed.Id, Revision: confirmed.Revision, OperationId: randomUUID() });
+}
+
+async function create(path, entity) { return (await service(path, "Create", { Entity: entity })).EntityId; }
+async function service(path, endpoint, data) {
+    const csrf = (await context.cookies(url.href)).find(cookie => cookie.name === "CSRF-TOKEN");
+    const response = await page.request.post(new URL(`Services/${path}/${endpoint}`, url).href, {
+        headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data
+    });
+    const body = await response.json();
+    assert.equal(body.Error?.Code, undefined, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
+    assert.equal(response.status(), 200);
+    return body;
+}

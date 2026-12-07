@@ -15,7 +15,7 @@ var configuration = new SqlConnectionStringBuilder(
 var hardening = Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_HARDENING");
 var expectedCatalog = hardening switch
 {
-    "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" => "InventoryUpgrade",
+    "baseline" or "upgrade" or "binding-baseline" or "binding-upgrade" or "purchasing-upgrade-baseline" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
     _ => "InventoryFresh"
 };
@@ -42,6 +42,11 @@ if (hardening is "baseline" or "upgrade" or "direct-upgrade")
     return;
 }
 #if PURCHASING_CONTRACTS
+if (hardening == "purchasing-upgrade-baseline")
+{
+    PurchaseWorkflowContracts.Run(connectionString);
+    return;
+}
 bool hasAmountReceipts;
 bool hasPurchasing;
 using (var schema = OpenConnection(connectionString))
@@ -49,6 +54,11 @@ using (var schema = OpenConnection(connectionString))
     hasAmountReceipts = Execute(schema, "SELECT IIF(COL_LENGTH('dbo.InventoryDocument', 'UsesAcquisitionAmounts') IS NULL, 0, 1);") is 1;
     hasPurchasing = Execute(schema, "SELECT OBJECT_ID('dbo.PurchaseOrder', 'U');") is int;
 }
+#endif
+#if SALES_CONTRACTS
+bool hasSales;
+using (var schema = OpenConnection(connectionString))
+    hasSales = Execute(schema, "SELECT OBJECT_ID('dbo.SalesOrder', 'U');") is int;
 #endif
 if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
 {
@@ -58,6 +68,10 @@ if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
         InventoryReceiptAmountContracts.ReplayAfterRestart(connectionString);
     if (hasPurchasing)
         PurchaseWorkflowContracts.ReplayAfterRestart(connectionString);
+#endif
+#if SALES_CONTRACTS
+    if (hasSales)
+        SalesWorkflowContracts.ReplayAfterRestart(connectionString);
 #endif
     return;
 }
@@ -81,6 +95,10 @@ if (hasAmountReceipts)
     InventoryReceiptAmountContracts.Run(connectionString);
 if (hasPurchasing)
     PurchaseWorkflowContracts.Run(connectionString);
+#endif
+#if SALES_CONTRACTS
+if (hasSales)
+    SalesWorkflowContracts.Run(connectionString);
 #endif
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
