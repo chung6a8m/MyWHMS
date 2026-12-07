@@ -24,10 +24,14 @@ On 2026-12-07 the downloaded PR HEAD artifacts were reopened. Both runtime JSON 
 | 16019897079 | build-smoke.log (Linux) | e620d48eec47acb2c751529cdd00e81c7e8c4ca102971b0c76d7dc966995ddf3 |
 | 16019897079 | machine-settings.json (Linux) | 878717b5b88fc7f0f1a529b0c79b90f5d5ddc0db46478eca6db0ec98ce9d6c7b |
 
-## Main verification blocker
+## Historical main verification blocker at PR #3 merge
 
 No push, workflow_dispatch, or pull_request runs were returned for the merge commit; combined status was empty. At that revision the foundation workflow had pull_request and workflow_dispatch triggers only, while G-VENDOR had pull_request only and checked out the PR-specific head SHA. The GitHub connection does not expose a dispatch action. Therefore no actual main CI or raw main evidence can be claimed for the merge commit.
 
 The proposed follow-up adds main push triggers to both workflows, adds manual dispatch to G-VENDOR and uses the event commit SHA fallback for non-PR vendor runs. It leaves job names, scripts, runner matrices and acceptance tests unchanged. Review the follow-up independently before merging. Then verify the resulting main successor revision: both workflows, all four jobs, exact SHA in job logs and raw receipts, 00C-BOOT-01 through 04, 3 fault paths, 7 cleanup steps, 37 passing assertions per OS and build/vendor isolation. Record actual run/job/artifact IDs, environment and hashes; do not relabel PR artifacts as main artifacts. Only after that verification close WHMS-00C and record owner acceptance. No qualification of G-SEC, rollback or minimum production SQL Server is implied.
 
-**Current status: CI_VERIFIED, merged, main verification NOT_VERIFIED, closeout pending.**
+**Historical status at PR #3 merge: CI_VERIFIED, main verification NOT_VERIFIED.**
+
+## Resolution and closeout
+
+[PR #4](https://github.com/chung6a8m/MyWHMS/pull/4) resolved the trigger blocker and merged at `e167784e782948ee49aaa2e533c777655d5f03a8`. Main push jobs and raw evidence have now been independently verified. **WHMS-00C: CLOSED (2026-12-07)** with owner acceptance. See [WHMS-00C-MAIN.md](WHMS-00C-MAIN.md) for the actual main run IDs, test results, fingerprints and remaining gate limitations. The earlier PR receipts remain historical PR evidence only.

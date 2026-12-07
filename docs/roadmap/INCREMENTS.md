@@ -1,6 +1,6 @@
 # Increment contracts
 
-Each entry states minimum outcome/gates; precise test IDs and expected evidence added before implementation. All gates are currently NOT_VERIFIED.
+Each entry states minimum outcome/gates; precise test IDs and expected evidence added before implementation. Current evidence and gate status are recorded in the [acceptance matrix](../acceptance/ACCEPTANCE_MATRIX.md). WHMS-00C is CLOSED within its scoped G-BOOT contract; see the [main closeout receipt](../acceptance/evidence/WHMS-00C-MAIN.md).
 
 | Increment | Deliverables and exit criteria | Gates |
 |---|---|---|
