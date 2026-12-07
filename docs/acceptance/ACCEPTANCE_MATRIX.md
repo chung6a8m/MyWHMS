@@ -85,3 +85,7 @@ Raw laptop ZIP and 700 manifest checksums were not independently rehashed; SQL/C
 ## WHMS-05A — Commercial returns
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** Final tested revision `10d96c0113aef58e5b05d283505df87b36d85b3d` passed 81 targeted SQL contract cases and five separate-process replay cases on each of fresh and populated 1900 → 2000 catalogs, and 734 grouped foundation HTTP/SQL/Chrome cases. Full prior Inventory regression was qualified at `63d67f8`. The Owner authorized closeout based on laptop verification. [Source mapping and entry](WHMS-05A-ENTRY.md) · [Closeout](WHMS-05A.md)
+
+## WHMS-05B — Scoped reports and dashboard
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** Tested revision `e4853082c30ae82293109528b882a7d6b2413c4a` passed 936 grouped HTTP, SQL and Chrome checks, including 198 report HTTP/SQL assertions and four report Chrome groups. Scoped reporting covers G-SEC, G-QTY, G-VAL and G-I18N. [Source mapping and entry](WHMS-05B-ENTRY.md) · [Closeout](WHMS-05B.md)
