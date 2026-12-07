@@ -1,6 +1,6 @@
 # WHMS-04A transfer entry
 
-WHMS-03R is [closed](evidence/WHMS-03R-CLOSEOUT.md). The Owner [approved Q-09 and the transfer-specific Q-10 rules](../decisions/OWNER_DECISIONS.md#whms-04a-transfer-approved-2026-12-07) on 2026-12-07. Workflow qualification is **NOT_VERIFIED**.
+WHMS-03R is [closed](evidence/WHMS-03R-CLOSEOUT.md). The Owner [approved Q-09 and the transfer-specific Q-10 rules](../decisions/OWNER_DECISIONS.md#whms-04a-transfer-approved-2026-12-07) on 2026-12-07. The [local acceptance receipt](WHMS-04A.md) records the verified outcomes.
 
 ## Source mapping
 
@@ -35,7 +35,7 @@ MyWHMS uses the existing immutable ledger, transaction-bound warehouse scope, ex
 
 ## Planned acceptance cases
 
-All cases are **NOT_VERIFIED**. Run against isolated real SQL, with an independent ledger and balance oracle and authenticated HTTP/browser coverage of the exposed workflow.
+Run against isolated real SQL, with an independent ledger and balance oracle and authenticated HTTP/browser coverage of the exposed workflow. See the [local acceptance receipt](WHMS-04A.md) for the executed qualification.
 
 | Case | Expected behavior to verify |
 |---|---|
