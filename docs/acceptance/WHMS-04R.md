@@ -1,6 +1,6 @@
 # WHMS-04R — Warehouse Operations Hardening & Returns Readiness
 
-**IMPLEMENTED / LOCAL VERIFIED CANDIDATE — 2026-12-07.** Reviewed baseline `9a25af1ee5513d07414bb5245d186e03b2462e95` matched the local `main` and fetched `origin/main`. Qualification ran from the existing checkout at clean implementation SHA `93ea0aaf30e7297e5b1483f435be36abe64b29d5`. Independent re-review and Owner acceptance are pending. Hosted CI remediation is **OUT_OF_SCOPE**. Full G-PARITY and G-DEPLOY remain **NOT_VERIFIED**.
+**IMPLEMENTED / LOCAL VERIFIED CANDIDATE — 2026-12-07.** Reviewed baseline `9a25af1ee5513d07414bb5245d186e03b2462e95` matched the local `main` and fetched `origin/main`. Initial qualification ran from the existing checkout at implementation SHA `93ea0aaf30e7297e5b1483f435be36abe64b29d5`. The PR #20 follow-up qualified at `ad83a773517a57aada7b2cf05cf64d508954e1b1`. Independent re-review and Owner acceptance are pending. Hosted CI remediation is **OUT_OF_SCOPE**. Full G-PARITY and G-DEPLOY remain **NOT_VERIFIED**.
 
 ## Source mapping and review scope
 
@@ -19,3 +19,18 @@ Locked restore, Release build, TypeScript, Sergen generated-source drift, 530-fi
 Comparison by assertion and browser group preserved all 964 fresh Inventory assertions, 36 populated count assertions, 29 separate-process replay assertions and 685 Foundation/HTTP/Chrome checks from WHMS-04C. The comparison normalized generated fixture and SQL session IDs. WHMS-04R adds 67 targeted Inventory assertions, seven separate-process count replay assertions on the populated 1900 upgrade and one Chrome collision group, for 686 grouped Foundation/HTTP/Chrome checks.
 
 The local raw archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/WHMS-04R-raw-evidence.zip`. Its SHA-256 is `7D3346B1205B253A1E8F6B893FC678FD58470C8668733636F284FE4F7D2E8122`. All 702 manifest entries were rehashed after packaging. The archive records the baseline reproductions, exact SQL rejection codes, named fingerprints, session waits, sanitized browser receipts, toolchain, publish manifest and cleanup. [Machine-readable review receipt](evidence/WHMS-04R-REVIEW.json)
+
+## PR #20 review follow-up
+
+Both assurance findings from the review of `9d521301b023f8792c19ad4cc62187af37f3c59d` are **FIXED** in the candidate. [Review](https://github.com/chung6a8m/MyWHMS/pull/20#pullrequestreview-6222329405)
+
+| Finding | Baseline reproduction | Verified follow-up |
+|---|---|---|
+| F20-01 | The isolated old-retirement build removed both pending entries after the replacement conflicted, so Chrome failed in both Purchase Receipt and Sales Delivery while the earlier tuple was still eligible. | Both workflows use an audit-only count GUID for the replacement and lose the rejection response. Chrome reopens the document, inspects the replacement as `Conflicted`, and independently inspects the earlier tuple. It preserves an `Unknown` tuple, and it retires a `Committed` tuple and refreshes the posted document. SQL snapshots match before and after the rejected request and later replay. The successful workflow records one ledger movement, and the original audit-only count remains bound. |
+| F20-02 | The reviewed oracle accepted removal of a supplied date, insertion of the effective date into an omitted-date command and drift in a nonfinal resulting state. | Independent fixture expectations distinguish the two original date inputs. The date mutations fail with `51946`; the historical state mutation fails with `51945`. All named fact fingerprints survive rollback. A new process replays both exact historical receipts after upgrade from the populated 1400 fixture through 1900 and rejects changed date presence for each tuple. The SQL oracle also validates every command's resulting state against its action. |
+
+The original presence of an optional date can be independently verified for the two seeded fixture commands. For other historical commands, named fingerprints compare the persisted command across migration and replay. The effective document date alone cannot establish whether a date was supplied.
+
+The clean follow-up qualification repeated locked restore, Release build, TypeScript, Sergen drift, archive publish, SQL Server LocalDB Inventory acceptance, Foundation Practice, HTTP/Chrome, provenance, vendor, source-inventory verification and cleanup. Comparison by case retained the 964/36/29/685 WHMS-04C groups, all 67 WHMS-04R hardening assertions and all seven historical count replay assertions. The follow-up adds four Chrome groups, eight historical transfer replay assertions and three SQL mutations. The grouped Foundation/HTTP/Chrome total is 690.
+
+The follow-up archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-04R/PR20-review/WHMS-04R-PR20-review-raw.zip`. Its SHA-256 is `15FE193556C92BC8B053AE743C09A5B54A8A8D3FFFAB74019AED030A55A24BBD`. All 700 manifest entries were rehashed after packaging. [Machine-readable follow-up](evidence/WHMS-04R-PR20-REVIEW.json)
