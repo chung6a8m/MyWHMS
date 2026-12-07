@@ -2,7 +2,7 @@
 
 **Initial qualification — 2026-12-07.** The original local run tested application and qualification inputs at `999c322e92d60999ed76a4de28092d4c0266603d`. The original evidence commit changed documentation only. The review follow-up is recorded below.
 
-Reviewed and fetched baseline `b754950d4d03dec69b7fc19fc64f0a5d6ef77fe0` matched `origin/main`, including WHMS-02A through WHMS-02D from PRs #9–#12. All work used the existing checkout. Hosted CI is **OUT_OF_SCOPE**. Owner acceptance and authorization to merge are pending. WHMS-03A entry requires independent review of the dispositions and the applicable [Owner decision](../decisions/OPEN_DECISIONS.md).
+Reviewed and fetched baseline `b754950d4d03dec69b7fc19fc64f0a5d6ef77fe0` matched `origin/main`, including WHMS-02A through WHMS-02D from PRs #9–#12. All work used the existing checkout. Hosted CI is **OUT_OF_SCOPE**. Owner accepted the local evidence and independent static review on 2026-12-07 and authorized merge and closeout. **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** at merge `5d5f93d85acde78ff4b111c149cdc321e544addd`. See the [closeout receipt](evidence/WHMS-02R-CLOSEOUT.md) for exact provenance, review disposition and limitations. WHMS-03A entry remains pending the applicable [Owner decision](../decisions/OPEN_DECISIONS.md).
 
 ## Source mapping
 

@@ -15,8 +15,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-02B | Reservation and configurable negative quantity policy — **CLOSED (LOCAL VERIFIED)** | 02A |
 | WHMS-02C | Warehouse moving average and deficit cost settlement — **CLOSED (LOCAL VERIFIED)** | 02B |
 | WHMS-02D | Posting lifecycle, correction, reversal and recovery — **CLOSED (LOCAL VERIFIED)** | 02C |
-| WHMS-02R | Posting identity, exact command replay, historical integrity and dependency authorization — **LOCAL VERIFIED**, independent review pending | 02D |
-| WHMS-03A | Purchase Order -> Goods Receive | 02R independent review and 03A entry decisions |
+| WHMS-02R | Posting identity, exact command replay, historical integrity and dependency authorization — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** | 02D |
+| WHMS-03A | Purchase Order -> Goods Receive — **PLANNED; entry pending Q-12** | 02R (closed) and applicable 03A entry decisions |
 | WHMS-03B | Sales Order -> Delivery | 03A |
 | WHMS-04A | Transfer | 03B |
 | WHMS-04B | Adjustment + Scrapping | 04A |
@@ -29,6 +29,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 
 WHMS-01R was merged in [PR #8](https://github.com/chung6a8m/MyWHMS/pull/8) and closed on 2026-12-07 on the Owner-approved local verification and independent static review basis. The tested HEAD `91cddea` and merge commit `59194b1` have identical Git trees. See the [closeout receipt](../acceptance/evidence/WHMS-01R-CLOSEOUT.md) and [acceptance record](../acceptance/WHMS-01R.md). Hosted CI is outside this closeout basis and no main CI PASS is claimed.
 
-WHMS-02A through WHMS-02D closed on Owner-authorized laptop evidence. WHMS-03A entry requires disposition of the four WHMS-02R findings and independent review. [Inventory hardening](../acceptance/WHMS-02R.md) · [Purchase receipt entry contract](../domain/PURCHASE_RECEIPT_ENTRY.md)
+WHMS-02A through WHMS-02D closed on Owner-authorized laptop evidence. WHMS-02R was merged in [PR #13](https://github.com/chung6a8m/MyWHMS/pull/13) at `5d5f93d85acde78ff4b111c149cdc321e544addd` and **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** on 2026-12-07. All four original findings and F13-01 were accepted as fixed in independent review round 2. The reviewed HEAD `cfd4fac80c63aafc930bf64a0f6a1bf448289436` has the same Git tree as the merge commit; the tested revision `849860f4602958d8c486ca19fc401db8cd1ff901` differs only in three documentation files. Hosted CI and main runtime are outside this closeout basis. [Owner-accepted closeout](../acceptance/evidence/WHMS-02R-CLOSEOUT.md) · [Inventory hardening](../acceptance/WHMS-02R.md)
+
+WHMS-03A is next, with entry pending the Owner's [Q-12 decision](../decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md) and applicable workflow contracts. The [purchase receipt entry contract](../domain/PURCHASE_RECEIPT_ENTRY.md) requires authoritative acquisition amounts, frozen UOM and atomic PO fulfillment/posting; none is accepted as implemented by closing 02R.
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.

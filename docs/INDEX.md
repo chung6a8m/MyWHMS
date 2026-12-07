@@ -17,5 +17,5 @@
 - [WHMS-02B reservations and negative stock evidence](acceptance/WHMS-02B.md)
 - [WHMS-02C valuation evidence](acceptance/WHMS-02C.md)
 - [WHMS-02D posting lifecycle evidence](acceptance/WHMS-02D.md)
-- [WHMS-02R inventory hardening evidence](acceptance/WHMS-02R.md)
-- [WHMS-03A purchase receipt entry contract](domain/PURCHASE_RECEIPT_ENTRY.md)
+- [WHMS-02R inventory hardening evidence](acceptance/WHMS-02R.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-02R-CLOSEOUT.md)
+- [WHMS-03A purchase receipt entry contract](domain/PURCHASE_RECEIPT_ENTRY.md) and [Q-12 decision proposal (OPEN)](decisions/Q-12-PURCHASE-RECEIPT-ROUNDING.md)
