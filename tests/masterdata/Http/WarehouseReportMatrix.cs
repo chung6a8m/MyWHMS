@@ -271,13 +271,19 @@ internal static class WarehouseReportMatrix
         var fullWorkbook = await Export("Stock", null);
         Check("XLSX keeps a formula-looking product label as literal text", fullWorkbook.Any(row => row.Contains(LegacyProduct)));
         string baseCurrency = (string)(await ReadSql("SELECT BaseCurrency FROM dbo.CompanySettings WHERE Id = 1;", first)).Single()[0]!;
+        var postingDates = (await ReadSql("""
+            SELECT CONVERT(varchar(10), MIN(operation.BusinessDate), 23), CONVERT(varchar(10), MAX(operation.BusinessDate), 23)
+            FROM dbo.InventoryOperation AS operation JOIN dbo.InventoryLedger AS movement ON movement.OperationId = operation.OperationId
+            WHERE movement.WarehouseId = @warehouse OR movement.ProductId = @id;
+            """, first, zeroValue)).Single();
         foreach (var (culture, valueCaption) in new[] { ("vi-VN", "Giá trị tồn kho"), ("en-US", "Inventory value") })
         {
             actor.SetCulture(culture);
             foreach (string inventoryReport in new[] { "Stock", "Movements", "Transactions" })
             {
-                string? day = inventoryReport == "Stock" ? null : Date;
-                var exactData = await Export(inventoryReport, first, day, ExactProduct);
+                string? day = inventoryReport == "Stock" ? null : (string)postingDates[0]!;
+                string? through = inventoryReport == "Stock" ? null : (string)postingDates[1]!;
+                var exactData = await Export(inventoryReport, first, day, ExactProduct, through);
                 int amountColumn = Array.IndexOf(exactData[0], $"{valueCaption} ({baseCurrency})");
                 Check($"{culture} {inventoryReport} XLSX uses the SQL base currency in its localized value header",
                     amountColumn >= 0);
@@ -289,13 +295,13 @@ internal static class WarehouseReportMatrix
                         !row.Contains(HiddenName) && !row.Contains(SecondaryName)) &&
                     exactData.Skip(1).Select(row => row[amountColumn]).Order().SequenceEqual(exactAmounts));
 
-                var zero = await Export(inventoryReport, second, day, ZeroValueProduct);
+                var zero = await Export(inventoryReport, second, day, ZeroValueProduct, through);
                 var unknown = await Export(inventoryReport, second, inventoryReport == "Stock" ? null : LegacyDate, LegacyProduct);
                 Check($"{culture} {inventoryReport} XLSX distinguishes exact zero text from an unknown value",
                     zero.Length == 2 && zero[1][amountColumn] == "0.000000" && unknown.Length == 2 &&
                     unknown[1].Contains(LegacyProduct) && unknown[1].ElementAtOrDefault(amountColumn) is null or "");
 
-                var empty = await Export(inventoryReport, hidden, day);
+                var empty = await Export(inventoryReport, hidden, day, through: through);
                 Check($"{culture} {inventoryReport} XLSX retains its currency when warehouse scope yields an empty workbook",
                     empty.Length == 1 && empty[0][amountColumn] == $"{valueCaption} ({baseCurrency})");
             }
@@ -503,10 +509,10 @@ internal static class WarehouseReportMatrix
                 cells[1][8] == (string)facts[4]! && cells[1][8] != differentCurrency &&
                 cells[1][5..8].SequenceEqual(facts[1..4].Cast<decimal>().Select(value => value.ToString("F6", CultureInfo.InvariantCulture))));
         }
-        async Task<string[][]> Export(string report, int? warehouseId, string? day = null, string? text = null)
+        async Task<string[][]> Export(string report, int? warehouseId, string? day = null, string? text = null, string? through = null)
         {
             using var response = await actor.PostResponse(Path + "/Export", new
-            { Report = report, WarehouseId = warehouseId, FromDate = day, ToDate = day, ContainsText = text });
+            { Report = report, WarehouseId = warehouseId, FromDate = day, ToDate = through ?? day, ContainsText = text });
             Check("scoped XLSX responds with download MIME type", response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType ==
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             using var workbookStream = new MemoryStream(await response.Content.ReadAsByteArrayAsync(token));

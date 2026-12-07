@@ -465,12 +465,15 @@ export async function commercialHardening(fixture) {
     const unavailableResponse = await unavailable;
     await rejected(unavailableResponse, "InventoryReplayConflict", [503]);
     assert.deepEqual(unavailableResponse.request().postDataJSON(), notReceived);
-    await modal().locator(".modal-footer .btn-danger").click();
+    const transportAlert = page.locator(".s-AlertDialog");
+    await transportAlert.locator(".modal-footer .btn-danger:visible").click();
+    await transportAlert.waitFor({ state: "detached" });
+    await busy(false);
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), pendingEntry[0]), pendingEntry[1]);
-    const retried = response(stockPath, "Post");
-    await button(local.retry).click();
-    await confirm();
-    const exact = await retried;
+    const [exact] = await Promise.all([response(stockPath, "Post"), (async () => {
+        await button(local.retry).click();
+        await page.locator(".s-ConfirmDialog.show .modal-footer .btn-primary").click();
+    })()]);
     assert.deepEqual(exact.request().postDataJSON(), notReceived);
     assert.equal((await exact.json()).OperationId, notReceived.OperationId);
     await busy(false);
