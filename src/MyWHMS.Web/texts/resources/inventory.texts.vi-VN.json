@@ -8,5 +8,13 @@
   "WHMS.Inventory.InventoryBusy": "Kho đang xử lý nghiệp vụ khác. Hãy thử lại với cùng mã nghiệp vụ.",
   "WHMS.Inventory.InventoryBaseUnitLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi đơn vị tính cơ sở.",
   "WHMS.Inventory.InventoryPhysicalLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi thuộc tính vật lý.",
-  "WHMS.Inventory.InventoryCurrencyLocked": "Công ty đã có lịch sử kho nên không thể đổi đồng tiền cơ sở."
+  "WHMS.Inventory.InventoryCurrencyLocked": "Công ty đã có lịch sử kho nên không thể đổi đồng tiền cơ sở.",
+  "WHMS.Inventory.InvalidNegativeStockReason": "Hãy nhập lý do từ 1 đến 250 ký tự cho nghiệp vụ tồn kho âm.",
+  "WHMS.Inventory.InvalidNegativeStockProduct": "Sản phẩm được chọn cho chính sách tồn kho âm không tồn tại.",
+  "WHMS.Inventory.InvalidReservation": "Hãy nhập các dòng giữ chỗ với đơn vị cơ sở và số lượng hợp lệ.",
+  "WHMS.Inventory.InventoryReservationConflict": "Đơn bán đã có thao tác giữ hoặc giải phóng hàng với nội dung khác.",
+  "WHMS.Inventory.InventoryReservationNotFound": "Không tìm thấy giữ chỗ đã xác nhận cho đơn bán.",
+  "WHMS.Inventory.InsufficientAvailableStock": "Số lượng có thể sử dụng không đủ để xác nhận toàn bộ đơn bán.",
+  "WHMS.Inventory.ReservedStockProtected": "Nghiệp vụ sẽ sử dụng tồn kho đã được giữ cho dòng đơn bán khác.",
+  "WHMS.Inventory.InvalidReservationConsumption": "Giao hàng phải sử dụng phần giữ chỗ còn hiệu lực của đúng dòng đơn bán và số lượng đã giữ."
 }

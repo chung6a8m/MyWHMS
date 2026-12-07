@@ -29,3 +29,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-02A
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** `02A-MIG`, `02A-LEDGER`, `02A-IDEMP`, `02A-TXN`, `02A-CONC`, `02A-HIST` and `02A-SEC` passed at `ff705db091ec51350cfab8554bf2b3973d02b2e4`, with identical application and test inputs in the documentation closeout. The local run recorded 143 real-SQL inventory checks, 450 foundation checks, three candidate migration paths, and independent quantity reconciliation. Owner authorization covers merge on laptop evidence. Hosted CI was outside the closeout basis. [Evidence and limitations](WHMS-02A.md)
+
+## WHMS-02B
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** G-RES, G-NEG, G-CONC, G-TXN, G-SEC and scoped G-MIG passed at `f7ee2378515c900734e17ba0ba43b4752bfc3a8d`. The local run passed 264 inventory and 450 foundation checks. Independent SQL reconciled active reservations and fulfillment and confirmed the upgrade sentinel and repeat fingerprints. The closeout retains identical application and fixture inputs. Hosted CI was outside the Owner-authorized acceptance basis. [Evidence and limitations](WHMS-02B.md)
