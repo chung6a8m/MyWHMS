@@ -21,6 +21,8 @@ $assembly = Join-Path $app 'bin/Release/net10.0/MyWHMS.Web.dll'
 $migration = 'DefaultDB_20261207_0000_FoundationProbe.cs'
 $assertSql = Join-Path $PSScriptRoot 'Assert-FoundationProbe.sql'
 $typeCheck = Join-Path $root 'scripts/build/Test-TypeScript.ps1'
+$cleanupScript = Join-Path $PSScriptRoot 'Remove-FoundationPractice.ps1'
+. $cleanupScript
 $instanceCreated = $false
 $sql = $null
 $receipt = [ordered]@{ head = $head; status = 'failed'; checks = [ordered]@{} }
@@ -57,16 +59,6 @@ function Test-Probe([string]$Database, [int]$ExpectedRows, [int]$IsUpgrade) {
         '-v', "BaselineVersions=$baselineVersions", "ExpectedRows=$ExpectedRows", "IsUpgrade=$IsUpgrade"))
 }
 
-function Remove-PracticeDirectory([string]$Parent, [string]$Name) {
-    $directory = Join-Path $Parent $Name
-    if (!(Test-Path -LiteralPath $directory -PathType Container)) { return }
-    $item = Get-Item -LiteralPath $directory -Force
-    if ($item.FullName -ne $directory -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Practice cleanup path changed.'
-    }
-    Remove-Item -LiteralPath $item.FullName -Recurse -Force
-}
-
 $localDb = Find-SqlUtility 'SqlLocalDB.exe' "$env:ProgramFiles/Microsoft SQL Server/*/Tools/Binn/SqlLocalDB.exe"
 $sqlcmd = Find-SqlUtility 'SQLCMD.EXE' "$env:ProgramFiles/Microsoft SQL Server/Client SDK/ODBC/*/Tools/Binn/SQLCMD.EXE"
 $null = New-Item -ItemType Directory -Force -Path $report
@@ -74,7 +66,7 @@ $null = New-Item -ItemType Directory -Path $scratch
 Push-Location $scratch
 try {
     $receipt.inputSha256 = [ordered]@{}
-    $paths = foreach ($file in $PSCommandPath, $assertSql, (Join-Path $PSScriptRoot $migration), $typeCheck) {
+    $paths = foreach ($file in $PSCommandPath, $assertSql, (Join-Path $PSScriptRoot $migration), $typeCheck, $cleanupScript) {
         $relative = [IO.Path]::GetRelativePath($root, $file).Replace('\', '/')
         $receipt.inputSha256[$relative] = (Get-FileHash -LiteralPath $file).Hash
         $relative
@@ -181,34 +173,22 @@ try {
         $receipt.checks.buildAndTypes = 'passed'
         $receipt.status = 'passed'
     } finally { Pop-Location }
+} catch {
+    $receipt.practiceError = $_.Exception.Message
+    throw
 } finally {
     Pop-Location
+    $receipt.cleanup = Invoke-FoundationCleanup $instance $instanceCreated $localDb $sqlcmd $sql $temp
+    if ($receipt.cleanup.status -eq 'failed') { $receipt.status = 'failed' }
     try {
-        try {
-            if ($instanceCreated) {
-                try {
-                    if ($sql) {
-                        foreach ($database in 'FoundationFresh', 'FoundationUpgrade') {
-                            Invoke-Checked $sqlcmd ($sql + @('-d', 'master', '-Q',
-                                "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"))
-                        }
-                    }
-                } finally {
-                    Invoke-Checked $localDb @('stop', $instance, '-k')
-                    Invoke-Checked $localDb @('delete', $instance)
-                    $instanceRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft/Microsoft SQL Server Local DB/Instances'
-                    Remove-PracticeDirectory $instanceRoot $instance
-                }
-            }
-        } finally {
-            Remove-PracticeDirectory $temp "mywhms-foundation-$id"
-        }
-        $receipt.cleanup = 'passed'
-    } catch {
-        $receipt.status = 'failed'
-        $receipt.cleanup = 'failed'
-        throw
-    } finally {
         $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'foundation-practice.json') -Encoding utf8
+    } catch {
+        if (!$receipt.Contains('practiceError')) { throw }
+        Write-Warning "Could not write the foundation practice receipt: $($_.Exception.Message)"
+    }
+    if ($receipt.cleanup.status -eq 'failed') {
+        $message = "Incomplete foundation cleanup: $($receipt.cleanup.incomplete -join ', ')."
+        if (!$receipt.Contains('practiceError')) { throw $message }
+        Write-Warning $message
     }
 }

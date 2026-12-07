@@ -81,6 +81,8 @@ jobs:
         run: |
           $report = Join-Path $env:RUNNER_TEMP 'mywhms-foundation'
           New-Item -ItemType Directory -Force $report | Out-Null
+          & ./tests/foundation/Test-FoundationCleanup.ps1 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'cleanup-faults.log')
           & ./tests/foundation/Invoke-FoundationPractice.ps1 -ReportDirectory $report 2>&1 |
             Tee-Object -FilePath (Join-Path $report 'practice.log')
           $receipt = Get-Content -Raw -LiteralPath (Join-Path $report 'foundation-practice.json') | ConvertFrom-Json
@@ -94,5 +96,6 @@ jobs:
           name: foundation-practice-windows
           path: |
             ${{ runner.temp }}/mywhms-foundation/foundation-practice.json
+            ${{ runner.temp }}/mywhms-foundation/cleanup-faults.log
             ${{ runner.temp }}/mywhms-foundation/practice.log
           retention-days: 7
