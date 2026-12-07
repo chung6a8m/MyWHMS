@@ -270,12 +270,12 @@ function Read-StockFingerprint([string]$Stage, [string]$Database = $freshDb, [sw
         'OperationId, DocumentType, DocumentId, BusinessDate, PostedAtUtc, CompanySettingsId, BaseCurrency, NegativeAdjustmentReason, DocumentDate, ReversesOperationId, ReversalReason'
     } else { '*' }
     Read-Database $Database @"
-SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT $operationFields FROM dbo.InventoryOperation
-    ORDER BY OperationId FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
-SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT * FROM dbo.InventoryLedger
-    ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
-SELECT CONVERT(char(64), HASHBYTES('SHA2_256', (SELECT * FROM dbo.InventoryBalance
-    ORDER BY WarehouseId, ProductId FOR JSON PATH, INCLUDE_NULL_VALUES)), 2);
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT $operationFields FROM dbo.InventoryOperation
+    ORDER BY OperationId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryLedger
+    ORDER BY Id FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
+SELECT CONVERT(char(64), HASHBYTES('SHA2_256', COALESCE((SELECT * FROM dbo.InventoryBalance
+    ORDER BY WarehouseId, ProductId FOR JSON PATH, INCLUDE_NULL_VALUES), N'[]')), 2);
 "@ "$Stage-stock-fingerprint"
     if ($withReservations) {
         Read-Database $Database @'
