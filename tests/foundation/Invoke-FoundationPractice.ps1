@@ -184,11 +184,11 @@ try {
         $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'foundation-practice.json') -Encoding utf8
     } catch {
         if (!$receipt.Contains('practiceError')) { throw }
-        Write-Warning "Could not write the foundation practice receipt: $($_.Exception.Message)"
+        Write-Warning "Could not write the foundation practice receipt: $($_.Exception.Message)" -WarningAction Continue
     }
     if ($receipt.cleanup.status -eq 'failed') {
         $message = "Incomplete foundation cleanup: $($receipt.cleanup.incomplete -join ', ')."
         if (!$receipt.Contains('practiceError')) { throw $message }
-        Write-Warning $message
+        Write-Warning $message -WarningAction Continue
     }
 }
