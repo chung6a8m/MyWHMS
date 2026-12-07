@@ -24,10 +24,11 @@ public sealed class WarehouseReportEndpoint(IRequestContext context) : ServiceEn
     public FileContentResult Export(IDbConnection connection, WarehouseReportRequest request, [FromServices] IExcelExporter exporter)
     {
         var result = reports.List(connection, request, export: true);
+        var inventoryReport = request.Report is "Stock" or "Movements" or "Transactions";
         var columns = result.Columns.Select(column => new ReportColumn
         {
             Name = column.Key,
-            Title = column.Title,
+            Title = inventoryReport && column.Format == "Money" ? $"{column.Title} ({result.Currency})" : column.Title,
             DataType = typeof(string)
         }).ToArray();
 

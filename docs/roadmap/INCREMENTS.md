@@ -26,6 +26,7 @@ Each entry states minimum outcome/gates; precise test IDs and expected evidence 
 | 05A | Linked returns, original costs and fulfillment dependencies. The [Owner-approved entry](../acceptance/WHMS-05A-ENTRY.md) records the source mapping, frozen UOM and applicable Q-06/Q-10 rules. **CLOSED (LOCAL VERIFIED)** after regression of prior commercial and warehouse workflows. [Closeout](../acceptance/WHMS-05A.md) | G-QTY,G-VAL,G-REV,G-STATE |
 | 05B | Scoped stock, movement, transaction and commercial reports, dashboard, XLSX and browser print. **CLOSED (LOCAL VERIFIED)**. [Entry](../acceptance/WHMS-05B-ENTRY.md) · [Closeout](../acceptance/WHMS-05B.md) | G-SEC,G-QTY,G-VAL,G-I18N |
 | 05C | Warehouse-owned attachments, private account Todo and native account utility regression. **CLOSED (LOCAL VERIFIED)**. [Entry](../acceptance/WHMS-05C-ENTRY.md) · [Closeout](../acceptance/WHMS-05C.md) | G-SEC,G-MIG,G-I18N,G-PARITY (scoped mapping and behavior) |
+| 05R | Commercial Return reconciliation and printing, attachment structure and XLSX currency, with full inherited qualification through the 05C schema. [Acceptance](../acceptance/WHMS-05R.md) | G-BOOT,G-VENDOR,G-MIG,G-SEC,G-QTY,G-VAL,G-REV,G-UOM,G-I18N,G-REC |
 | 06A | Full golden scenario, all applicable gates, security/concurrency/recovery regressions, baseline coverage | all applicable business gates |
 | 06B | Linux deployment, secrets, backups, restore, migration and rollback drill | G-DEPLOY,G-REC,G-MIG |
 

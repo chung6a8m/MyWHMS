@@ -24,6 +24,7 @@ export const ReturnUiTexts: {
     readonly Posted: string;
     readonly PostedValue: string;
     readonly PreviousSources: string;
+    readonly Print: string;
     readonly Product: string;
     readonly PurchaseReturn: string;
     readonly Quantity: string;
@@ -35,6 +36,7 @@ export const ReturnUiTexts: {
     readonly Return: string;
     readonly Reverse: string;
     readonly Reversed: string;
+    readonly ReversedPrintNote: string;
     readonly SalesReturn: string;
     readonly SaveDraft: string;
     readonly SearchSource: string;
@@ -42,6 +44,7 @@ export const ReturnUiTexts: {
     readonly Source: string;
     readonly SourceLine: string;
     readonly SourcesUnavailable: string;
+    readonly Status: string;
     readonly Unit: string;
     readonly Warehouse: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Site.Returns.', {}) as any;

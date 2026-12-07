@@ -91,6 +91,19 @@ try {
     assert.equal(removed.status(), 404);
     pass("05C browser English attachment page removes the permitted file while other warehouse bytes remain inaccessible");
 
+    for (const record of fixture.OwnerDialogs) {
+        await page.goto(new URL(record.Route, base).href);
+        await page.locator(".s-EditLink").filter({ hasText: record.Number }).click();
+        const link = page.locator(`a[href*="/${path}?OwnerKind="]:visible`);
+        const [linkedPage] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+        try {
+            await linkedPage.locator("#AttachmentSelected").filter({ hasText: record.Number }).waitFor();
+            assert.equal(await linkedPage.locator("#AttachmentOwnerKind").inputValue(), record.Kind);
+            assert.equal(await linkedPage.locator("#AttachmentOwnerId").inputValue(), record.Id);
+            pass(`05R browser saved ${record.Kind} ${record.Number} opens its scoped attachment page`);
+        } finally { await linkedPage.close(); }
+    }
+
     assert.deepEqual(evidence.consoleErrors, []);
     assert.deepEqual(evidence.pageErrors, []);
     evidence.status = "passed";

@@ -20,6 +20,7 @@ var expectedCatalog = hardening switch
         or "terminal-guard-upgrade" or "transfer-upgrade" or "transfer-upgrade-replay" or "adjustment-upgrade" or "count-upgrade"
         or "count-upgrade-replay" or "returns-upgrade" or "returns-upgrade-replay" => "InventoryUpgrade",
     "direct-upgrade" => "InventoryDirectUpgrade",
+    "returns-05c" or "returns-05c-replay" => "InventoryCollaborationUpgrade",
     _ => "InventoryFresh"
 };
 if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expectedCatalog ||
@@ -30,18 +31,18 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
 
 var connectionString = configuration.ConnectionString;
 #if COMMERCIAL_RETURN_CONTRACTS
-if (hardening is "returns" or "returns-upgrade")
+if (hardening is "returns" or "returns-upgrade" or "returns-05c")
 {
     CommercialReturnContracts.Run(connectionString);
     return;
 }
-if (hardening is "returns-replay" or "returns-upgrade-replay")
+if (hardening is "returns-replay" or "returns-upgrade-replay" or "returns-05c-replay")
 {
     CommercialReturnContracts.ReplayAfterRestart(connectionString);
     return;
 }
 #else
-if (hardening is "returns" or "returns-upgrade" or "returns-replay" or "returns-upgrade-replay")
+if (hardening is "returns" or "returns-upgrade" or "returns-05c" or "returns-replay" or "returns-upgrade-replay" or "returns-05c-replay")
     throw new InvalidOperationException("Build with IncludeCommercialReturnContracts=true for return verification.");
 #endif
 #if COUNT_CONTRACTS

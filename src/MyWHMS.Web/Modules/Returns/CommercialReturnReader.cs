@@ -30,6 +30,7 @@ public sealed class CommercialReturnLineView
     public int UnitMeasureId { get; set; }
     public string UnitName { get; set; } = "";
     public string Quantity { get; set; } = "";
+    public string? BaseUnitName { get; set; }
     public string? BaseQuantity { get; set; }
     public string? ValueDelta { get; set; }
 }
@@ -68,7 +69,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
     private readonly WarehouseScope scope = new(context);
     private readonly ReturnTransport transport = new(context.Localizer);
 
-    internal CommercialReturnDetails Retrieve(IUnitOfWork uow, string? idText)
+    internal CommercialReturnDetails Retrieve(IUnitOfWork uow, string? idText, bool forPrint = false)
     {
         context.Permissions.ValidatePermission(WarehousePermissionKeys.View, context.Localizer);
         var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
@@ -79,9 +80,11 @@ internal sealed class CommercialReturnReader(IRequestContext context)
             throw transport.NotFound();
         InventoryLocks.Acquire(connection, InventoryDocuments.LifecycleResource(id), context.Localizer, shared: true);
         var row = connection.TryById<CommercialReturnRow>(ReturnTransport.Invariant(id), query => query
-            .Select(fields.Id, fields.Number, fields.Kind, fields.SourceId, fields.SourceNumber, fields.WarehouseName,
+            .Select(fields.Id, fields.Number, fields.Kind, fields.SourceId, fields.SourceNumber, fields.WarehouseId, fields.WarehouseName,
                 fields.DocumentDate, fields.State, fields.Revision, fields.ConfirmedCurrency)
             .Where(scope.Filter(fields.WarehouseId))) ?? throw transport.NotFound();
+        if (forPrint)
+            scope.RequireForWrite(uow, WarehousePermissionKeys.Export, row.WarehouseId!.Value);
 
         return new()
         {
@@ -99,6 +102,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
                 SELECT CONVERT(varchar(20), original.LineId) AS SourceLineId,
                     product.Name AS ProductName, line.UnitMeasureId, unit.Name AS UnitName,
                     CONVERT(varchar(40), line.Quantity) AS Quantity,
+                    baseUnit.Name AS BaseUnitName,
                     CONVERT(varchar(40), line.SnapshotBaseQuantity) AS BaseQuantity,
                     CONVERT(varchar(40), movement.ValueDelta) AS ValueDelta
                 FROM dbo.InventoryDocument AS document
@@ -106,6 +110,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
                 JOIN dbo.InventoryLedger AS original ON original.Id = line.OriginalLedgerId
                 JOIN dbo.Product AS product ON product.Id = line.ProductId
                 JOIN dbo.UnitMeasure AS unit ON unit.Id = line.UnitMeasureId
+                LEFT JOIN dbo.UnitMeasure AS baseUnit ON baseUnit.Id = line.SnapshotBaseUnitMeasureId
                 LEFT JOIN dbo.InventoryLedger AS movement ON movement.OperationId = document.PostedOperationId AND movement.LineId = line.LineId
                 WHERE document.Id = @id ORDER BY line.LineId;
                 """, new { id }).ToArray()
