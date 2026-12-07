@@ -37,3 +37,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-02C
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** G-VAL, G-NEG, G-UOM, G-CONC, G-TXN and scoped G-MIG passed at `097860b691b26a216b74235ff87b6bb81990a58c`. The laptop passed 356 inventory and 450 foundation checks, including independent cost and deficit reconciliation, preservation of unknown pre-valuation history and exact valued repeat fingerprints. The closeout retains identical application and fixture inputs. Hosted CI was outside the Owner-authorized acceptance basis. [Evidence and limitations](WHMS-02C.md)
+
+## WHMS-02D
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** G-STATE, G-REV, G-REC, G-IDEMP, G-UOM, G-TXN, G-SEC and scoped G-MIG passed at `7a4d181a55bef98640583c945782ba1bb8947942`. The laptop passed 423 inventory, four separate-process replay and 450 foundation checks. Eleven durable table fingerprints matched across restart and migration repeat. The closeout retains identical application and fixture inputs. Hosted CI was outside the Owner-authorized acceptance basis. [Evidence and limitations](WHMS-02D.md)
