@@ -139,6 +139,8 @@ DECLARE @Sequences TABLE (SequenceKey varchar(40), Prefix varchar(8), LastValue 
 INSERT INTO @Sequences VALUES
     ('Product', 'PRD', 0), ('Customer', 'CST', 0), ('Vendor', 'VND', 0),
     ('CustomerContact', 'CC', 0), ('VendorContact', 'VC', 0);
+IF EXISTS (SELECT 1 FROM dbo.VersionInfo WHERE [Version] = 20261207100000)
+    INSERT INTO @Sequences VALUES ('PurchaseOrder', 'PO', 0), ('PurchaseReceipt', 'GR', 0);
 
 IF EXISTS (SELECT SequenceKey, Prefix, LastValue FROM @Sequences EXCEPT SELECT SequenceKey, Prefix, LastValue FROM dbo.NumberSequence)
 OR EXISTS (SELECT SequenceKey, Prefix, LastValue FROM dbo.NumberSequence EXCEPT SELECT SequenceKey, Prefix, LastValue FROM @Sequences)
