@@ -12,3 +12,4 @@
 - [WHMS-01A source mapping evidence](acceptance/WHMS-01A.md)
 - [WHMS-01B master data evidence](acceptance/WHMS-01B.md)
 - [WHMS-01C warehouse security evidence](acceptance/WHMS-01C.md)
+- [WHMS-01R foundation hardening evidence](acceptance/WHMS-01R.md)

@@ -1,5 +1,6 @@
 ﻿import { ColumnsBase, fieldsProxy } from "@serenity-is/corelib";
 import { Column } from "@serenity-is/sleekgrid";
+import { ExactDecimalFormatter } from "../../Common/DecimalInput/ExactDecimalFormatter";
 import { TaxRow } from "./TaxRow";
 
 export interface TaxColumns {
@@ -13,3 +14,5 @@ export class TaxColumns extends ColumnsBase<TaxRow> {
     static readonly columnsKey = 'Settings.Tax';
     static readonly Fields = fieldsProxy<TaxColumns>();
 }
+
+[ExactDecimalFormatter]; // referenced types

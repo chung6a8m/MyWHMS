@@ -1,9 +1,10 @@
-﻿import { initFormType, LookupEditor, PrefixedContext, StringEditor } from "@serenity-is/corelib";
+﻿import { initFormType, LookupEditor, PrefixedContext } from "@serenity-is/corelib";
+import { ExactDecimalEditor } from "../../Common/DecimalInput/ExactDecimalEditor";
 
 export interface ProductUnitConversionForm {
     ProductId: LookupEditor;
     UnitMeasureId: LookupEditor;
-    FactorText: StringEditor;
+    FactorText: ExactDecimalEditor;
 }
 
 export class ProductUnitConversionForm extends PrefixedContext {
@@ -19,7 +20,7 @@ export class ProductUnitConversionForm extends PrefixedContext {
             initFormType(ProductUnitConversionForm, [
                 'ProductId', LookupEditor,
                 'UnitMeasureId', LookupEditor,
-                'FactorText', StringEditor
+                'FactorText', ExactDecimalEditor
             ]);
         }
     }

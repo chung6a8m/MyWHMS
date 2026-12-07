@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -74,6 +75,16 @@ public partial class Startup
             o.AccessDeniedPath = new PathString("/Account/AccessDenied");
             o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
             o.SlidingExpiration = true;
+            o.Events.OnValidatePrincipal = async context =>
+            {
+                var userId = context.Principal.GetIdentifier();
+                var users = context.HttpContext.RequestServices.GetRequiredService<IUserRetrieveService>();
+                if (userId is not null && users.ById(userId) is { IsActive: 1 })
+                    return;
+
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(context.Scheme.Name);
+            };
         });
 
         services.AddLogging(loggingBuilder =>

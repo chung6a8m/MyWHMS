@@ -1,3 +1,5 @@
+using MyWHMS.Common;
+
 namespace MyWHMS.MasterData.Columns;
 
 [ColumnsScript(InferKey = true)]
@@ -8,6 +10,6 @@ public class ProductUnitConversionColumns
     public int? Id { get; set; }
     public string? ProductNumber { get; set; }
     public string? UnitMeasureName { get; set; }
-    [Sortable(false)]
+    [ExactDecimalFormatter, AlignRight, Sortable(false)]
     public string? FactorText { get; set; }
 }

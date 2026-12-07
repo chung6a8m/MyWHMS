@@ -1,10 +1,11 @@
 ﻿import { BooleanEditor, initFormType, LookupEditor, PrefixedContext, StringEditor } from "@serenity-is/corelib";
+import { ExactDecimalEditor } from "../../Common/DecimalInput/ExactDecimalEditor";
 
 export interface ProductForm {
     Name: StringEditor;
     Description: StringEditor;
     Physical: BooleanEditor;
-    UnitPriceText: StringEditor;
+    UnitPriceText: ExactDecimalEditor;
     BaseUnitMeasureId: LookupEditor;
     ProductGroupId: LookupEditor;
 }
@@ -23,7 +24,7 @@ export class ProductForm extends PrefixedContext {
                 'Name', StringEditor,
                 'Description', StringEditor,
                 'Physical', BooleanEditor,
-                'UnitPriceText', StringEditor,
+                'UnitPriceText', ExactDecimalEditor,
                 'BaseUnitMeasureId', LookupEditor,
                 'ProductGroupId', LookupEditor
             ]);

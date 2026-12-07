@@ -17,7 +17,7 @@ public class WarehouseDeleteHandler(IRequestContext context, WarehouseScope scop
 
     protected override Task OnBeforeDeleteAsync(CancellationToken cancellationToken = default)
     {
-        scope.Require(Connection, WarehousePermissionKeys.Delete, Row.Id!.Value);
+        scope.RequireForWarehouseChange(UnitOfWork, WarehousePermissionKeys.Delete, Row.Id!.Value);
         return base.OnBeforeDeleteAsync(cancellationToken);
     }
 }

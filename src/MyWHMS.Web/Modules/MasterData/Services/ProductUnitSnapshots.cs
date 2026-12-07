@@ -1,5 +1,7 @@
 using System.Data;
 using System.Numerics;
+using MyWHMS.Common;
+using Serenity;
 using Serenity.Data;
 using Serenity.Services;
 
@@ -14,22 +16,21 @@ public static class ProductUnitSnapshots
     private const decimal QuantityScale = 1000000m;
     private const int FactorScale = 1000000000;
 
-    public static ProductUnitSnapshot Capture(IDbConnection connection, int productId, int unitMeasureId,
-        decimal inputQuantity)
+    /// <summary>Estimates a conversion without retaining locks for a business write.</summary>
+    public static ProductUnitSnapshot Preview(IDbConnection connection, int productId, int unitMeasureId,
+        decimal inputQuantity, ITextLocalizer localizer)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        if (inputQuantity is <= 0m or > MaxQuantity || decimal.Round(inputQuantity, 6) != inputQuantity)
-            throw new ValidationError("InvalidInputQuantity", "Enter a positive quantity within the supported range and precision.");
+        ValidateInputQuantity(inputQuantity, localizer);
 
         const string sql = """
             SELECT product.BaseUnitMeasureId,
                 CASE WHEN product.BaseUnitMeasureId = @UnitMeasureId THEN CAST(1 AS decimal(19, 9))
                     ELSE conversion.Factor END
-            FROM dbo.Product AS product WITH (HOLDLOCK)
-            LEFT JOIN dbo.ProductUnitConversion AS conversion WITH (HOLDLOCK)
+            FROM dbo.Product AS product
+            LEFT JOIN dbo.ProductUnitConversion AS conversion
                 ON conversion.ProductId = product.Id AND conversion.UnitMeasureId = @UnitMeasureId
-            WHERE product.Id = @ProductId
-            OPTION (FORCE ORDER);
+            WHERE product.Id = @ProductId;
             """;
         using var reader = SqlHelper.ExecuteReader(connection, sql, new Dictionary<string, object?>
         {
@@ -37,12 +38,46 @@ public static class ProductUnitSnapshots
             ["@UnitMeasureId"] = unitMeasureId
         });
         if (!reader.Read() || reader.IsDBNull(1))
-            throw new ValidationError("UnknownProductUnit", "The selected unit of measure is unavailable for this product.");
+            throw new ValidationError("UnknownProductUnit", ProductUnitSnapshotValidation.UnknownProductUnit.ToString(localizer));
 
-        var baseUnitMeasureId = reader.GetInt32(0);
-        var factor = reader.GetDecimal(1);
+        return ConvertQuantity(inputQuantity, unitMeasureId, reader.GetInt32(0), reader.GetDecimal(1), localizer);
+    }
+
+    /// <summary>Captures the conversion for persistence in the same active transaction.</summary>
+    public static ProductUnitSnapshot Capture(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
+        decimal inputQuantity, ITextLocalizer localizer)
+    {
+        var connection = ActiveTransaction.Require(unitOfWork);
+        ValidateInputQuantity(inputQuantity, localizer);
+
+        // Lock the parent before the alternate conversion, in the same order as setup changes.
+        var baseUnit = ProductUnitConfiguration.LockBaseUnitForCapture(connection, productId);
+        if (baseUnit is null)
+            throw new ValidationError("UnknownProductUnit", ProductUnitSnapshotValidation.UnknownProductUnit.ToString(localizer));
+
+        var factor = baseUnit == unitMeasureId
+            ? 1m
+            : connection.Query<decimal?>("""
+                SELECT Factor FROM dbo.ProductUnitConversion WITH (HOLDLOCK)
+                WHERE ProductId = @productId AND UnitMeasureId = @unitMeasureId;
+                """, new { productId, unitMeasureId }).SingleOrDefault();
+        if (factor is null)
+            throw new ValidationError("UnknownProductUnit", ProductUnitSnapshotValidation.UnknownProductUnit.ToString(localizer));
+
+        return ConvertQuantity(inputQuantity, unitMeasureId, baseUnit.Value, factor.Value, localizer);
+    }
+
+    private static void ValidateInputQuantity(decimal inputQuantity, ITextLocalizer localizer)
+    {
+        if (inputQuantity is <= 0m or > MaxQuantity || decimal.Round(inputQuantity, 6) != inputQuantity)
+            throw new ValidationError("InvalidInputQuantity", ProductUnitSnapshotValidation.InvalidInputQuantity.ToString(localizer));
+    }
+
+    private static ProductUnitSnapshot ConvertQuantity(decimal inputQuantity, int unitMeasureId, int baseUnitMeasureId,
+        decimal factor, ITextLocalizer localizer)
+    {
         if (factor <= 0)
-            throw new ValidationError("InvalidConversionFactor", "The product conversion factor must be positive.");
+            throw new ValidationError("InvalidConversionFactor", ProductUnitSnapshotValidation.InvalidConversionFactor.ToString(localizer));
 
         // Multiplying two decimal(19, _) operands can exceed decimal's 29-digit significand.
         // Retain all digits until the base-unit scale and range have been checked.
@@ -50,11 +85,33 @@ public static class ProductUnitSnapshots
         var scaledFactor = (BigInteger)(factor * FactorScale);
         var scaledBase = BigInteger.DivRem(scaledInput * scaledFactor, FactorScale, out var remainder);
         if (scaledBase > (BigInteger)(MaxQuantity * QuantityScale))
-            throw new ValidationError("BaseQuantityOverflow", "The converted base quantity is outside the supported range.");
+            throw new ValidationError("BaseQuantityOverflow", ProductUnitSnapshotValidation.BaseQuantityOverflow.ToString(localizer));
         if (!remainder.IsZero)
-            throw new ValidationError("InexactBaseQuantity", "The converted base quantity requires more than six decimal places.");
+            throw new ValidationError("InexactBaseQuantity", ProductUnitSnapshotValidation.InexactBaseQuantity.ToString(localizer));
 
         return new ProductUnitSnapshot(inputQuantity, unitMeasureId, baseUnitMeasureId, factor,
             (decimal)scaledBase / QuantityScale);
     }
+}
+
+internal static class ProductUnitConfiguration
+{
+    internal static int? LockBaseUnitForCapture(IDbConnection connection, int productId) =>
+        connection.Query<int?>("SELECT BaseUnitMeasureId FROM dbo.Product WITH (HOLDLOCK) WHERE Id = @productId;",
+            new { productId }).SingleOrDefault();
+
+    internal static int? LockBaseUnitForChange(IUnitOfWork unitOfWork, int productId) =>
+        ActiveTransaction.Require(unitOfWork).Query<int?>(
+            "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK) WHERE Id = @productId;",
+            new { productId }).SingleOrDefault();
+}
+
+[NestedLocalTexts(Prefix = "WHMS.Validation.")]
+internal static class ProductUnitSnapshotValidation
+{
+    public static readonly LocalText InvalidInputQuantity = "Enter a positive quantity within the supported range and precision.";
+    public static readonly LocalText UnknownProductUnit = "The selected unit of measure is unavailable for this product.";
+    public static readonly LocalText InvalidConversionFactor = "The product conversion factor must be positive.";
+    public static readonly LocalText BaseQuantityOverflow = "The converted base quantity is outside the supported range.";
+    public static readonly LocalText InexactBaseQuantity = "The converted base quantity requires more than six decimal places.";
 }

@@ -1,0 +1,11 @@
+{
+  "WHMS": {
+    "Validation": {
+      "InvalidInputQuantity": "Nhập số lượng dương trong phạm vi và độ chính xác được hỗ trợ.",
+      "UnknownProductUnit": "Đơn vị tính đã chọn không áp dụng cho sản phẩm này.",
+      "InvalidConversionFactor": "Hệ số quy đổi của sản phẩm phải lớn hơn 0.",
+      "BaseQuantityOverflow": "Số lượng sau khi quy đổi sang đơn vị cơ sở nằm ngoài phạm vi được hỗ trợ.",
+      "InexactBaseQuantity": "Số lượng sau khi quy đổi sang đơn vị cơ sở cần hơn sáu chữ số thập phân."
+    }
+  }
+}

@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Full')][string]$ApplicationDirectory,
     [Parameter(Mandatory, ParameterSetName = 'Baseline')][switch]$BaselineOnly,
     [switch]$WarehouseSecurity,
+    [Parameter(ParameterSetName = 'Full')][switch]$Browser,
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
@@ -33,7 +34,16 @@ $expectedBaselineMessage = if ($WarehouseSecurity) { 'The warehouse scope grant 
 $registered = $false
 $started = $false
 $receiptPath = Join-Path $report 'master-data-acceptance.json'
-$receipt = [ordered]@{ status = 'failed'; mode = $PSCmdlet.ParameterSetName; baseline = $baseline; warehouseSecurity = [bool]$WarehouseSecurity; checks = [ordered]@{} }
+$receipt = [ordered]@{
+    status = 'failed'
+    mode = $PSCmdlet.ParameterSetName
+    baseline = $baseline
+    warehouseSecurity = [bool]$WarehouseSecurity
+    browser = [bool]$Browser
+    localDbInstance = $instance
+    checks = [ordered]@{}
+    cleanupDetails = [ordered]@{}
+}
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
 
@@ -125,6 +135,7 @@ try {
     $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata', 'tests/warehouse-security'))
     $receipt.sdk = Invoke-Checked dotnet @('--version')
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
+    $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
     $receipt.oracleSha256 = (Get-FileHash -LiteralPath $oracle).Hash
     if ($WarehouseSecurity) { $receipt.warehouseOracleSha256 = (Get-FileHash -LiteralPath $warehouseOracle).Hash }
 
@@ -194,11 +205,40 @@ try {
 
         $previousConnection = $env:MYWHMS_MASTERDATA_SQL
         $previousMode = $env:MYWHMS_WAREHOUSE_SECURITY
+        $browserEnvironment = [ordered]@{
+            MYWHMS_BROWSER_SCRIPT = $null
+            MYWHMS_BROWSER_REPORT = $null
+            MYWHMS_BROWSER_PLAYWRIGHT = $null
+        }
+        $previousBrowser = @{}
+        foreach ($name in $browserEnvironment.Keys) {
+            $previousBrowser[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
         try {
+            if ($Browser) {
+                $browserTests = Join-Path $PSScriptRoot 'Browser'
+                $browserDependencies = Join-Path $scratch 'browser'
+                $browserReport = Join-Path $report 'browser'
+                $null = New-Item -ItemType Directory -Path $browserDependencies, $browserReport
+                foreach ($name in 'package.json', 'package-lock.json') {
+                    Copy-Item -LiteralPath (Join-Path $browserTests $name) -Destination $browserDependencies
+                }
+                $receipt.node = Invoke-Checked node @('--version')
+                $receipt.npm = Invoke-Checked npm @('--version')
+                Invoke-Checked npm @('ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', $browserDependencies) |
+                    Tee-Object -FilePath (Join-Path $report 'browser-install.log') | Out-Host
+                $browserEnvironment['MYWHMS_BROWSER_SCRIPT'] = Join-Path $browserTests 'exact-decimal.mjs'
+                $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
+                $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
+            }
+            foreach ($name in $browserEnvironment.Keys) {
+                [Environment]::SetEnvironmentVariable($name, $browserEnvironment[$name])
+            }
             $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
             $env:MYWHMS_WAREHOUSE_SECURITY = if ($WarehouseSecurity) { '1' } else { '0' }
             Invoke-Fixture 'master-data-http' (Join-Path $PSScriptRoot 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
             $receipt.checks.http = 'passed'
+            if ($Browser) { $receipt.checks.browser = 'passed' }
             Invoke-Fixture 'master-data-contracts' (Join-Path $PSScriptRoot 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
             $receipt.checks.contracts = 'passed'
             if ($WarehouseSecurity) {
@@ -208,6 +248,9 @@ try {
         } finally {
             $env:MYWHMS_MASTERDATA_SQL = $previousConnection
             $env:MYWHMS_WAREHOUSE_SECURITY = $previousMode
+            foreach ($name in $previousBrowser.Keys) {
+                [Environment]::SetEnvironmentVariable($name, $previousBrowser[$name])
+            }
         }
     }
     $receipt.status = 'passed'
@@ -222,17 +265,24 @@ try {
                 foreach ($database in $freshDb, $upgradeDb) {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
                     & sqlcmd @sqlArgs -d master -Q $drop *> $null
-                    if ($LASTEXITCODE -ne 0) { $dropFailures += $database }
+                    if ($LASTEXITCODE -ne 0) {
+                        $dropFailures += $database
+                        $receipt.cleanupDetails[$database] = 'DROP failed'
+                    } else {
+                        $receipt.cleanupDetails[$database] = 'dropped or already absent'
+                    }
                 }
             }
             & SqlLocalDB stop $instance -k *> $null
             & SqlLocalDB delete $instance *> $null
             $instances = Invoke-Checked SqlLocalDB @('info') | ForEach-Object Trim
             if ($instances -contains $instance) { throw 'The disposable LocalDB instance remains registered.' }
+            $receipt.cleanupDetails.instanceRegistration = 'absent'
             $localInstances = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft/Microsoft SQL Server Local DB/Instances'
             Remove-PracticeDirectory $localInstances $instance
         }
         Remove-PracticeDirectory $temp $scratchName
+        $receipt.cleanupDetails.scratchDirectory = 'absent'
         if ($dropFailures) { throw "Could not explicitly drop test databases: $($dropFailures -join ', ')." }
         $receipt.cleanup = 'passed'
     } catch {

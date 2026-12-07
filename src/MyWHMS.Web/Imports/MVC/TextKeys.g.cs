@@ -316,6 +316,13 @@ public static partial class TextKeys
             public const string SaveSuccess = "Site.UserPermissionDialog.SaveSuccess";
         }
 
+        /// <summary>The text keys under "Site.Validation".</summary>
+        public static partial class Validation
+        {
+            /// <summary>Enter a decimal from {0} to {1} with at most {2} decimal places. Use '{3}' as the decimal separator.</summary>
+            public const string LocalizedExactDecimal = "Site.Validation.LocalizedExactDecimal";
+        }
+
         /// <summary>The text keys under "Site.ValidationError".</summary>
         public static partial class ValidationError
         {

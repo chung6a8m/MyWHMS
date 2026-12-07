@@ -105,6 +105,7 @@
   "Site.UserPermissionDialog.Revoke": "Revoke",
   "Site.UserPermissionDialog.SaveSuccess": "Updated user permissions.",
   "Site.ValidationError.Title": "ERROR",
+  "Site.Validation.LocalizedExactDecimal": "Enter a decimal from {0} to {1} with at most {2} decimal places. Use '{3}' as the decimal separator.",
   "Validation.AuthenticationError": "Invalid username or password!",
   "Validation.CurrentPasswordMismatch": "Your current password is not valid!",
   "Validation.EmailConfirm": "Emails entered doesn't match!",

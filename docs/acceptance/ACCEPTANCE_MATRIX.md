@@ -21,3 +21,7 @@ For each increment append: gate/test ID; expected; actual; result; final SHA; ru
 ## WHMS-01C
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** Scoped G-SEC validation exercised the operational warehouse routes, grant administration, distinct action permissions, same-session revocation, scoped spreadsheets/summary and both-warehouse authorization. The master data gates were replayed. Later document, ledger, dashboard and attachment endpoints have their own G-SEC requirements. See the [warehouse security receipt](WHMS-01C.md).
+
+## WHMS-01R
+
+See the [foundation hardening receipt](WHMS-01R.md) for the G-SEC, G-TXN, G-CONC, G-UOM and G-I18N remediation assertions and local verification status. The [historical master-data criteria](../domain/UOM_CURRENCY_LOCALIZATION.md#master-data-invariants-and-dependent-gates) apply to 02A, 02C, 02D and the assigned document increments. G-PARITY functional, G-DEPLOY and the unimplemented inventory and document gates remain **NOT_VERIFIED**.
