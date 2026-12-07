@@ -65,3 +65,7 @@ Full laptop archive bytes and 417 checksums were not independently rehashed, and
 ## WHMS-04A — Warehouse transfers
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** At `e49719d5f5b4e67fb72d3b3df1ab4618545b1b1a`, the laptop passed 895 fresh inventory assertions, 39 transfer assertions on populated upgrade, 19 separate-process replay assertions, and 634 grouped HTTP and Chrome checks. The scoped transfer gates cover exact quantity and value in transit, two-warehouse authorization, rollback, real SQL concurrency, frozen UOM, repeat migration, replay and whole compensation. Hosted CI is outside the approved closeout basis. [Local evidence](WHMS-04A.md)
+
+## WHMS-04B — Adjustments and scrap
+
+**CLOSED (LOCAL VERIFIED) — 2026-12-07.** At `9565e97e7c99f4890f5e4e73194cf42d06770ee0`, the laptop passed 928 fresh inventory assertions, 33 adjustment assertions on populated upgrade, 22 separate-process replay assertions and 661 grouped HTTP and Chrome checks. Scoped evidence covers G-QTY, G-VAL, G-NEG, G-REV and related authorization, audit, transaction, migration and recovery checks. Hosted CI is outside the approved closeout basis. [Local evidence](WHMS-04B.md)
