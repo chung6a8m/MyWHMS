@@ -270,7 +270,7 @@ try {
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }
             foreach ($name in $browserEnvironment.Keys) {
-                [Environment]::SetEnvironmentVariable($name, $browserEnvironment[$name])
+                Set-Item -LiteralPath "Env:$name" -Value $browserEnvironment[$name]
             }
             $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
             $env:MYWHMS_WAREHOUSE_SECURITY = if ($WarehouseSecurity) { '1' } else { '0' }
@@ -287,7 +287,7 @@ try {
             $env:MYWHMS_MASTERDATA_SQL = $previousConnection
             $env:MYWHMS_WAREHOUSE_SECURITY = $previousMode
             foreach ($name in $previousBrowser.Keys) {
-                [Environment]::SetEnvironmentVariable($name, $previousBrowser[$name])
+                Set-Item -LiteralPath "Env:$name" -Value $previousBrowser[$name]
             }
         }
     }
