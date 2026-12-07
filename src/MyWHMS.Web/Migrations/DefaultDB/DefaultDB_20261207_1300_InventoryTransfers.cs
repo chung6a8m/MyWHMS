@@ -247,6 +247,10 @@ public sealed class DefaultDB_20261207_1300_InventoryTransfers : Migration
             BEGIN
                 SET NOCOUNT ON;
 
+                IF NOT EXISTS (SELECT 1 FROM inserted WHERE DocumentType IN ('TransferOut', 'TransferIn'))
+                    AND NOT EXISTS (SELECT 1 FROM deleted WHERE DocumentType IN ('TransferOut', 'TransferIn'))
+                    RETURN;
+
                 IF EXISTS (
                     SELECT 1 FROM inserted AS document JOIN deleted AS beforeDoc ON beforeDoc.Id = document.Id
                     WHERE document.DocumentType <> beforeDoc.DocumentType
@@ -308,11 +312,14 @@ public sealed class DefaultDB_20261207_1300_InventoryTransfers : Migration
 
                 IF EXISTS (
                     SELECT 1 FROM inserted AS receipt
-                    JOIN dbo.InventoryDocument AS dispatch WITH (READCOMMITTEDLOCK) ON dispatch.Id = receipt.DependsOnDocumentId
-                    JOIN dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK) ON line.DocumentId = receipt.Id
-                    LEFT JOIN dbo.InventoryLedger AS original WITH (READCOMMITTEDLOCK)
+                    JOIN dbo.InventoryDocument AS dispatch WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocument (Id)))
+                        ON dispatch.Id = receipt.DependsOnDocumentId
+                    JOIN dbo.InventoryDocumentLine AS line WITH (READCOMMITTEDLOCK, FORCESEEK (PK_InventoryDocumentLine (DocumentId)))
+                        ON line.DocumentId = receipt.Id
+                    LEFT JOIN dbo.InventoryLedger AS original WITH (READCOMMITTEDLOCK, FORCESEEK (AK_InventoryLedger_OperationLine (OperationId, LineId)))
                         ON original.OperationId = dispatch.PostedOperationId AND original.LineId = line.LineId
-                    LEFT JOIN dbo.InventoryDocumentReceiptAmount AS acquisition WITH (READCOMMITTEDLOCK)
+                    LEFT JOIN dbo.InventoryDocumentReceiptAmount AS acquisition WITH (READCOMMITTEDLOCK,
+                        FORCESEEK (PK_InventoryDocumentReceiptAmount (DocumentId, LineId)))
                         ON acquisition.DocumentId = receipt.Id AND acquisition.LineId = line.LineId
                     WHERE receipt.DocumentType = 'TransferIn' AND receipt.State = 3
                         AND (original.ValueDelta IS NULL OR acquisition.Amount IS NULL OR acquisition.Amount <> -original.ValueDelta)
