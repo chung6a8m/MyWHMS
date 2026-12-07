@@ -175,7 +175,7 @@ IF EXISTS (
                 -line.QuantityDelta, -line.ValueDelta, line.UnitCost
             FROM dbo.InventoryLedger AS line WHERE line.OperationId = document.PostedOperationId
             EXCEPT
-            SELECT OriginalLedgerId, LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ValueDelta, UnitCost
+            SELECT ReversesLedgerId, LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ValueDelta, UnitCost
             FROM dbo.InventoryLedger WHERE OperationId = document.ReversalOperationId)
         OR (SELECT COUNT_BIG(*) FROM dbo.InventoryLedger WHERE OperationId = document.PostedOperationId)
             <> (SELECT COUNT_BIG(*) FROM dbo.InventoryLedger WHERE OperationId = document.ReversalOperationId)
