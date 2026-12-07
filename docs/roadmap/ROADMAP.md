@@ -18,7 +18,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-02R | Posting identity, exact command replay, historical integrity and dependency authorization — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** | 02D |
 | WHMS-03A | Purchase Order -> Goods Receive — **CLOSED (LOCAL VERIFIED)** | 02R and [03A acceptance](../acceptance/WHMS-03A.md) |
 | WHMS-03B | Sales Order -> Delivery — **CLOSED (LOCAL VERIFIED)** | 03A and [03B acceptance](../acceptance/WHMS-03B.md) |
-| WHMS-04A | Transfer | 03B |
+| WHMS-03R | Commercial draft, source lookup, operation recovery and terminal reservation hardening. **IMPLEMENTED CANDIDATE / LOCAL VERIFIED**. [Evidence](../acceptance/WHMS-03R.md) | 03A, 03B |
+| WHMS-04A | Transfer | 03R |
 | WHMS-04B | Adjustment + Scrapping | 04A |
 | WHMS-04C | Stock Count | 04B |
 | WHMS-05A | Sales/Purchase Returns | 04C |

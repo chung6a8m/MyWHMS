@@ -12,6 +12,10 @@ Draft cancellation requires empty confirmation snapshots, including when a calle
 
 Post and Reverse require the original command's input revision as a precondition and as part of an exact retry. A retry also requires the original operation ID and, for Reverse, the same normalized reason. The result records the historical committed state and resulting revision of that command. After reversal, Post can still return the prior Posted receipt. A current-state query returns Reversed. Lifecycle and revision invariants let the service recover these receipt revisions from the durable header and its operation links, including for WHMS-02D history. Every command and retry rechecks the action permission and applicable warehouse scope in its transaction.
 
+Commercial drafts compare entered values with the saved revision using exact decimal values. Save locks the draft controls until the request and refresh finish. Confirm requires a clean draft. The dialog asks before discarding unsaved edits, including when replacing edited lines by selecting another source order. A receipt or delivery can submit source lines only from its current parent lookup.
+
+The Goods Receipt and Sales Delivery browser dialogs store uncertain Post and Reverse requests by account, document namespace, document ID and action. Retries reuse the original revision, operation ID and normalized reason. An authorized inspection compares the tuple against the committed binding and current document state without writing inventory. An exact committed receipt, a superseding binding or revision, or a structured validation rejection confirmed against current state settles the pending request. Transport failures and authorization failures leave an unresolved request available for exact retry.
+
 Use reverse and repost to correct an incorrect original. Use adjustment for physical discrepancies or separately approved value corrections. Commercial returns and scrap have separate workflow contracts. The shared service does not require maker/checker. Workflow-specific dependencies and cycle count behavior are resolved in their own increments.
 
 ## Purchase receipt extension
