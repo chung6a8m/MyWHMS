@@ -6,7 +6,7 @@
   "WHMS.Inventory.InsufficientOnHand": "Số lượng xuất vượt quá tồn kho thực tế.",
   "WHMS.Inventory.InventoryReplayConflict": "Nghiệp vụ hoặc chứng từ nguồn đã được ghi sổ với nội dung khác.",
   "WHMS.Inventory.InventoryBusy": "Kho đang xử lý nghiệp vụ khác. Hãy thử lại với cùng mã nghiệp vụ.",
-  "WHMS.Inventory.InventoryBaseUnitLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi đơn vị tính cơ sở.",
+  "WHMS.Inventory.InventoryBaseUnitLocked": "Sản phẩm đã có lịch sử kho hoặc chứng từ xác nhận nên không thể đổi đơn vị tính cơ sở.",
   "WHMS.Inventory.InventoryPhysicalLocked": "Sản phẩm đã có lịch sử kho nên không thể đổi thuộc tính vật lý.",
   "WHMS.Inventory.InventoryCurrencyLocked": "Công ty đã có lịch sử kho nên không thể đổi đồng tiền cơ sở.",
   "WHMS.Inventory.InvalidNegativeStockReason": "Hãy nhập lý do từ 1 đến 250 ký tự cho nghiệp vụ tồn kho âm.",
@@ -26,5 +26,17 @@
   "WHMS.Inventory.InvalidInventoryReturn": "Dòng trả hàng phải khớp với nghiệp vụ nguồn đã định giá và không vượt số lượng có thể trả.",
   "WHMS.Inventory.InventoryReturnValuationConflict": "Giá vốn gốc của dòng trả hàng sẽ làm giá trị tồn kho không hợp lệ.",
   "WHMS.Inventory.InventoryTransferIntoDeficit": "Chưa hỗ trợ chuyển hàng vào kho đang thiếu tồn cho sản phẩm này.",
-  "WHMS.Inventory.InventoryValuationStateInvalid": "Dữ liệu định giá tồn kho không khớp với số lượng hoặc thiếu hụt đã ghi sổ."
+  "WHMS.Inventory.InventoryValuationStateInvalid": "Dữ liệu định giá tồn kho không khớp với số lượng hoặc thiếu hụt đã ghi sổ.",
+  "WHMS.Inventory.InventoryCurrencyMismatch": "Đồng tiền đã xác nhận khác với đồng tiền cơ sở hiện tại.",
+  "WHMS.Inventory.InvalidInventoryDocument": "Thông tin hoặc các dòng của chứng từ kho không hợp lệ.",
+  "WHMS.Inventory.InventoryDocumentNotFound": "Không tìm thấy chứng từ kho.",
+  "WHMS.Inventory.InventoryDocumentRevisionConflict": "Chứng từ đã thay đổi. Hãy mở lại phiên bản hiện tại.",
+  "WHMS.Inventory.InventoryDocumentTransitionInvalid": "Trạng thái hiện tại không cho phép thực hiện thao tác này.",
+  "WHMS.Inventory.InventoryDocumentDependencyUnavailable": "Chứng từ phụ thuộc cần tham chiếu một chứng từ gốc đã ghi sổ còn hiệu lực.",
+  "WHMS.Inventory.InventoryDocumentSnapshotMissing": "Chứng từ chưa có đủ dữ liệu đơn vị tính đã xác nhận để ghi sổ.",
+  "WHMS.Inventory.InventoryReversalConflict": "Hãy cung cấp lệnh đảo và lý do hợp lệ. Không thể thay lệnh đảo đã ghi sổ bằng lệnh khác.",
+  "WHMS.Inventory.InventoryReversalHasDependents": "Hãy đảo các chứng từ phụ thuộc còn hiệu lực trước khi đảo chứng từ này.",
+  "WHMS.Inventory.InventoryReversalNotLatest": "Chứng từ gốc không còn là nghiệp vụ định giá mới nhất trên tất cả tồn kho liên quan.",
+  "WHMS.Inventory.InventoryReversalWouldCreateDeficit": "Đảo chứng từ sẽ tạo lại thiếu hụt tồn kho.",
+  "WHMS.Inventory.InventoryReversalReservationClosed": "Đơn bán gốc không còn cho phép khôi phục phần giữ chỗ đã giao."
 }

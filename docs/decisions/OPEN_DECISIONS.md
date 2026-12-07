@@ -13,7 +13,7 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 | Q-07 | [Owner approved](OWNER_DECISIONS.md#whms-02c-valuation-dates-and-precision-approved-2026-12-07) trusted current business date, serialized valuation, and locking the company time zone after history. | 02C |
 | Q-08 | [Owner approved](OWNER_DECISIONS.md#whms-02c-valuation-dates-and-precision-approved-2026-12-07) valuation amounts and rounding and the tax-exclusive PO/SO rule. PO/SO workflow evidence remains due in 03A/03B. | 02C, 03A/03B |
 | Q-09 | Direct versus two-stage transfer, in-transit quantity/value, permissions and partial receipt | 04A |
-| Q-10 | WHMS-01A mapped source statuses and the approved target lifecycle. Owner decisions on per-document dependency/reversal order and stock count freeze/concurrency remain due before their implementation. | 02D and each dependent workflow, especially 04C |
+| Q-10 | [Owner approved](OWNER_DECISIONS.md#whms-02d-shared-reversal-approved-2026-12-07) single whole-operation compensation, dependency order, latest-effective valuation, deficit and delivery-reservation safeguards for 02D. Workflow-specific dependency and count freeze decisions remain due before their own implementation. | 02D shared contract, then 03A–05A as applicable, especially 04C |
 | Q-11 | Production RPO/RTO, retention, actual host resources, reverse proxy and operational security | 06B |
 
 See the [parity register](../porting/FEATURE_PARITY_MATRIX.md#decision-boundaries-from-the-source) for evidence supporting the WHMS-01A disposition. Remaining decisions require owner approval before their dependent features.

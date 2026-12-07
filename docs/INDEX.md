@@ -16,3 +16,4 @@
 - [WHMS-02A quantity ledger evidence](acceptance/WHMS-02A.md)
 - [WHMS-02B reservations and negative stock evidence](acceptance/WHMS-02B.md)
 - [WHMS-02C valuation evidence](acceptance/WHMS-02C.md)
+- [WHMS-02D posting lifecycle evidence](acceptance/WHMS-02D.md)

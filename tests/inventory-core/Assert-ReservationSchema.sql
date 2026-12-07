@@ -138,13 +138,19 @@ IF EXISTS (
 )
     THROW 51045, 'Reservation rows disagree with reserved balance, base unit, or protected stock.', 1;
 
+-- WHMS-02D adds positive reservation-linked compensation without changing the net fulfillment formula.
+DECLARE @ReversalLines TABLE (LedgerId bigint PRIMARY KEY);
+IF COL_LENGTH(N'dbo.InventoryLedger', N'ReversesLedgerId') IS NOT NULL
+    INSERT INTO @ReversalLines EXEC(N'SELECT Id FROM dbo.InventoryLedger WHERE ReversesLedgerId IS NOT NULL;');
+
 IF EXISTS (
     SELECT 1
     FROM dbo.InventoryLedger AS ledger
     LEFT JOIN dbo.InventoryReservation AS reservation
         ON reservation.OrderId = ledger.ReservationOrderId AND reservation.LineId = ledger.ReservationLineId
+    LEFT JOIN @ReversalLines AS reversal ON reversal.LedgerId = ledger.Id
     WHERE (ledger.ReservationOrderId IS NOT NULL OR ledger.ReservationLineId IS NOT NULL)
-        AND (reservation.OrderId IS NULL OR ledger.QuantityDelta >= 0
+        AND (reservation.OrderId IS NULL OR (ledger.QuantityDelta >= 0 AND reversal.LedgerId IS NULL)
             OR reservation.WarehouseId <> ledger.WarehouseId OR reservation.ProductId <> ledger.ProductId
             OR reservation.BaseUnitMeasureId <> ledger.BaseUnitMeasureId)
 )

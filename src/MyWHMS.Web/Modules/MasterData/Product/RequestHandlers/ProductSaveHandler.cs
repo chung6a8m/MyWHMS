@@ -46,6 +46,10 @@ public class ProductSaveHandler(IRequestContext context) :
                     InventoryTexts.InventoryPhysicalLocked.ToString(Localizer));
             }
 
+            if (baseUnitChanged && InventoryMasterData.HasConfirmedLines(connection, productId))
+                throw new ValidationError(nameof(InventoryTexts.InventoryBaseUnitLocked), nameof(Row.BaseUnitMeasureId),
+                    InventoryTexts.InventoryBaseUnitLocked.ToString(Localizer));
+
             // Alternate-unit edits lock this same product before checking conversions.
             if (baseUnitChanged && connection.Query<int>(
                 "SELECT TOP (1) Id FROM dbo.ProductUnitConversion WHERE ProductId = @productId",

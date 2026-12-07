@@ -1,0 +1,393 @@
+using System.Data;
+using MyWHMS.Common;
+using MyWHMS.MasterData;
+using MyWHMS.WarehouseSecurity;
+
+namespace MyWHMS.Inventory;
+
+public enum InventoryDocumentState : byte
+{
+    Draft = 1,
+    Confirmed = 2,
+    Posted = 3,
+    Cancelled = 4,
+    Reversed = 5
+}
+
+public sealed record InventoryDocumentDraft(string DocumentType, DateOnly DocumentDate, IReadOnlyList<InventoryDocumentLine> Lines,
+    long? DependsOnDocumentId = null, string? NegativeAdjustmentReason = null);
+
+public sealed record InventoryDocumentLine(long LineId, int WarehouseId, int ProductId, int UnitMeasureId, decimal Quantity,
+    decimal? AcquisitionUnitCost = null, ReservationUse? Reservation = null, long? OriginalLedgerId = null);
+
+public sealed record InventoryDocumentResult(long Id, long Revision, InventoryDocumentState State, Guid? OperationId = null,
+    bool Replayed = false);
+
+/// <summary>Runs stock document commands in the caller's active Serenity transaction.</summary>
+public sealed class InventoryDocuments(IRequestContext context, TimeProvider? clock = null)
+{
+    private const decimal MaxQuantityOrCost = 9999999999999.999999m;
+
+    public InventoryDocumentResult Create(IUnitOfWork unitOfWork, InventoryDocumentDraft draft)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Create, context.Localizer);
+        draft = ValidateDraft(draft);
+        var warehouses = draft.Lines.Select(line => line.WarehouseId).Concat(DependencyWarehouses(connection, draft.DependsOnDocumentId));
+        Authorize(unitOfWork, WarehousePermissionKeys.Create, warehouses);
+        ValidateLineReferences(connection, draft.Lines);
+
+        long id = 0;
+        InventoryWrites.Atomic(connection, "InventoryDocCreate", () =>
+        {
+            id = connection.Query<long>("""
+                INSERT dbo.InventoryDocument (DocumentType, DocumentDate, State, Revision, DependsOnDocumentId, NegativeAdjustmentReason)
+                OUTPUT inserted.Id
+                VALUES (@DocumentType, @DocumentDate, @State, 1, @DependsOnDocumentId, @NegativeAdjustmentReason);
+                """, new { draft.DocumentType, DocumentDate = draft.DocumentDate.ToDateTime(TimeOnly.MinValue),
+                    State = (byte)InventoryDocumentState.Draft, draft.DependsOnDocumentId, draft.NegativeAdjustmentReason }).Single();
+            InsertLines(connection, id, draft.Lines);
+        });
+        return new(id, 1, InventoryDocumentState.Draft);
+    }
+
+    public InventoryDocumentResult Update(IUnitOfWork unitOfWork, long id, long revision, InventoryDocumentDraft draft)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Update, context.Localizer);
+        ValidateId(id);
+        draft = ValidateDraft(draft);
+        if (draft.DependsOnDocumentId >= id)
+            throw InvalidDependency();
+
+        var oldWarehouses = DocumentWarehouses(connection, id);
+        var warehouses = oldWarehouses.Concat(draft.Lines.Select(line => line.WarehouseId))
+            .Concat(DependencyWarehouses(connection, draft.DependsOnDocumentId));
+        Authorize(unitOfWork, WarehousePermissionKeys.Update, warehouses);
+        LockDocument(connection, id);
+
+        var document = ReadDocument(connection, id);
+        if (!oldWarehouses.SequenceEqual(ReadWarehouses(connection, id)))
+            throw RevisionConflict();
+        RequireTransition(document, revision, InventoryDocumentState.Draft);
+        ValidateLineReferences(connection, draft.Lines);
+
+        InventoryWrites.Atomic(connection, "InventoryDocUpdate", () =>
+        {
+            var updated = connection.Execute("""
+                UPDATE dbo.InventoryDocument SET DocumentType = @DocumentType, DocumentDate = @DocumentDate,
+                    Revision = Revision + 1, DependsOnDocumentId = @DependsOnDocumentId, NegativeAdjustmentReason = @NegativeAdjustmentReason
+                WHERE Id = @id AND Revision = @revision AND State = @state;
+                """, new { id, revision, document.State, draft.DocumentType, DocumentDate = draft.DocumentDate.ToDateTime(TimeOnly.MinValue),
+                    draft.DependsOnDocumentId, draft.NegativeAdjustmentReason });
+            if (updated != 1)
+                throw RevisionConflict();
+            connection.Execute("DELETE dbo.InventoryDocumentLine WHERE DocumentId = @id;", new { id });
+            InsertLines(connection, id, draft.Lines);
+        });
+        return new(id, revision + 1, InventoryDocumentState.Draft);
+    }
+
+    public InventoryDocumentResult Confirm(IUnitOfWork unitOfWork, long id, long revision)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Confirm);
+        RequireTransition(document, revision, InventoryDocumentState.Draft);
+        var lines = ReadLines(connection, id);
+        ValidateConfirmLines(document.DocumentType, lines);
+        var company = InventoryMasterData.LockCompany(connection);
+        var snapshots = new List<(long LineId, ProductUnitSnapshot Snapshot)>(lines.Length);
+        foreach (var product in lines.GroupBy(line => line.ProductId).OrderBy(group => group.Key))
+        {
+            if (InventoryMasterData.LockProduct(connection, product.Key) is not { Physical: true })
+                throw Error(nameof(InventoryTexts.ProductNotPhysical), InventoryTexts.ProductNotPhysical);
+            foreach (var line in product)
+                snapshots.Add((line.LineId, ProductUnitSnapshots.Capture(unitOfWork, line.ProductId, line.UnitMeasureId,
+                    line.Quantity, context.Localizer)));
+        }
+
+        InventoryWrites.Atomic(connection, "InventoryDocConfirm", () =>
+        {
+            foreach (var (lineId, snapshot) in snapshots)
+            {
+                var updated = connection.Execute("""
+                    UPDATE dbo.InventoryDocumentLine SET SnapshotBaseUnitMeasureId = @BaseUnitMeasureId,
+                        SnapshotFactor = @ConversionFactor, SnapshotBaseQuantity = @BaseQuantity
+                    WHERE DocumentId = @id AND LineId = @lineId;
+                    """, new { id, lineId, snapshot.BaseUnitMeasureId, snapshot.ConversionFactor, snapshot.BaseQuantity });
+                if (updated != 1)
+                    throw RevisionConflict();
+            }
+            Advance(connection, document, InventoryDocumentState.Confirmed, confirmedCurrency: company.BaseCurrency);
+        });
+        return new(id, revision + 1, InventoryDocumentState.Confirmed);
+    }
+
+    public InventoryDocumentResult Cancel(IUnitOfWork unitOfWork, long id, long revision)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Cancel);
+        RequireTransition(document, revision, InventoryDocumentState.Draft, InventoryDocumentState.Confirmed);
+        Advance(connection, document, InventoryDocumentState.Cancelled);
+        return new(id, revision + 1, InventoryDocumentState.Cancelled);
+    }
+
+    public InventoryDocumentResult Post(IUnitOfWork unitOfWork, long id, long revision, Guid operationId)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Post, context.Localizer);
+        ValidateCommandId(id, operationId);
+        var dependencyHint = connection.Query<DependencyHint>("""
+            SELECT DependsOnDocumentId FROM dbo.InventoryDocument WHERE Id = @id;
+            """, new { id }).SingleOrDefault()?.DependsOnDocumentId;
+        var warehouses = DocumentWarehouses(connection, id);
+        var parentWarehouses = DependencyWarehouses(connection, dependencyHint);
+        Authorize(unitOfWork, WarehousePermissionKeys.Post, warehouses.Concat(parentWarehouses));
+        if (dependencyHint is long parentId)
+            LockDocument(connection, parentId);
+        LockDocument(connection, id);
+        var document = ReadDocument(connection, id);
+        if (document.DependsOnDocumentId != dependencyHint || !warehouses.SequenceEqual(ReadWarehouses(connection, id)) ||
+            (dependencyHint is long parent && !parentWarehouses.SequenceEqual(ReadWarehouses(connection, parent))))
+            throw RevisionConflict();
+
+        if (document.PostedOperationId is Guid postedOperationId)
+        {
+            if (postedOperationId != operationId)
+                throw ReplayConflict();
+            var postedRevision = document.Status == InventoryDocumentState.Reversed ? document.Revision - 1 : document.Revision;
+            return new(id, postedRevision, InventoryDocumentState.Posted, operationId, Replayed: true);
+        }
+
+        RequireTransition(document, revision, InventoryDocumentState.Confirmed);
+        if (document.DependsOnDocumentId is long dependencyId && ReadDocument(connection, dependencyId).Status != InventoryDocumentState.Posted)
+            throw InvalidDependency();
+        if (document.ConfirmedCurrency is null)
+            throw SnapshotMissing();
+
+        var movements = ReadLines(connection, id).Select(line => FrozenMovement(document.DocumentType, line)).ToArray();
+        var request = new QuantityPost(operationId, document.DocumentType, id, DateOnly.FromDateTime(document.DocumentDate),
+            movements, document.NegativeAdjustmentReason, ExpectedBaseCurrency: document.ConfirmedCurrency);
+        InventoryWrites.Atomic(connection, "InventoryDocPost", () =>
+        {
+            new QuantityPosting(context, clock).Post(unitOfWork, request);
+            Advance(connection, document, InventoryDocumentState.Posted, postedOperationId: operationId);
+        });
+        return new(id, revision + 1, InventoryDocumentState.Posted, operationId);
+    }
+
+    public InventoryDocumentResult Reverse(IUnitOfWork unitOfWork, long id, long revision, Guid operationId, string reason)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        ValidateCommandId(id, operationId);
+        var document = LockAndAuthorize(unitOfWork, connection, id, WarehousePermissionKeys.Reverse);
+        var replayed = document.Status == InventoryDocumentState.Reversed;
+        if (replayed)
+        {
+            if (document.ReversalOperationId != operationId)
+                throw ReplayConflict();
+        }
+        else
+            RequireTransition(document, revision, InventoryDocumentState.Posted);
+        if (document.PostedOperationId is not Guid originalOperationId)
+            throw SnapshotMissing();
+
+        InventoryWrites.Atomic(connection, "InventoryDocReverse", () =>
+        {
+            new InventoryReversals(context, clock).Reverse(unitOfWork, originalOperationId, operationId, id, reason);
+            if (!replayed)
+                Advance(connection, document, InventoryDocumentState.Reversed, reversalOperationId: operationId);
+        });
+        return new(id, replayed ? document.Revision : revision + 1, InventoryDocumentState.Reversed, operationId, replayed);
+    }
+
+    private InventoryDocumentDraft ValidateDraft(InventoryDocumentDraft draft)
+    {
+        var lines = draft?.Lines?.ToArray();
+        if (draft is null || draft.DocumentDate == default || draft.DependsOnDocumentId is <= 0 ||
+            draft.DocumentType is not ("GoodsReceive" or "SalesReturn" or "Issue" or "NegativeAdjustment" or "Delivery" or "PurchaseReturn") ||
+            (draft.NegativeAdjustmentReason is not null && draft.DocumentType != NegativeStockPolicy.AdjustmentDocumentType) ||
+            lines is not { Length: > 0 } || lines.Any(line => !IsDraftLineValid(draft.DocumentType, line)) ||
+            lines.Select(line => line.LineId).Distinct().Count() != lines.Length)
+            throw InvalidDocument();
+
+        return draft with { Lines = lines, NegativeAdjustmentReason = draft.NegativeAdjustmentReason is { } reason
+            ? new NegativeStockPolicy(context).NormalizeReason(reason) : null };
+    }
+
+    private static bool IsDraftLineValid(string type, InventoryDocumentLine? line) =>
+        line is not null && line.LineId > 0 && line.WarehouseId > 0 && line.ProductId > 0 && line.UnitMeasureId > 0 &&
+        line.Quantity is > 0 and <= MaxQuantityOrCost && decimal.Round(line.Quantity, 6) == line.Quantity &&
+        (line.AcquisitionUnitCost is null || (type == "GoodsReceive" && line.AcquisitionUnitCost is decimal cost &&
+            cost is >= 0 and <= MaxQuantityOrCost && decimal.Round(cost, 6) == cost)) &&
+        (line.Reservation is null || (type == "Delivery" && line.Reservation.OrderId > 0 && line.Reservation.LineId > 0)) &&
+        (line.OriginalLedgerId is null || (type is "SalesReturn" or "PurchaseReturn" && line.OriginalLedgerId > 0));
+
+    private void ValidateConfirmLines(string type, StoredLine[] lines)
+    {
+        if (type == "GoodsReceive" && lines.Any(line => line.AcquisitionUnitCost is null))
+            throw Error(nameof(InventoryValuationTexts.InventoryAcquisitionCostRequired), InventoryValuationTexts.InventoryAcquisitionCostRequired);
+        if ((type == "Delivery" && lines.Any(line => line.ReservationOrderId is null || line.ReservationLineId is null)) ||
+            (type is "SalesReturn" or "PurchaseReturn" && lines.Any(line => line.OriginalLedgerId is null)))
+            throw InvalidDocument();
+    }
+
+    private void ValidateLineReferences(IDbConnection connection, IReadOnlyList<InventoryDocumentLine> lines)
+    {
+        foreach (var line in lines)
+        {
+            if (line.Reservation is { } reservation && !connection.Query<int>("""
+                    SELECT 1 FROM dbo.InventoryReservation WHERE OrderId = @OrderId AND LineId = @LineId
+                        AND WarehouseId = @WarehouseId AND ProductId = @ProductId;
+                    """, new { reservation.OrderId, reservation.LineId, line.WarehouseId, line.ProductId }).Any())
+                throw InvalidDocument();
+
+            if (line.OriginalLedgerId is long ledgerId && !connection.Query<int>("""
+                    SELECT 1 FROM dbo.InventoryLedger WHERE Id = @ledgerId AND WarehouseId = @WarehouseId AND ProductId = @ProductId;
+                    """, new { ledgerId, line.WarehouseId, line.ProductId }).Any())
+                throw InvalidDocument();
+        }
+    }
+
+    private DocumentHeader LockAndAuthorize(IUnitOfWork unitOfWork, IDbConnection connection, long id, string permission)
+    {
+        context.Permissions.ValidatePermission(permission, context.Localizer);
+        ValidateId(id);
+        var warehouses = DocumentWarehouses(connection, id);
+        Authorize(unitOfWork, permission, warehouses);
+        LockDocument(connection, id);
+        var document = ReadDocument(connection, id);
+        if (!warehouses.SequenceEqual(ReadWarehouses(connection, id)))
+            throw RevisionConflict();
+        return document;
+    }
+
+    private void LockDocument(IDbConnection connection, long id) =>
+        InventoryLocks.Acquire(connection, LifecycleResource(id), context.Localizer);
+
+    internal static string LifecycleResource(long id) => FormattableString.Invariant($"Inventory:Lifecycle:{id}");
+
+    private void Authorize(IUnitOfWork unitOfWork, string permission, IEnumerable<int> warehouses) =>
+        new WarehouseScope(context).RequireForWrite(unitOfWork, permission, warehouses.Distinct().Order().ToArray());
+
+    private int[] DocumentWarehouses(IDbConnection connection, long id)
+    {
+        var warehouses = ReadWarehouses(connection, id);
+        return warehouses.Length > 0 ? warehouses : throw NotFound();
+    }
+
+    private int[] DependencyWarehouses(IDbConnection connection, long? id)
+    {
+        if (id is not long dependencyId)
+            return [];
+        var warehouses = ReadWarehouses(connection, dependencyId);
+        return warehouses.Length > 0 ? warehouses : throw InvalidDependency();
+    }
+
+    private static int[] ReadWarehouses(IDbConnection connection, long id) => connection.Query<int>("""
+        SELECT DISTINCT WarehouseId FROM dbo.InventoryDocumentLine WHERE DocumentId = @id ORDER BY WarehouseId;
+        """, new { id }).ToArray();
+
+    private DocumentHeader ReadDocument(IDbConnection connection, long id) => connection.Query<DocumentHeader>("""
+        SELECT Id, DocumentType, DocumentDate, State, Revision, DependsOnDocumentId, NegativeAdjustmentReason,
+            ConfirmedCurrency, PostedOperationId, ReversalOperationId
+        FROM dbo.InventoryDocument WHERE Id = @id;
+        """, new { id }).SingleOrDefault() ?? throw NotFound();
+
+    private static StoredLine[] ReadLines(IDbConnection connection, long id) => connection.Query<StoredLine>("""
+        SELECT LineId, WarehouseId, ProductId, UnitMeasureId, Quantity, AcquisitionUnitCost, ReservationOrderId, ReservationLineId,
+            OriginalLedgerId, SnapshotBaseUnitMeasureId, SnapshotFactor, SnapshotBaseQuantity
+        FROM dbo.InventoryDocumentLine WHERE DocumentId = @id ORDER BY LineId;
+        """, new { id }).ToArray();
+
+    private static void InsertLines(IDbConnection connection, long id, IReadOnlyList<InventoryDocumentLine> lines)
+    {
+        foreach (var line in lines)
+            connection.Execute("""
+                INSERT dbo.InventoryDocumentLine (DocumentId, LineId, WarehouseId, ProductId, UnitMeasureId, Quantity,
+                    AcquisitionUnitCost, ReservationOrderId, ReservationLineId, OriginalLedgerId)
+                VALUES (@id, @LineId, @WarehouseId, @ProductId, @UnitMeasureId, @Quantity,
+                    @AcquisitionUnitCost, @ReservationOrderId, @ReservationLineId, @OriginalLedgerId);
+                """, new { id, line.LineId, line.WarehouseId, line.ProductId, line.UnitMeasureId, line.Quantity,
+                    line.AcquisitionUnitCost, ReservationOrderId = line.Reservation?.OrderId, ReservationLineId = line.Reservation?.LineId,
+                    line.OriginalLedgerId });
+    }
+
+    private QuantityMovement FrozenMovement(string type, StoredLine line)
+    {
+        if (line.SnapshotBaseUnitMeasureId is not int baseUnit || line.SnapshotFactor is null ||
+            line.SnapshotBaseQuantity is not decimal baseQuantity || baseUnit <= 0 || line.SnapshotFactor <= 0m || baseQuantity <= 0m)
+            throw SnapshotMissing();
+        var quantity = type is "GoodsReceive" or "SalesReturn" ? baseQuantity : -baseQuantity;
+        var reservation = line.ReservationOrderId is long orderId && line.ReservationLineId is long reservationLineId
+            ? new ReservationUse(orderId, reservationLineId) : null;
+        return new(line.LineId, line.WarehouseId, line.ProductId, baseUnit, quantity, reservation, line.AcquisitionUnitCost, line.OriginalLedgerId);
+    }
+
+    private void Advance(IDbConnection connection, DocumentHeader document, InventoryDocumentState state,
+        string? confirmedCurrency = null, Guid? postedOperationId = null, Guid? reversalOperationId = null)
+    {
+        var updated = connection.Execute("""
+            UPDATE dbo.InventoryDocument SET State = @nextState, Revision = Revision + 1,
+                ConfirmedCurrency = COALESCE(@confirmedCurrency, ConfirmedCurrency),
+                PostedOperationId = COALESCE(@postedOperationId, PostedOperationId),
+                ReversalOperationId = COALESCE(@reversalOperationId, ReversalOperationId)
+            WHERE Id = @Id AND Revision = @Revision AND State = @State;
+            """, new { document.Id, document.Revision, document.State, nextState = (byte)state,
+                confirmedCurrency, postedOperationId, reversalOperationId });
+        if (updated != 1)
+            throw RevisionConflict();
+    }
+
+    private void RequireTransition(DocumentHeader document, long revision, params InventoryDocumentState[] states)
+    {
+        if (document.Revision != revision || revision == long.MaxValue)
+            throw RevisionConflict();
+        if (!states.Contains(document.Status))
+            throw Error(nameof(InventoryDocumentTexts.InventoryDocumentTransitionInvalid), InventoryDocumentTexts.InventoryDocumentTransitionInvalid);
+    }
+
+    private void ValidateCommandId(long id, Guid operationId)
+    {
+        ValidateId(id);
+        if (operationId == Guid.Empty)
+            throw InvalidDocument();
+    }
+
+    private void ValidateId(long id)
+    {
+        if (id <= 0)
+            throw InvalidDocument();
+    }
+
+    private ValidationError InvalidDocument() => Error(nameof(InventoryDocumentTexts.InvalidInventoryDocument), InventoryDocumentTexts.InvalidInventoryDocument);
+    private ValidationError NotFound() => Error(nameof(InventoryDocumentTexts.InventoryDocumentNotFound), InventoryDocumentTexts.InventoryDocumentNotFound);
+    private ValidationError RevisionConflict() => Error(nameof(InventoryDocumentTexts.InventoryDocumentRevisionConflict), InventoryDocumentTexts.InventoryDocumentRevisionConflict);
+    private ValidationError InvalidDependency() => Error(nameof(InventoryDocumentTexts.InventoryDocumentDependencyUnavailable), InventoryDocumentTexts.InventoryDocumentDependencyUnavailable);
+    private ValidationError SnapshotMissing() => Error(nameof(InventoryDocumentTexts.InventoryDocumentSnapshotMissing), InventoryDocumentTexts.InventoryDocumentSnapshotMissing);
+    private ValidationError ReplayConflict() => Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
+    private ValidationError Error(string code, LocalText text) => new(code, text.ToString(context.Localizer));
+
+    private sealed record DocumentHeader(long Id, string DocumentType, DateTime DocumentDate, byte State, long Revision,
+        long? DependsOnDocumentId, string? NegativeAdjustmentReason, string? ConfirmedCurrency, Guid? PostedOperationId, Guid? ReversalOperationId)
+    {
+        public InventoryDocumentState Status => (InventoryDocumentState)State;
+    }
+
+    private sealed record StoredLine(long LineId, int WarehouseId, int ProductId, int UnitMeasureId, decimal Quantity,
+        decimal? AcquisitionUnitCost, long? ReservationOrderId, long? ReservationLineId, long? OriginalLedgerId,
+        int? SnapshotBaseUnitMeasureId, decimal? SnapshotFactor, decimal? SnapshotBaseQuantity);
+
+    private sealed record DependencyHint(long? DependsOnDocumentId);
+}
+
+[NestedLocalTexts(Prefix = InventoryTexts.Prefix)]
+internal static class InventoryDocumentTexts
+{
+    public static readonly LocalText InvalidInventoryDocument = "Provide a valid stock document and its lines.";
+    public static readonly LocalText InventoryDocumentNotFound = "The stock document is unavailable.";
+    public static readonly LocalText InventoryDocumentRevisionConflict = "The stock document changed. Reload it before retrying the command.";
+    public static readonly LocalText InventoryDocumentTransitionInvalid = "This action is unavailable in the current stock document state.";
+    public static readonly LocalText InventoryDocumentDependencyUnavailable = "The dependent stock document requires a valid posted source.";
+    public static readonly LocalText InventoryDocumentSnapshotMissing = "The stock document lacks required confirmation or posting data.";
+}
