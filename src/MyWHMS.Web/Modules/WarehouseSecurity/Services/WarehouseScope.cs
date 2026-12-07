@@ -35,7 +35,7 @@ public sealed class WarehouseScope(IRequestContext context)
     /// </summary>
     public void RequireForWrite(IUnitOfWork unitOfWork, string permission, params int[] warehouseIds)
     {
-        var connection = ActiveTransaction.Require(unitOfWork);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
         if (warehouseIds is not { Length: > 0 } || warehouseIds.Any(id => id <= 0))
             throw ScopeDenied();
@@ -52,7 +52,7 @@ public sealed class WarehouseScope(IRequestContext context)
     /// </summary>
     public void RequireAllForWrite(IUnitOfWork unitOfWork, string permission)
     {
-        var connection = ActiveTransaction.Require(unitOfWork);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
         if (!HasScope(connection, userId, warehouseId: null))
             throw ScopeDenied();
@@ -60,7 +60,7 @@ public sealed class WarehouseScope(IRequestContext context)
 
     internal void RequireForWarehouseChange(IUnitOfWork unitOfWork, string permission, int warehouseId)
     {
-        var connection = ActiveTransaction.Require(unitOfWork);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
         if (warehouseId <= 0)
             throw ScopeDenied();

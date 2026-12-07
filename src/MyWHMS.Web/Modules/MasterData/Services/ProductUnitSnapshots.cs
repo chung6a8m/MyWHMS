@@ -47,7 +47,7 @@ public static class ProductUnitSnapshots
     public static ProductUnitSnapshot Capture(IUnitOfWork unitOfWork, int productId, int unitMeasureId,
         decimal inputQuantity, ITextLocalizer localizer)
     {
-        var connection = ActiveTransaction.Require(unitOfWork);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         ValidateInputQuantity(inputQuantity, localizer);
 
         // Lock the parent before the alternate conversion, in the same order as setup changes.
@@ -101,7 +101,7 @@ internal static class ProductUnitConfiguration
             new { productId }).SingleOrDefault();
 
     internal static int? LockBaseUnitForChange(IUnitOfWork unitOfWork, int productId) =>
-        ActiveTransaction.Require(unitOfWork).Query<int?>(
+        BusinessUnitOfWork.RequireActiveConnection(unitOfWork).Query<int?>(
             "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK) WHERE Id = @productId;",
             new { productId }).SingleOrDefault();
 }

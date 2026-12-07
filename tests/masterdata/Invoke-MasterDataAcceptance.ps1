@@ -25,10 +25,6 @@ $upgradeDb = 'MasterDataUpgrade'
 $freshDb = 'MasterDataFresh'
 $sqlServer = "(localdb)\$instance"
 $sqlArgs = @('-S', $sqlServer, '-E', '-C', '-b', '-l', '15')
-$oracle = Join-Path $PSScriptRoot 'Assert-MasterData.sql'
-$warehouseTests = Join-Path $PSScriptRoot '../warehouse-security'
-$warehouseOracle = Join-Path $warehouseTests 'Assert-WarehouseAccess.sql'
-$activeOracle = if ($WarehouseSecurity) { $warehouseOracle } else { $oracle }
 $expectedBaselineError = if ($WarehouseSecurity) { 51020 } else { 51010 }
 $expectedBaselineMessage = if ($WarehouseSecurity) { 'The warehouse scope grant table is missing.' } else { 'A master data table is missing.' }
 $registered = $false
@@ -37,6 +33,7 @@ $receiptPath = Join-Path $report 'master-data-acceptance.json'
 $receipt = [ordered]@{
     status = 'failed'
     mode = $PSCmdlet.ParameterSetName
+    inputsMatchHead = $false
     baseline = $baseline
     warehouseSecurity = [bool]$WarehouseSecurity
     browser = [bool]$Browser
@@ -46,6 +43,7 @@ $receipt = [ordered]@{
 }
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
+. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -119,6 +117,9 @@ function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly
     Invoke-Checked dotnet $arguments | Out-Host
     $fixture = Join-Path $output $OutputAssembly
     $destination = Join-Path $app $OutputAssembly
+    if (Test-Path -LiteralPath $destination) {
+        throw "The fixture $OutputAssembly would overwrite a qualified publish file."
+    }
     Copy-Item -LiteralPath $fixture -Destination $destination
     Push-Location $app
     try {
@@ -130,9 +131,26 @@ function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly
 
 $null = New-Item -ItemType Directory -Path $report -Force
 $null = New-Item -ItemType Directory -Path $scratch
+$usingQualificationSource = $false
 try {
-    $receipt.head = Invoke-Checked git @('-C', $root, 'rev-parse', '--verify', 'HEAD')
-    $receipt.inputsMatchHead = !(Invoke-Checked git @('-C', $root, 'status', '--porcelain=v1', '--untracked-files=all', '--', 'src/MyWHMS.Web', 'tests/masterdata', 'tests/warehouse-security'))
+    $receipt.head = Assert-QualificationHead $root
+    $receipt.inputsMatchHead = $true
+    if (!$BaselineOnly) {
+        $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+        $app = Join-Path $scratch 'candidate'
+        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $receipt.head
+        $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
+    }
+
+    $inputRoot = Join-Path $scratch 'source'
+    Export-QualificationSource $root $receipt.head $inputRoot
+    Push-Location -LiteralPath $inputRoot
+    $usingQualificationSource = $true
+    $masterDataTests = Join-Path $inputRoot 'tests/masterdata'
+    $warehouseTests = Join-Path $inputRoot 'tests/warehouse-security'
+    $oracle = Join-Path $masterDataTests 'Assert-MasterData.sql'
+    $warehouseOracle = Join-Path $warehouseTests 'Assert-WarehouseAccess.sql'
+    $activeOracle = if ($WarehouseSecurity) { $warehouseOracle } else { $oracle }
     $receipt.sdk = Invoke-Checked dotnet @('--version')
     $receipt.os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     $receipt.powerShell = $PSVersionTable.PSVersion.ToString()
@@ -171,14 +189,6 @@ try {
     $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = $expectedBaselineError; versions = $baselineVersions }
 
     if (!$BaselineOnly) {
-        $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
-        if (Get-ChildItem -LiteralPath $candidate -Filter 'appsettings*.machine.json' -Recurse -File -Force) {
-            throw 'Candidate publish output contains machine-local configuration.'
-        }
-        $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $candidate 'MyWHMS.Web.dll')).Hash
-        $app = Join-Path $scratch 'candidate'
-        Copy-Item -LiteralPath $candidate -Destination $app -Recurse
-
         $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
         if ($WarehouseSecurity) {
             $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01C upgrade warehouse');"
@@ -216,7 +226,7 @@ try {
         }
         try {
             if ($Browser) {
-                $browserTests = Join-Path $PSScriptRoot 'Browser'
+                $browserTests = Join-Path $masterDataTests 'Browser'
                 $browserDependencies = Join-Path $scratch 'browser'
                 $browserReport = Join-Path $report 'browser'
                 $null = New-Item -ItemType Directory -Path $browserDependencies, $browserReport
@@ -236,10 +246,10 @@ try {
             }
             $env:MYWHMS_MASTERDATA_SQL = Get-TestConnection $freshDb
             $env:MYWHMS_WAREHOUSE_SECURITY = if ($WarehouseSecurity) { '1' } else { '0' }
-            Invoke-Fixture 'master-data-http' (Join-Path $PSScriptRoot 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
+            Invoke-Fixture 'master-data-http' (Join-Path $masterDataTests 'Http/MasterDataHttp.csproj') 'MasterDataHttp.dll'
             $receipt.checks.http = 'passed'
             if ($Browser) { $receipt.checks.browser = 'passed' }
-            Invoke-Fixture 'master-data-contracts' (Join-Path $PSScriptRoot 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
+            Invoke-Fixture 'master-data-contracts' (Join-Path $masterDataTests 'Contracts/Contracts.csproj') 'MasterDataContracts.dll'
             $receipt.checks.contracts = 'passed'
             if ($WarehouseSecurity) {
                 Invoke-Fixture 'warehouse-security-contracts' (Join-Path $warehouseTests 'Contracts/WarehouseSecurityContracts.csproj') 'WarehouseSecurityContracts.dll'
@@ -253,12 +263,16 @@ try {
             }
         }
     }
+    $receipt.inputsMatchHead = $false
+    $null = Assert-QualificationHead $root $receipt.head
+    $receipt.inputsMatchHead = $true
     $receipt.status = 'passed'
 } catch {
     $receipt.error = $_.Exception.Message
     throw
 } finally {
     try {
+        if ($usingQualificationSource) { Pop-Location }
         if ($registered) {
             $dropFailures = @()
             if ($started) {

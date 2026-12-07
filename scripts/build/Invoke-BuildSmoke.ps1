@@ -1,15 +1,30 @@
-param([Parameter(Mandatory)][string]$ReportDirectory)
+param(
+    [Parameter(Mandatory)][string]$ReportDirectory,
+    [switch]$Qualification
+)
 
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$checkout = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$root = $checkout
 $report = [IO.Path]::GetFullPath($ReportDirectory)
+[string]$qualificationHead = ''
+$scratch = $null
+if ($Qualification) {
+    . (Join-Path $PSScriptRoot 'QualificationProvenance.ps1')
+    $qualificationHead = Assert-QualificationHead $checkout
+    $manifest = Join-Path $report 'publish-provenance.json'
+    $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
+    $scratch = Join-Path $temp ('mywhms-build-' + [guid]::NewGuid().ToString('N'))
+    $root = Join-Path $scratch 'source'
+}
 [void][IO.Directory]::CreateDirectory($report)
 $app = Join-Path $root 'src/MyWHMS.Web'
 $project = Join-Path $app 'MyWHMS.Web.csproj'
 $solution = Join-Path $root 'MyWHMS.slnx'
 $build = Join-Path $app 'bin/Release/net10.0'
 $publish = Join-Path $report 'published'
-$targets = Join-Path $PSScriptRoot 'VendorIsolation.targets'
+$buildScripts = Join-Path $root 'scripts/build'
+$targets = Join-Path $buildScripts 'VendorIsolation.targets'
 $properties = @("-p:CustomAfterMicrosoftCommonTargets=$targets", "-p:MyWhmsVendorAuditPath=$report")
 $vendorDirectory = (Join-Path $root 'vendor').Replace('\', '/')
 $vendorRootPattern = '(?i)^' + [regex]::Escape($vendorDirectory) + '(/|$)'
@@ -50,10 +65,27 @@ function Get-ArtifactPaths([string]$Directory) {
         ForEach-Object { [IO.Path]::GetRelativePath($Directory, $_.FullName) }
 }
 
-Push-Location $root
+$reservation = $null
+$scratchCreated = $false
+Push-Location $checkout
 try {
-    $machineSettings.head = git rev-parse --verify HEAD
-    Assert-NativeSuccess $LASTEXITCODE 'Resolve source revision'
+    if ($Qualification) {
+        $reservation = [IO.FileStream]::new((Join-Path $report 'qualification.lock'),
+            [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+        if ((Test-Path -LiteralPath $manifest) -or (Test-Path -LiteralPath $publish)) {
+            $reservation.Dispose()
+            $reservation = $null
+            throw 'Qualification requires a fresh publish location. Choose a new report directory.'
+        }
+        $null = New-Item -ItemType Directory -Path $scratch
+        $scratchCreated = $true
+        Export-QualificationSource $checkout $qualificationHead $root
+        Set-Location -LiteralPath $root
+        $machineSettings.head = $qualificationHead
+    } else {
+        $machineSettings.head = git rev-parse --verify HEAD
+        Assert-NativeSuccess $LASTEXITCODE 'Resolve source revision'
+    }
     $directory = New-Item -ItemType Directory -Path (Join-Path $app $fixtureFolder)
     $createdDirectory = $directory.FullName
     $fixtureBytes = [Text.Encoding]::UTF8.GetBytes('{}')
@@ -73,7 +105,7 @@ try {
 
     dotnet restore $solution --locked-mode
     Assert-NativeSuccess $LASTEXITCODE 'NuGet restore'
-    & (Join-Path $PSScriptRoot 'Test-ReleaseGeneratorFailure.ps1') -ProjectPath $project
+    & (Join-Path $buildScripts 'Test-ReleaseGeneratorFailure.ps1') -ProjectPath $project
     $machineSettings.stage = 'evaluate-content'
     $items = dotnet msbuild $project -nologo -p:Configuration=Release '-getItem:Compile,Content,None,EmbeddedResource,AdditionalFiles,ProjectReference'
     Assert-NativeSuccess $LASTEXITCODE 'MSBuild evaluation'
@@ -107,7 +139,7 @@ try {
     $machineSettings.normalAppsettings.buildOutputPresent = $buildOutput -contains 'appsettings.json'
 
     $machineSettings.stage = 'typecheck'
-    & (Join-Path $PSScriptRoot 'Test-TypeScript.ps1') -ProjectPath $project -ListFiles |
+    & (Join-Path $buildScripts 'Test-TypeScript.ps1') -ProjectPath $project -ListFiles |
         Set-Content -Encoding utf8 (Join-Path $report 'typescript-compiler.txt')
 
     $machineSettings.stage = 'publish'
@@ -172,17 +204,49 @@ try {
     if ($modules.Count -eq 0) { throw 'Publish is missing application ES modules' }
     "Published ES modules: $($modules.Count)"
 
-    $drift = git status --porcelain=v1 --untracked-files=all -- src/MyWHMS.Web/Imports src/MyWHMS.Web/Modules/ServerTypes src/MyWHMS.Web/package-lock.json src/MyWHMS.Web/packages.lock.json
-    Assert-NativeSuccess $LASTEXITCODE 'Generated source and dependency lock audit'
+    $trackedOutputs = @('src/MyWHMS.Web/Imports', 'src/MyWHMS.Web/Modules/ServerTypes', 'src/MyWHMS.Web/package-lock.json', 'src/MyWHMS.Web/packages.lock.json')
+    if ($Qualification) {
+        # A temporary index compares the archived build tree against its exact commit.
+        $previousIndex = $env:GIT_INDEX_FILE
+        $env:GIT_INDEX_FILE = Join-Path $scratch 'source.index'
+        try {
+            $archiveGit = @('-C', $checkout, "--work-tree=$root")
+            git @archiveGit read-tree $qualificationHead
+            Assert-NativeSuccess $LASTEXITCODE 'Load qualification revision index'
+            $drift = git @archiveGit status --porcelain=v1 --untracked-files=all -- @trackedOutputs
+            Assert-NativeSuccess $LASTEXITCODE 'Generated source and dependency lock audit'
+        } finally { $env:GIT_INDEX_FILE = $previousIndex }
+    } else {
+        $drift = git status --porcelain=v1 --untracked-files=all -- @trackedOutputs
+        Assert-NativeSuccess $LASTEXITCODE 'Generated source and dependency lock audit'
+    }
     if ($drift) { throw "Generated source or dependency lock drift:`n$($drift -join "`n")" }
     'Generated sources and dependency locks match the checkout.'
 } finally {
     try {
-        $machineSettings | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $report 'machine-settings.json')
+        if (!$Qualification -or $reservation) {
+            $machineSettings | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $report 'machine-settings.json')
+        }
     } finally {
         try {
             foreach ($path in $createdFiles) { [IO.File]::Delete($path) }
             if ($createdDirectory) { [IO.Directory]::Delete($createdDirectory) }
-        } finally { Pop-Location }
+        } finally {
+            try {
+                Pop-Location
+                if ($scratchCreated -and (Test-Path -LiteralPath $scratch)) {
+                    $scratchItem = Get-Item -LiteralPath $scratch -Force
+                    if ($scratchItem.FullName -cne $scratch -or ($scratchItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                        throw 'Qualification build cleanup path changed.'
+                    }
+                    Remove-Item -LiteralPath $scratchItem.FullName -Recurse -Force
+                }
+            } finally { if ($reservation) { $reservation.Dispose() } }
+        }
     }
+}
+if ($Qualification) {
+    $null = Assert-QualificationHead $checkout $qualificationHead
+    Write-PublishProvenance $manifest $qualificationHead $publish
+    "Qualification publish manifest: $manifest"
 }

@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using MyWHMS.Common;
 using MyWHMS.MasterData;
 using Serenity;
 using Serenity.Abstractions;
@@ -53,7 +54,7 @@ using (var connection = OpenConnection(connectionString))
         new ProductUnitSnapshot(1m, baseUnit, baseUnit, 1m, 1m),
         "01R-UOM-01 preview accepts an independent read connection");
 
-    using var unitOfWork = new UnitOfWork(connection);
+    using var unitOfWork = BusinessUnitOfWork.Begin(connection);
     var baseSnapshot = ProductUnitSnapshots.Capture(unitOfWork, product, baseUnit, 9999999999999.999999m, localizer);
     Require(baseSnapshot == new ProductUnitSnapshot(9999999999999.999999m, baseUnit, baseUnit, 1m,
         9999999999999.999999m), "01R-UOM-02 identity conversion preserves the full decimal(19,6) maximum");
@@ -119,6 +120,7 @@ using (var competing = OpenConnection(connectionString))
 
     Require(!Equals(Execute(connection, "SELECT @@SPID"), Execute(competing, "SELECT @@SPID")),
         "01R-UOM-03 competing handlers use separate SQL sessions");
+    CheckTransactionOwnership(connection, competing, product, alternate, localizer);
     Execute(connection, "CREATE TABLE #CapturedQuantity (Factor decimal(19,9), BaseQuantity decimal(19,6))");
     Execute(competing, "SET LOCK_TIMEOUT 500");
 
@@ -131,7 +133,7 @@ using (var competing = OpenConnection(connectionString))
             "01R-UOM-01 preview leaves the alternate factor writable before the read transaction ends");
     }
 
-    using (var capture = new UnitOfWork(connection))
+    using (var capture = BusinessUnitOfWork.Begin(connection))
     {
         var snapshot = ProductUnitSnapshots.Capture(capture, product, alternate, 2m, localizer);
         PersistCapture(capture, snapshot);
@@ -148,7 +150,7 @@ using (var competing = OpenConnection(connectionString))
         (int)Execute(connection, "SELECT COUNT(*) FROM #CapturedQuantity WHERE Factor = 6 AND BaseQuantity = 12")! == 1,
         "01R-UOM-03 committed capture retains factor 6 and quantity 12 after the setup changes to 8");
 
-    using (var capture = new UnitOfWork(connection))
+    using (var capture = BusinessUnitOfWork.Begin(connection))
     {
         PersistCapture(capture, ProductUnitSnapshots.Capture(capture, product, alternate, 2m, localizer));
         Blocked("01R-UOM-04 conversion deletion waits for capture rollback",
@@ -164,7 +166,7 @@ using (var competing = OpenConnection(connectionString))
         "01R-UOM-04 rollback removes staged capture and allows deletion while preserving the prior capture");
     Reject("UnknownProductUnit", () => ProductUnitSnapshots.Preview(competing, product, alternate, 2m, localizer));
 
-    using (var change = new UnitOfWork(connection))
+    using (var change = BusinessUnitOfWork.Begin(connection))
     {
         ChangeBaseUnit(context, change, product, alternate);
         Blocked("01R-UOM-05 conversion creation waits for a concurrent base-unit change",
@@ -175,7 +177,7 @@ using (var competing = OpenConnection(connectionString))
     Require(ReadBaseUnit(competing, product) == alternate && CountConversions(competing, product) == 0,
         "01R-UOM-05 committed base change keeps the new base free of alternate conversions");
 
-    using (var create = new UnitOfWork(connection))
+    using (var create = BusinessUnitOfWork.Begin(connection))
     {
         CreateConversion(context, create, product, baseUnit);
         Blocked("01R-UOM-06 base-unit change waits for a concurrent conversion creation",
@@ -194,14 +196,14 @@ using (var connection = OpenConnection(connectionString))
     RejectInactive("allocator requires an active transaction", () => DocumentNumberAllocator.Next(noTransaction, "Product"));
 
     var previousNumber = ReadProductSequence(connection);
-    using (var committed = new UnitOfWork(connection))
+    using (var committed = BusinessUnitOfWork.Begin(connection))
     {
         DocumentNumberAllocator.Next(committed, "Product");
         committed.Commit();
         RejectInactive("01R-TXN-01 allocator rejects a committed unit of work",
             () => DocumentNumberAllocator.Next(committed, "Product"));
     }
-    using (var rolledBackWork = new UnitOfWork(connection))
+    using (var rolledBackWork = BusinessUnitOfWork.Begin(connection))
     {
         DocumentNumberAllocator.Next(rolledBackWork, "Product");
         rolledBackWork.Dispose();
@@ -211,7 +213,7 @@ using (var connection = OpenConnection(connectionString))
     Require(ReadProductSequence(connection) == previousNumber + 1,
         "01R-TXN-01 allocator attempts after transaction end leave the sequence unchanged");
 
-    using var unitOfWork = new UnitOfWork(connection);
+    using var unitOfWork = BusinessUnitOfWork.Begin(connection);
     Reject("NumberSequenceUnavailable", () => DocumentNumberAllocator.Next(unitOfWork, "MissingFixtureSequence"));
     Execute(connection, "UPDATE dbo.NumberSequence SET LastValue = 2147483646 WHERE SequenceKey = 'Product'");
     Require(DocumentNumberAllocator.Next(unitOfWork, "Product") == "PRD-2147483647",
@@ -222,7 +224,7 @@ using (var connection = OpenConnection(connectionString))
 string Allocate(bool commit)
 {
     using var connection = OpenConnection(connectionString);
-    using var unitOfWork = new UnitOfWork(connection);
+    using var unitOfWork = BusinessUnitOfWork.Begin(connection);
     var number = DocumentNumberAllocator.Next(unitOfWork, "Product");
     if (commit)
         unitOfWork.Commit();
@@ -273,9 +275,84 @@ static void PersistCapture(IUnitOfWork unitOfWork, ProductUnitSnapshot snapshot)
     Execute(unitOfWork.Connection, "INSERT #CapturedQuantity (Factor, BaseQuantity) VALUES (@P0, @P1)",
         snapshot.ConversionFactor, snapshot.BaseQuantity);
 
+static void CheckTransactionOwnership(IDbConnection connection, IDbConnection observer, int productId, int unitId,
+    ITextLocalizer localizer)
+{
+    Execute(connection, "CREATE TABLE #OwnedCapture (BaseQuantity decimal(19,6))");
+    var failed = new List<string>();
+    using (var unbound = new UnitOfWork(connection))
+    {
+        CheckDenied(() => ProductUnitSnapshots.Capture(unbound, productId, unitId, 2m, localizer),
+            "capture rejects an unbound native unit with a live transaction");
+        CheckDenied(() => DocumentNumberAllocator.Next(unbound, "Product"),
+            "allocation rejects an unbound native unit with a live transaction");
+    }
+
+    foreach (var commit in new[] { true, false })
+    {
+        var outcome = commit ? "commit" : "rollback";
+        int before = ReadProductSequence(observer);
+        using var first = BusinessUnitOfWork.Begin(connection);
+        DocumentNumberAllocator.Next(first, "Product");
+        if (commit)
+            first.Commit();
+        else
+            first.Dispose();
+
+        int afterFirst = before + (commit ? 1 : 0);
+        Require(ReadProductSequence(observer) == afterFirst,
+            $"F8-TXN-OWN first unit's sequence state after {outcome}");
+
+        using var successor = BusinessUnitOfWork.Begin(connection);
+        CheckDenied(() => ProductUnitSnapshots.Capture(first, productId, unitId, 2m, localizer),
+            $"stale capture after {outcome} with a live successor");
+        CheckDenied(() => DocumentNumberAllocator.Next(first, "Product"),
+            $"stale allocation after {outcome} with a live successor");
+
+        var snapshot = ProductUnitSnapshots.Capture(successor, productId, unitId, 2m, localizer);
+        Execute(successor.Connection, "INSERT #OwnedCapture (BaseQuantity) VALUES (@P0)", snapshot.BaseQuantity);
+        DocumentNumberAllocator.Next(successor, "Product");
+        Check(snapshot.BaseQuantity == 10m && ReadProductSequence(successor.Connection) == afterFirst + 1,
+            $"successor captures exact quantity and advances the sequence exactly once before {outcome}");
+        if (commit)
+            successor.Commit();
+        else
+            successor.Dispose();
+
+        Check(ReadProductSequence(observer) == afterFirst + (commit ? 1 : 0) &&
+            (int)Execute(connection, "SELECT COUNT(*) FROM #OwnedCapture WHERE BaseQuantity = 10")! == 1,
+            $"persisted sequence and staged snapshot match the successor's {outcome}");
+    }
+
+    if (failed.Count > 0)
+        throw new InvalidOperationException($"F8-TXN-OWN failed {failed.Count} ownership assertions.");
+
+    void Check(bool passed, string assertion)
+    {
+        Console.WriteLine($"{(passed ? "PASS" : "FAIL")} F8-TXN-OWN {assertion}");
+        if (!passed)
+            failed.Add(assertion);
+    }
+
+    void CheckDenied(Action action, string assertion)
+    {
+        try
+        {
+            action();
+        }
+        catch (InvalidOperationException)
+        {
+            Check(true, assertion);
+            return;
+        }
+
+        Check(false, assertion);
+    }
+}
+
 static void Commit(IDbConnection connection, Action<IUnitOfWork> run)
 {
-    using var unitOfWork = new UnitOfWork(connection);
+    using var unitOfWork = BusinessUnitOfWork.Begin(connection);
     run(unitOfWork);
     unitOfWork.Commit();
 }

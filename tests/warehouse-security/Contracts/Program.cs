@@ -8,6 +8,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using MyWHMS.Common;
 using MyWHMS.MasterData;
 using MyWHMS.WarehouseSecurity;
 using Serenity;
@@ -44,13 +45,13 @@ try
 
     void Authorize(params int[] warehouses)
     {
-        using var unitOfWork = new UnitOfWork(connection);
+        using var unitOfWork = BusinessUnitOfWork.Begin(connection);
         scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Update, warehouses);
     }
 
     void AuthorizeAll(string permission = WarehousePermissionKeys.Update)
     {
-        using var unitOfWork = new UnitOfWork(connection);
+        using var unitOfWork = BusinessUnitOfWork.Begin(connection);
         scope.RequireAllForWrite(unitOfWork, permission);
     }
 
@@ -62,14 +63,45 @@ try
     var transactionless = new TransactionlessUnitOfWork(connection);
     RejectTransactionless("specific write without a transaction", () => scope.RequireForWrite(transactionless, WarehousePermissionKeys.Update, first));
     RejectTransactionless("all-scope write without a transaction", () => scope.RequireAllForWrite(transactionless, WarehousePermissionKeys.Update));
-    using (var completed = new UnitOfWork(connection))
+    using (var completed = BusinessUnitOfWork.Begin(connection))
     {
         completed.Commit();
         RejectTransactionless("specific write after commit", () => scope.RequireForWrite(completed, WarehousePermissionKeys.Update, first));
     }
-    var disposed = new UnitOfWork(connection);
+    var disposed = BusinessUnitOfWork.Begin(connection);
     disposed.Dispose();
     RejectTransactionless("specific write after rollback", () => scope.RequireForWrite(disposed, WarehousePermissionKeys.Update, first));
+    using (var unbound = new UnitOfWork(connection))
+        RejectTransactionless("F8-TXN-OWN authorization without a bound unit of work",
+            () => scope.RequireForWrite(unbound, WarehousePermissionKeys.Update, first));
+    var staleScopeFailures = 0;
+    foreach (var commit in new[] { true, false })
+    {
+        var outcome = commit ? "commit" : "rollback";
+        using var firstWork = BusinessUnitOfWork.Begin(connection);
+        if (commit)
+            firstWork.Commit();
+        else
+            firstWork.Dispose();
+
+        using var successor = BusinessUnitOfWork.Begin(connection);
+        try
+        {
+            scope.RequireForWrite(firstWork, WarehousePermissionKeys.Update, first);
+            Console.WriteLine($"FAIL F8-TXN-OWN stale authorization after {outcome} with a live successor");
+            staleScopeFailures++;
+        }
+        catch (InvalidOperationException)
+        {
+            Console.WriteLine($"PASS F8-TXN-OWN stale authorization after {outcome} with a live successor");
+        }
+
+        scope.RequireForWrite(successor, WarehousePermissionKeys.Update, first);
+        Check($"F8-TXN-OWN successor authorizes normally after the first unit's {outcome}",
+            (int)Execute(connection, "SELECT @@TRANCOUNT;")! == 1);
+    }
+    if (staleScopeFailures > 0)
+        throw new InvalidOperationException($"F8-TXN-OWN accepted {staleScopeFailures} stale authorization handles.");
     Check("one grant returns only that warehouse", Visible(scope, connection, first, second).SequenceEqual([first]));
     Check("unauthenticated claim cannot use stored scope", Visible(unauthenticated, connection, first, second).Length == 0);
     Authorize(first, first);
@@ -99,7 +131,7 @@ try
     Reject("01R-SCOPE-02", "nonpositive warehouse intent", "WarehouseScopeDenied", () => Authorize(first, 0));
     Reject("01R-SCOPE-03", "scope without functional Post permission", "AccessDenied", () =>
     {
-        using var unitOfWork = new UnitOfWork(connection);
+        using var unitOfWork = BusinessUnitOfWork.Begin(connection);
         scope.RequireForWrite(unitOfWork, WarehousePermissionKeys.Post, first, second);
     });
     Reject("01R-SCOPE-03", "all scope without functional Create permission", "AccessDenied", () => AuthorizeAll(WarehousePermissionKeys.Create));
@@ -142,7 +174,7 @@ static async Task CheckWriteRace(string connectionString, IDbConnection observer
     var test = specific ? "01R-SCOPE-04" : "01R-SCOPE-05";
     var description = commit ? committedDescription : "This write must roll back";
     using var writer = OpenConnection(connectionString);
-    using var work = new UnitOfWork(writer);
+    using var work = BusinessUnitOfWork.Begin(writer);
     var handler = new WarehouseSaveHandler(context, scope);
     await handler.UpdateAsync(work, new SaveRequest<WarehouseRow>
     {
@@ -181,7 +213,7 @@ static async Task CheckWarehouseExistenceLock(string connectionString, IDbConnec
     try
     {
         using var writer = OpenConnection(connectionString);
-        using var work = new UnitOfWork(writer, deferStart: true);
+        using var work = BusinessUnitOfWork.Begin(writer);
         scope.RequireForWrite(work, WarehousePermissionKeys.Update, warehouse);
 
         await using var remover = new SqlConnection(connectionString);
@@ -225,7 +257,7 @@ static async Task RejectUpdate(string connectionString, IDbConnection observer, 
     WarehouseScope scope, int warehouse, string committedDescription)
 {
     using var writer = OpenConnection(connectionString);
-    using var work = new UnitOfWork(writer);
+    using var work = BusinessUnitOfWork.Begin(writer);
     var handler = new WarehouseSaveHandler(context, scope);
     try
     {

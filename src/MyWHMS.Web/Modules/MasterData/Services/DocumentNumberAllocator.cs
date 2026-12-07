@@ -16,7 +16,7 @@ public static class DocumentNumberAllocator
         if (sequenceKey.Length > 40)
             throw new ArgumentOutOfRangeException(nameof(sequenceKey));
 
-        var connection = ActiveTransaction.Require(unitOfWork);
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         using var command = connection.CreateCommand();
 
         command.CommandText = """

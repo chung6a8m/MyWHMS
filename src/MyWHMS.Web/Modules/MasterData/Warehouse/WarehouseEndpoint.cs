@@ -2,13 +2,14 @@ using MyWHMS.WarehouseSecurity;
 using Serenity.Reporting;
 using System.Data;
 using System.Globalization;
+using MyWHMS.Common;
 using MyRow = MyWHMS.MasterData.WarehouseRow;
 
 namespace MyWHMS.MasterData.Endpoints;
 
 [Route("Services/MasterData/Warehouse/[action]")]
 [ConnectionKey(typeof(MyRow)), ServiceAuthorize(typeof(MyRow))]
-public class WarehouseEndpoint : ServiceEndpoint
+public class WarehouseEndpoint : BusinessServiceEndpoint
 {
     [HttpPost, AuthorizeCreate(typeof(MyRow))]
     public Task<SaveResponse> Create(IUnitOfWork uow, SaveRequest<MyRow> request,
