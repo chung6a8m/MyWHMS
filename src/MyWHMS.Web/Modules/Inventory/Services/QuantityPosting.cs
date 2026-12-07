@@ -5,17 +5,18 @@ using MyWHMS.WarehouseSecurity;
 namespace MyWHMS.Inventory;
 
 public sealed record QuantityPost(Guid OperationId, string DocumentType, long DocumentId,
-    DateOnly BusinessDate, IReadOnlyList<QuantityMovement> Movements, string? NegativeAdjustmentReason = null);
+    DateOnly DocumentDate, IReadOnlyList<QuantityMovement> Movements, string? NegativeAdjustmentReason = null);
 
 public sealed record QuantityMovement(long LineId, int WarehouseId, int ProductId,
-    int BaseUnitMeasureId, decimal QuantityDelta, ReservationUse? Reservation = null);
+    int BaseUnitMeasureId, decimal QuantityDelta, ReservationUse? Reservation = null,
+    decimal? AcquisitionUnitCost = null, long? OriginalLedgerId = null);
 
 public sealed record ReservationUse(long OrderId, long LineId);
 
 public sealed record QuantityPostResult(Guid OperationId, bool Replayed);
 
 /// <summary>Appends quantity movements and updates their balance in the caller's transaction.</summary>
-public sealed class QuantityPosting(IRequestContext context)
+public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock = null)
 {
     private const decimal MaxQuantity = 9999999999999.999999m;
 
@@ -42,7 +43,7 @@ public sealed class QuantityPosting(IRequestContext context)
             InventoryLocks.Acquire(connection, InventoryReservations.OrderResource(orderId), context.Localizer);
         NegativeStockPolicy.LockForPosting(connection, requestedWarehouses, context.Localizer);
 
-        var currency = InventoryMasterData.LockCurrency(connection);
+        var company = InventoryMasterData.LockCompany(connection);
         foreach (var product in orderedLines.GroupBy(x => x.ProductId).OrderBy(x => x.Key))
         {
             var identity = InventoryMasterData.LockProduct(connection, product.Key);
@@ -54,13 +55,16 @@ public sealed class QuantityPosting(IRequestContext context)
 
         var allocations = new Dictionary<ReservationUse, Allocation>();
         var balances = CalculateBalances(unitOfWork, request, orderedLines, allocations);
-        Persist(connection, request, currency, orderedLines, balances, allocations);
+        var postedAt = (clock ?? TimeProvider.System).GetUtcNow().ToUniversalTime();
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(company.BusinessTimeZone);
+        var businessDate = TimeZoneInfo.ConvertTime(postedAt, zone).Date;
+        Persist(connection, request, company, postedAt, businessDate, orderedLines, balances, allocations);
         return new(request.OperationId, Replayed: false);
     }
 
     private void ValidateRequest(QuantityPost request, QuantityMovement[]? movements)
     {
-        if (request.OperationId == Guid.Empty || request.DocumentId <= 0 || request.BusinessDate == default ||
+        if (request.OperationId == Guid.Empty || request.DocumentId <= 0 || request.DocumentDate == default ||
             request.DocumentType is not { Length: > 0 and <= 40 } ||
             request.DocumentType.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not ('-' or '_')) ||
             (request.NegativeAdjustmentReason is not null && request.DocumentType != NegativeStockPolicy.AdjustmentDocumentType) ||
@@ -82,10 +86,12 @@ public sealed class QuantityPosting(IRequestContext context)
     {
         var connection = unitOfWork.Connection;
         var existing = connection.Query<StoredOperation>("""
-            SELECT OperationId, DocumentType, DocumentId, BusinessDate, NegativeAdjustmentReason FROM dbo.InventoryOperation
+            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason
+            FROM dbo.InventoryOperation
             WHERE OperationId = @OperationId
             UNION
-            SELECT OperationId, DocumentType, DocumentId, BusinessDate, NegativeAdjustmentReason FROM dbo.InventoryOperation
+            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason
+            FROM dbo.InventoryOperation
             WHERE DocumentType = CAST(@DocumentType AS varchar(40)) AND DocumentId = @DocumentId;
             """, new { request.OperationId, request.DocumentType, request.DocumentId }).ToArray();
         if (existing.Length == 0)
@@ -101,11 +107,12 @@ public sealed class QuantityPosting(IRequestContext context)
         }
 
         if (existing.Length != 1 || existing[0] != new StoredOperation(request.OperationId,
-                request.DocumentType, request.DocumentId, request.BusinessDate.ToDateTime(TimeOnly.MinValue), request.NegativeAdjustmentReason))
+                request.DocumentType, request.DocumentId, request.DocumentDate.ToDateTime(TimeOnly.MinValue), request.NegativeAdjustmentReason))
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
 
         var storedLines = connection.Query<StoredMovement>("""
-            SELECT LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ReservationOrderId, ReservationLineId
+            SELECT LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta, ReservationOrderId, ReservationLineId,
+                AcquisitionUnitCost, OriginalLedgerId
             FROM dbo.InventoryLedger WHERE OperationId = @OperationId ORDER BY LineId;
             """, new { request.OperationId }).Select(x => x.ToMovement());
         if (!storedLines.SequenceEqual(orderedLines))
@@ -128,7 +135,7 @@ public sealed class QuantityPosting(IRequestContext context)
             InventoryLocks.Acquire(connection, FormattableString.Invariant($"Inventory:Balance:{key.WarehouseId}:{key.ProductId}"),
                 context.Localizer);
             var current = connection.Query<StockQuantities>("""
-                SELECT OnHandQuantity, ReservedQuantity FROM dbo.InventoryBalance
+                SELECT OnHandQuantity, ReservedQuantity, InventoryValue, BasisQuantity, BasisValue FROM dbo.InventoryBalance
                 WHERE WarehouseId = @WarehouseId AND ProductId = @ProductId;
                 """, new { key.WarehouseId, key.ProductId }).SingleOrDefault();
             var quantity = current?.OnHandQuantity ?? 0m;
@@ -150,8 +157,10 @@ public sealed class QuantityPosting(IRequestContext context)
                     policy.RequireForDepletion(unitOfWork, key.WarehouseId, key.ProductId, request.DocumentType,
                         request.NegativeAdjustmentReason);
             }
+            var valuation = new InventoryValuation(context.Localizer).Plan(connection, request.DocumentType,
+                current?.OnHandQuantity ?? 0, current?.InventoryValue, current?.BasisQuantity, current?.BasisValue, group.ToArray());
             balances.Add(new(key.WarehouseId, key.ProductId, group.First().BaseUnitMeasureId,
-                quantity, reserved, current is not null));
+                quantity, reserved, current is not null, valuation));
         }
         return balances;
     }
@@ -177,42 +186,57 @@ public sealed class QuantityPosting(IRequestContext context)
         allocations[use] = allocation with { RemainingQuantity = allocation.RemainingQuantity + movement.QuantityDelta };
     }
 
-    private static void Persist(IDbConnection connection, QuantityPost request, string baseCurrency,
-        QuantityMovement[] orderedLines, List<Balance> balances, Dictionary<ReservationUse, Allocation> allocations)
+    private static void Persist(IDbConnection connection, QuantityPost request, InventoryMasterData.CompanyIdentity company,
+        DateTimeOffset postedAtUtc, DateTime businessDate, QuantityMovement[] orderedLines, List<Balance> balances,
+        Dictionary<ReservationUse, Allocation> allocations)
     {
         InventoryWrites.Atomic(connection, "InventoryQuantityPost", () =>
         {
             connection.Execute("""
                 INSERT dbo.InventoryOperation
-                    (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency, NegativeAdjustmentReason)
-                VALUES (@OperationId, @DocumentType, @DocumentId, @BusinessDate, @baseCurrency, @NegativeAdjustmentReason);
+                    (OperationId, DocumentType, DocumentId, BusinessDate, BaseCurrency, NegativeAdjustmentReason,
+                     DocumentDate, PostedAtUtc)
+                VALUES (@OperationId, @DocumentType, @DocumentId, @businessDate, @BaseCurrency, @NegativeAdjustmentReason,
+                    CONVERT(date, @documentDate, 23), CAST(@postedAtUtc AS datetime2(7)));
                 """, new { request.OperationId, request.DocumentType, request.DocumentId,
-                    BusinessDate = request.BusinessDate.ToDateTime(TimeOnly.MinValue), baseCurrency, request.NegativeAdjustmentReason });
+                    businessDate, company.BaseCurrency, request.NegativeAdjustmentReason,
+                    documentDate = request.DocumentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), postedAtUtc });
 
+            var valuations = balances.SelectMany(balance => balance.Valuation.Movements).ToDictionary(line => line.LineId);
+            var ledgerIds = new Dictionary<long, long>();
             foreach (var movement in orderedLines)
             {
-                connection.Execute("""
+                var valuation = valuations[movement.LineId];
+                ledgerIds.Add(movement.LineId, connection.Query<long>("""
                     INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
-                        QuantityDelta, ReservationOrderId, ReservationLineId)
+                        QuantityDelta, ReservationOrderId, ReservationLineId, AcquisitionUnitCost, OriginalLedgerId,
+                        UnitCost, ValueDelta, PriorBasisQuantity, PriorBasisValue)
+                    OUTPUT inserted.Id
                     VALUES (@OperationId, @LineId, @WarehouseId, @ProductId, @BaseUnitMeasureId,
-                        @QuantityDelta, @ReservationOrderId, @ReservationLineId);
+                        @QuantityDelta, @ReservationOrderId, @ReservationLineId, @AcquisitionUnitCost, @OriginalLedgerId,
+                        @UnitCost, @ValueDelta, @PriorBasisQuantity, @PriorBasisValue);
                     """, new { request.OperationId, movement.LineId, movement.WarehouseId, movement.ProductId,
                         movement.BaseUnitMeasureId, movement.QuantityDelta, ReservationOrderId = movement.Reservation?.OrderId,
-                        ReservationLineId = movement.Reservation?.LineId });
+                        ReservationLineId = movement.Reservation?.LineId, movement.AcquisitionUnitCost, movement.OriginalLedgerId,
+                        valuation.UnitCost, valuation.ValueDelta, valuation.PriorBasisQuantity, valuation.PriorBasisValue }).Single());
             }
 
             foreach (var balance in balances)
             {
                 var sql = balance.Exists
                     ? """
-                        UPDATE dbo.InventoryBalance SET OnHandQuantity = @Quantity, ReservedQuantity = @Reserved
+                        UPDATE dbo.InventoryBalance SET OnHandQuantity = @Quantity, ReservedQuantity = @Reserved,
+                            InventoryValue = @Value, BasisQuantity = @BasisQuantity, BasisValue = @BasisValue
                         WHERE WarehouseId = @WarehouseId AND ProductId = @ProductId;
                         """
                     : """
-                        INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQuantity, ReservedQuantity)
-                        VALUES (@WarehouseId, @ProductId, @BaseUnitMeasureId, @Quantity, @Reserved);
+                        INSERT dbo.InventoryBalance (WarehouseId, ProductId, BaseUnitMeasureId, OnHandQuantity, ReservedQuantity,
+                            InventoryValue, BasisQuantity, BasisValue)
+                        VALUES (@WarehouseId, @ProductId, @BaseUnitMeasureId, @Quantity, @Reserved, @Value, @BasisQuantity, @BasisValue);
                         """;
-                connection.Execute(sql, balance);
+                connection.Execute(sql, new { balance.WarehouseId, balance.ProductId, balance.BaseUnitMeasureId,
+                    balance.Quantity, balance.Reserved, balance.Valuation.Value, balance.Valuation.BasisQuantity, balance.Valuation.BasisValue });
+                PersistDeficitEffects(connection, balance.Valuation, ledgerIds);
             }
             foreach (var (use, allocation) in allocations)
             {
@@ -224,23 +248,56 @@ public sealed class QuantityPosting(IRequestContext context)
         });
     }
 
+    private static void PersistDeficitEffects(IDbConnection connection, ValuationPlan valuation, Dictionary<long, long> ledgerIds)
+    {
+        foreach (var deficit in valuation.Deficits)
+        {
+            var issueLedgerId = deficit.IssueLedgerId ?? ledgerIds[deficit.IssueLineId!.Value];
+            var sql = deficit.IssueLedgerId.HasValue
+                ? """
+                    UPDATE dbo.InventoryDeficit SET RemainingQuantity = @RemainingQuantity, RemainingValue = @RemainingValue
+                    WHERE IssueLedgerId = @issueLedgerId;
+                    """
+                : """
+                    INSERT dbo.InventoryDeficit (IssueLedgerId, InitialQuantity, InitialValue, RemainingQuantity, RemainingValue)
+                    VALUES (@issueLedgerId, @InitialQuantity, @InitialValue, @RemainingQuantity, @RemainingValue);
+                    """;
+            connection.Execute(sql, new { issueLedgerId, deficit.InitialQuantity, deficit.InitialValue,
+                deficit.RemainingQuantity, deficit.RemainingValue });
+        }
+
+        foreach (var settlement in valuation.Settlements)
+        {
+            connection.Execute("""
+                INSERT dbo.InventoryValueAdjustment (ReceiptLedgerId, IssueLedgerId, CoveredQuantity, ProvisionalValue, ReceiptValue, ValueDelta)
+                VALUES (@receiptLedgerId, @issueLedgerId, @CoveredQuantity, @ProvisionalValue, @ReceiptValue, @valueDelta);
+                """, new { receiptLedgerId = ledgerIds[settlement.ReceiptLineId],
+                    issueLedgerId = settlement.IssueLedgerId ?? ledgerIds[settlement.IssueLineId!.Value],
+                    settlement.CoveredQuantity, settlement.ProvisionalValue, settlement.ReceiptValue,
+                    valueDelta = settlement.ProvisionalValue - settlement.ReceiptValue });
+        }
+    }
+
     private ValidationError Error(string code, LocalText text) => new(code, text.ToString(context.Localizer));
 
     private sealed record StoredOperation(Guid OperationId, string DocumentType, long DocumentId,
-        DateTime BusinessDate, string? NegativeAdjustmentReason);
+        DateTime DocumentDate, string? NegativeAdjustmentReason);
 
     private sealed record StoredMovement(long LineId, int WarehouseId, int ProductId, int BaseUnitMeasureId,
-        decimal QuantityDelta, long? ReservationOrderId, long? ReservationLineId)
+        decimal QuantityDelta, long? ReservationOrderId, long? ReservationLineId, decimal? AcquisitionUnitCost, long? OriginalLedgerId)
     {
         public QuantityMovement ToMovement() => new(LineId, WarehouseId, ProductId, BaseUnitMeasureId, QuantityDelta,
-            ReservationOrderId is { } orderId ? new ReservationUse(orderId, ReservationLineId!.Value) : null);
+            ReservationOrderId is { } orderId ? new ReservationUse(orderId, ReservationLineId!.Value) : null,
+            AcquisitionUnitCost, OriginalLedgerId);
     }
 
-    private sealed record StockQuantities(decimal OnHandQuantity, decimal ReservedQuantity);
+    private sealed record StockQuantities(decimal OnHandQuantity, decimal ReservedQuantity, decimal? InventoryValue,
+        decimal? BasisQuantity, decimal? BasisValue);
 
     private sealed record Allocation(int WarehouseId, int ProductId, int BaseUnitMeasureId, decimal RemainingQuantity);
 
-    private sealed record Balance(int WarehouseId, int ProductId, int BaseUnitMeasureId, decimal Quantity, decimal Reserved, bool Exists);
+    private sealed record Balance(int WarehouseId, int ProductId, int BaseUnitMeasureId, decimal Quantity, decimal Reserved,
+        bool Exists, ValuationPlan Valuation);
 }
 
 [NestedLocalTexts(Prefix = Prefix)]
@@ -257,6 +314,7 @@ internal static class InventoryTexts
     public static readonly LocalText InventoryBaseUnitLocked = "Inventory history fixes this product's base unit of measure.";
     public static readonly LocalText InventoryPhysicalLocked = "Inventory history fixes this product's physical eligibility.";
     public static readonly LocalText InventoryCurrencyLocked = "Inventory history fixes the company's base currency.";
+    public static readonly LocalText InventoryTimeZoneLocked = "Inventory history fixes the company's business time zone.";
     public static readonly LocalText ReservedStockProtected = "The movement would consume stock reserved for another sales order line.";
     public static readonly LocalText InvalidReservationConsumption = "Delivery must consume an active reservation for the same stock and quantity.";
 }

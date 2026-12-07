@@ -13,12 +13,12 @@ internal static class InventoryMasterData
         return connection.Query<ProductIdentity>(sql, new { productId }).SingleOrDefault();
     }
 
-    internal static string LockCurrency(IDbConnection connection, bool changing = false)
+    internal static CompanyIdentity LockCompany(IDbConnection connection, bool changing = false)
     {
         var sql = changing
-            ? "SELECT BaseCurrency FROM dbo.CompanySettings WITH (XLOCK, HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = 1;"
-            : "SELECT BaseCurrency FROM dbo.CompanySettings WITH (HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = 1;";
-        return connection.Query<string>(sql).Single();
+            ? "SELECT BaseCurrency, BusinessTimeZone FROM dbo.CompanySettings WITH (XLOCK, HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = 1;"
+            : "SELECT BaseCurrency, BusinessTimeZone FROM dbo.CompanySettings WITH (HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = 1;";
+        return connection.Query<CompanyIdentity>(sql).Single();
     }
 
     internal static bool HasProductHistory(IDbConnection connection, int productId) =>
@@ -29,4 +29,5 @@ internal static class InventoryMasterData
         connection.Query<int>("SELECT TOP (1) 1 FROM dbo.InventoryOperation;").Any();
 
     internal sealed record ProductIdentity(int BaseUnitMeasureId, bool Physical);
+    internal sealed record CompanyIdentity(string BaseCurrency, string BusinessTimeZone);
 }

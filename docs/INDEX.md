@@ -15,3 +15,4 @@
 - [WHMS-01R foundation hardening evidence](acceptance/WHMS-01R.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-01R-CLOSEOUT.md)
 - [WHMS-02A quantity ledger evidence](acceptance/WHMS-02A.md)
 - [WHMS-02B reservations and negative stock evidence](acceptance/WHMS-02B.md)
+- [WHMS-02C valuation evidence](acceptance/WHMS-02C.md)

@@ -25,11 +25,12 @@ internal static class NegativeStockContracts
         var poster = new QuantityPosting(operatorContext);
         var ordinaryContext = new InventoryFixtureContext(Principal(operatorId), WarehousePermissionKeys.Post);
         var ordinaryPoster = new QuantityPosting(ordinaryContext);
-        var businessDate = new DateOnly(2026, 12, 7);
+        var documentDate = new DateOnly(2026, 12, 7);
         long document = 20000;
 
         QuantityPost Request(int targetWarehouse, int item, decimal quantity, string? reason = "Count correction", string type = "NegativeAdjustment") =>
-            new(Guid.NewGuid(), type, ++document, businessDate, [new(1, targetWarehouse, item, unit, quantity)],
+            new(Guid.NewGuid(), type, ++document, documentDate,
+                [WithZeroAcquisitionCost(new(1, targetWarehouse, item, unit, quantity))],
                 NegativeAdjustmentReason: reason);
 
         QuantityPostResult Post(QuantityPosting posting, QuantityPost request)
@@ -57,6 +58,12 @@ internal static class NegativeStockContracts
         {
             Reject(assertion, error, () => Post(posting ?? poster, request));
             CheckAbsent(observer, request, assertion);
+        }
+
+        void SeedZeroBasis(int item)
+        {
+            Post(ordinaryPoster, Request(warehouse, item, 1m, reason: null, type: "GoodsReceive"));
+            Post(ordinaryPoster, Request(warehouse, item, -1m, reason: null, type: "InventoryIssue"));
         }
 
         var initial = Request(warehouse, product, -1.25m, "  Count correction  ");
@@ -92,10 +99,12 @@ internal static class NegativeStockContracts
         Set(manager, warehouse, product, false, "Deny this product");
         ExpectDenial("02B-NEG-03 product denial overrides warehouse allowance", initial);
         var inherited = Request(warehouse, ordinaryProduct, -2m);
+        SeedZeroBasis(ordinaryProduct);
         Post(poster, inherited);
         Check("02B-NEG-03 another product inherits the warehouse allowance", Balance(observer, warehouse, ordinaryProduct, unit) == -2m);
         Set(manager, warehouse, null, false, "Deny by warehouse");
         Set(manager, warehouse, product, true, "Allow this product only");
+        SeedZeroBasis(product);
         Post(poster, initial);
         Check("02B-NEG-03 exact product allowance overrides warehouse denial with one recorded stock movement",
             Balance(observer, warehouse, product, unit) == -1.25m && LedgerRows(observer, initial) == 1);
@@ -192,6 +201,7 @@ internal static class NegativeStockContracts
         var limitProduct = CreateProduct(observer, "NEG-LIMIT", unit, group);
         Set(manager, warehouse, limitProduct, true, "Allow precision fixture");
         var lowerBound = Request(warehouse, limitProduct, -largestQuantity);
+        SeedZeroBasis(limitProduct);
         Post(poster, lowerBound);
         Check("02B-NEG-07 the exact signed quantity lower bound is persisted",
             Balance(observer, warehouse, limitProduct, unit) == -largestQuantity &&

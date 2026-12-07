@@ -10,6 +10,11 @@ using Serenity.Services;
 
 internal static class InventoryFixture
 {
+    public static QuantityMovement WithZeroAcquisitionCost(QuantityMovement movement) =>
+        movement.QuantityDelta > 0 && movement.AcquisitionUnitCost is null
+            ? movement with { AcquisitionUnitCost = 0m }
+            : movement;
+
     public static WrappedConnection OpenConnection(string connectionString)
     {
         var connection = new WrappedConnection(new SqlConnection(connectionString), SqlServer2012Dialect.Instance);

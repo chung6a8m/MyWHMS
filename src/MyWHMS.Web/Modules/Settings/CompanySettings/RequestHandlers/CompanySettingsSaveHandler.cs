@@ -20,12 +20,6 @@ public class CompanySettingsSaveHandler(IRequestContext context) :
                 throw new ValidationError("CurrencyCode", nameof(Row.BaseCurrency),
                     MasterDataValidation.CurrencyCode.ToString(Localizer));
 
-            var connection = BusinessUnitOfWork.RequireActiveConnection(UnitOfWork);
-            if (InventoryMasterData.LockCurrency(connection, changing: true) != code &&
-                InventoryMasterData.HasCompanyHistory(connection))
-                throw new ValidationError(nameof(InventoryTexts.InventoryCurrencyLocked), nameof(Row.BaseCurrency),
-                    InventoryTexts.InventoryCurrencyLocked.ToString(Localizer));
-
             Row.BaseCurrency = code;
         }
 
@@ -38,6 +32,24 @@ public class CompanySettingsSaveHandler(IRequestContext context) :
         {
             throw new ValidationError("TimeZone", nameof(Row.BusinessTimeZone),
                 MasterDataValidation.TimeZone.ToString(Localizer));
+        }
+
+        var currencyAssigned = Row.IsAssigned(MyRow.Fields.BaseCurrency);
+        var zoneAssigned = Row.IsAssigned(MyRow.Fields.BusinessTimeZone);
+        if (currencyAssigned || zoneAssigned)
+        {
+            var connection = BusinessUnitOfWork.RequireActiveConnection(UnitOfWork);
+            var company = InventoryMasterData.LockCompany(connection, changing: true);
+            var currencyChanged = currencyAssigned && company.BaseCurrency != Row.BaseCurrency;
+            var zoneChanged = zoneAssigned && company.BusinessTimeZone != Row.BusinessTimeZone;
+            if ((currencyChanged || zoneChanged) && InventoryMasterData.HasCompanyHistory(connection))
+            {
+                if (currencyChanged)
+                    throw new ValidationError(nameof(InventoryTexts.InventoryCurrencyLocked), nameof(Row.BaseCurrency),
+                        InventoryTexts.InventoryCurrencyLocked.ToString(Localizer));
+                throw new ValidationError(nameof(InventoryTexts.InventoryTimeZoneLocked), nameof(Row.BusinessTimeZone),
+                    InventoryTexts.InventoryTimeZoneLocked.ToString(Localizer));
+            }
         }
 
         return base.SetInternalFieldsAsync(cancellationToken);
