@@ -202,9 +202,10 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
     private ReturnState ReadReturn(IDbConnection connection, long originalLedgerId, QuantityMovement key, bool salesReturn)
     {
         var original = connection.Query<OriginalMovement>("""
-            SELECT QuantityDelta, UnitCost, ValueDelta FROM dbo.InventoryLedger
-            WHERE Id = @originalLedgerId AND WarehouseId = @WarehouseId AND ProductId = @ProductId
-                AND BaseUnitMeasureId = @BaseUnitMeasureId AND OriginalLedgerId IS NULL;
+            SELECT ledger.QuantityDelta, ledger.UnitCost, ledger.ValueDelta FROM dbo.InventoryLedger AS ledger
+            WHERE ledger.Id = @originalLedgerId AND ledger.WarehouseId = @WarehouseId AND ledger.ProductId = @ProductId
+                AND ledger.BaseUnitMeasureId = @BaseUnitMeasureId AND ledger.OriginalLedgerId IS NULL AND ledger.ReversesLedgerId IS NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.InventoryOperation AS reversal WHERE reversal.ReversesOperationId = ledger.OperationId);
             """, new { originalLedgerId, key.WarehouseId, key.ProductId, key.BaseUnitMeasureId }).SingleOrDefault();
         if (original is not { UnitCost: decimal originalCost, ValueDelta: decimal originalValue } || originalCost < 0m ||
             (salesReturn ? original.QuantityDelta >= 0m || originalValue > 0m : original.QuantityDelta <= 0m || originalValue < 0m))
@@ -212,7 +213,8 @@ internal sealed class InventoryValuation(ITextLocalizer localizer)
 
         var usage = connection.Query<StoredReturnUsage>("""
             SELECT COALESCE(SUM(ABS(QuantityDelta)), 0) AS ReturnedQuantity, COALESCE(SUM(ABS(ValueDelta)), 0) AS ReturnedValue
-            FROM dbo.InventoryLedger WHERE OriginalLedgerId = @originalLedgerId;
+            FROM dbo.InventoryLedger AS returned WHERE OriginalLedgerId = @originalLedgerId
+                AND NOT EXISTS (SELECT 1 FROM dbo.InventoryOperation AS reversal WHERE reversal.ReversesOperationId = returned.OperationId);
             """, new { originalLedgerId }).Single();
         return new(ScaleAmount(Math.Abs(original.QuantityDelta)), ScaleAmount(Math.Abs(originalValue)), ScaleAmount(originalCost),
             ScaleAmount(usage.ReturnedQuantity), ScaleAmount(usage.ReturnedValue));

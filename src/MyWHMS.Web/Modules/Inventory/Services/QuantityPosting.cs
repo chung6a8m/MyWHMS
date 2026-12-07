@@ -5,7 +5,8 @@ using MyWHMS.WarehouseSecurity;
 namespace MyWHMS.Inventory;
 
 public sealed record QuantityPost(Guid OperationId, string DocumentType, long DocumentId,
-    DateOnly DocumentDate, IReadOnlyList<QuantityMovement> Movements, string? NegativeAdjustmentReason = null);
+    DateOnly DocumentDate, IReadOnlyList<QuantityMovement> Movements, string? NegativeAdjustmentReason = null,
+    string? ExpectedBaseCurrency = null);
 
 public sealed record QuantityMovement(long LineId, int WarehouseId, int ProductId,
     int BaseUnitMeasureId, decimal QuantityDelta, ReservationUse? Reservation = null,
@@ -44,6 +45,8 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         NegativeStockPolicy.LockForPosting(connection, requestedWarehouses, context.Localizer);
 
         var company = InventoryMasterData.LockCompany(connection);
+        if (request.ExpectedBaseCurrency is { } expectedCurrency && expectedCurrency != company.BaseCurrency)
+            throw Error(nameof(InventoryTexts.InventoryCurrencyMismatch), InventoryTexts.InventoryCurrencyMismatch);
         foreach (var product in orderedLines.GroupBy(x => x.ProductId).OrderBy(x => x.Key))
         {
             var identity = InventoryMasterData.LockProduct(connection, product.Key);
@@ -55,9 +58,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
 
         var allocations = new Dictionary<ReservationUse, Allocation>();
         var balances = CalculateBalances(unitOfWork, request, orderedLines, allocations);
-        var postedAt = (clock ?? TimeProvider.System).GetUtcNow().ToUniversalTime();
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(company.BusinessTimeZone);
-        var businessDate = TimeZoneInfo.ConvertTime(postedAt, zone).Date;
+        var (postedAt, businessDate) = InventoryMasterData.GetPostingTime(company.BusinessTimeZone, clock);
         Persist(connection, request, company, postedAt, businessDate, orderedLines, balances, allocations);
         return new(request.OperationId, Replayed: false);
     }
@@ -67,6 +68,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         if (request.OperationId == Guid.Empty || request.DocumentId <= 0 || request.DocumentDate == default ||
             request.DocumentType is not { Length: > 0 and <= 40 } ||
             request.DocumentType.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not ('-' or '_')) ||
+            request.DocumentType == InventoryReversals.DocumentType ||
             (request.NegativeAdjustmentReason is not null && request.DocumentType != NegativeStockPolicy.AdjustmentDocumentType) ||
             movements is not { Length: > 0 } || movements.Any(x => x is null || x.LineId <= 0 ||
                 x.WarehouseId <= 0 || x.ProductId <= 0 || x.BaseUnitMeasureId <= 0 ||
@@ -86,11 +88,11 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
     {
         var connection = unitOfWork.Connection;
         var existing = connection.Query<StoredOperation>("""
-            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason
+            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason, BaseCurrency
             FROM dbo.InventoryOperation
             WHERE OperationId = @OperationId
             UNION
-            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason
+            SELECT OperationId, DocumentType, DocumentId, COALESCE(DocumentDate, BusinessDate) AS DocumentDate, NegativeAdjustmentReason, BaseCurrency
             FROM dbo.InventoryOperation
             WHERE DocumentType = CAST(@DocumentType AS varchar(40)) AND DocumentId = @DocumentId;
             """, new { request.OperationId, request.DocumentType, request.DocumentId }).ToArray();
@@ -107,7 +109,8 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
         }
 
         if (existing.Length != 1 || existing[0] != new StoredOperation(request.OperationId,
-                request.DocumentType, request.DocumentId, request.DocumentDate.ToDateTime(TimeOnly.MinValue), request.NegativeAdjustmentReason))
+                request.DocumentType, request.DocumentId, request.DocumentDate.ToDateTime(TimeOnly.MinValue),
+                request.NegativeAdjustmentReason, request.ExpectedBaseCurrency ?? existing[0].BaseCurrency))
             throw Error(nameof(InventoryTexts.InventoryReplayConflict), InventoryTexts.InventoryReplayConflict);
 
         var storedLines = connection.Query<StoredMovement>("""
@@ -281,7 +284,7 @@ public sealed class QuantityPosting(IRequestContext context, TimeProvider? clock
     private ValidationError Error(string code, LocalText text) => new(code, text.ToString(context.Localizer));
 
     private sealed record StoredOperation(Guid OperationId, string DocumentType, long DocumentId,
-        DateTime DocumentDate, string? NegativeAdjustmentReason);
+        DateTime DocumentDate, string? NegativeAdjustmentReason, string BaseCurrency);
 
     private sealed record StoredMovement(long LineId, int WarehouseId, int ProductId, int BaseUnitMeasureId,
         decimal QuantityDelta, long? ReservationOrderId, long? ReservationLineId, decimal? AcquisitionUnitCost, long? OriginalLedgerId)
@@ -311,10 +314,11 @@ internal static class InventoryTexts
     public static readonly LocalText InsufficientOnHand = "The movement exceeds the on-hand quantity.";
     public static readonly LocalText InventoryReplayConflict = "The operation or source document was already posted with different details.";
     public static readonly LocalText InventoryBusy = "Inventory is busy. Retry the operation with the same identifier.";
-    public static readonly LocalText InventoryBaseUnitLocked = "Inventory history fixes this product's base unit of measure.";
+    public static readonly LocalText InventoryBaseUnitLocked = "Inventory history or a confirmed document fixes this product's base unit of measure.";
     public static readonly LocalText InventoryPhysicalLocked = "Inventory history fixes this product's physical eligibility.";
     public static readonly LocalText InventoryCurrencyLocked = "Inventory history fixes the company's base currency.";
     public static readonly LocalText InventoryTimeZoneLocked = "Inventory history fixes the company's business time zone.";
+    public static readonly LocalText InventoryCurrencyMismatch = "The confirmed currency differs from the current base currency.";
     public static readonly LocalText ReservedStockProtected = "The movement would consume stock reserved for another sales order line.";
     public static readonly LocalText InvalidReservationConsumption = "Delivery must consume an active reservation for the same stock and quantity.";
 }

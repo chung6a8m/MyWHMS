@@ -28,6 +28,20 @@ internal static class InventoryMasterData
     internal static bool HasCompanyHistory(IDbConnection connection) =>
         connection.Query<int>("SELECT TOP (1) 1 FROM dbo.InventoryOperation;").Any();
 
+    internal static bool HasConfirmedLines(IDbConnection connection, int productId) =>
+        connection.Query<int>("""
+            SELECT TOP (1) 1 FROM dbo.InventoryDocumentLine AS line
+            JOIN dbo.InventoryDocument AS document ON document.Id = line.DocumentId
+            WHERE line.ProductId = @productId AND document.State = 2;
+            """, new { productId }).Any();
+
+    internal static (DateTimeOffset Utc, DateTime BusinessDate) GetPostingTime(string businessTimeZone, TimeProvider? clock)
+    {
+        var utc = (clock ?? TimeProvider.System).GetUtcNow().ToUniversalTime();
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(businessTimeZone);
+        return (utc, TimeZoneInfo.ConvertTime(utc, zone).Date);
+    }
+
     internal sealed record ProductIdentity(int BaseUnitMeasureId, bool Physical);
     internal sealed record CompanyIdentity(string BaseCurrency, string BusinessTimeZone);
 }

@@ -19,10 +19,17 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != "Invent
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+if (Environment.GetEnvironmentVariable("MYWHMS_INVENTORY_RESTART") == "1")
+{
+    InventoryDocumentContracts.ReplayAfterRestart(connectionString);
+    return;
+}
+
 HistoricalInventoryContracts.Run(connectionString);
 InventoryValuationContracts.Run(connectionString);
 InventoryReservationContracts.Run(connectionString);
 NegativeStockContracts.Run(connectionString);
+InventoryDocumentContracts.Run(connectionString);
 using var observer = OpenConnection(connectionString);
 var first = CreateWarehouse(observer, "Quantity Fixture A");
 var second = CreateWarehouse(observer, "Quantity Fixture B");

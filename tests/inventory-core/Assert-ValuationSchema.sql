@@ -164,6 +164,11 @@ IF EXISTS (
     )
     THROW 51057, 'A deficit settlement has inconsistent value or does not match its originating issue and receipt.', 1;
 
+-- A WHMS-02D compensation can close only an unsettled original issue layer.
+DECLARE @ReversedIssues TABLE (IssueLedgerId bigint PRIMARY KEY);
+IF COL_LENGTH(N'dbo.InventoryLedger', N'ReversesLedgerId') IS NOT NULL
+    INSERT INTO @ReversedIssues EXEC(N'SELECT DISTINCT ReversesLedgerId FROM dbo.InventoryLedger WHERE ReversesLedgerId IS NOT NULL;');
+
 IF EXISTS (
     SELECT 1
     FROM dbo.InventoryDeficit AS deficit
@@ -172,13 +177,17 @@ IF EXISTS (
         SELECT IssueLedgerId, SUM(CoveredQuantity) AS CoveredQuantity, SUM(ProvisionalValue) AS CoveredValue
         FROM dbo.InventoryValueAdjustment GROUP BY IssueLedgerId
     ) AS settled ON settled.IssueLedgerId = deficit.IssueLedgerId
+    LEFT JOIN @ReversedIssues AS reversed ON reversed.IssueLedgerId = deficit.IssueLedgerId
     WHERE issue.ValueDelta IS NULL OR issue.QuantityDelta >= 0
         OR deficit.InitialQuantity <= 0 OR deficit.InitialQuantity > -issue.QuantityDelta
         OR deficit.InitialValue < 0 OR deficit.InitialValue > -issue.ValueDelta
         OR deficit.RemainingQuantity < 0 OR deficit.RemainingValue < 0
         OR (deficit.RemainingQuantity = 0 AND deficit.RemainingValue <> 0)
-        OR deficit.InitialQuantity - deficit.RemainingQuantity <> COALESCE(settled.CoveredQuantity, 0)
-        OR deficit.InitialValue - deficit.RemainingValue <> COALESCE(settled.CoveredValue, 0)
+        OR (reversed.IssueLedgerId IS NULL
+            AND (deficit.InitialQuantity - deficit.RemainingQuantity <> COALESCE(settled.CoveredQuantity, 0)
+                OR deficit.InitialValue - deficit.RemainingValue <> COALESCE(settled.CoveredValue, 0)))
+        OR (reversed.IssueLedgerId IS NOT NULL
+            AND (settled.IssueLedgerId IS NOT NULL OR deficit.RemainingQuantity <> 0 OR deficit.RemainingValue <> 0))
 )
     THROW 51058, 'A deficit layer disagrees with the outstanding quantity or provisional value derived from settlement history.', 1;
 
