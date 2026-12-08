@@ -19,6 +19,7 @@
     <Content Update=".eslintrc.json;libman.json;package.json;package-lock.json;sergen.json;tsconfig.json;tslint.json;Modules\tsconfig.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Update="**/appsettings*.machine.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Using Include="Serenity.Extensions" />
+    <InternalsVisibleTo Include="MasterDataHttp" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FluentMigrator.Runner.Firebird" Version="8.0.1" />

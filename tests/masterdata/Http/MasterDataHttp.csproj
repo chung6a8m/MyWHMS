@@ -5,6 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EnablePdfAdmissionFixture)' == 'true'">
+    <DefineConstants>$(DefineConstants);PDF_ADMISSION_FIXTURE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EnablePdfAdmissionFixture)' != 'true'">
+    <Compile Remove="PdfAdmissionFixture.cs" />
+  </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Reference Include="MyWHMS.Web" HintPath="$(SmokePublishDirectory)/MyWHMS.Web.dll" />

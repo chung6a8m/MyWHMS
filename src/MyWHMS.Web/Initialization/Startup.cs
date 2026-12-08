@@ -95,6 +95,7 @@ public partial class Startup
         });
 
         services.AddSingleton<IDataMigrations, AppServices.DataMigrations>();
+        services.AddSingleton<Attachments.AttachmentPdfProcess>();
         services.AddSingleton<INavigationModelFactory, AppServices.NavigationModelFactory>();
         services.AddSingleton<IPermissionService, AppServices.PermissionService>();
         services.AddScoped<WarehouseSecurity.WarehouseScope>();

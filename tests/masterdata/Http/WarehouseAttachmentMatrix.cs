@@ -27,7 +27,7 @@ internal static class WarehouseAttachmentMatrix
     private const string MissingOwner = "9223372036854775807";
     private const string PngName = "mẫu hàng.png";
     private static readonly byte[] Png = AttachmentFileFixtures.Png;
-    private static readonly byte[] Pdf = CreatePdf();
+    internal static readonly byte[] Pdf = CreatePdf();
 
     internal static async Task<BrowserFixture> Run(Session admin, Session actor, int adminId, int actorId, string database, CancellationToken token)
     {

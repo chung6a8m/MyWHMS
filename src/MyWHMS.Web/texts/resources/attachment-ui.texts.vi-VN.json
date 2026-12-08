@@ -34,5 +34,6 @@
   "Site.Attachments.StockAdjustment": "Phiếu điều chỉnh và hủy hàng",
   "Site.Attachments.StockCount": "Phiếu kiểm kê",
   "Site.WarehouseAttachments.Validation.InvalidAttachment": "Chọn tệp được hỗ trợ, tối đa 10 MiB, có tên tệp hợp lệ.",
+  "Site.WarehouseAttachments.Validation.AttachmentValidationBusy": "Hệ thống đang bận kiểm tra tệp PDF. Vui lòng thử tải lên lại sau ít giây.",
   "Site.WarehouseAttachments.Validation.AttachmentUnavailable": "Tệp đính kèm hoặc chứng từ sở hữu không khả dụng."
 }

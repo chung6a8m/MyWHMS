@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -21,69 +22,104 @@ internal sealed record AttachmentPdfLimits(int Pages, int CrossReferenceEntries,
     }
 }
 
-internal static class AttachmentPdfProcess
+public sealed class AttachmentPdfProcess : IDisposable
 {
     internal const string Command = "validate-warehouse-attachment-pdf";
     private const int HeapBytes = 128 * 1024 * 1024;
     private const int Accepted = 0;
     private const int Rejected = 1;
     private const int Misconfigured = 2;
-    private static readonly TimeSpan RequestBudget = TimeSpan.FromSeconds(5);
-    private static readonly SemaphoreSlim Slots = new(2);
+    private static readonly TimeSpan DefaultBudget = TimeSpan.FromSeconds(5);
+    private readonly ConcurrencyLimiter limiter;
+    private readonly TimeSpan admissionBudget;
+    private readonly TimeSpan workerBudget;
+    private readonly Action<ProcessStartInfo>? configureStart;
 
-    internal static async Task<bool> ValidateAsync(byte[] bytes, AttachmentPdfLimits limits, ILogger logger,
+    internal enum Result { Valid, Invalid, Busy }
+
+    public AttachmentPdfProcess() : this(CreateLimiter(), DefaultBudget, DefaultBudget) { }
+
+    internal AttachmentPdfProcess(ConcurrencyLimiter limiter, TimeSpan admissionBudget, TimeSpan workerBudget,
+        Action<ProcessStartInfo>? configureStart = null)
+    {
+        this.limiter = limiter;
+        this.admissionBudget = admissionBudget;
+        this.workerBudget = workerBudget;
+        this.configureStart = configureStart;
+    }
+
+    internal static ConcurrencyLimiter CreateLimiter() => new(new ConcurrencyLimiterOptions
+    {
+        PermitLimit = 2,
+        QueueLimit = 2,
+        QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+    });
+
+    internal async Task<Result> ValidateAsync(byte[] bytes, AttachmentPdfLimits limits, ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (!await Slots.WaitAsync(RequestBudget, cancellationToken))
-            throw new TimeoutException("No PDF validation process slot became available.");
+        using var lease = await AcquireAsync(cancellationToken);
+        if (lease?.IsAcquired != true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Result.Busy;
+        }
 
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(workerBudget);
+        var start = StartInfo(bytes.Length, limits);
+        configureStart?.Invoke(start);
+        using var process = Process.Start(start) ??
+            throw new InvalidOperationException("Could not start the PDF validation process.");
+        var errorDrain = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
+        var receipt = process.StandardOutput.ReadToEndAsync();
+        Task? send = null;
+        string workerReceipt;
         try
         {
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            deadline.CancelAfter(RequestBudget);
-            using var process = Process.Start(StartInfo(bytes.Length, limits)) ??
-                throw new InvalidOperationException("Could not start the PDF validation process.");
-            var errorDrain = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
-            var receipt = process.StandardOutput.ReadToEndAsync();
-            Task? send = null;
-            string workerReceipt;
-            try
-            {
-                send = process.StandardInput.BaseStream.WriteAsync(bytes.AsMemory(), deadline.Token).AsTask();
-                await send.WaitAsync(deadline.Token);
-                process.StandardInput.Close();
-                await process.WaitForExitAsync(deadline.Token);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogDebug("PDF validation exceeded its process time budget.");
-                return false;
-            }
-            catch (IOException) when (!cancellationToken.IsCancellationRequested)
-            {
-                logger.LogDebug("PDF validation process closed its input before it received the attachment.");
-                return false;
-            }
-            finally
-            {
-                Stop(process);
-                await process.WaitForExitAsync();
-                if (send is not null)
-                {
-                    try { await send; }
-                    catch (Exception error) when (error is IOException or OperationCanceledException) { }
-                }
-                await errorDrain;
-                workerReceipt = await receipt;
-            }
-
-            logger.LogDebug("PDF validation process {ProcessId} exited {ExitCode}. {Receipt}", process.Id, process.ExitCode, workerReceipt.Trim());
-            if (process.ExitCode == Misconfigured)
-                throw new InvalidOperationException("The PDF validation process did not start with the expected limits.");
-            return process.ExitCode == Accepted;
+            send = process.StandardInput.BaseStream.WriteAsync(bytes.AsMemory(), deadline.Token).AsTask();
+            await send.WaitAsync(deadline.Token);
+            process.StandardInput.Close();
+            await process.WaitForExitAsync(deadline.Token);
         }
-        finally { Slots.Release(); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("PDF validation exceeded its process time budget.");
+            return Result.Invalid;
+        }
+        catch (IOException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("PDF validation process closed its input before it received the attachment.");
+            return Result.Invalid;
+        }
+        finally
+        {
+            Stop(process);
+            await process.WaitForExitAsync();
+            if (send is not null)
+            {
+                try { await send; }
+                catch (Exception error) when (error is IOException or OperationCanceledException) { }
+            }
+            await errorDrain;
+            workerReceipt = await receipt;
+        }
+
+        logger.LogDebug("PDF validation process {ProcessId} exited {ExitCode}. {Receipt}", process.Id, process.ExitCode, workerReceipt.Trim());
+        if (process.ExitCode == Misconfigured)
+            throw new InvalidOperationException("The PDF validation process did not start with the expected limits.");
+        return process.ExitCode == Accepted ? Result.Valid : Result.Invalid;
     }
+
+    private async Task<RateLimitLease?> AcquireAsync(CancellationToken cancellationToken)
+    {
+        using var admission = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        admission.CancelAfter(admissionBudget);
+        try { return await limiter.AcquireAsync(permitCount: 1, admission.Token); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return null; }
+    }
+
+    public void Dispose() => limiter.Dispose();
 
     private static void Stop(Process process)
     {
