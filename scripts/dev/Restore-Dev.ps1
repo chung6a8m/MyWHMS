@@ -1,7 +1,10 @@
 #requires -Version 7.4
 param(
-    [string]$Workspace, [Parameter(Mandatory)][string]$BackupId, [switch]$Recover, [switch]$Start
+    [string]$Workspace, [Parameter(Mandatory)][string]$BackupId, [switch]$Recover, [switch]$Start,
+    [switch]$UseBackupRelease
 )
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DevWorkspace.psm1')
-Invoke-DevCommand -Command Restore -Workspace $Workspace -Options @{ BackupId = $BackupId; Recover = $Recover; Start = $Start }
+Invoke-DevCommand -Command Restore -Workspace $Workspace -Options @{
+    BackupId = $BackupId; Recover = $Recover; Start = $Start; UseBackupRelease = $UseBackupRelease
+}

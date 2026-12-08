@@ -127,7 +127,15 @@ function Get-ManagedProcess($Dev) {
         $_.CommandLine.EndsWith("--LaptopTrial:LifetimeToken=$($record.Token)", [StringComparison]::Ordinal)
     })
     if ($processes.Count -gt 1) { throw 'Ambiguous trial process identity. Inspect the workspace.' }
-    if (!$processes.Count) { return }
+    if (!$processes.Count) {
+        if ($record.Pid -and $record.StartTicks) {
+            $existing = Get-Process -Id $record.Pid -ErrorAction SilentlyContinue
+            if ($existing -and $existing.StartTime.ToUniversalTime().Ticks -eq $record.StartTicks) {
+                throw 'The recorded trial PID is still live but its executable or launch token cannot be verified.'
+            }
+        }
+        return
+    }
     $process = Get-Process -Id $processes[0].ProcessId -ErrorAction SilentlyContinue
     if ($process -and (!$record.StartTicks -or $process.StartTime.ToUniversalTime().Ticks -eq $record.StartTicks)) {
         $null = $process.Handle
@@ -202,7 +210,11 @@ function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
     }
     $launch.Environment['LaptopTrial__LogDirectory'] = $log
     $original = @{}
+    $launchLock = [Threading.Mutex]::new($false, "Local\MyWhmsTrialLaunch-$PID")
+    $acquired = $false
     try {
+        try { $acquired = $launchLock.WaitOne(5000) } catch [Threading.AbandonedMutexException] { $acquired = $true }
+        if (!$acquired) { throw 'Another trial app launch is preparing the environment. Retry Start.' }
         # ShellExecute detaches the app from a caller whose PowerShell streams are piped.
         # Apply this launch's environment only while creating the Windows process.
         foreach ($entry in $launch.Environment.GetEnumerator()) {
@@ -214,6 +226,8 @@ function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
         foreach ($entry in $original.GetEnumerator()) {
             [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value)
         }
+        if ($acquired) { $launchLock.ReleaseMutex() }
+        $launchLock.Dispose()
     }
     try {
         $Dev.State.Process.Pid = $process.Id

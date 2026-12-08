@@ -34,6 +34,7 @@ function Complete-DevTransition($Dev, $Database, $Release) {
 
 function Initialize-Workspace($Dev, $Options) {
     if (!$Dev.State) {
+        if ($Options.Recover) { throw 'There is no registered initialization to recover.' }
         Assert-Name $Options.Instance
         Assert-Name $Options.Database
         Assert-PortFree $Options.Port
@@ -54,6 +55,7 @@ function Initialize-Workspace($Dev, $Options) {
             throw "Workspace already has a different $key. Choose another workspace."
         }
     }
+    if ($Options.Recover) { return Resume-DevInitialization $Dev }
     Assert-NoPending $Dev
     if ($Dev.State.Release -and !$Options.Update) { return Get-WorkspaceStatus $Dev }
     if (Get-ManagedProcess $Dev) { throw 'Run Stop-Dev.ps1 before updating.' }
@@ -62,22 +64,47 @@ function Initialize-Workspace($Dev, $Options) {
     if (!$node -and $Dev.State.Release) { $node = (Get-Release $Dev $Dev.State.Release).Toolchain.NodeDirectory }
     $release = New-DevRelease $Dev $node
     if ($Dev.State.Database) {
-        Start-LocalOwner $Dev
-        Assert-Database $Dev $Dev.State.Database
-        Assert-Schema $Dev $Dev.State.Database $release -AllowSubset
-        $backup = New-DevBackup $Dev 'BeforeUpdate'
-        $database = $Dev.State.Database
-        Set-DevPending $Dev 'Update' $database $release $backup.Id
+        Invoke-WithLocalOwner $Dev {
+            $database = $Dev.State.Database
+            Assert-Database $Dev $database
+            Assert-Schema $Dev $database $release -AllowSubset
+            $backup = New-DevBackup $Dev 'BeforeUpdate'
+            Set-DevPending $Dev 'Update' $database $release $backup.Id
+            Publish-DevCandidate $Dev $database $release
+        }
     } else {
         $database = New-DatabaseIdentity $Dev -Initial
         Set-DevPending $Dev 'Initialize' $database $release
         New-LocalOwner $Dev
-        New-DevDatabase $Dev $database
+        Invoke-WithLocalOwner $Dev {
+            New-DevDatabase $Dev $database
+            Publish-DevCandidate $Dev $database $release
+        }
     }
+    Get-WorkspaceStatus $Dev
+}
+
+function Publish-DevCandidate($Dev, $Database, $Release) {
     Invoke-DevMigration $Dev $database $release
     Test-DevCandidate $Dev $database $release
     Stop-LocalOwner $Dev
     Complete-DevTransition $Dev $database $release
+}
+
+function Resume-DevInitialization($Dev) {
+    if (!$Dev.State.Pending -or $Dev.State.Pending.Action -ne 'Initialize' -or !$Dev.State.Registration) {
+        throw 'No retryable initialization. Preserve this directory for diagnosis and choose a fresh workspace and instance if ownership was never established.'
+    }
+    Assert-NoMigrationProcess $Dev
+    $release = Get-Release $Dev $Dev.State.Pending.Release -Verify
+    $database = $Dev.State.Pending.Candidate
+    Invoke-WithLocalOwner $Dev {
+        Stop-TrialProcess $Dev
+        if ((Invoke-DevSql $Dev master "SELECT COALESCE(DB_ID($(Quote-Sql $database.Name)), 0);") -eq '0') {
+            New-DevDatabase $Dev $database
+        }
+        Publish-DevCandidate $Dev $database $release
+    }
     Get-WorkspaceStatus $Dev
 }
 
@@ -174,21 +201,45 @@ function Stop-Workspace($Dev, [switch]$Force) {
     Get-WorkspaceStatus $Dev
 }
 
+function Invoke-WithLocalOwner($Dev, [scriptblock]$Action) {
+    $wasRunning = Get-LocalRunning $Dev
+    $previousToken = if ($Dev.State.Process) { $Dev.State.Process.Token }
+    try {
+        Start-LocalOwner $Dev
+        & $Action
+    } catch {
+        $failure = $_
+        try {
+            if ($Dev.State.Process -and $Dev.State.Process.Token -cne $previousToken) { Stop-TrialProcess $Dev }
+            if (!$wasRunning -and !(Get-ManagedProcess $Dev)) { Stop-LocalOwner $Dev }
+        } catch { Write-Warning "Trial cleanup after failure needs attention: $($_.Exception.Message)" }
+        throw $failure
+    }
+}
+
 function Invoke-WorkspaceRestore($Dev, $Options) {
     Assert-Initialized $Dev
     Assert-NoMigrationProcess $Dev
-    $release = Get-Release $Dev $Dev.State.Release -Verify
-    Start-LocalOwner $Dev
-    $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
     if ($Dev.State.Pending -and !$Options.Recover) { Assert-NoPending $Dev }
-    Stop-TrialProcess $Dev
-    $safety = New-DevBackup $Dev 'BeforeRestore'
-    $database = New-DatabaseIdentity $Dev
-    Set-DevPending $Dev 'Restore' $database $release $safety.Id $backup.Id
-    Restore-DevCandidate $Dev $backup $database $release
-    Test-DevCandidate $Dev $database $release
-    Stop-LocalOwner $Dev
-    Complete-DevTransition $Dev $database $release
+    $metadata = Get-BackupMetadata $Dev $Options.BackupId
+    $releaseId = if ($Options.UseBackupRelease) { $metadata.Release } else { $Dev.State.Release }
+    $release = Get-Release $Dev $releaseId -Verify
+    if ($Options.UseBackupRelease -and $release.Commit -cne $metadata.Commit) { throw 'Backup release provenance does not match.' }
+    Invoke-WithLocalOwner $Dev {
+        $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
+        Stop-TrialProcess $Dev
+        $safetyId = if ($Options.Recover -and $Dev.State.Pending -and $Dev.State.Pending.Action -eq 'Update' -and
+            $Options.BackupId -ceq $Dev.State.Pending.SafetyBackup) {
+            Write-Warning 'Using the verified pre-update backup. The interrupted database generation will be retained.'
+            $Options.BackupId
+        } else { (New-DevBackup $Dev 'BeforeRestore').Id }
+        $database = New-DatabaseIdentity $Dev
+        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id
+        Restore-DevCandidate $Dev $backup $database $release
+        Test-DevCandidate $Dev $database $release
+        Stop-LocalOwner $Dev
+        Complete-DevTransition $Dev $database $release
+    }
     if ($Options.Start) { Start-Workspace $Dev -NoBrowser }
     else { Get-WorkspaceStatus $Dev }
 }
@@ -197,24 +248,26 @@ function Invoke-WorkspaceReset($Dev, $Options) {
     Assert-NoPending $Dev
     Assert-Initialized $Dev
     $database = $Dev.State.Database
-    $description = "Prepare an empty migrated database; preserve '$($database.Name)', its uploads and all backups in '$($Dev.Root)'."
+    $paths = Get-DatabasePaths $Dev $database
+    $description = "Prepare an empty migrated database on '$($Dev.State.Instance)'. Preserve '$($database.Name)', '$($paths.Mdf)', '$($paths.Ldf)', '$($paths.Upload)' and all backups in '$($Dev.Root)'."
     if ($Options.DryRun) { return $description }
     Write-Host $description
     $confirm = $Options.ConfirmDatabase
     if (!$confirm) { $confirm = Read-Host "Type $($database.Name) to continue" }
     if ($confirm -cne $database.Name) { throw 'Reset cancelled: database name did not match.' }
     $release = Get-Release $Dev $Dev.State.Release -Verify
-    Start-LocalOwner $Dev
-    Stop-TrialProcess $Dev
-    $backup = New-DevBackup $Dev 'BeforeReset'
-    $candidate = New-DatabaseIdentity $Dev
-    Set-DevPending $Dev 'Reset' $candidate $release $backup.Id
-    Assert-FreeSpace $Dev 256MB
-    New-DevDatabase $Dev $candidate
-    Invoke-DevMigration $Dev $candidate $release
-    Test-DevCandidate $Dev $candidate $release
-    Stop-LocalOwner $Dev
-    Complete-DevTransition $Dev $candidate $release
+    Invoke-WithLocalOwner $Dev {
+        Stop-TrialProcess $Dev
+        $backup = New-DevBackup $Dev 'BeforeReset'
+        $candidate = New-DatabaseIdentity $Dev
+        Set-DevPending $Dev 'Reset' $candidate $release $backup.Id
+        Assert-FreeSpace $Dev 256MB
+        New-DevDatabase $Dev $candidate
+        Invoke-DevMigration $Dev $candidate $release
+        Test-DevCandidate $Dev $candidate $release
+        Stop-LocalOwner $Dev
+        Complete-DevTransition $Dev $candidate $release
+    }
     Get-WorkspaceStatus $Dev
 }
 

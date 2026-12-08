@@ -8,11 +8,10 @@ function Get-DevBackups($Dev) {
     if (!(Test-Path -LiteralPath $root)) { return }
     foreach ($folder in Get-ChildItem -LiteralPath $root -Directory -Force) {
         if ($folder.Name -cmatch '^[0-9a-f]{32}$') {
-            $file = Join-Path (Get-BackupFolder $Dev $folder.Name) 'backup.json'
-            if (Test-Path -LiteralPath $file) {
-                $manifest = Read-DevJson $file
-                if ($manifest.Version -eq 1 -and $manifest.Id -ceq $folder.Name -and $manifest.WorkspaceId -ceq $Dev.State.Id) { $manifest }
-            }
+            try {
+                $file = Join-Path (Get-BackupFolder $Dev $folder.Name) 'backup.json'
+                if (Test-Path -LiteralPath $file) { Get-BackupMetadata $Dev $folder.Name }
+            } catch { Write-Warning "Backup $($folder.Name) has unreadable or invalid metadata." }
         }
     }
 }
@@ -117,17 +116,25 @@ BACKUP DATABASE [$($database.Name)] TO DISK = $(Quote-Sql $file)
     $manifest
 }
 
-function Read-VerifiedBackup($Dev, [string]$BackupId, $Release) {
+function Get-BackupMetadata($Dev, [string]$BackupId) {
     $folder = Get-BackupFolder $Dev $BackupId
     $path = Join-Path $folder 'backup.json'
     if (!(Test-Path -LiteralPath $path)) { throw "No complete registered backup '$BackupId'." }
     $manifest = Read-DevJson $path
-    if ($manifest.Version -ne 1 -or $manifest.Id -cne $BackupId -or $manifest.WorkspaceId -cne $Dev.State.Id -or
-        ($manifest.Schema -join ',') -cne ($Release.Migrations -join ',')) {
-        throw 'Backup belongs to another workspace or its migration set is incompatible with this release.'
+    if ($manifest.Version -ne 1 -or $manifest.Id -cne $BackupId -or $manifest.WorkspaceId -cne $Dev.State.Id) {
+        throw 'Backup belongs to another workspace or its identity is invalid.'
     }
     Assert-Name $manifest.Database.Name
     Assert-Id $manifest.Database.Id
+    $manifest
+}
+
+function Read-VerifiedBackup($Dev, [string]$BackupId, $Release) {
+    $manifest = Get-BackupMetadata $Dev $BackupId
+    if (($manifest.Schema -join ',') -cne ($Release.Migrations -join ',')) {
+        throw 'Backup migration set is incompatible with this release.'
+    }
+    $folder = Get-BackupFolder $Dev $BackupId
     $file = Join-Path $folder 'database.bak'
     Assert-PlainPath $file
     if (!(Test-Path -LiteralPath $file -PathType Leaf) -or

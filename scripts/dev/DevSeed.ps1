@@ -65,7 +65,14 @@ SELECT (SELECT COUNT(*) FROM dbo.Warehouse) + (SELECT COUNT(*) FROM dbo.Product)
         if (!$credentials) { $credentials = Get-Credential -UserName 'admin' -Message 'Enter the current trial administrator password' }
         if (!$credentials) { throw 'Seed cancelled.' }
         $scopedCredentials = @()
-        if ($Options.CreateScopedUsers) {
+        if ($Options.ScopedCredential) {
+            $expectedUsers = 'demo-kho-tong', 'demo-kho-ban'
+            if (($Options.ScopedCredential.UserName -join ',') -cne ($expectedUsers -join ',') -or
+                @($Options.ScopedCredential | Where-Object { $_.Password.Length -lt 12 }).Count) {
+                throw 'Supply demo-kho-tong and demo-kho-ban in order, each with a password of at least 12 characters.'
+            }
+            $scopedCredentials = $Options.ScopedCredential
+        } elseif ($Options.CreateScopedUsers) {
             foreach ($name in 'demo-kho-tong','demo-kho-ban') {
                 $password = Read-Host "New password for $name" -AsSecureString
                 if ($password.Length -lt 12) { throw 'Use at least 12 characters for demo user passwords.' }
@@ -96,9 +103,17 @@ FROM dbo.Users u WHERE u.Username = $(Quote-Sql $credentials.UserName.Trim()) AN
                 Entity = @{ UserId = [int]$actorId; AllWarehouses = $true }
             }
         }
-        $manifest = Add-DemoData $Options.Profile $session $url $scopedCredentials
+        $resume = {
+            Stop-TrialProcess $Dev
+            Stop-LocalOwner $Dev
+            Start-LocalOwner $Dev
+            Start-TrialProcess $Dev $database $release $port
+            Connect-TrialUser $url $credentials
+        }
+        $manifest = Add-DemoData $Options.Profile $session $url $scopedCredentials $resume
         Stop-TrialProcess $Dev
         $manifest.Facts = Get-DevBusinessFacts $Dev $database
+        Assert-DemoCheckpoint $Dev $database $Options.Profile $manifest
         $manifest.Version = 1
         $manifest.Profile = $Options.Profile
         $manifestJson = $manifest | ConvertTo-Json -Depth 12 -Compress
@@ -113,6 +128,31 @@ IF @@ROWCOUNT <> 1 THROW 51006, 'Seed marker changed.', 1;
         Stop-TrialProcess $Dev
         Stop-LocalOwner $Dev
     }
+}
+
+function Assert-DemoCheckpoint($Dev, $Database, [string]$Profile, $Manifest) {
+    if ($Profile -eq 'MasterDataOnly') {
+        if ((Invoke-DevSql $Dev $Database.Name 'SELECT COUNT(*) FROM dbo.InventoryLedger;') -ne '0') {
+            throw 'MasterDataOnly unexpectedly created inventory movements.'
+        }
+        return
+    }
+    $product = [int]$Manifest.Products[0].Id
+    $first = [int]$Manifest.Warehouses[0]
+    $second = [int]$Manifest.Warehouses[1]
+    $observations = @(Invoke-DevSql $Dev $Database.Name @"
+SELECT CONCAT(SUM(QuantityDelta), '|', SUM(ValueDelta), '|',
+    COALESCE((SELECT SUM(RemainingQuantity) FROM dbo.InventoryReservation
+        WHERE WarehouseId = l.WarehouseId AND ProductId = $product), CAST(0 AS decimal(19,6))))
+FROM dbo.InventoryLedger l
+WHERE l.ProductId = $product AND l.WarehouseId IN ($first, $second)
+GROUP BY l.WarehouseId
+ORDER BY CASE l.WarehouseId WHEN $first THEN 1 ELSE 2 END;
+"@)
+    $expected = if ($Profile -eq 'GoldenScenario') {
+        '62.000000|620000.000000|0.000000', '28.000000|280000.000000|0.000000'
+    } else { '80.000000|800000.000000|20.000000' }
+    if (($observations -join ',') -cne ($expected -join ',')) { throw "Unexpected SQL stock checkpoint for $Profile." }
 }
 
 . (Join-Path $PSScriptRoot 'DemoData.ps1')

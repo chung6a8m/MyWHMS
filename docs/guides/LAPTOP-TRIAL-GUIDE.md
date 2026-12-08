@@ -12,6 +12,8 @@ Mở PowerShell 7.4 trở lên tại thư mục repository. Cài Git, .NET SDK 1
 
 Seed hỏi tài khoản quản trị của database thử nghiệm. Tài khoản mới là `admin`, với mật khẩu bootstrap Serene là tên framework viết thường. Dùng tài khoản bootstrap chỉ trên loopback. Sau khi đăng nhập lần đầu, đổi mật khẩu qua menu tài khoản và cập nhật email để có thể sử dụng chức năng khôi phục mật khẩu của ứng dụng. Thêm `-CreateScopedUsers` khi seed lần đầu nếu muốn nhập mật khẩu riêng cho hai tài khoản kho mẫu.
 
+Seed cấp **All Warehouses** cho tài khoản quản trị đã đăng nhập nếu chưa có quyền phạm vi này. Nếu bỏ qua seed, vào **Administration → Warehouse Scope Grants** để gán phạm vi trước khi tạo kho đầu tiên.
+
 `ReadyToOperate` tạo danh mục tiếng Việt cho 3 kho, 5 nhóm sản phẩm, 25 sản phẩm, 5 đơn vị tính, 15 quy đổi, 5 nhà cung cấp và 15 khách hàng thuộc 3 nhóm. Nước suối mẫu có hai lần nhập 100 và 50 chai theo giá gốc 10.000 VND/chai. Một đơn bán đặt 60 chai và đã giao 40. Một phiếu chuyển 30 chai đang trên đường. Một đơn bán còn ở Draft. `MasterDataOnly` bỏ bước lập chứng từ. Chỉ chạy `GoldenScenario` trên một workspace mới dành riêng cho bài kiểm tra, dùng `-Instance` riêng và các số đối chiếu trong [Golden Business Scenario](../acceptance/GOLDEN_BUSINESS_SCENARIO.md).
 
 ## Hằng ngày
@@ -46,7 +48,7 @@ Tên menu dưới đây theo giao diện tiếng Anh. Có thể chuyển ngôn n
 
 ## Backup, restore và cập nhật
 
-Dừng ứng dụng trước khi backup. Ghi lại BackupId. Nếu cần bản sao ngoài laptop, sao chép cả thư mục backup đã hoàn tất sang thiết bị được bảo vệ.
+Dừng ứng dụng trước khi backup. Ghi lại BackupId. Nếu cần bản sao ngoài laptop, sao chép cả thư mục backup đã hoàn tất sang thiết bị được bảo vệ. Đưa thư mục đó về workspace đã tạo nó để khôi phục. Lệnh Restore kiểm tra danh tính và đường dẫn workspace ban đầu.
 
 ```powershell
 .\scripts\dev\Stop-Dev.ps1
@@ -64,7 +66,7 @@ git pull --ff-only
 .\scripts\dev\Start-Dev.ps1
 ```
 
-Luôn chọn nhánh đã được cập nhật và commit trước khi pull hoặc build. Khi Update thất bại giữa migration, xem `Pending.SafetyBackup` trong Get-DevStatus và đọc log. Có thể chủ động khôi phục backup tương thích bằng `Restore-Dev.ps1 -BackupId <id> -Recover`.
+Luôn chọn nhánh đã được cập nhật và commit trước khi pull hoặc build. Khi Update thất bại giữa migration, xem `Pending.SafetyBackup` trong Get-DevStatus và đọc log. Có thể chủ động khôi phục backup tương thích bằng `Restore-Dev.ps1 -BackupId <id> -Recover`. Khi cần quay về phiên bản trước một Update đã hoàn tất, dùng thêm `-UseBackupRelease` để kiểm tra và chọn đúng runtime đã tạo backup.
 
 ## Chẩn đoán
 
@@ -74,7 +76,7 @@ Luôn chọn nhánh đã được cập nhật và commit trước khi pull ho�
 | Thiếu SQL utility | Kiểm tra `Get-Command SqlLocalDB,sqlcmd`. Cài LocalDB và công cụ SQLCMD, rồi mở lại PowerShell. |
 | Cổng bận | Xác định chương trình đang nghe bằng `Get-NetTCPConnection`. Kiểm tra workspace đã chạy hoặc chọn cổng khác cho workspace mới. |
 | Restore NuGet/npm, generator hoặc TypeScript thất bại | Xem đường dẫn build.log được in. Sửa kết nối, pin hoặc lỗi compiler được báo, rồi chạy lại Initialize. |
-| Migration hoặc restore giữa chừng | Xem `Pending`, log, và backup đã xác minh. Nếu Initialize lần đầu chưa hoàn tất, giữ thư mục để chẩn đoán và sử dụng workspace/instance riêng mới. Với database đã có, dùng recovery có xác nhận. |
+| Migration hoặc restore giữa chừng | Xem `Pending`, log và backup đã xác minh. Nếu Initialize lần đầu bị gián đoạn, thử `Initialize-Dev.ps1 -Recover`. Khi ownership chưa được ghi nhận, giữ thư mục để chẩn đoán và sử dụng workspace/instance riêng mới. Với database đã có, dùng recovery có xác nhận. |
 | App crash, mất điện hoặc chưa READY | Chạy Get-DevStatus, xem application-error.log và trạng thái LocalDB. Nếu không có Pending, chạy Stop rồi Start để làm mới tiến trình. SQL khôi phục giao dịch theo log khi mở lại database. |
 | Workspace bị khóa | Chờ lệnh đang làm việc ở cửa sổ kia hoặc kiểm tra tiến trình đó. Thử lại sau khi nó thoát. |
 | Thiếu dung lượng | Xem kích thước runtime/logs/backups. Chép backup cần giữ sang thiết bị khác và dùng Clear-DevArtifacts với ID cụ thể. |

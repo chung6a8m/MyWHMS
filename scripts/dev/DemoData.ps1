@@ -1,4 +1,4 @@
-function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentials) {
+function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentials, [scriptblock]$Resume) {
     function Post([string]$Path, $Body) { Invoke-TrialHttp $Session $Url "Services/$Path" $Body }
     function Create([string]$Path, $Entity) { (Post "$Path/Create" @{ Entity = $Entity }).EntityId }
     function Master([string]$Name, $Entity) { Create "MasterData/$Name" $Entity }
@@ -33,14 +33,20 @@ function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentia
         }
     })
     $vendorGroup = Master VendorGroup @{ Name = 'Nhà phân phối nội địa' }
+    $vendorCategory = Master VendorCategory @{ Name = 'Hàng tiêu dùng' }
+    $customerCategory = Master CustomerCategory @{ Name = 'Kênh thương mại' }
     $vendors = @(1..5 | ForEach-Object {
-        Master Vendor @{ Name = "Nhà cung cấp mẫu $_"; VendorGroupId = $vendorGroup; EmailAddress = "ncc$_@example.test" }
+        Master Vendor @{ Name = "Nhà cung cấp mẫu $_"; VendorGroupId = $vendorGroup
+            VendorCategoryId = $vendorCategory; EmailAddress = "ncc$_@example.test"
+            Street = "Lô mẫu NCC-$_"; City = 'Đà Nẵng'; State = 'Đà Nẵng'; ZipCode = '00000'; PhoneNumber = '0000000000' }
     })
     $customers = @('Bán lẻ','Đại lý','Siêu thị' | ForEach-Object {
         $name = $_
         $customerGroup = Master CustomerGroup @{ Name = $name }
         1..5 | ForEach-Object {
-            Master Customer @{ Name = "$name mẫu $_"; CustomerGroupId = $customerGroup; City = 'Đà Nẵng' }
+            Master Customer @{ Name = "$name mẫu $_"; CustomerGroupId = $customerGroup; CustomerCategoryId = $customerCategory
+                EmailAddress = "kh-$customerGroup-$_@example.test"; Street = "Lô mẫu KH-$_"
+                City = 'Đà Nẵng'; State = 'Đà Nẵng'; ZipCode = '00000'; PhoneNumber = '0000000000' }
         }
     })
     $roles = @{}
@@ -60,11 +66,14 @@ function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentia
         $scoped = $ScopedCredentials[$i]
         $secret = $scoped.GetNetworkCredential().Password
         $userId = Create 'Administration/User' @{ Username = $scoped.UserName; DisplayName = "Nhân viên kho mẫu $($i + 1)"
-            Email = "$($scoped.UserName)@example.test"; IsActive = $true; Password = $secret; PasswordConfirm = $secret }
+            Email = "$($scoped.UserName)@example.test"; Password = $secret; PasswordConfirm = $secret }
         $null = Post 'Administration/UserRole/Update' @{ UserID = $userId; Roles = @($roles['Nhân viên kho']) }
         $null = Create 'WarehouseSecurity/UserWarehouseGrant' @{ UserId = $userId; WarehouseId = $warehouses[$i]; AllWarehouses = $false }
         $scopedSession = Connect-TrialUser $Url $scoped
-        $null = Invoke-TrialHttp $scopedSession $Url 'Services/Purchasing/PurchaseOrder/List' @{}
+        $null = Invoke-TrialHttp $scopedSession $Url 'Services/MasterData/Warehouse/Retrieve' @{ EntityId = $warehouses[$i] }
+        $null = Invoke-TrialHttp $scopedSession $Url 'Services/MasterData/Warehouse/Retrieve' @{
+            EntityId = $warehouses[1 - $i]
+        } 'EntityNotFound'
         $product = $products[0]
         $null = Invoke-TrialHttp $scopedSession $Url 'Services/Purchasing/PurchaseOrder/Create' @{
             WarehouseId = $warehouses[1 - $i]; VendorId = $vendors[0]; OrderDate = [DateTime]::Today.ToString('yyyy-MM-dd')
@@ -106,10 +115,12 @@ function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentia
         $move = MoveDocument $transfer Dispatch $move 'b338c436-6200-4885-bd53-fc00411c0004'
         $result.DraftSalesOrder = (Post "$so/Create" $saleRequest).Id
     } else {
+        $Session = & $Resume
         $doc = Post "$delivery/Create" @{ SalesOrderId = $sale.Id; DocumentDate = $date; Lines = @(
             @{ LineId = '1'; SalesOrderLineId = '1'; UnitMeasureId = $units[2]; Quantity = '2' }) }
         $null = MoveDocument $delivery Post (MoveDocument $delivery Confirm $doc) 'b338c436-6200-4885-bd53-fc00411c0005'
         $move = MoveDocument $transfer Dispatch $move 'b338c436-6200-4885-bd53-fc00411c0004'
+        $Session = & $Resume
         $move = MoveDocument $transfer Receive $move 'b338c436-6200-4885-bd53-fc00411c0006'
         $return = 'Returns/CommercialReturn'
         $doc = Post "$return/Create" @{ Kind = 'SalesReturn'; SourceId = $shipment.Id; DocumentDate = $date
@@ -119,8 +130,8 @@ function Add-DemoData([string]$Profile, $Session, [string]$Url, $ScopedCredentia
         $doc = Post "$adjustment/Create" @{ Kind = 2; Reason = 'Điều chỉnh mẫu'; DocumentDate = $date
             Lines = @(@{ WarehouseId = $warehouses[1]; ProductId = $product.Id; UnitMeasureId = $product.Unit; Quantity = '2' }) }
         $null = MoveDocument $adjustment Post (MoveDocument $adjustment Confirm $doc) 'b338c436-6200-4885-bd53-fc00411c0008'
-        $doc = Post "$adjustment/Create" @{ Kind = 3; Reason = 'Hàng mẫu hỏng'; DocumentDate = $date
-            Lines = @(@{ WarehouseId = $warehouses[0]; ProductId = $product.Id; UnitMeasureId = $product.Unit; Quantity = '3' }) }
+        $doc = Post "$adjustment/Create" @{ Kind = 3; Reason = 'Hàng mẫu hỏng'; DocumentDate = $date; ScrapWarehouseId = $warehouses[0]
+            Lines = @(@{ ProductId = $product.Id; UnitMeasureId = $product.Unit; Quantity = '3' }) }
         $null = MoveDocument $adjustment Post (MoveDocument $adjustment Confirm $doc) 'b338c436-6200-4885-bd53-fc00411c0009'
         $count = 'StockCounts/StockCount'
         $doc = Post "$count/Create" @{ WarehouseId = $warehouses[1]; DocumentDate = $date
