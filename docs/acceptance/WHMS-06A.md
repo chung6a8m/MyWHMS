@@ -1,8 +1,10 @@
 # WHMS-06A cross-module assurance
 
-**LOCAL VERIFIED for cross-module assurance and the delivered parity changes — 2026-12-08.** Full G-PARITY remains **NOT_VERIFIED**. The original qualification tested application and fixtures at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The original closeout commit `25e9f5bdd2055f313a5750051490936ba163dfd1` changes only documentation relative to that tested revision. Hosted CI is outside this laptop closeout.
+**LOCAL VERIFIED — 2026-12-08.** All seven F25-02 cases and full G-PARITY passed on the laptop. See the [current closeout](#f25-02-parity-closeout) for the final candidate and evidence.
 
-The [entry cases](WHMS-06A-ENTRY.md) define the golden chain and the laptop qualification. The [parity trace](WHMS-06A-PARITY.md) records the pinned source behavior, tested target entry points and remaining differences.
+The initial cross-module qualification covered the golden scenario and the first parity outputs. The original qualification tested application and fixtures at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The original closeout commit `25e9f5bdd2055f313a5750051490936ba163dfd1` changes only documentation relative to that tested revision. Hosted CI is outside this laptop closeout.
+
+The [entry cases](WHMS-06A-ENTRY.md) define the golden chain and the laptop qualification. The [parity trace](WHMS-06A-PARITY.md) records the pinned source behavior, tested target entry points and the F25-02 mapping.
 
 ## Qualified changes
 
@@ -11,7 +13,7 @@ The [entry cases](WHMS-06A-ENTRY.md) define the golden chain and the laptop qual
 - Personal Todo exports saved list summaries and saved checklist items as localized workbooks. The export uses the account in the current session, confirms active ownership, and preserves user-entered text and item order.
 - The warehouse dashboard totals physical purchase and sales lines by partner group or category, document state and entered unit. Scope and date filters apply before aggregation. The response transports exact decimal quantities as text.
 
-## Laptop results
+## Initial laptop results
 
 Windows 10.0.26300, PowerShell 7.7.0, .NET SDK 10.0.404, Node 24.23.0, npm 11.21.3, SQL Server Express LocalDB 15.0.4382.1 at compatibility level 150, and Chrome 158.0.8127.108.
 
@@ -21,7 +23,7 @@ Windows 10.0.26300, PowerShell 7.7.0, .NET SDK 10.0.404, Node 24.23.0, npm 11.21
 | 06A-BASE-01 | 1,730 passing inventory assertions in 24 fixture processes, including golden and replay. Independent oracles exercised 35 mutation scenarios. Fresh, populated staged, direct-upgrade and repeat paths reached 27 migrations through `20261207220000`; historical paths preserved 36 and 40 fingerprint groups. | PASS |
 | 06A-BASE-02 | 1,299 HTTP/SQL assertion lines, 155 grouped Chrome checks across ten suites, and 57 separate master-data and 42 warehouse-security contract assertions. The three qualification LocalDB instances were removed and their registrations independently confirmed absent. | PASS |
 | 06A-PARITY-01 | The source inventory matched 705 pinned records. The local suite passed 32 document-print HTTP checks and saved both added PDF samples. Text extraction and page bounds passed for all ten PDFs, including the eight return regressions. The same run qualified localized Todo download and owner isolation, and the partner-classification aggregates and their warehouse filters. | PASS for the mapped checks and delivered outputs |
-| G-PARITY | Document grid and line workbooks, most master-grid spreadsheet actions, the cross-order recent line feed, and some self-service profile outputs still lack a qualified equivalent or an approved disposition. | NOT_VERIFIED |
+| G-PARITY at the initial revision | The remaining outputs moved into the seven F25-02 cases below. | NOT_VERIFIED at that revision |
 | G-DEPLOY | Linux deployment and restore drill are tracked in WHMS-06B. | NOT_VERIFIED |
 
 The local PASS covers G-BOOT, G-VENDOR, G-MIG, G-SEC, G-QTY, G-VAL, G-RES, G-NEG, G-STATE, G-IDEMP, G-TXN, G-CONC, G-REV, G-UOM, G-I18N and G-REC within the exercised cases. The locked Release build, TypeScript, Sergen drift and vendor isolation checks passed for the 551-file candidate publish. Vendor verification checked 4,858 Serenity files and both local reference pins.
@@ -58,15 +60,42 @@ The focused Windows run passed a clean Release build and a 551-file publish, Ser
 
 The tested-revision archive is `%LOCALAPPDATA%/MyWHMS/Evidence/06A-review/WHMS-06A-F25-ba1395ab5227-raw.zip`. All 58 manifest entries were rehashed. The archive includes the preceding failed preflight against the application without receipt discovery and the successful focused replay.
 
-**F25-02 — acceptance backlog recorded.** Seven implementation and qualification cases cover the four remaining parity gaps in the authoritative register. All seven remain **NOT_VERIFIED**. WHMS-06B entry requires full WHMS-06A closure, including disposition of every open G-PARITY case. [F25-02 review](https://github.com/chung6a8m/MyWHMS/pull/25#discussion_r4835066107) · [Implementation and qualification cases](WHMS-06A-PARITY.md#implementation-and-qualification-cases) · [Feature parity register](../porting/FEATURE_PARITY_MATRIX.md#whms-06a-open-parity-cases)
+## F25-02 parity closeout
+
+**LOCAL VERIFIED / G-PARITY PASS — 2026-12-08.** Tested candidate `8c9f6f693a3920455a1fb15fdcaa4b5e12a5d5c6`. All 22 local qualification groups passed, including locked publish, generated-source drift checks, fresh and upgrade migrations, warehouse security, the golden chain, exact replay and the inherited workflow checks. The combined receipt binds the inventory, HTTP and Chrome, Foundation and provenance phases to the same tested candidate. Hosted CI is outside this qualification. G-DEPLOY remains tracked in WHMS-06B. [F25-02 review](https://github.com/chung6a8m/MyWHMS/pull/25#discussion_r4835066107) · [Source trace and case contracts](WHMS-06A-PARITY.md#implementation-and-qualification-cases) · [Feature parity register](../porting/FEATURE_PARITY_MATRIX.md#whms-06a-parity-cases)
+
+| Case | Laptop evidence | Result |
+|---|---|---|
+| 06A-RECENT-LINES-01 | Independent SQL matched both scoped top-30 confirmed-line feeds, including tied dates and exact quantities and prices. HTTP checked active grants, missing View and live revocation. Chrome opened the exact PO and SO from both localized feeds. | PASS |
+| 06A-DOCUMENT-XLSX-01 | SQL reconciled the filtered header rows for all twelve document variants. HTTP verified UI paging independence, View and Export, anonymous denial and same-session warehouse revocation. Chrome downloaded filtered workbooks from the eight workflow grids. | PASS |
+| 06A-DOCUMENT-XLSX-02 | SQL reconciled saved lines for all twelve variants, including audit-only counts and historical transfer receipt revisions. Exact decimal and currency text, formula-looking input, and authorization passed. Chrome downloaded all twelve saved line workbooks. The retained downloads for the two document cases include 23 valid XLSX files. | PASS |
+| 06A-MASTER-XLSX-01 | Chrome downloaded 32 workbooks across the 16 master and settings grids in vi-VN and en-US. The fixtures compared saved data and filtered results and covered exact prices, taxes and unit conversions, party contacts, and Warehouse View, Export and grants. | PASS |
+| 06A-PROFILE-01 | SQL, HTTP and Chrome verified separate first and last names and the per-account company label against native session ownership. Fresh, populated upgrade and repeat migration paths preserved native account facts. | PASS |
+| 06A-PROFILE-02 | PNG/JPEG validation, rejected replacement, owner isolation, inactive-session denial and byte-for-byte avatar retrieval passed. A new browser session reloaded the saved avatar. | PASS |
+| 06A-PROFILE-03 | Both Chrome profile downloads contained exactly the three localized headings and one saved row. HTTP confirmed formula-like text stays literal and verified forged selectors plus anonymous and inactive denial. | PASS |
+
+The locked candidate contained 563 publish files. The inventory suite recorded 1,730 passing SQL-backed assertions in 24 fixture processes, including 84 golden and 6 replay checks. Fresh history has 28 migrations through `20261207230000`. The application acceptance log records 1,986 passing HTTP, SQL and browser assertion lines. The separately counted Chrome receipts contain 198 groups across 12 suites. Master data and warehouse security also ran 57 and 42 SQL contract assertions, respectively. Independent text extraction and page-bound checks passed on all ten downloaded PDFs.
+
+| Evidence | SHA-256 |
+|---|---|
+| `MyWHMS.Web.dll` | `0069D954A8A08C0D55364271A58003B0FF5226FF7C2FAA95002ED28C651ADEC4` |
+| Publish provenance | `53F35403A650AAAA9E16C7C598C9B86AFCB434A3518053F11264B5C08082EF7C` |
+| 22-group qualification receipt | `12E82E297BA22ECB823CB9CBE2A4A2A6453519E0EB18D64268A0AB038EE65EF9` |
+| Inventory acceptance receipt | `1DC1F71500D6DF7AD93026524573F2F435C13901244891E6DE646668A4CC3941` |
+| HTTP, SQL and Chrome acceptance receipt | `04893C3265930F7DF8B2916A0837A0CAE3E772B07712AADE5C7C69030AAC8107` |
+| Foundation receipt | `7DC7BA759DED2DC47B8195587D84ECD48E143CFBD85A98A3850D8EF5AB7ECBF6` |
+| Raw laptop ZIP | `85A7B4CCCB779A9772B55F767CFA76D7BDBBCAC07E69830FFBD31BC90164EA26` |
+| ZIP checksum manifest | `B0C28F13F9EBAF8C92B8EF80D2C6B5470C1BF830C2875271AF0BD5B157E3F738` |
+
+All 1,055 entries were rehashed from the archive at `%LOCALAPPDATA%/MyWHMS/Evidence/06A-parity/WHMS-06A-G-PARITY-8c9f6f693a39-raw.zip`. The archive includes the candidate and baseline manifests, migration and runtime receipts, Chrome downloads and workbook inspection. The closeout commit changes documentation only relative to the tested candidate.
 
 ## Reproduce the laptop run
 
 Use a committed checkout, PowerShell 7, .NET SDK 10.0.404, Node 24.23.0, npm 11.21.3, SQLCMD, SQL Server Express LocalDB and Chrome. The vendor and source inventory checks use the approved local-only references. Supply a new report directory to preserve earlier attempts. The build cache is optional. Reused builds must pass full SHA and file-inventory verification.
 
 ```powershell
-$evidence = Join-Path $env:LOCALAPPDATA 'MyWHMS/Evidence/06A-local'
+$evidence = Join-Path $env:LOCALAPPDATA 'MyWHMS/Evidence/06A-parity'
 ./tests/qualification/Invoke-Whms05R.ps1 -Increment WHMS-06A `
-    -BuildsDirectory (Join-Path $evidence 'qualified-builds') `
+    -BuildsDirectory (Join-Path $evidence 'builds') `
     -ReportDirectory (Join-Path $evidence ('qualification-' + [guid]::NewGuid().ToString('N')))
 ```

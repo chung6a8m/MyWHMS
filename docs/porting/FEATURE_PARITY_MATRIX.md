@@ -30,16 +30,18 @@ Baseline NUnit coverage includes CRUD UI for customer, vendor, product and wareh
 
 `Companies/MyCompany.cshtml.js`, `NumberSequences/NumberSequenceList.cshtml.js`, `Customers/CustomerList.cshtml.js`, `Products/ProductList.cshtml.js` and `Todos/TodoList.cshtml.js` provide client-side spreadsheet actions that consume previously loaded data. Scope applies to those underlying queries and to any dedicated export API introduced later. The movement report pivots signed movements by product, warehouse and module. The baseline implementation supplies no separate export invocation on that page.
 
-## WHMS-06A open parity cases
+## WHMS-06A parity cases
 
-The [laptop receipt](../acceptance/WHMS-06A.md) records 22/22 executed qualification checks, including the golden chain and the delivered parity outputs. Full G-PARITY remains **NOT_VERIFIED**. The rows below are part of the WHMS-06A exit criteria. [Pinned trace and qualification cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases)
+<a id="whms-06a-open-parity-cases"></a>
+
+All seven F25-02 cases passed locally. The [laptop receipt](../acceptance/WHMS-06A.md#f25-02-parity-closeout) binds each result and the 22-group qualification to the tested candidate. [Pinned trace and qualification cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases)
 
 | Use case and related register row | Source to target disposition | Acceptance cases and status |
 |---|---|---|
-| Recent line feeds · 05B-REPORT-01 | `DashboardManager/Queries/GetPurchaseDashboard.cs` and `GetSalesDashboard.cs` include the recent confirmed line feeds. Add both feeds to the scoped target dashboard. The existing classification series and order-header reports have their own coverage. | `06A-RECENT-LINES-01` · **NOT_VERIFIED** |
-| Workflow list and line XLSX · 03A, 03B, 04A–C, 05A, 05B | The twelve commercial and warehouse list pages have document-header and line spreadsheet actions. Connect equivalent XLSX outputs to MyWHMS's scoped lists and saved document editors. Report workbooks cover order summaries and ledger activity. | `06A-DOCUMENT-XLSX-01` and `06A-DOCUMENT-XLSX-02` · **NOT_VERIFIED** |
-| Master grid XLSX · 01B-SETTINGS-01, 01B-UOM-01, 01B-MASTER-01, 01B-NUMBER-01 and 01C-SEC-01 | Source master and settings grids offer Excel actions. MyWHMS implements `ListExcel` endpoints and a Warehouse toolbar entry. Add and qualify the remaining normal toolbar entry points with their source filters and native permissions. | `06A-MASTER-XLSX-01` · **NOT_VERIFIED** for the remaining grids |
-| Self-service profile · 05C-UTIL-01 | `Profiles/MyProfile.cshtml.js` and `SecurityManager` expose the actor's first name, last name, company label, avatar and profile spreadsheet. Map these outputs onto native account identity and approved profile data. The native Change Password and administrative tools retain their existing evidence. | `06A-PROFILE-01`, `06A-PROFILE-02` and `06A-PROFILE-03` · **NOT_VERIFIED**, with field and avatar policy tracked in the [exit criteria](../acceptance/WHMS-06A-PARITY.md#decisions-and-exit) |
+| Recent line feeds · 05B-REPORT-01 | The dashboard presents separate recent confirmed purchase and sales lines after applying warehouse scope. Both feeds retain entered units, exact quantities and prices, and source order links. | 06A-RECENT-LINES-01 · **PASS** |
+| Workflow list and line XLSX · 03A, 03B, 04A–C, 05A, 05B | The native workflow list and saved dialog export twelve source document variants, including historical receipt revisions and counts with zero movement. Each export checks View, Export and all applicable warehouse grants. | 06A-DOCUMENT-XLSX-01 and 06A-DOCUMENT-XLSX-02 · **PASS** |
+| Master grid XLSX · 01B-SETTINGS-01, 01B-UOM-01, 01B-MASTER-01, 01B-NUMBER-01 and 01C-SEC-01 | Native Excel toolbars export the mapped master and settings grids with filters, exact decimals and current permissions. Product Unit Conversion follows the same native action. | 06A-MASTER-XLSX-01 · **PASS** |
+| Self-service profile · 05C-UTIL-01 | The native account menu opens the actor's private profile, with separate first and last names, a company label, avatar and three-field workbook. | 06A-PROFILE-01, 06A-PROFILE-02 and 06A-PROFILE-03 · **PASS** |
 
 ## Decision boundaries from the source
 
