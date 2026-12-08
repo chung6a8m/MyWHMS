@@ -19,10 +19,13 @@ export const TransferUiTexts: {
     readonly DocumentUnavailable: string;
     readonly Draft: string;
     readonly InvalidRequest: string;
+    readonly PrintReceiptRevision: string;
     readonly Product: string;
     readonly Quantity: string;
     readonly ReceiptDate: string;
     readonly ReceiptDateOptional: string;
+    readonly ReceiptHistory: string;
+    readonly ReceiptRevision: string;
     readonly Receive: string;
     readonly Received: string;
     readonly ReceivedQuantity: string;

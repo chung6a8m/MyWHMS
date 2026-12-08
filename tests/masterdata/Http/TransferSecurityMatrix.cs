@@ -147,11 +147,14 @@ internal static class TransferSecurityMatrix
         async Task CheckReceiptHistory(params (string Revision, bool Reversed)[] expected)
         {
             var detail = Require(await actor.Post(Transfer + "/Retrieve", new { draft.Id }), "retrieve printable receipt history");
-            Check("F25-01 transfer detail lists recorded receipt date, status and committed revision in newest-first order",
-                detail.Value.TryGetProperty("ReceiptHistory", out var rows) && rows.EnumerateArray().Select(row =>
-                    (row.GetProperty("Revision").GetString(), row.GetProperty("Reversed").GetBoolean(),
-                        row.GetProperty("DocumentDate").GetString())).SequenceEqual(
-                    expected.Select(row => ((string?)row.Revision, row.Reversed, (string?)Date))));
+            const string assertion = "F25-01 transfer detail lists recorded receipt date, status and committed revision in newest-first order";
+            var actual = detail.Value.TryGetProperty("ReceiptHistory", out var rows)
+                ? rows.EnumerateArray().Select(row => (row.GetProperty("Revision").GetString(),
+                    row.GetProperty("Reversed").GetBoolean(), row.GetProperty("DocumentDate").GetString())).ToArray()
+                : [];
+            if (!actual.SequenceEqual(expected.Select(row => ((string?)row.Revision, row.Reversed, (string?)Date))))
+                throw new FixtureFailure("FAIL " + assertion);
+            Console.WriteLine("PASS " + assertion);
         }
 
         async Task GrantActions(string? except = null) => Require(await admin.Post("Administration/UserPermission/Update", new

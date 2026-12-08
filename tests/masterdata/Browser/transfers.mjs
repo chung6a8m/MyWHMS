@@ -119,6 +119,9 @@ try {
     assert.equal(received.Lines[0].TransitValue ?? null, null);
     assert.equal(received.Lines[0].ReceivedQuantity, "3.000000");
     assert.equal(received.Lines[0].ReceivedValue, "100.000000");
+    await modal().getByRole("region", { name: "Lịch sử nhập kho" }).getByRole("link", {
+        name: `In phiếu nhận, phiên bản ${replay.Revision}`, exact: true
+    }).waitFor();
     await page.screenshot({ path: join(report, "vi-received.png"), animations: "disabled" });
     pass("04A browser lost receipt acknowledgment reuses revision, operation ID and date", { request: retryRequest, replay });
 
@@ -162,10 +165,10 @@ try {
     await modal().getByLabel("Receipt date (defaults to the business date)", { exact: true }).fill(receiptDate);
     const [, replacement] = await action("Receive", "Receive", true);
     await status(4, "Received");
-    await verifyReceiptHistory(confirmed.Entity.Number, [replacement.Revision, replay.Revision]);
     await modal().getByLabel("Receipt reversal reason", { exact: true }).fill("Reverse the replacement browser receipt");
     await action("ReverseReceipt", "Reverse receipt", true);
     await status(3, "In transit");
+    await verifyReceiptHistory(confirmed.Entity.Number, [replacement.Revision, replay.Revision]);
 
     await modal().getByLabel("Dispatch reversal reason", { exact: true }).fill("Reverse browser dispatch");
     const [, reverseDispatch] = await action("ReverseDispatch", "Reverse dispatch", true);
@@ -235,6 +238,8 @@ async function verifyReceiptHistory(number, revisions) {
         const history = auditPage.getByRole("region", { name: "Receipt history" });
         await history.waitFor();
         assert.equal(await history.getByRole("link").count(), 2);
+        assert.equal(await auditPage.getByRole("link", { name: "Print receipt", exact: true }).count(), 0);
+        await auditPage.screenshot({ path: join(report, "en-historical-receipts.png"), animations: "disabled" });
         for (const revision of revisions) {
             const link = history.getByRole("link", { name: `Print receipt, revision ${revision}`, exact: true });
             const [print] = await Promise.all([auditPage.waitForEvent("popup"), link.click()]);
@@ -244,12 +249,13 @@ async function verifyReceiptHistory(number, revisions) {
                 const fact = label => print.locator("dt").filter({ hasText: label }).locator("xpath=following-sibling::dd[1]");
                 assert.equal(await fact(/^Receipt revision$/).textContent(), revision);
                 assert.equal(await fact(/^Receipt date$/).textContent(), "12/7/2026");
+                assert.equal(await fact(/^State$/).textContent(), "Reversed");
                 await print.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
             } finally {
                 await print.close();
             }
         }
-        pass("F25-01 fresh browser session discovers and distinguishes two same-day receipt prints", { revisions });
+        pass("F25-01 fresh browser session discovers two distinct reversed same-day receipt prints", { revisions });
     } finally {
         await audit.close();
     }

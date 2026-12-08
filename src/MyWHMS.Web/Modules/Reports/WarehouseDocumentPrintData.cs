@@ -167,6 +167,7 @@ internal sealed class WarehouseDocumentPrintData(IRequestContext context, IUnitO
         return new(Title(ReportText.DocumentType.TransferIn, transfer.Number),
             [(TransferText.SourceWarehouse, transfer.SourceWarehouseName), (TransferText.DestinationWarehouse, transfer.DestinationWarehouseName),
                 (TransferText.DocumentDate, Date(transfer.DocumentDate)), (TransferText.ReceiptDate, Date(receipt.DocumentDate)),
+                (TransferText.ReceiptRevision, resultingRevision.ToString(CultureInfo.InvariantCulture)),
                 (ReportText.Column.State, StockState(receipt.State))],
             [TransferText.Product, TransferText.Quantity, TransferText.ReceivedQuantity, TransferText.ReceivedValue],
             lines.Select(line => new[]

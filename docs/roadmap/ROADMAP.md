@@ -27,8 +27,8 @@ WHMS-00A and WHMS-00B were merged in [PR #1](https://github.com/chung6a8m/MyWHMS
 | WHMS-05B | Reports + dashboard — **CLOSED (LOCAL VERIFIED)** | [05B closeout](../acceptance/WHMS-05B.md) |
 | WHMS-05C | Attachments and personal Todo — **CLOSED (LOCAL VERIFIED)** | [05C closeout](../acceptance/WHMS-05C.md) |
 | WHMS-05R | Business parity hardening and qualification readiness — **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED)** | [05R acceptance](../acceptance/WHMS-05R.md) · [Closeout](../acceptance/evidence/WHMS-05R-CLOSEOUT.md) |
-| WHMS-06A | Full parity and cross-module assurance — **LOCAL VERIFIED for cross-module assurance**. Full G-PARITY remains open. [Closeout](../acceptance/WHMS-06A.md) · [Remaining parity](../acceptance/WHMS-06A-PARITY.md#remaining-coverage-boundaries) | [Closed 05R](../acceptance/evidence/WHMS-05R-CLOSEOUT.md) |
-| WHMS-06B | Linux production readiness and restore drill | 06A |
+| WHMS-06A | Full parity and cross-module assurance — **LOCAL VERIFIED for cross-module assurance and the delivered parity changes**. Full G-PARITY is **NOT_VERIFIED** pending the remaining implementation and qualification cases. [Laptop receipt](../acceptance/WHMS-06A.md) · [Remaining parity cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases) | [Closed 05R](../acceptance/evidence/WHMS-05R-CLOSEOUT.md) |
+| WHMS-06B | Linux production readiness and restore drill — **entry blocked** | Full WHMS-06A closure, including G-PARITY and disposition of every [open parity case](../porting/FEATURE_PARITY_MATRIX.md#whms-06a-open-parity-cases) |
 
 WHMS-01R was merged in [PR #8](https://github.com/chung6a8m/MyWHMS/pull/8) and closed on 2026-12-07 on the Owner-approved local verification and independent static review basis. The tested HEAD `91cddea` and merge commit `59194b1` have identical Git trees. See the [closeout receipt](../acceptance/evidence/WHMS-01R-CLOSEOUT.md) and [acceptance record](../acceptance/WHMS-01R.md). Hosted CI is outside this closeout basis and no main CI PASS is claimed.
 

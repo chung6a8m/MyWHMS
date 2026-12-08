@@ -5,6 +5,7 @@ export * from "./Transfers/WarehouseTransferDetails";
 export * from "./Transfers/WarehouseTransferLineRequest";
 export * from "./Transfers/WarehouseTransferLineView";
 export * from "./Transfers/WarehouseTransferOperationRequest";
+export * from "./Transfers/WarehouseTransferReceiptView";
 export * from "./Transfers/WarehouseTransferRequest";
 export * from "./Transfers/WarehouseTransferResponse";
 export * from "./Transfers/WarehouseTransferRow";

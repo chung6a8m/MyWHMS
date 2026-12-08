@@ -5,11 +5,11 @@ import { WarehouseReportUiTexts as text } from "../ServerTypes/Reports";
 type PrintableDocument = "PurchaseOrder" | "PurchaseReceipt" | "SalesOrder" | "SalesDelivery" |
     "TransferDispatch" | "TransferReceipt" | "StockAdjustment" | "StockCount";
 
-export function appendWarehouseDocumentPrintLink(actions: HTMLElement, kind: PrintableDocument, id?: string, revision?: string) {
+export function appendWarehouseDocumentPrintLink(actions: HTMLElement, kind: PrintableDocument, id?: string, revision?: string, label?: string) {
     if (!id || !warehousePermission("View") || !warehousePermission("Export"))
         return;
 
-    const link = el("a", "btn btn-outline-secondary", kind === "TransferReceipt" ? text.PrintReceipt : text.Print);
+    const link = el("a", "btn btn-outline-secondary", label ?? (kind === "TransferReceipt" ? text.PrintReceipt : text.Print));
     const query = new URLSearchParams({ id });
     if (revision)
         query.set("revision", revision);
