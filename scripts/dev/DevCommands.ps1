@@ -7,6 +7,9 @@ function Assert-NoPending($Dev) {
 }
 
 function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '') {
+    if ($Action -in @('Initialize', 'Reset', 'Restore')) {
+        $Dev.State.Candidates = @($Dev.State['Candidates'] | Where-Object { $_ }) + @($Candidate)
+    }
     $Dev.State.Pending = @{
         Action = $Action; Candidate = $Candidate; Release = $Release.Id
         SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; StartedUtc = [DateTime]::UtcNow.ToString('o')
@@ -16,6 +19,7 @@ function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$Ba
 
 function Complete-DevTransition($Dev, $Database, $Release) {
     if ($Database.Id -notin @($Dev.State.Databases | ForEach-Object { $_.Id })) { $Dev.State.Databases += $Database }
+    $Dev.State.Candidates = @($Dev.State['Candidates'] | Where-Object { $_ -and $_.Id -ne $Database.Id })
     $receipt = @{ AtUtc = [DateTime]::UtcNow.ToString('o'); PreviousDatabase = $Dev.State.Database
         PreviousRelease = $Dev.State.Release; Operation = $Dev.State.Pending; Database = $Database
         Release = $Release.Id; Commit = $Release.Commit; Migrations = $Release.Migrations }
@@ -39,7 +43,8 @@ function Initialize-Workspace($Dev, $Options) {
             Owner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
             Id = [guid]::NewGuid().ToString('N'); Instance = $Options.Instance; DatabaseBase = $Options.Database
             Port = $Options.Port; Registration = $null; Release = $null; Database = $null
-            Databases = @(); Last = 'NOT_INITIALIZED'; Process = $null; Pending = $null; Transition = $null; LastActionUtc = $null
+            Databases = @(); Candidates = @(); Last = 'NOT_INITIALIZED'; Process = $null; Pending = $null
+            Transition = $null; LastActionUtc = $null
         }
         Save-DevWorkspace $Dev
     }
@@ -212,6 +217,43 @@ function Invoke-WorkspaceReset($Dev, $Options) {
     Get-WorkspaceStatus $Dev
 }
 
+function Clear-WorkspaceArtifacts($Dev, $Options) {
+    Assert-NoPending $Dev
+    Assert-Initialized $Dev
+    Assert-Id $Options.Id
+    $inventory = @(Get-DevBackups $Dev)
+    if ($Options.Kind -eq 'Release') {
+        if ($Options.Id -eq $Dev.State.Release -or $Options.Id -in @($inventory | ForEach-Object { $_.Release })) {
+            throw 'The release is active or referenced by a retained backup.'
+        }
+        $null = Get-Release $Dev $Options.Id
+        $folder = Get-DevFolder $Dev "runtime/$($Options.Id)"
+    } else {
+        $target = @($inventory | Where-Object Id -ceq $Options.Id)
+        if ($target.Count -ne 1 -or $inventory.Count -lt 2) { throw 'Cannot remove an unregistered or sole backup.' }
+        $folder = Get-BackupFolder $Dev $Options.Id
+    }
+    $null = @(Get-DevInventory $folder)
+    $description = "Remove $folder ($(Get-DevDiskBytes $folder) bytes)."
+    if ($Options.DryRun) { return $description }
+    Write-Host $description
+    $confirmation = $Options.ConfirmId
+    if (!$confirmation) { $confirmation = Read-Host 'Retype the artifact ID to confirm' }
+    if ($confirmation -cne $Options.Id) { throw 'Cleanup cancelled.' }
+    if ($Options.Kind -eq 'Backup') {
+        # Prove a remaining compatible backup is intact before deleting this one.
+        $release = Get-Release $Dev $Dev.State.Release
+        $kept = $inventory | Where-Object { $_.Id -ne $Options.Id -and
+            ($_.Schema -join ',') -ceq ($release.Migrations -join ',') } | Sort-Object Utc -Descending | Select-Object -First 1
+        if (!$kept) { throw 'No other compatible backup will remain.' }
+        $wasRunning = Get-LocalRunning $Dev
+        Start-LocalOwner $Dev
+        try { $null = Read-VerifiedBackup $Dev $kept.Id $release }
+        finally { if (!$wasRunning) { Stop-LocalOwner $Dev } }
+    }
+    Remove-Item -LiteralPath $folder -Recurse -Force
+}
+
 function Invoke-DevCommand {
     param([string]$Command, [string]$Workspace, [hashtable]$Options = @{})
     $dev = Enter-DevWorkspace $Workspace -Create:($Command -eq 'Initialize')
@@ -235,6 +277,7 @@ function Invoke-DevCommand {
             'Restore' { Invoke-WorkspaceRestore $dev $Options }
             'Reset' { Invoke-WorkspaceReset $dev $Options }
             'Seed' { Invoke-WorkspaceSeed $dev $Options }
+            'Cleanup' { Clear-WorkspaceArtifacts $dev $Options }
             default { throw 'Unknown trial command.' }
         }
     } finally { $dev.Lock.Dispose() }

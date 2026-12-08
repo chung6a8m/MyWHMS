@@ -105,6 +105,7 @@ function Get-TrialEnvironment($Dev, $Database) {
     $overrides['UploadSettings__Path'] = $paths.Upload
     $overrides['SmtpSettings__PickupPath'] = Get-DevFolder $Dev "data/$($Database.Id)/mail" -Create
     $overrides['DataProtection__FolderPath'] = Get-DevFolder $Dev 'state/keys' -Create
+    $overrides['LaptopTrial__DatabaseIdentity'] = $Database.Id
     $overrides
 }
 
@@ -184,8 +185,28 @@ function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
     $Dev.State.Process = @{ Token = $token; Pid = $null; StartTicks = $null; Executable = $launch.FilePath; Port = $Port }
     $Dev.State.Last = 'STARTING'
     Save-DevWorkspace $Dev
-    $process = Start-Process @launch -RedirectStandardOutput (Join-Path $log 'application.log') -RedirectStandardError (Join-Path $log 'application-error.log') -ArgumentList @('MyWHMS.Web.dll', '--urls', (Get-TrialUrl $Dev $Port), "--LaptopTrial:LifetimeToken=$token")
+    $start = [Diagnostics.ProcessStartInfo]::new($launch.FilePath)
+    $start.WorkingDirectory = $launch.WorkingDirectory
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    foreach ($entry in $launch.Environment.GetEnumerator()) {
+        if ($null -eq $entry.Value) { $null = $start.Environment.Remove($entry.Key) }
+        else { $start.Environment[$entry.Key] = $entry.Value }
+    }
+    $start.Environment['LaptopTrial__LogDirectory'] = $log
+    foreach ($argument in @('MyWHMS.Web.dll', '--urls', (Get-TrialUrl $Dev $Port), "--LaptopTrial:LifetimeToken=$token")) {
+        $start.ArgumentList.Add($argument)
+    }
+    $process = [Diagnostics.Process]::Start($start)
     try {
+        # The app owns its log files. Dedicated pipes prevent it from keeping the caller's
+        # console or pipeline open when that PowerShell exits.
+        $process.StandardInput.Close()
+        $process.StandardOutput.Close()
+        $process.StandardError.Close()
         $Dev.State.Process.Pid = $process.Id
         $Dev.State.Process.StartTicks = $process.StartTime.ToUniversalTime().Ticks
         Save-DevWorkspace $Dev
@@ -203,7 +224,7 @@ function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
         $Dev.State.Last = 'FAILED'
         Save-DevWorkspace $Dev
         throw
-    }
+    } finally { $process.Dispose() }
 }
 
 function Stop-TrialProcess($Dev, [switch]$Force) {
@@ -229,11 +250,23 @@ function Stop-TrialProcess($Dev, [switch]$Force) {
 function Stop-LocalOwner($Dev) {
     if (!(Get-LocalRunning $Dev)) { return }
     Start-LocalOwner $Dev
-    $registered = @($Dev.State.Databases | ForEach-Object { $_.Name })
-    if ($Dev.State.Pending -and $Dev.State.Pending.Candidate) { $registered += $Dev.State.Pending.Candidate.Name }
-    $foreign = @(Invoke-DevSql $Dev master 'SELECT name FROM sys.databases WHERE database_id > 4;' |
-        Where-Object { $_ -notin $registered })
-    if ($foreign.Count) { throw "Leaving LocalDB running because it contains unregistered databases: $($foreign -join ', ')." }
+    $knownFiles = @{}
+    foreach ($database in ($Dev.State.Databases + @($Dev.State['Candidates'] | Where-Object { $_ }))) {
+        $paths = Get-DatabasePaths $Dev $database
+        $knownFiles[$database.Name] = @($paths.Mdf, $paths.Ldf)
+    }
+    $files = Invoke-DevSql $Dev master @'
+SELECT CONCAT(d.name, '|', f.physical_name)
+FROM sys.databases d JOIN sys.master_files f ON f.database_id = d.database_id
+WHERE d.database_id > 4;
+'@
+    foreach ($file in $files) {
+        $name, $path = $file.Split('|', 2)
+        if ($path -notin $knownFiles[$name]) { throw "Leaving LocalDB running because it contains an unregistered database or file: $name." }
+    }
+    if ((Invoke-DevSql $Dev master 'SELECT COUNT(*) FROM sys.dm_exec_sessions WHERE is_user_process = 1 AND session_id <> @@SPID;') -ne '0') {
+        throw 'Leaving LocalDB running because another client is connected. Close it and retry Stop.'
+    }
     $null = Invoke-DevNative SqlLocalDB @('stop', $Dev.State.Instance, '-i')
     $timer = [Diagnostics.Stopwatch]::StartNew()
     while ((Get-LocalRunning $Dev) -and $timer.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 200 }

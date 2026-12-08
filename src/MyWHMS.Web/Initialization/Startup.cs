@@ -47,7 +47,8 @@ public partial class Startup
         {
             services.AddHostedService(sp => new LaptopTrialLifetime(trialToken,
                 sp.GetRequiredService<IHostApplicationLifetime>()));
-            dpBuilder.ProtectKeysWithDpapi().SetApplicationName("MyWHMS.LaptopTrial");
+            dpBuilder.ProtectKeysWithDpapi().SetApplicationName("MyWHMS.LaptopTrial." +
+                Configuration["LaptopTrial:DatabaseIdentity"]);
         }
         if (Configuration["DataProtection:FolderPath"] is string { Length: > 0 } dpFolder)
         {
@@ -154,7 +155,9 @@ public partial class Startup
             await next();
         });
 
-        app.UseHttpsRedirection();
+        var laptopTrial = LaptopTrialToken() is not null;
+        if (!laptopTrial)
+            app.UseHttpsRedirection();
         app.UseEsmAccessControl();
         app.UseStaticFiles();
 
@@ -169,7 +172,7 @@ public partial class Startup
             endpoints.MapControllers();
         });
 
-        if (LaptopTrialToken() is null)
+        if (!laptopTrial)
             app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
     }
 
