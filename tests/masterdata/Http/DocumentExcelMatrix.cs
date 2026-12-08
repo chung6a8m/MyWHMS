@@ -14,6 +14,7 @@ internal static class DocumentExcelMatrix
         await using var sql = new SqlConnection(database);
         await sql.OpenAsync(token);
         admin.SetCulture("en-US");
+        await EnsureSalesReturn();
 
         // References come directly from SQL. Downloaded records are never used to choose an oracle row.
         foreach (var fixture in Cases())
@@ -66,6 +67,42 @@ internal static class DocumentExcelMatrix
                 results.Add(row);
             }
             return results;
+        }
+
+        async Task EnsureSalesReturn()
+        {
+            // The browser suite posts sales returns itself. Give HTTP-only qualification an equivalent saved document.
+            if ((await Query("""
+                SELECT TOP (1) [Id] FROM dbo.InventoryDocument WHERE DocumentType = 'SalesReturn' AND State IN (3, 5);
+                """)).Count > 0)
+                return;
+
+            var source = (await Query("""
+                SELECT TOP (1) delivery.DocumentId, line.LineId, line.SnapshotBaseUnitMeasureId AS UnitId
+                FROM dbo.SalesDelivery AS delivery
+                JOIN dbo.SalesOrder AS orders ON orders.Id = delivery.SalesOrderId
+                JOIN dbo.Warehouse AS warehouse ON warehouse.Id = orders.WarehouseId
+                JOIN dbo.InventoryDocument AS document ON document.Id = delivery.DocumentId AND document.State = 3
+                JOIN dbo.InventoryDocumentLine AS line ON line.DocumentId = document.Id AND line.SnapshotBaseQuantity >= 0.5
+                WHERE warehouse.Name = N'05A visible warehouse'
+                ORDER BY delivery.DocumentId, line.LineId;
+                """)).Single();
+            const string service = "Returns/CommercialReturn/";
+            var draft = await admin.Post(service + "Create", new
+            {
+                Kind = "SalesReturn", SourceId = source["DocumentId"], DocumentDate = "2026-12-07",
+                Lines = new[] { new { SourceLineId = source["LineId"],
+                    UnitMeasureId = int.Parse(source["UnitId"]!, CultureInfo.InvariantCulture), Quantity = "0.5" } }
+            });
+            Check(draft.Success, $"create sales return for HTTP-only workbook qualification ({draft.ErrorCode})");
+            var id = draft.Value.GetProperty("Id").GetString();
+            var confirmed = await admin.Post(service + "Confirm", new { Id = id, Revision = draft.Value.GetProperty("Revision").GetString() });
+            Check(confirmed.Success, $"confirm sales return workbook fixture ({confirmed.ErrorCode})");
+            var posted = await admin.Post(service + "Post", new
+            {
+                Id = id, Revision = confirmed.Value.GetProperty("Revision").GetString(), OperationId = Guid.NewGuid()
+            });
+            Check(posted.Success, $"post sales return workbook fixture ({posted.ErrorCode})");
         }
 
         async Task VerifyPrecision()

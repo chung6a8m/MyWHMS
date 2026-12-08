@@ -110,7 +110,7 @@ try {
     await page.screenshot({ path: join(directory, "historical-transactions-en.png"), animations: "disabled" });
     pass("05B browser report filters load the unvalued historical transaction and print uses the applied scope and dates", { request });
 
-    await page.goto(base);
+    await page.goto(base.href);
     await verifyRecentOrderLinks("en-US", [
         "Recent confirmed purchase order lines", "Recent confirmed sales order lines"
     ], "1,234,567,890,123.123456", "1.234567");
@@ -146,7 +146,7 @@ async function verifyRecentOrderLinks(cultureName, captions, quantity, price) {
             link.click()
         ]);
         await page.locator(".modal.show").last().getByText(order.Number, { exact: true }).waitFor();
-        await page.goto(base);
+        await page.goto(base.href);
     }
     pass(`06A-RECENT-LINES-01 browser ${cultureName} renders both scoped feeds and opens exact source orders`);
 }
