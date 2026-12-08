@@ -249,7 +249,7 @@ async function verifyReceiptHistory(number, revisions) {
                 const fact = label => print.locator("dt").filter({ hasText: label }).locator("xpath=following-sibling::dd[1]");
                 assert.equal(await fact(/^Receipt revision$/).textContent(), revision);
                 assert.equal(await fact(/^Receipt date$/).textContent(), "12/7/2026");
-                assert.equal(await fact(/^State$/).textContent(), "Reversed");
+                assert.equal(await fact(/^Status$/).textContent(), "Reversed");
                 await print.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
             } finally {
                 await print.close();
