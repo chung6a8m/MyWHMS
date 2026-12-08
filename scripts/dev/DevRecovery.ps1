@@ -31,7 +31,7 @@ function Get-RegisteredDatabaseState($Dev, $Database) {
         if (![IO.File]::Exists($file)) { throw 'A registered database file is missing. Inspect the original generation before recovery.' }
     }
     $files = @(Invoke-DevSql $Dev master @"
-SELECT CONCAT(d.state_desc, '|', f.type_desc, '|', f.physical_name)
+SELECT d.state_desc, f.type_desc, f.physical_name
 FROM sys.databases d JOIN sys.master_files f ON f.database_id = d.database_id
 WHERE d.name = $(Quote-Sql $Database.Name) AND d.database_id > 4
 ORDER BY f.file_id;

@@ -32,6 +32,26 @@ function Assert-DotNetRuntime([string]$Version) {
     $dotnet
 }
 
+function Assert-DevBuildInputs([string]$Source, [string]$AuditDirectory) {
+    $assets = Read-DevJson (Join-Path $Source 'src/MyWHMS.Web/obj/project.assets.json')
+    $dotnet = Split-Path -Parent (Get-Command dotnet -CommandType Application).Source
+    $roots = @($Source, (Join-Path $dotnet 'sdk'), (Join-Path $dotnet 'packs')) + @($assets.packageFolders.Keys)
+    $rootPatterns = @(foreach ($root in $roots) {
+        [regex]::Escape([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($root)) + '\')
+    })
+    $allowed = '^(?:' + ($rootPatterns -join '|') + ')'
+    foreach ($name in 'compiler.txt', 'typescript.txt', 'publish.txt') {
+        $lines = @(Get-Content -LiteralPath (Join-Path $AuditDirectory $name))
+        if (!$lines.Count) { throw "Build input audit is empty: $name." }
+        foreach ($line in $lines) {
+            $inputPath = $line.Split('|', 2)[0]
+            if (![IO.Path]::IsPathFullyQualified($inputPath) -or [IO.Path]::GetFullPath($inputPath) -notmatch $allowed) {
+                throw "Build input is outside the source snapshot, SDK and NuGet caches: $inputPath."
+            }
+        }
+    }
+}
+
 function New-DevRelease($Dev, [string]$NodeDirectory) {
     Push-Location -LiteralPath $script:Repository
     $originalPath = $env:PATH
@@ -77,13 +97,7 @@ function New-DevRelease($Dev, [string]$NodeDirectory) {
         & (Join-Path $source 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
         dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @audit *>> $log
         if ($LASTEXITCODE -ne 0) { throw "Release publish failed. See $log." }
-        $checkout = [regex]::Escape($script:Repository.Replace('\', '/') + '/')
-        foreach ($name in 'compiler.txt', 'typescript.txt', 'publish.txt') {
-            $paths = @(Get-Content -LiteralPath (Join-Path $folder $name))
-            if (!$paths.Count -or ($paths.Replace('\', '/') -match "(?i)^$checkout")) {
-                throw "An audit report is empty or references the live checkout: $name."
-            }
-        }
+        Assert-DevBuildInputs $source $folder
         foreach ($inputFile in $inputs) {
             $path = Join-Path $source $inputFile.Path
             if (!(Test-Path -LiteralPath $path -PathType Leaf) -or

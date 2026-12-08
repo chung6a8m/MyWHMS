@@ -16,7 +16,7 @@ This gate qualifies the Windows laptop workflow. The [Golden Business Scenario](
 | DEV-10 | Interrupted seed and recovery, real SQL | **PASS**. Interrupted seed exposed pending recovery, and the verified pre-seed backup was restored to a new generation. |
 | DEV-11 | Scoped accounts allow and deny native operations, real SQL/HTTP | **PASS**. Two scoped demo users retrieved their own warehouse and were denied the other warehouse and unauthorized purchase requests. |
 | DEV-12 | SQL FULL and upload checkpoint, real SQL | **PASS**. Native FULL `CHECKSUM`, `VERIFYONLY`, SHA-256, manifest and consistent upload checkpoint. |
-| DEV-13 | T1 to T2, then staged restore of T1, real SQL | **PASS**. Restored T1 and preserved distinct T2. Reconciled SQL and linked PNG, copied the upload, and continued posting on restored T1. |
+| DEV-13 | T1 to T2, staged restore and offline recovery, real SQL | **PASS**. Restored T1 and preserved distinct T2. Reconciled SQL and linked PNG, copied the upload, and continued posting on restored T1. F27 also checks the case of an offline active generation with no pending update. |
 | DEV-14 | Tampered, missing and incompatible artifacts fail before activation, real SQL | **PASS**. Tampered, missing and schema-incompatible backup rejections preserved the active generation. |
 | DEV-15 | Reset dry run and refused confirmation leave data, real SQL | **PASS**. Dry run and declined confirmation preserved data and identity. |
 | DEV-16 | Controlled reset, retained generation and actual safety-backup restore, real SQL | **PASS**. Reset selected a fresh generation, kept the safety backup and restored the original Draft. |
@@ -24,7 +24,7 @@ This gate qualifies the Windows laptop workflow. The [Golden Business Scenario](
 | DEV-18 | Update advances release and preserves data, real SQL | **PASS**. Update selected a new release and retained the database ID. Explicit restore selected the retained source release and isolated database. |
 | DEV-19 | Build and migration failure leave activation unchanged, real SQL | **PASS**. Injected real build failure, failed pinned-toolchain preflight and offline SQL migration failure. Prior release remained selected. Exact safety backup recovered. |
 | DEV-20 | Workspace lock denies conflicting commands, automated | **PASS**. Concurrent Stop and Reset were rejected while the workspace lock was held. |
-| DEV-21 | Stale state, interrupted restore and reboot, automated/real SQL/manual laptop | **NOT_VERIFIED**. Stale PID and interrupted restore passed, including retry of an interrupted pre-update recovery while SQL remained offline. Owner reboot remains open. |
+| DEV-21 | Stale state, interrupted restore and reboot, automated/real SQL/manual laptop | **NOT_VERIFIED**. Stale PID and interrupted restore passed, including retry of pre-update recovery and the F27 case with no pending update. Owner reboot remains open. |
 | DEV-22 | Golden scenario and Owner UI journey, real SQL/browser | **PASS**. Golden completed with two app/LocalDB resume checkpoints and independent persisted totals. Chrome captured the native trial journey. Owner walkthrough remains open under DEV-24. |
 | DEV-23 | Ten cycles and resource measurements, automated/manual laptop | **PASS**. Ten cycles plus measured business working set and verified force stop. Each controlled stop released the app and its LocalDB. |
 | DEV-24 | Owner replays runbook without IDE, manual laptop | **NOT_VERIFIED**. Owner replay of the Vietnamese runbook without an IDE remains open. |
