@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { StockAdjustmentColumns, StockAdjustmentRow, StockAdjustmentService } from "../ServerTypes/Adjustments";
 import { adjustmentKind, adjustmentStatus, canEditAdjustmentDraft, openStockAdjustment } from "./StockAdjustmentDialog";
 
@@ -10,7 +11,7 @@ class StockAdjustmentGrid extends EntityGrid<StockAdjustmentRow> {
     protected override getService() { return StockAdjustmentService.baseUrl; }
 
     protected override getButtons() {
-        const buttons = super.getButtons();
+        const buttons = appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "StockAdjustment");
         return canEditAdjustmentDraft("Create") ? buttons : buttons.filter(button => !button.cssClass?.includes("add-button"));
     }
 

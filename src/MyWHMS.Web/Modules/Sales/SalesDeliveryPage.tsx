@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { SalesDeliveryColumns, SalesDeliveryRow, SalesDeliveryService } from "../ServerTypes/Sales";
 import { openSalesDelivery } from "./SalesDeliveryDialog";
 import { deliveryStatus, warehousePermission } from "./SalesDialog";
@@ -9,6 +10,10 @@ class SalesDeliveryGrid extends EntityGrid<SalesDeliveryRow> {
     protected override getColumnsKey() { return SalesDeliveryColumns.columnsKey; }
     protected override getRowDefinition() { return SalesDeliveryRow; }
     protected override getService() { return SalesDeliveryService.baseUrl; }
+
+    protected override getButtons() {
+        return appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "SalesDelivery");
+    }
 
     protected override getColumns() {
         const columns = super.getColumns();

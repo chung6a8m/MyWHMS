@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { PurchaseOrderColumns, PurchaseOrderRow, PurchaseOrderService } from "../ServerTypes/Purchasing";
 import { openPurchaseOrder } from "./PurchaseOrderDialog";
 import { orderStatus } from "./PurchasingDialog";
@@ -9,6 +10,10 @@ class PurchaseOrderGrid extends EntityGrid<PurchaseOrderRow> {
     protected override getColumnsKey() { return PurchaseOrderColumns.columnsKey; }
     protected override getRowDefinition() { return PurchaseOrderRow; }
     protected override getService() { return PurchaseOrderService.baseUrl; }
+
+    protected override getButtons() {
+        return appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "PurchaseOrder");
+    }
 
     protected override getColumns() {
         const columns = super.getColumns();

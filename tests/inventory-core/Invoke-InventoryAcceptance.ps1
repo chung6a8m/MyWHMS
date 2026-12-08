@@ -102,9 +102,11 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-04C' { '20261207050000', '20261207180000' }
     'WHMS-04R' { '20261207050000', '20261207190000' }
     'WHMS-05A' { '20261207050000', '20261207200000' }
-    { $_ -in 'WHMS-05R', 'WHMS-06A' } { '20261207050000', '20261207220000' }
+    'WHMS-05R' { '20261207050000', '20261207220000' }
+    'WHMS-06A' { '20261207050000', '20261207230000' }
 }
-$candidateMigrations = if ($withCollaboration) { '20261207200000', '20261207210000', $migration }
+$candidateMigrations = if ($withGolden) { '20261207200000', '20261207210000', '20261207220000', $migration }
+    elseif ($withCollaboration) { '20261207200000', '20261207210000', $migration }
     elseif ($withWarehouseHardening) { $migration }
     elseif ($withCount) { '20261207170000', $migration }
     elseif ($withAdjustment) { '20261207150000', $migration }

@@ -143,24 +143,7 @@ internal sealed class WarehouseDocumentPrintData(IRequestContext context, IUnitO
             return null;
 
         // Resolve the specific committed receipt even after compensation or a later receipt.
-        var lines = work.Connection.Query<PrintedTransferReceiptLine>("""
-            SELECT document.DocumentDate, CONVERT(int, document.State) AS State,
-                document.ConfirmedCurrency, product.Name AS ProductName,
-                inputUnit.Name AS UnitName, baseUnit.Name AS BaseUnitName,
-                CONVERT(varchar(40), line.Quantity) AS Quantity,
-                CONVERT(varchar(40), movement.QuantityDelta) AS ReceivedQuantity,
-                CONVERT(varchar(40), movement.ValueDelta) AS ReceivedValue
-            FROM dbo.WarehouseTransferCommand AS command
-            JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
-                AND document.PostedOperationId = command.OperationId
-            JOIN dbo.InventoryDocumentLine AS line ON line.DocumentId = document.Id
-            JOIN dbo.InventoryLedger AS movement ON movement.OperationId = command.OperationId AND movement.LineId = line.LineId
-            JOIN dbo.Product AS product ON product.Id = line.ProductId
-            JOIN dbo.UnitMeasure AS inputUnit ON inputUnit.Id = line.UnitMeasureId
-            JOIN dbo.UnitMeasure AS baseUnit ON baseUnit.Id = line.SnapshotBaseUnitMeasureId
-            WHERE command.TransferId = @id AND command.InputRevision = @inputRevision AND command.Action = @receive
-            ORDER BY line.LineId;
-            """, new { id, inputRevision = resultingRevision - 1, receive = (int)TransferAction.Receive }).ToArray();
+        var lines = WarehouseTransferReader.ReceiptLines(work, id, resultingRevision);
         if (lines.Length == 0)
             return null;
         var receipt = lines[0];
@@ -175,19 +158,6 @@ internal sealed class WarehouseDocumentPrintData(IRequestContext context, IUnitO
                 line.ProductName, Amount(line.Quantity, line.UnitName), Amount(line.ReceivedQuantity, line.BaseUnitName),
                 Amount(line.ReceivedValue, line.ConfirmedCurrency)
             }).ToArray(), ReversalNote(receipt.State));
-    }
-
-    private sealed class PrintedTransferReceiptLine
-    {
-        public DateTime DocumentDate { get; init; }
-        public int State { get; init; }
-        public string? ConfirmedCurrency { get; init; }
-        public string? ProductName { get; init; }
-        public string? UnitName { get; init; }
-        public string? BaseUnitName { get; init; }
-        public string? Quantity { get; init; }
-        public string? ReceivedQuantity { get; init; }
-        public string? ReceivedValue { get; init; }
     }
 
     private WarehouseDocumentPrintModel Adjustment(long id)

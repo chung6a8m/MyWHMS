@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { StockCountColumns, StockCountRow, StockCountService } from "../ServerTypes/StockCounts";
 import { canEditStockCountDraft, openStockCount, stockCountStatus } from "./StockCountDialog";
 
@@ -10,7 +11,7 @@ class StockCountGrid extends EntityGrid<StockCountRow> {
     protected override getService() { return StockCountService.baseUrl; }
 
     protected override getButtons() {
-        const buttons = super.getButtons();
+        const buttons = appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "StockCount");
         return canEditStockCountDraft("Create") ? buttons : buttons.filter(button => !button.cssClass?.includes("add-button"));
     }
 

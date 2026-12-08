@@ -27,6 +27,8 @@ public static partial class ESM
     public const string LoginPage = "~/esm/Modules/Membership/Account/Login/LoginPage.js";
     /// <summary>The module path for the <c>NumberSequencePage</c> entry point.</summary>
     public const string NumberSequencePage = "~/esm/Modules/Settings/NumberSequence/NumberSequencePage.js";
+    /// <summary>The module path for the <c>PersonalProfilePage</c> entry point.</summary>
+    public const string PersonalProfilePage = "~/esm/Modules/Membership/PersonalProfile/PersonalProfilePage.js";
     /// <summary>The module path for the <c>PersonalTodoPage</c> entry point.</summary>
     public const string PersonalTodoPage = "~/esm/Modules/Todo/PersonalTodoPage.js";
     /// <summary>The module path for the <c>ProductGroupPage</c> entry point.</summary>
@@ -257,6 +259,13 @@ public static partial class ESM
                     /// <summary>The module path for the <c>SignUpPage</c> entry point.</summary>
                     public const string SignUpPage = "~/esm/Modules/Membership/Account/SignUp/SignUpPage.js";
                 }
+            }
+
+            /// <summary>Provides module entry points in the <c>Modules/Membership/PersonalProfile</c> folder.</summary>
+            public static partial class PersonalProfile
+            {
+                /// <summary>The module path for the <c>PersonalProfilePage</c> entry point.</summary>
+                public const string PersonalProfilePage = "~/esm/Modules/Membership/PersonalProfile/PersonalProfilePage.js";
             }
         }
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -76,6 +77,7 @@ try {
     assert.equal(initial.Entity.Total, "220.000000");
     assert.equal(initial.Lines[0].ReservedQuantity, "6.000000");
     pass("03B-UI-01 Vietnamese confirmation freezes exact tax and reserves six base units", { tax: initial.Entity.TaxAmount });
+    await documentLineWorkbook(page, "SalesOrder", order.Id, report);
 
     await Promise.all([page.waitForURL(candidate => candidate.pathname === `/${delivery}`),
         modal().getByRole("link", { name: local.delivery }).click()]);
@@ -90,6 +92,7 @@ try {
     await modal().getByText(/^-16,000000 /).waitFor();
     await page.screenshot({ path: join(report, "vi-delivery-posted.png") });
     pass("03B-UI-01 partial delivery costs eight per base unit despite the selling price", { value: firstPost.Lines[0].StockValue });
+    await documentLineWorkbook(page, "SalesDelivery", first.Id, report);
 
     await open(delivery, "vi-VN");
     await page.locator(".add-button:visible").click();
@@ -141,6 +144,9 @@ try {
     await page.screenshot({ path: join(report, "en-sales-order-closed.png") });
     pass("03B-UI-01 reverse restores allocation and short close releases four units while preserving two delivered",
         { delivered: closed.Lines[0].DeliveredQuantity, released: closed.Lines[0].ReleasedQuantity });
+    await documentListWorkbook(page, so, "SalesOrder", initial.Entity.Number, report);
+    await documentListWorkbook(page, delivery, "SalesDelivery", firstPost.Entity.Number, report);
+    pass("06A-DOCUMENT-XLSX Chrome uses the filtered sales and delivery grids and both saved Vietnamese editors");
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
     const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate delivery product",

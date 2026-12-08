@@ -41,6 +41,28 @@
                 <tbody></tbody>
             </table>
         </div>
+        @foreach (var (id, title) in new[] {
+            ("RecentPurchaseLines", WarehouseReportUiTexts.RecentPurchaseLines),
+            ("RecentSalesLines", WarehouseReportUiTexts.RecentSalesLines) })
+        {
+            var captionId = id + "Caption";
+            <div class="table-responsive mt-4" role="region" aria-labelledby="@captionId" tabindex="0" hidden>
+                <table id="@id" class="table table-striped align-middle mb-0">
+                    <caption id="@captionId" class="caption-top">@Text(title)</caption>
+                    <thead><tr>
+                        <th scope="col">@Text(WarehouseReportUiTexts.Column.Number)</th>
+                        <th scope="col">@Text(WarehouseReportUiTexts.RecentOrderDate)</th>
+                        <th scope="col">@Text(WarehouseReportUiTexts.Warehouse)</th>
+                        <th scope="col">@Text(WarehouseReportUiTexts.Column.Party)</th>
+                        <th scope="col">@Text(WarehouseReportUiTexts.Column.Product)</th>
+                        <th scope="col">@Text(WarehouseReportUiTexts.DashboardClassification.Unit)</th>
+                        <th scope="col" class="text-end">@Text(WarehouseReportUiTexts.Column.Quantity)</th>
+                        <th scope="col" class="text-end">@Text(WarehouseReportUiTexts.RecentUnitPrice)</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        }
     </section>
     @Html.ModulePageInit(ESM.DashboardPage)
 }

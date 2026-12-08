@@ -104,10 +104,13 @@ try {
     } else { $receipt.checks.inventory = @{ status = 'NOT_VERIFIED'; reason = 'A required qualified build failed.' } }
 
     if ($receipt.checks["build-$candidate"].status -eq 'PASS') {
-        $migrations = @(3..22 | ForEach-Object { [long](20261207000000 + $_ * 10000) })
+        $completeParity = $Increment -eq 'WHMS-06A'
+        $lastMigration = if ($completeParity) { 23 } else { 22 }
+        $migrations = @(3..$lastMigration | ForEach-Object { [long](20261207000000 + $_ * 10000) })
         Invoke-QualificationCheck http-browser {
             & ./tests/masterdata/Invoke-MasterDataAcceptance.ps1 -WarehouseSecurity -Browser -Purchasing -Sales -Transfers `
                 -Adjustments -Counts -Returns -Reports -Attachments -Todo -AdditionalMigration $migrations `
+                -ParityCompletion:$completeParity `
                 -ApplicationDirectory $candidateApplication -ReportDirectory (Join-Path $report 'http-browser')
         }
     } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate qualified build failed.' } }

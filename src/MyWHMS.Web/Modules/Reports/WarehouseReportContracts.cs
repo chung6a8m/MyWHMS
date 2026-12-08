@@ -49,6 +49,24 @@ public sealed class WarehouseDashboardResponse : ServiceResponse
     public int DisplayDecimals { get; set; }
     public WarehouseDashboardRow[] Warehouses { get; set; } = [];
     public WarehouseDashboardClassification[] PartnerClassifications { get; set; } = [];
+    public WarehouseDashboardOrderLine[] RecentPurchaseLines { get; set; } = [];
+    public WarehouseDashboardOrderLine[] RecentSalesLines { get; set; } = [];
+}
+
+public sealed class WarehouseDashboardOrderLine
+{
+    public string OrderId { get; set; } = "";
+    public string LineId { get; set; } = "";
+    public string OrderNumber { get; set; } = "";
+    public string OrderDate { get; set; } = "";
+    public int WarehouseId { get; set; }
+    public string WarehouseName { get; set; } = "";
+    public string Partner { get; set; } = "";
+    public string Product { get; set; } = "";
+    public string Unit { get; set; } = "";
+    public string Quantity { get; set; } = "";
+    public string UnitPrice { get; set; } = "";
+    public string Currency { get; set; } = "";
 }
 
 public sealed class WarehouseDashboardClassification

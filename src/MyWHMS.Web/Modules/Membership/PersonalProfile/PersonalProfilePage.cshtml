@@ -1,0 +1,54 @@
+@using MyWHMS.Membership
+@inject ITextLocalizer Localizer
+@{
+    string Text(LocalText text) => text.ToString(Localizer);
+    ViewData["Title"] = Text(PersonalProfileTexts.Title);
+    ViewData["PageId"] = "PersonalProfile";
+}
+
+@section ContentHeader {
+    <h1 id="PersonalProfileTitle">@ViewData["Title"]</h1>
+}
+
+<section id="PersonalProfile" class="row" aria-labelledby="PersonalProfileTitle">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <form id="PersonalProfileFields" class="d-grid gap-3">
+            <fieldset id="PersonalProfileControls" class="d-grid gap-3" disabled>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="PersonalProfileFirstName" class="form-label">@Text(PersonalProfileTexts.FirstName)</label>
+                        <input id="PersonalProfileFirstName" class="form-control" maxlength="@PersonalProfiles.MaxName" autocomplete="given-name" required />
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="PersonalProfileLastName" class="form-label">@Text(PersonalProfileTexts.LastName)</label>
+                        <input id="PersonalProfileLastName" class="form-control" maxlength="@PersonalProfiles.MaxName" autocomplete="family-name" required />
+                    </div>
+                </div>
+                <div>
+                    <label for="PersonalProfileCompanyLabel" class="form-label">@Text(PersonalProfileTexts.CompanyLabel)</label>
+                    <input id="PersonalProfileCompanyLabel" class="form-control" maxlength="@PersonalProfiles.MaxCompanyLabel" />
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">@Text(PersonalProfileTexts.Save)</button>
+                    <button id="PersonalProfileExport" type="button" class="btn btn-outline-secondary">@Text(PersonalProfileTexts.Export)</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Content("~/Account/ChangePassword")">@Text(PersonalProfileTexts.Password)</a>
+                </div>
+            </fieldset>
+        </form>
+
+        <form id="PersonalProfileAvatarForm" class="border-top mt-4 pt-3">
+            <fieldset id="PersonalProfileAvatarControls" class="d-grid gap-2" disabled>
+                <legend class="h5">@Text(PersonalProfileTexts.Avatar)</legend>
+                <img id="PersonalProfileAvatar" width="96" height="96" class="object-fit-cover rounded" alt="@Text(PersonalProfileTexts.Avatar)" hidden />
+                <div>
+                    <label class="form-label" for="PersonalProfileAvatarFile">@Text(PersonalProfileTexts.AvatarFile)</label>
+                    <input id="PersonalProfileAvatarFile" class="form-control" type="file" accept="image/png,image/jpeg" required />
+                </div>
+                <div><button type="submit" class="btn btn-outline-primary">@Text(PersonalProfileTexts.UploadAvatar)</button></div>
+            </fieldset>
+        </form>
+        <p id="PersonalProfileStatus" class="mt-3 mb-0" role="status"></p>
+    </div>
+</section>
+
+@Html.ModulePageInit(ESM.PersonalProfilePage)

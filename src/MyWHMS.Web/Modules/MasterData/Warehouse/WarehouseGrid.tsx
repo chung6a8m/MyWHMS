@@ -1,9 +1,8 @@
-import { Authorization, EntityGrid } from "@serenity-is/corelib";
-import { ExcelExportHelper } from "@serenity-is/extensions";
+import { ExcelExportGrid } from "../../Common/ExcelExportGrid";
 import { WarehouseColumns, WarehouseRow, WarehouseService } from "../../ServerTypes/MasterData";
 import { WarehouseDialog } from "./WarehouseDialog";
 
-export class WarehouseGrid extends EntityGrid<WarehouseRow> {
+export class WarehouseGrid extends ExcelExportGrid<WarehouseRow> {
     static override [Symbol.typeInfo] = this.registerClass("MyWHMS.MasterData.");
 
     protected override getColumnsKey() { return WarehouseColumns.columnsKey; }
@@ -11,14 +10,5 @@ export class WarehouseGrid extends EntityGrid<WarehouseRow> {
     protected override getRowDefinition() { return WarehouseRow; }
     protected override getService() { return WarehouseService.baseUrl; }
 
-    protected override getButtons() {
-        const buttons = super.getButtons();
-        if (Authorization.hasPermission("Warehouse:Export")) {
-            buttons.push(ExcelExportHelper.createToolButton({
-                grid: this,
-                service: `${WarehouseService.baseUrl}/ListExcel`
-            }));
-        }
-        return buttons;
-    }
+    protected override getExcelExportPermission() { return "Warehouse:Export"; }
 }

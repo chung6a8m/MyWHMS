@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -145,6 +146,9 @@ try {
     assert.equal((await service(path, "InspectPost", equalPost.tuple)).Outcome, "Committed");
     await page.screenshot({ path: join(report, "en-count-no-variance.png"), animations: "disabled" });
     pass("04C browser no-variance post remains auditable and exactly replayable without a reverse action", { audit: equalPosted.Audit });
+    await documentLineWorkbook(page, "StockCount", equal.Id, report);
+    await documentListWorkbook(page, path, "StockCount", equalDetails.Entity.Number, report);
+    pass("06A-DOCUMENT-XLSX Chrome exports a filtered count and saved no-variance lines");
 
     const collisionDraft = await service(path, "Create", { WarehouseId: warehouse, DocumentDate: date,
         Lines: [{ ProductId: stocked, UnitMeasureId: base, CountedQuantity: "3.000000" }] });

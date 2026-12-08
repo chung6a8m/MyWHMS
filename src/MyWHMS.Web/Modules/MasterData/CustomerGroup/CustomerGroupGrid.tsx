@@ -1,8 +1,8 @@
-﻿import { EntityGrid } from "@serenity-is/corelib";
+﻿import { ExcelExportGrid } from "../../Common/ExcelExportGrid";
 import { CustomerGroupColumns, CustomerGroupRow, CustomerGroupService } from "../../ServerTypes/MasterData";
 import { CustomerGroupDialog } from "./CustomerGroupDialog";
 
-export class CustomerGroupGrid extends EntityGrid<CustomerGroupRow> {
+export class CustomerGroupGrid extends ExcelExportGrid<CustomerGroupRow> {
     static override [Symbol.typeInfo] = this.registerClass("MyWHMS.MasterData.");
 
     protected override getColumnsKey() { return CustomerGroupColumns.columnsKey; }

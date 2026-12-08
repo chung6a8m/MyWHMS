@@ -1,5 +1,6 @@
 import { confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import { UnitMeasureRow } from "../ServerTypes/MasterData";
 import { PurchaseOrderService, PurchaseReceiptDetails, PurchaseReceiptLineRequest, PurchaseReceiptLineView,
@@ -25,6 +26,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "PurchaseReceipt", receipt.Id);
+        appendDocumentDetailExcel(actions, "PurchaseReceipt", receipt.Id);
         appendWarehouseDocumentPrintLink(actions, "PurchaseReceipt", receipt.Id);
         let sourceLookup: SourceLineLookup | undefined;
         const reload = async (newId: string) => {

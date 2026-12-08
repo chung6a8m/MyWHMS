@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -180,6 +181,10 @@ try {
     assert.equal((await service(path, "InspectReceive", lostRequest)).Outcome, "Committed");
     await page.screenshot({ path: join(report, "en-reversed.png"), animations: "disabled" });
     pass("04A browser English reversal restores transit before reversing dispatch", { restored: restored.Lines[0], reversed: reversed.Lines[0] });
+    await documentLineWorkbook(page, "TransferDispatch", draft.Id, report);
+    await documentLineWorkbook(page, "TransferReceipt", draft.Id, report, "historical-receipt", replay.Revision);
+    await documentListWorkbook(page, path, "WarehouseTransfer", confirmed.Entity.Number, report);
+    pass("06A-DOCUMENT-XLSX Chrome exports the filtered transfer and both dispatch and historical receipt lines");
 
     const cancelled = await service(path, "Create", draftRequest);
     const cancelView = await service(path, "Retrieve", { Id: cancelled.Id });

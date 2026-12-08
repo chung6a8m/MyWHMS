@@ -83,6 +83,10 @@ export const WarehouseReportUiTexts: {
     readonly Print: string;
     readonly PrintReceipt: string;
     readonly Purchasing: string;
+    readonly RecentOrderDate: string;
+    readonly RecentPurchaseLines: string;
+    readonly RecentSalesLines: string;
+    readonly RecentUnitPrice: string;
     readonly Report: string;
     readonly Results: string;
     readonly Sales: string;

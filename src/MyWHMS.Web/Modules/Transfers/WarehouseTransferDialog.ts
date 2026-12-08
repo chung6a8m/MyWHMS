@@ -1,5 +1,6 @@
 import { Authorization, ColumnSelection, confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel, receiptExcelLabel } from "../Reports/WarehouseDocumentExcel";
 import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, decimalInput, decimalValue,
@@ -54,6 +55,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "WarehouseTransfer", transfer.Id);
+        appendDocumentDetailExcel(actions, "TransferDispatch", transfer.Id);
         appendWarehouseDocumentPrintLink(actions, "TransferDispatch", transfer.Id);
         if (transfer.ReceiptDate)
             appendWarehouseDocumentPrintLink(actions, "TransferReceipt", transfer.Id, transfer.Revision);
@@ -141,6 +143,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
                 const item = el("li", "d-flex align-items-center flex-wrap gap-2");
                 const label = text.PrintReceiptRevision.replace("{0}", receipt.Revision);
                 appendWarehouseDocumentPrintLink(item, "TransferReceipt", transfer.Id, receipt.Revision, label);
+                appendDocumentDetailExcel(item, "TransferReceipt", transfer.Id, receipt.Revision, receiptExcelLabel(receipt.Revision));
                 item.append(el("span", "text-body-secondary",
                     `${receipt.DocumentDate} · ${receipt.Reversed ? text.Reversed : text.Received}`));
                 list.append(item);

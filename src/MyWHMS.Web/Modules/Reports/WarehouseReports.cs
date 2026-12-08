@@ -8,6 +8,7 @@ public sealed class WarehouseReports(IRequestContext context)
 {
     private const int PageLimit = 100;
     private const int ExportLimit = 10_000;
+    private const int RecentOrderLineLimit = 30;
     private const string TextPrefix = "Site.WarehouseReports.";
 
     private static readonly Column[] stockColumns =
@@ -224,6 +225,27 @@ public sealed class WarehouseReports(IRequestContext context)
             AND (@Search IS NULL OR CHARINDEX(@Search, warehouse.Name) > 0)
         """;
 
+    private static readonly string dashboardSql = string.Join("\n", DashboardSql, dashboardClassificationSql,
+        RecentOrderLinesSql("PurchaseOrder", "Vendor"), RecentOrderLinesSql("SalesOrder", "Customer"));
+
+    private static string RecentOrderLinesSql(string order, string partner) => $"""
+        {SelectedWarehouses}
+        SELECT TOP ({RecentOrderLineLimit}) CONVERT(varchar(20), header.Id), CONVERT(varchar(20), line.LineId),
+            header.Number, CONVERT(varchar(10), header.OrderDate, 23), warehouse.Id, warehouse.Name, party.Name,
+            product.Name, unit.Name, CONVERT(varchar(40), line.Quantity), CONVERT(varchar(40), line.UnitPrice), header.ConfirmedCurrency
+        FROM SelectedWarehouses AS warehouse
+        INNER JOIN dbo.{order} AS header ON header.WarehouseId = warehouse.Id
+        INNER JOIN dbo.{order}Line AS line ON line.{order}Id = header.Id
+        INNER JOIN dbo.{partner} AS party ON party.Id = header.{partner}Id
+        INNER JOIN dbo.Product AS product ON product.Id = line.ProductId
+        INNER JOIN dbo.UnitMeasure AS unit ON unit.Id = line.UnitMeasureId
+        WHERE header.State = 2
+            AND (@FromDate IS NULL OR header.OrderDate >= CONVERT(date, @FromDate, 23))
+            AND (@ToDate IS NULL OR header.OrderDate <= CONVERT(date, @ToDate, 23))
+            AND (@Search IS NULL OR CHARINDEX(@Search, warehouse.Name) > 0)
+        ORDER BY header.OrderDate DESC, header.Id DESC, line.LineId;
+        """;
+
     public WarehouseReportResponse List(IDbConnection connection, WarehouseReportRequest request, bool export = false)
     {
         var userId = new WarehouseScope(context).ReadQueryUserId(WarehousePermissionKeys.View);
@@ -288,7 +310,7 @@ public sealed class WarehouseReports(IRequestContext context)
         var userId = new WarehouseScope(context).ReadQueryUserId(WarehousePermissionKeys.View);
         var parameters = Filters(userId, request);
         var settings = ReadSettings(connection);
-        using var reader = SqlHelper.ExecuteReader(connection, DashboardSql + "\n" + dashboardClassificationSql, parameters);
+        using var reader = SqlHelper.ExecuteReader(connection, dashboardSql, parameters);
         var warehouses = new List<WarehouseDashboardRow>();
         while (reader.Read())
             warehouses.Add(new()
@@ -320,8 +342,26 @@ public sealed class WarehouseReports(IRequestContext context)
         return new()
         {
             Currency = settings.Currency, DisplayDecimals = settings.DisplayDecimals,
-            Warehouses = [.. warehouses], PartnerClassifications = [.. classifications]
+            Warehouses = [.. warehouses], PartnerClassifications = [.. classifications],
+            RecentPurchaseLines = ReadRecentOrderLines(reader), RecentSalesLines = ReadRecentOrderLines(reader)
         };
+    }
+
+    private static WarehouseDashboardOrderLine[] ReadRecentOrderLines(IDataReader reader)
+    {
+        var lines = new List<WarehouseDashboardOrderLine>();
+        if (reader.NextResult())
+        {
+            while (reader.Read())
+                lines.Add(new()
+                {
+                    OrderId = reader.GetString(0), LineId = reader.GetString(1), OrderNumber = reader.GetString(2),
+                    OrderDate = reader.GetString(3), WarehouseId = reader.GetInt32(4), WarehouseName = reader.GetString(5),
+                    Partner = reader.GetString(6), Product = reader.GetString(7), Unit = reader.GetString(8),
+                    Quantity = reader.GetString(9), UnitPrice = reader.GetString(10), Currency = reader.GetString(11)
+                });
+        }
+        return [.. lines];
     }
 
     private static string OrderSql(string table, string partnerTable, string partnerKey) => $"""

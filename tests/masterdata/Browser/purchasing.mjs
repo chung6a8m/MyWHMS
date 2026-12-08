@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -85,6 +86,8 @@ try {
     await modal().getByText(/^33,333333 /).waitFor();
     await page.screenshot({ path: join(report, "vi-receipt-posted.png") });
     pass("03A-UI-01 first partial receipt displays the committed acquisition amount", { amount: firstPost.Amounts[0].Amount });
+    const firstSaved = await service(receipt, "Retrieve", { Id: first.Id });
+    await documentLineWorkbook(page, "PurchaseReceipt", first.Id, report);
     const [receiptPrint] = await Promise.all([
         page.waitForEvent("popup"),
         modal().getByRole("link", { name: "In", exact: true }).click()
@@ -152,6 +155,10 @@ try {
     assert.equal(priorReceipt.Lines[0].AcquisitionAmount, "33.333333");
     pass("03A-UI-01 reverse, short close and English reopen preserve the original amount and residual",
         { received: closed.Lines[0].ReceivedAmount, residual: closed.Lines[0].UnfulfilledAmount });
+    await documentLineWorkbook(page, "PurchaseOrder", order.Id, report);
+    await documentListWorkbook(page, po, "PurchaseOrder", initial.Entity.Number, report);
+    await documentListWorkbook(page, receipt, "PurchaseReceipt", firstSaved.Entity.Number, report);
+    pass("06A-DOCUMENT-XLSX Chrome uses the filtered purchasing grids and the Vietnamese receipt and English order editors");
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
     const otherProduct = await create("MasterData/Product", { Name: "03R browser alternate receipt product",

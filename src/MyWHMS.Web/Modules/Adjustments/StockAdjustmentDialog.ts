@@ -1,5 +1,6 @@
 import { Authorization, ColumnSelection, confirmDialog, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, decimalInput, decimalValue,
@@ -64,6 +65,7 @@ export async function openStockAdjustment(id: string | undefined, changed: () =>
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "StockAdjustment", document.Id);
+        appendDocumentDetailExcel(actions, "StockAdjustment", document.Id);
         appendWarehouseDocumentPrintLink(actions, "StockAdjustment", document.Id);
         const reload = async (newId: string) => {
             changed();

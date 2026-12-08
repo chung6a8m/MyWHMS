@@ -99,4 +99,43 @@ internal sealed class WarehouseTransferReader(WarehouseScope scope, TransferTran
         }
         return details;
     }
+
+    // The caller holds the transfer lifecycle lock and both warehouse grants.
+    internal static TransferReceiptLine[] ReceiptLines(IUnitOfWork uow, long transferId, long resultingRevision)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        return connection.Query<TransferReceiptLine>("""
+            SELECT document.DocumentDate, CONVERT(int, document.State) AS State, document.ConfirmedCurrency,
+                CONVERT(varchar(20), line.LineId) AS LineId, product.Name AS ProductName,
+                inputUnit.Name AS UnitName, baseUnit.Name AS BaseUnitName,
+                CONVERT(varchar(40), line.Quantity) AS Quantity, CONVERT(varchar(40), line.SnapshotFactor) AS Factor,
+                CONVERT(varchar(40), movement.QuantityDelta) AS ReceivedQuantity,
+                CONVERT(varchar(40), movement.ValueDelta) AS ReceivedValue
+            FROM dbo.WarehouseTransferCommand AS command
+            JOIN dbo.InventoryDocument AS document ON document.Id = command.InventoryDocumentId
+                AND document.PostedOperationId = command.OperationId
+            JOIN dbo.InventoryDocumentLine AS line ON line.DocumentId = document.Id
+            JOIN dbo.InventoryLedger AS movement ON movement.OperationId = command.OperationId AND movement.LineId = line.LineId
+            JOIN dbo.Product AS product ON product.Id = line.ProductId
+            JOIN dbo.UnitMeasure AS inputUnit ON inputUnit.Id = line.UnitMeasureId
+            JOIN dbo.UnitMeasure AS baseUnit ON baseUnit.Id = line.SnapshotBaseUnitMeasureId
+            WHERE command.TransferId = @transferId AND command.InputRevision = @inputRevision AND command.Action = @receive
+            ORDER BY line.LineId;
+            """, new { transferId, inputRevision = resultingRevision - 1, receive = (int)TransferAction.Receive }).ToArray();
+    }
+}
+
+internal sealed class TransferReceiptLine
+{
+    public DateTime DocumentDate { get; init; }
+    public int State { get; init; }
+    public string? ConfirmedCurrency { get; init; }
+    public string? LineId { get; init; }
+    public string? ProductName { get; init; }
+    public string? UnitName { get; init; }
+    public string? BaseUnitName { get; init; }
+    public string? Quantity { get; init; }
+    public string? Factor { get; init; }
+    public string? ReceivedQuantity { get; init; }
+    public string? ReceivedValue { get; init; }
 }

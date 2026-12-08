@@ -38,6 +38,10 @@ public static class WarehouseReportUiTexts
     public static readonly LocalText OpenPurchases = "Open purchase orders";
     public static readonly LocalText OpenSales = "Open sales orders";
     public static readonly LocalText PostedMovements = "Posted movements";
+    public static readonly LocalText RecentPurchaseLines = "Recent confirmed purchase order lines";
+    public static readonly LocalText RecentSalesLines = "Recent confirmed sales order lines";
+    public static readonly LocalText RecentOrderDate = "Order date";
+    public static readonly LocalText RecentUnitPrice = "Unit price";
     public static readonly LocalText UnvaluedItems = "Unvalued positions";
     public static readonly LocalText Unvalued = "Unvalued";
 
