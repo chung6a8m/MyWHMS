@@ -154,7 +154,18 @@ try {
     const restored = await service(path, "Retrieve", { Id: draft.Id });
     assert.equal(restored.Lines[0].TransitValue, "100.000000");
     assert.equal(restored.Lines[0].ReceivedValue ?? null, null);
+    await modal().getByRole("region", { name: "Receipt history" }).getByRole("link", {
+        name: `Print receipt, revision ${replay.Revision}`, exact: true
+    }).waitFor();
     await page.screenshot({ path: join(report, "en-restored-transit.png"), animations: "disabled" });
+
+    await modal().getByLabel("Receipt date (defaults to the business date)", { exact: true }).fill(receiptDate);
+    const [, replacement] = await action("Receive", "Receive", true);
+    await status(4, "Received");
+    await verifyReceiptHistory(confirmed.Entity.Number, [replacement.Revision, replay.Revision]);
+    await modal().getByLabel("Receipt reversal reason", { exact: true }).fill("Reverse the replacement browser receipt");
+    await action("ReverseReceipt", "Reverse receipt", true);
+    await status(3, "In transit");
 
     await modal().getByLabel("Dispatch reversal reason", { exact: true }).fill("Reverse browser dispatch");
     const [, reverseDispatch] = await action("ReverseDispatch", "Reverse dispatch", true);
@@ -207,6 +218,41 @@ async function open(language) {
     assert.equal(new URL(page.url()).pathname, `/${path}`);
     assert.equal(await page.locator("html").getAttribute("lang"), language);
     await page.locator(".slick-header-column").first().waitFor();
+}
+
+async function verifyReceiptHistory(number, revisions) {
+    const audit = await browser.newContext({ viewport: evidence.viewport });
+    try {
+        await audit.addCookies([{ name: "LanguagePreference", value: "en-US", url: url.href }]);
+        const auditPage = await audit.newPage();
+        auditPage.setDefaultTimeout(10000);
+        await auditPage.goto(new URL("Account/Login", url).href);
+        await auditPage.locator('input[name="Username"]').fill("admin");
+        await auditPage.locator('input[name="Password"]').fill(password);
+        await Promise.all([auditPage.waitForURL(candidate => candidate.pathname === "/"), auditPage.locator('#LoginPanel button[type="submit"]').click()]);
+        await auditPage.goto(new URL(path, url).href);
+        await auditPage.locator(".s-EditLink").filter({ hasText: number }).click();
+        const history = auditPage.getByRole("region", { name: "Receipt history" });
+        await history.waitFor();
+        assert.equal(await history.getByRole("link").count(), 2);
+        for (const revision of revisions) {
+            const link = history.getByRole("link", { name: `Print receipt, revision ${revision}`, exact: true });
+            const [print] = await Promise.all([auditPage.waitForEvent("popup"), link.click()]);
+            try {
+                await print.getByRole("heading", { name: `Transfer receipt ${number}` }).waitFor();
+                assert.equal(new URL(print.url()).searchParams.get("revision"), revision);
+                const fact = label => print.locator("dt").filter({ hasText: label }).locator("xpath=following-sibling::dd[1]");
+                assert.equal(await fact(/^Receipt revision$/).textContent(), revision);
+                assert.equal(await fact(/^Receipt date$/).textContent(), "12/7/2026");
+                await print.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
+            } finally {
+                await print.close();
+            }
+        }
+        pass("F25-01 fresh browser session discovers and distinguishes two same-day receipt prints", { revisions });
+    } finally {
+        await audit.close();
+    }
 }
 
 function pass(name, observed) {

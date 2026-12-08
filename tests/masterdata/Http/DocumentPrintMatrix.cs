@@ -28,9 +28,9 @@ internal static class DocumentPrintMatrix
             await response.Content.ReadAsStringAsync() == await missing.Content.ReadAsStringAsync());
     }
 
-    internal static async Task PermissionDenied(Session session, string kind, string id, string permission)
+    internal static async Task PermissionDenied(Session session, string kind, string id, string permission, string? revision = null)
     {
-        using var response = await session.Get(PrintPath(kind, id));
+        using var response = await session.Get(PrintPath(kind, id, revision));
         Check($"{kind} denies an existing session without {permission} (HTTP {(int)response.StatusCode})",
             response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect &&
             response.Headers.CacheControl?.NoStore == true &&
