@@ -6,13 +6,15 @@ function Assert-NoPending($Dev) {
     if ($Dev.State.Pending) { throw "Recovery required for $($Dev.State.Pending.Action). Run Get-DevStatus.ps1 and consult the recovery guide." }
 }
 
-function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '') {
+function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '',
+    [switch]$RetainFailedUpdate) {
     if ($Action -in @('Initialize', 'Reset', 'Restore')) {
         $Dev.State.Candidates = @($Dev.State['Candidates'] | Where-Object { $_ }) + @($Candidate)
     }
     $Dev.State.Pending = @{
         Action = $Action; Candidate = $Candidate; Release = $Release.Id
-        SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; StartedUtc = [DateTime]::UtcNow.ToString('o')
+        SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; RetainFailedUpdate = [bool]$RetainFailedUpdate
+        StartedUtc = [DateTime]::UtcNow.ToString('o')
     }
     Save-DevWorkspace $Dev
 }
@@ -67,6 +69,7 @@ function Initialize-Workspace($Dev, $Options) {
         Invoke-WithLocalOwner $Dev {
             $database = $Dev.State.Database
             Assert-Database $Dev $database
+            Assert-Schema $Dev $database (Get-Release $Dev $Dev.State.Release)
             Assert-Schema $Dev $database $release -AllowSubset
             $backup = New-DevBackup $Dev 'BeforeUpdate'
             Set-DevPending $Dev 'Update' $database $release $backup.Id
@@ -228,13 +231,16 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
     Invoke-WithLocalOwner $Dev {
         $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
         Stop-TrialProcess $Dev
-        $safetyId = if ($Options.Recover -and $Dev.State.Pending -and $Dev.State.Pending.Action -eq 'Update' -and
-            $Options.BackupId -ceq $Dev.State.Pending.SafetyBackup) {
+        $pending = $Dev.State.Pending
+        $retainFailedUpdate = $Options.Recover -and $pending -and $Options.BackupId -ceq $pending.SafetyBackup -and
+            ($pending.Action -eq 'Update' -or ($pending.Action -eq 'Restore' -and $pending['RetainFailedUpdate'] -and
+                $pending.SourceBackup -ceq $Options.BackupId))
+        $safetyId = if ($retainFailedUpdate) {
             Write-Warning 'Using the verified pre-update backup. The interrupted database generation will be retained.'
             $Options.BackupId
         } else { (New-DevBackup $Dev 'BeforeRestore').Id }
         $database = New-DatabaseIdentity $Dev
-        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id
+        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate
         Restore-DevCandidate $Dev $backup $database $release
         Test-DevCandidate $Dev $database $release
         Stop-LocalOwner $Dev

@@ -24,7 +24,7 @@ Seed cấp **All Warehouses** cho tài khoản quản trị đã đăng nhập n
 .\scripts\dev\Stop-Dev.ps1
 ```
 
-Dùng `-NoBrowser` để mở địa chỉ được in thủ công. Bấm **Save** trên chứng từ trước khi Stop. Sau khi khởi động lại, mở bản ghi đã lưu theo số chứng từ để tiếp tục. Trình duyệt có thể yêu cầu đăng nhập lại.
+Dùng `-NoBrowser` để mở địa chỉ được in thủ công. Bấm **Save draft** trên chứng từ trước khi Stop. Sau khi khởi động lại, mở bản ghi đã lưu theo số chứng từ để tiếp tục. Trình duyệt có thể yêu cầu đăng nhập lại.
 
 ## Thực hành nghiệp vụ
 
