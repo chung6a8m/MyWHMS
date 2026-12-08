@@ -65,6 +65,13 @@ public static partial class Views
         public const string WarehouseReportPrint = "~/Modules/Reports/WarehouseReportPrint.cshtml";
     }
 
+    /// <summary>Provides view paths in the <c>Returns</c> folder.</summary>
+    public static partial class Returns
+    {
+        /// <summary>The path to the <c>CommercialReturnPrint</c> view.</summary>
+        public const string CommercialReturnPrint = "~/Modules/Returns/CommercialReturnPrint.cshtml";
+    }
+
     /// <summary>Provides view paths in the <c>Shared</c> folder.</summary>
     public static partial class Shared
     {

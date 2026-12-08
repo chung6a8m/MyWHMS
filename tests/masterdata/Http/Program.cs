@@ -7,6 +7,11 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using MyWHMS.Administration;
 
+#if PDF_ADMISSION_FIXTURE
+if (PdfAdmissionFixture.TryRun(args) is int workerExit)
+    return workerExit;
+#endif
+
 const string loginPath = "/Account/Login";
 const string product = "MasterData/Product";
 const string warehouse = "MasterData/Warehouse";
@@ -272,6 +277,9 @@ try
         {
             var attachments = await WarehouseAttachmentMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
             await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_ATTACHMENTS_BROWSER_SCRIPT", viewerId, attachments);
+#if PDF_ADMISSION_FIXTURE
+            await PdfAdmissionFixture.Run(configured.ConnectionString, password, viewerPassword, viewerId, attachments.OwnerId, token);
+#endif
         }
         if (Environment.GetEnvironmentVariable("MYWHMS_TODO") == "1")
         {
@@ -385,10 +393,26 @@ static Process StartApp(string connection, Uri address)
     start.Environment["DataProtection__FolderPath"] = "master-data-test-keys";
     start.Environment["Logging__LogLevel__Default"] = "None";
     start.Environment["BackgroundJobs__Enabled"] = "false";
+    bool attachmentBudget = Environment.GetEnvironmentVariable("MYWHMS_ATTACHMENTS") == "1";
+    if (attachmentBudget)
+    {
+        start.Environment["WarehouseAttachments__Pdf__Pages"] = "2";
+        start.Environment["WarehouseAttachments__Pdf__CrossReferenceEntries"] = "12";
+        start.Environment["WarehouseAttachments__Pdf__CrossReferenceSections"] = "2";
+        start.Environment["Logging__LogLevel__MyWHMS.Attachments.Endpoints.WarehouseAttachmentEndpoint"] = "Debug";
+    }
     var process = Process.Start(start) ?? throw new FixtureFailure("Could not launch the isolated web application.");
-    _ = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+    _ = attachmentBudget ? ReadPdfEvidence(process.StandardOutput) : process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
     _ = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
     return process;
+}
+
+static async Task ReadPdfEvidence(StreamReader output)
+{
+    string? line;
+    while ((line = await output.ReadLineAsync()) is not null)
+        if (line.TrimStart().StartsWith("PDF validation", StringComparison.Ordinal))
+            Console.WriteLine("F24-PDF-BUDGET worker " + line.Trim());
 }
 
 static async Task WaitForLogin(Process app, Session session)
@@ -457,7 +481,8 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
 
     public Task<HttpResponseMessage> PostResponse(string path, object body) => SendPost("/Services/" + path, body);
 
-    public Task<HttpResponseMessage> PostForm(string path, MultipartFormDataContent content) => SendPostContent("/Services/" + path, content);
+    public Task<HttpResponseMessage> PostForm(string path, MultipartFormDataContent content,
+        CancellationToken requestCancellation = default) => SendPostContent("/Services/" + path, content, requestCancellation);
 
     async Task<Reply> PostPath(string path, object body)
     {
@@ -471,13 +496,14 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
     Task<HttpResponseMessage> SendPost(string path, object body) =>
         SendPostContent(path, JsonContent.Create(body, options: new JsonSerializerOptions()));
 
-    async Task<HttpResponseMessage> SendPostContent(string path, HttpContent content)
+    async Task<HttpResponseMessage> SendPostContent(string path, HttpContent content, CancellationToken requestCancellation = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
         if (handler.CookieContainer.GetCookies(address)["CSRF-TOKEN"]?.Value is not { Length: > 0 } csrf)
             throw new FixtureFailure("Native sign-in did not issue the antiforgery cookie.");
         request.Headers.Add("X-CSRF-TOKEN", Uri.UnescapeDataString(csrf));
-        return await Client.SendAsync(request, token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, requestCancellation);
+        return await Client.SendAsync(request, cancellation.Token);
     }
 
     public void Dispose()

@@ -4,6 +4,9 @@ namespace MyWHMS.Returns;
 public static class ReturnUiTexts
 {
     public static readonly LocalText Return = "Stock return";
+    public static readonly LocalText Print = "Print or save as PDF";
+    public static readonly LocalText Status = "Status";
+    public static readonly LocalText ReversedPrintNote = "Original posting shown for reference. Its stock effects have been reversed.";
     public static readonly LocalText Kind = "Return type";
     public static readonly LocalText PurchaseReturn = "Purchase return";
     public static readonly LocalText SalesReturn = "Sales return";

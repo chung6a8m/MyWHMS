@@ -1,9 +1,9 @@
 using System.Data;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Text;
-using System.Xml;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MyWHMS.Common;
 using MyWHMS.WarehouseSecurity;
 
@@ -16,9 +16,6 @@ public sealed class WarehouseAttachments(IRequestContext context)
     private const string TextPrefix = "Site.WarehouseAttachments.Validation.";
     private const string UnavailableCode = "AttachmentUnavailable";
     private const string InvalidCode = "InvalidAttachment";
-    private const string WordMediaType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    private const string ExcelMediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    private const string ContentTypeNamespace = "http://schemas.openxmlformats.org/package/2006/content-types";
 
     private readonly WarehouseScope scope = new(context);
 
@@ -67,20 +64,55 @@ public sealed class WarehouseAttachments(IRequestContext context)
         return new() { OwnerNumber = ownerNumber, Files = [.. files.Select(View)] };
     }
 
-    public WarehouseAttachmentView Upload(IUnitOfWork unitOfWork, string? ownerKind, string? ownerId, string? fileName, byte[] content)
+    internal async Task<WarehouseAttachmentView?> UploadAsync(ISqlConnections connections, string? ownerKind, string? ownerId,
+        string? fileName, byte[] content, AttachmentPdfProcess pdfProcess, IConfiguration configuration, ILogger logger,
+        CancellationToken cancellationToken)
     {
-        var connection = Connection(unitOfWork, WarehousePermissionKeys.Update);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.View, context.Localizer);
+        context.Permissions.ValidatePermission(WarehousePermissionKeys.Update, context.Localizer);
         var definition = Definition(ownerKind);
         var parsedOwnerId = ParseOwnerId(ownerId);
+        bool pdf = string.Equals(Path.GetExtension(fileName), ".pdf", StringComparison.OrdinalIgnoreCase);
+        if (pdf)
+        {
+            // Release the preliminary read connection before entering the parser queue.
+            var scopeUserId = scope.ReadQueryUserId(WarehousePermissionKeys.Update);
+            using (var read = connections.NewByKey("Default"))
+            {
+                var readable = read.Query<int>($"""
+                    WITH GrantedWarehouses AS ({WarehouseScope.ReadableWarehousesSql})
+                    SELECT 1 FROM ({OwnerRows(definition, lockRows: false)}) AS owner
+                    LEFT JOIN GrantedWarehouses AS granted ON granted.Id = owner.WarehouseId
+                    WHERE owner.Id = @parsedOwnerId
+                    HAVING COUNT_BIG(*) > 0 AND COUNT_BIG(*) = COUNT_BIG(granted.Id);
+                    """, new { parsedOwnerId, ScopeUserId = scopeUserId }).Any();
+                if (!readable)
+                    throw Unavailable();
+            }
+            ValidateFileNameAndSize(fileName, content);
+            var validation = await pdfProcess.ValidateAsync(content, AttachmentPdfLimits.FromConfiguration(configuration), logger, cancellationToken);
+            if (validation == AttachmentPdfProcess.Result.Busy)
+                return null;
+            if (validation != AttachmentPdfProcess.Result.Valid)
+                throw Invalid();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        using var write = connections.NewByKey("Default");
+        await using var unitOfWork = BusinessUnitOfWork.Begin(write);
+        var connection = Connection(unitOfWork, WarehousePermissionKeys.Update);
         _ = AuthorizeOwner(unitOfWork, connection, definition, parsedOwnerId, WarehousePermissionKeys.Update);
-        var mediaType = ValidateFile(fileName, content);
+        if (!pdf)
+            ValidateFileNameAndSize(fileName, content);
+        string mediaType = pdf ? "application/pdf" :
+            AttachmentFileContent.GetMediaType(Path.GetExtension(fileName!), content) ?? throw Invalid();
 
         var saved = connection.Query<AttachmentMetadata>($"""
             INSERT dbo.WarehouseAttachment ({definition.AttachmentColumn}, Name, MediaType, Content)
             OUTPUT inserted.Id, inserted.Name, inserted.MediaType, inserted.Size, inserted.UploadedAtUtc
             VALUES (@parsedOwnerId, @fileName, @mediaType, @content);
             """, new { parsedOwnerId, fileName, mediaType, content }).Single();
-
+        await unitOfWork.CommitAsync(cancellationToken);
         return View(saved);
     }
 
@@ -187,22 +219,11 @@ public sealed class WarehouseAttachments(IRequestContext context)
 
     private Guid ParseFileId(string? value) => Guid.TryParseExact(value, "D", out var id) && id != Guid.Empty ? id : throw Unavailable();
 
-    private string ValidateFile(string? name, byte[] content)
+    private void ValidateFileNameAndSize(string? name, byte[] content)
     {
         if (name is not { Length: > 0 and <= 180 } || name != name.Trim() || name[0] == '.' ||
             IsUnsafeName(name) || content is not { Length: > 0 and <= MaxFileBytes })
             throw Invalid();
-
-        ReadOnlySpan<byte> data = content;
-        return Path.GetExtension(name).ToLowerInvariant() switch
-        {
-            ".pdf" when IsPdf(data) => "application/pdf",
-            ".png" when IsPng(data) => "image/png",
-            ".jpg" or ".jpeg" when IsJpeg(data) => "image/jpeg",
-            ".docx" when IsOfficePackage(content, "word/document.xml", WordMediaType + ".main+xml") => WordMediaType,
-            ".xlsx" when IsOfficePackage(content, "xl/workbook.xml", ExcelMediaType + ".main+xml") => ExcelMediaType,
-            _ => throw Invalid()
-        };
     }
 
     private static bool IsUnsafeName(string name)
@@ -217,76 +238,6 @@ public sealed class WarehouseAttachments(IRequestContext context)
         var stem = (firstDot < 0 ? name : name[..firstDot]).TrimEnd().ToUpperInvariant();
         return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" || name[^1] == '.' ||
             (stem is { Length: 4 } && stem[..3] is ("COM" or "LPT") && stem[3] is (>= '1' and <= '9' or '¹' or '²' or '³'));
-    }
-
-    private static bool IsPdf(ReadOnlySpan<byte> content)
-    {
-        if (content.Length < 14 || !content.StartsWith("%PDF-"u8) || content[6] != (byte)'.' ||
-            !(content[5] == (byte)'1' && content[7] is >= (byte)'0' and <= (byte)'7' ||
-              content[5] == (byte)'2' && content[7] == (byte)'0') || content[8] is not ((byte)'\r' or (byte)'\n'))
-            return false;
-
-        var end = content.Length;
-        while (end > 0 && content[end - 1] is 0 or 9 or 10 or 12 or 13 or 32)
-            end--;
-        return content[..end].EndsWith("%%EOF"u8);
-    }
-
-    private static bool IsPng(ReadOnlySpan<byte> data) => data.Length >= 45 &&
-        data.StartsWith<byte>([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]) &&
-        data.EndsWith<byte>([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]);
-
-    private static bool IsJpeg(ReadOnlySpan<byte> data) => data.Length >= 12 && data.StartsWith<byte>([255, 216, 255]) &&
-        data.EndsWith<byte>([255, 217]);
-
-    private static bool IsOfficePackage(byte[] content, string mainPart, string mainType)
-    {
-        try
-        {
-            using var stream = new MemoryStream(content, writable: false);
-            using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
-            if (zip.Entries.Count > 2048 || zip.GetEntry("_rels/.rels") is not { Length: > 0 } || zip.GetEntry(mainPart) is not { Length: > 0 })
-                return false;
-
-            long expandedBytes = 0;
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in zip.Entries)
-            {
-                var name = entry.FullName;
-                if (entry.Length < 0 || entry.Length > 64 * 1024 * 1024 - expandedBytes ||
-                    !names.Add(name) || name.StartsWith('/') || name.Contains('\\') || name.Contains(':') ||
-                    name.Contains("vbaProject", StringComparison.OrdinalIgnoreCase) || name.Split('/').Any(part => part is "." or ".."))
-                    return false;
-                expandedBytes += entry.Length;
-            }
-
-            if (zip.GetEntry("[Content_Types].xml") is not { Length: > 0 and <= 1024 * 1024 } manifest)
-                return false;
-
-            using var manifestStream = manifest.Open();
-            using var reader = XmlReader.Create(manifestStream, new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = 1024 * 1024
-            });
-            var validMainPart = false;
-            while (reader.Read())
-            {
-                if (reader.NodeType != XmlNodeType.Element || reader.NamespaceURI != ContentTypeNamespace ||
-                    reader.GetAttribute("ContentType") is not { } type)
-                    continue;
-                if (type.Contains("macroEnabled", StringComparison.OrdinalIgnoreCase) || type.Contains("vba", StringComparison.OrdinalIgnoreCase))
-                    return false;
-                if (reader.LocalName == "Override" && reader.GetAttribute("PartName") == "/" + mainPart && type == mainType)
-                    validMainPart = true;
-            }
-            return validMainPart;
-        }
-        catch (Exception error) when (error is InvalidDataException or XmlException)
-        {
-            return false;
-        }
     }
 
     private static WarehouseAttachmentView View(AttachmentMetadata file) => new()

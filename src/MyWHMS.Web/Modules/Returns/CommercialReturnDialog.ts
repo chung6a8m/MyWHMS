@@ -1,4 +1,4 @@
-import { confirmDialog, notifyError } from "@serenity-is/corelib";
+import { confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, confirmDiscard, decimalInput,
@@ -39,6 +39,13 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "CommercialReturn", data.Id);
+        if (data.Id && warehousePermission("View") && warehousePermission("Export")) {
+            const print = el("a", "btn btn-outline-secondary", text.Print);
+            print.href = resolveUrl("~/Returns/CommercialReturn/Print") + "?" + new URLSearchParams({ id: data.Id });
+            print.target = "_blank";
+            print.rel = "noopener";
+            actions.append(print);
+        }
         const reload = async (newId: string) => {
             retireEditor?.();
             changed();

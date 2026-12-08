@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -11,15 +13,21 @@ internal static class WarehouseAttachmentMatrix
     private const string Path = "Attachments/WarehouseAttachment";
     private const string Grant = "WarehouseSecurity/UserWarehouseGrant";
     private const string Purchase = "Purchasing/PurchaseOrder";
+    private const string Receipt = "Purchasing/PurchaseReceipt";
+    private const string Sales = "Sales/SalesOrder";
+    private const string Delivery = "Sales/SalesDelivery";
+    private const string Return = "Returns/CommercialReturn";
     private const string Transfer = "Transfers/WarehouseTransfer";
+    private const string Adjustment = "Adjustments/StockAdjustment";
+    private const string Count = "StockCounts/StockCount";
     private const string PurchaseKind = "PurchaseOrder";
     private const string TransferKind = "WarehouseTransfer";
     private const string Date = "2026-12-07";
     private const string MissingFile = "ffffffff-ffff-4fff-8fff-ffffffffffff";
     private const string MissingOwner = "9223372036854775807";
     private const string PngName = "mẫu hàng.png";
-    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM2kAAAAASUVORK5CYII=");
-    private static readonly byte[] Pdf = CreatePdf();
+    private static readonly byte[] Png = AttachmentFileFixtures.Png;
+    internal static readonly byte[] Pdf = CreatePdf();
 
     internal static async Task<BrowserFixture> Run(Session admin, Session actor, int adminId, int actorId, string database, CancellationToken token)
     {
@@ -34,6 +42,7 @@ internal static class WarehouseAttachmentMatrix
 
         int visible = await Create("MasterData/Warehouse", new { Name = "05C visible attachment warehouse" });
         int hidden = await Create("MasterData/Warehouse", new { Name = "05C hidden attachment warehouse" });
+        int routeWarehouse = await Create("MasterData/Warehouse", new { Name = "05R second route warehouse" });
         int firstGrant = await AddGrant(actorId, visible);
         int unit = await Create("MasterData/UnitMeasure", new { Name = "05C attachment each" });
         int group = await Create("MasterData/ProductGroup", new { Name = "05C attachment products" });
@@ -48,7 +57,7 @@ internal static class WarehouseAttachmentMatrix
         var other = await Order(hidden);
         var transferDoc = Require(await admin.Post(Transfer + "/Create", new
         {
-            SourceWarehouseId = visible, DestinationWarehouseId = hidden, DocumentDate = Date,
+            SourceWarehouseId = visible, DestinationWarehouseId = routeWarehouse, DocumentDate = Date,
             Lines = new[] { new { ProductId = product, UnitMeasureId = unit, Quantity = "1" } }
         }), "create transfer owner with two warehouses");
         var transfer = await OwnerOf(Transfer, TransferKind, transferDoc.GetProperty("Id").GetString()!);
@@ -84,6 +93,9 @@ internal static class WarehouseAttachmentMatrix
             uploaded.GetProperty("Size").GetInt32() == Png.Length && DateTimeOffset.TryParse(uploaded.GetProperty("UploadedUtc").GetString(),
                 CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var utc) && utc.Offset == TimeSpan.Zero);
         await Download(id, Png, "image/png", PngName);
+        await using var sql = new SqlConnection(database);
+        await sql.OpenAsync(token);
+        var beforeRejections = await AttachmentFingerprint();
         await Deny(actor.Post(Path + "/Remove", new { Id = id }), "AccessDenied", "View and Update cannot remove without Delete");
         foreach (string unsafeName in new[] { "../escape.png", @"nested\escape.png", "C:escape.png" })
             await Deny(Upload(actor, purchase, unsafeName, "image/png", Png), "InvalidAttachment", "reject path-like client names");
@@ -100,12 +112,39 @@ internal static class WarehouseAttachmentMatrix
             (tooBig.Status == HttpStatusCode.RequestEntityTooLarge || tooBig.ErrorCode == "InvalidAttachment"), tooBig);
         await Deny(Upload(actor, other, "private.png", "image/png", Png), "AttachmentUnavailable", "reject upload onto an out-of-scope order");
         await Deny(Upload(actor, transfer, "not-both.png", "image/png", Png), "AttachmentUnavailable", "reject upload onto a one-sided transfer");
+        await Deny(Upload(actor, other, "private.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n"u8.ToArray()),
+            "AttachmentUnavailable", "scope denial precedes PDF validation for an inaccessible order");
+        QualificationCheck("previously denied uploads preserve all attachment metadata and BLOB fingerprints",
+            beforeRejections == await AttachmentFingerprint());
+        await RejectMalformed("header-only.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n"u8.ToArray());
+        await RejectMalformed("invalid-xref.pdf", "application/pdf", Encoding.ASCII.GetBytes(
+            Encoding.ASCII.GetString(Pdf).Replace("startxref\n" + PdfStartXref(), "startxref\n0", StringComparison.Ordinal)));
+        await RejectMalformed("missing-page-tree.pdf", "application/pdf", CreatePdf(missingPage: true));
+        // Small valid PDF structures exercise independently lowered server budgets.
+        await RejectMalformed("classic-entry-budget.pdf", "application/pdf", CreatePdf(extraObjects: 9));
+        await RejectMalformed("incremental-section-budget.pdf", "application/pdf", CreatePdf(revisions: 3));
+        await RejectMalformed("page-tree-budget.pdf", "application/pdf", CreatePdf(pageCount: 3));
+        await RejectMalformed("bad-crc.png", "image/png", Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM2kAAAAASUVORK5CYII="));
+        await RejectMalformed("truncated.png", "image/png", [.. Png[..45], .. Png[^12..]]);
+        await RejectMalformed("over-pixel-budget.png", "image/png", AttachmentFileFixtures.OversizedPng());
+        await RejectMalformed("over-metadata-budget.png", "image/png", AttachmentFileFixtures.OversizedPngMetadata());
+        await RejectMalformed("incomplete-animation.png", "image/png", AttachmentFileFixtures.PngWithAnimationMarker());
+        await RejectMalformed("markers-only.jpg", "image/jpeg", [255, 216, 255, 224, 0, 6, 74, 70, 73, 70, 255, 217]);
+        await RejectMalformed("truncated.jpg", "image/jpeg", [.. AttachmentFileFixtures.Jpeg[..^25], 255, 217]);
+        foreach (var test in new[] { "malformed-document", "wrong-root", "malformed-relationships", "wrong-target", "external-document", "embedded", "crc", "expanded" })
+            await RejectMalformed(test + ".docx", AttachmentFileFixtures.Word, AttachmentFileFixtures.OfficeFile(workbook: false, test));
+        await RejectMalformed("invalid-sheet.xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: true, "invalid-sheet"));
+        foreach (var test in new[] { "missing-sheet-name", "missing-sheet-id", "empty-sheet-name", "invalid-sheet-name", "invalid-sheet-id",
+            "zero-sheet-id", "oversized-sheet-id", "overflow-sheet-id", "duplicate-sheet-id", "duplicate-sheet-name" })
+            await RejectMalformed(test + ".xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: true, test));
+        var workbookBytes = AttachmentFileFixtures.OfficeFile(workbook: true);
+        await RejectMalformed("truncated-archive.xlsx", AttachmentFileFixtures.Excel, workbookBytes[..^10]);
+        await RejectMalformed("renamed-docx.xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: false));
         var received = Require(await actor.Post(Path + "/List", new { purchase.OwnerKind, OwnerId = purchase.Id }), "retrieve the permitted attachment list");
         Check("blocked uploads add no rows and do not change the original file metadata", received.GetProperty("OwnerNumber").GetString() == purchase.Number &&
             Items(received, "Files") is [var file] && file.GetProperty("Id").GetString() == id && file.GetProperty("Name").GetString() == PngName);
 
-        await using var sql = new SqlConnection(database);
-        await sql.OpenAsync(token);
         using var persisted = new SqlCommand("""
             SELECT OwnerKind, OwnerId, PurchaseOrderId, Name, MediaType, Size, Content FROM dbo.WarehouseAttachment WHERE Id = @id;
             """, sql);
@@ -120,7 +159,8 @@ internal static class WarehouseAttachmentMatrix
         }
 
         await Permissions("View", "Update", "Delete");
-        int secondGrant = await AddGrant(actorId, hidden);
+        await RoundTrip(purchase, "pdf-after-budget-rejection.pdf", "application/pdf", CreatePdf(pageCount: 2, revisions: 2));
+        int secondGrant = await AddGrant(actorId, routeWarehouse);
         Check("adding the second warehouse makes the same transfer owner selectable", (await Owners(TransferKind, transfer.Number)) is [var joined] &&
             joined.GetProperty("Id").GetString() == transfer.Id);
         var permitted = Require(await actor.Post(Path + "/List", new { transfer.OwnerKind, OwnerId = transfer.Id }), "list attachments in both scopes");
@@ -128,12 +168,51 @@ internal static class WarehouseAttachmentMatrix
             Items(permitted, "Files") is [var listed] && listed.GetProperty("Id").GetString() == transferId);
         await Download(transferId, Pdf, "application/pdf", "transfer-proof.pdf");
         Check("PDF round trip exercises an attachment larger than 8 KiB", Pdf.Length > 8 * 1024);
+
+        var receipt = await ReceiptOwner(purchase);
+        var (sale, delivery) = await SalesOwners();
+        var returnOwner = await NewOwner(Return, "CommercialReturn", new
+        {
+            Kind = "PurchaseReturn", SourceId = receipt.Id, DocumentDate = Date,
+            Lines = new[] { new { SourceLineId = "1", UnitMeasureId = unit, Quantity = "1" } }
+        });
+        var adjustment = await NewOwner(Adjustment, "StockAdjustment", new
+        {
+            Kind = 1, DocumentDate = Date, Reason = "05R attachment owner",
+            Lines = new[] { new { WarehouseId = visible, ProductId = product, UnitMeasureId = unit, Quantity = "1", BaseUnitCost = "0" },
+                new { WarehouseId = routeWarehouse, ProductId = product, UnitMeasureId = unit, Quantity = "2", BaseUnitCost = "0" } }
+        });
+        var scrap = await NewOwner(Adjustment, "StockAdjustment", new
+        {
+            Kind = 3, DocumentDate = Date, ScrapWarehouseId = visible,
+            Lines = new[] { new { ProductId = product, UnitMeasureId = unit, Quantity = "1" } }
+        });
+        var count = await NewOwner(Count, "StockCount", new
+        {
+            WarehouseId = visible, DocumentDate = Date,
+            Lines = new[] { new { ProductId = product, UnitMeasureId = unit, CountedQuantity = "0" } }
+        });
+        await RoundTrip(purchase, "order.png", "image/png", Png);
+        await RoundTrip(receipt, "receipt.jpg", "image/jpeg", AttachmentFileFixtures.Jpeg);
+        await RoundTrip(sale, "sale.docx", AttachmentFileFixtures.Word, AttachmentFileFixtures.OfficeFile(workbook: false));
+        await RoundTrip(delivery, "delivery.xlsx", AttachmentFileFixtures.Excel, workbookBytes);
+        await RoundTrip(delivery, "distinct-sheets.xlsx", AttachmentFileFixtures.Excel,
+            AttachmentFileFixtures.OfficeFile(workbook: true, "distinct-sheets"));
+        await RoundTrip(returnOwner, "return.pdf", "application/pdf", CreatePdf(xrefStream: true));
+        await RoundTrip(transfer, "two-warehouse-transfer.jpeg", "image/jpeg", AttachmentFileFixtures.Jpeg);
+        await RoundTrip(adjustment, "two-warehouse-adjustment.png", "image/png", Png);
+        await RoundTrip(scrap, "scrap.png", "image/png", Png);
+        await RoundTrip(count, "count.png", "image/png", Png);
+
         Require(await admin.Post(Grant + "/Delete", new { EntityId = secondGrant }), "revoke second scope during the existing actor session");
         Check("same-session revocation removes the transfer from source selection", (await Owners(TransferKind, transfer.Number)).Length == 0);
         await CompareUnavailable("List", new { transfer.OwnerKind, OwnerId = transfer.Id }, new { transfer.OwnerKind, OwnerId = MissingOwner });
         await CompareUnavailable("Remove", new { Id = transferId }, new { Id = MissingFile });
         await MissingDownload(transferId);
         await Deny(Upload(actor, transfer, "revoked.png", "image/png", Png), "AttachmentUnavailable", "live scope revocation denies subsequent upload");
+        await Deny(Upload(actor, adjustment, "revoked-adjustment.png", "image/png", Png), "AttachmentUnavailable",
+            "live scope revocation denies a multi-warehouse adjustment upload");
+        await CompareUnavailable("List", new { adjustment.OwnerKind, OwnerId = adjustment.Id }, new { adjustment.OwnerKind, OwnerId = MissingOwner });
         Require(await admin.Post(Path + "/Remove", new { Id = transferId }), "authorized administrator confirms the denied delete did not alter the file");
 
         await Permissions("Update", "Delete");
@@ -146,14 +225,21 @@ internal static class WarehouseAttachmentMatrix
         Require(await admin.Post(Grant + "/Delete", new { EntityId = firstGrant }), "revoke the final scope on the same identity");
         Check("warehouse capability without a grant cannot enumerate any owner", (await Owners(PurchaseKind, purchase.Number)).Length == 0);
         await AddGrant(actorId, visible);
-        return new(purchase.OwnerKind, purchase.Id, purchase.Number, hiddenId, Convert.ToBase64String(Png));
+        await AddGrant(actorId, routeWarehouse);
+        await Permissions("View", "Update", "Delete", "MasterData:Read");
+        return new(purchase.OwnerKind, purchase.Id, purchase.Number, hiddenId, Convert.ToBase64String(Png),
+            [Dialog(Purchase, purchase), Dialog(Receipt, receipt), Dialog(Sales, sale), Dialog(Delivery, delivery),
+                Dialog(Return, returnOwner), Dialog(Transfer, transfer), Dialog(Adjustment, adjustment),
+                Dialog(Adjustment, scrap), Dialog(Count, count)]);
 
+        static BrowserOwner Dialog(string route, Owner owner) => new(route, owner.OwnerKind, owner.Id, owner.Number);
         Task<int> AddGrant(int userId, int? warehouseId) => Create(Grant, new { UserId = userId, WarehouseId = warehouseId, AllWarehouses = warehouseId is null });
         async Task<int> Create(string route, object entity) => Require(await admin.Post(route + "/Create", new { Entity = entity }),
             "create " + route).GetProperty("EntityId").GetInt32();
         async Task Permissions(params string[] entries) => Require(await admin.Post("Administration/UserPermission/Update", new
         {
-            UserId = actorId, Permissions = entries.Select(permission => new { PermissionKey = "Warehouse:" + permission, Granted = true }).ToArray()
+            UserId = actorId, Permissions = entries.Select(permission => new
+            { PermissionKey = permission.Contains(':') ? permission : "Warehouse:" + permission, Granted = true }).ToArray()
         }), "replace native warehouse permissions in the same actor session");
         async Task<Owner> Order(int location)
         {
@@ -167,7 +253,101 @@ internal static class WarehouseAttachmentMatrix
         async Task<Owner> OwnerOf(string route, string kind, string ownerId)
         {
             var detail = Require(await admin.Post(route + "/Retrieve", new { Id = ownerId }), "read real owning record");
-            return new(kind, ownerId, detail.GetProperty("Entity").GetProperty("Number").GetString()!);
+            var header = kind == "CommercialReturn" ? detail : detail.GetProperty("Entity");
+            return new(kind, ownerId, header.GetProperty("Number").GetString()!);
+        }
+        async Task<Owner> NewOwner(string route, string kind, object request) =>
+            await OwnerOf(route, kind, Require(await admin.Post(route + "/Create", request), "create " + kind + " attachment owner")
+                .GetProperty("Id").GetString()!);
+        async Task<(string Id, string Revision)> Confirm(string route, string documentId, string revision)
+        {
+            var response = Require(await admin.Post(route + "/Confirm", new { Id = documentId, Revision = revision }), "confirm " + route);
+            return (documentId, response.GetProperty("Revision").GetString()!);
+        }
+        async Task<Owner> ReceiptOwner(Owner order)
+        {
+            var entity = Require(await admin.Post(Purchase + "/Retrieve", new { order.Id }), "read attachment order revision")
+                .GetProperty("Entity");
+            await Confirm(Purchase, order.Id, entity.GetProperty("Revision").GetString()!);
+            var draft = Require(await admin.Post(Receipt + "/Create", new
+            {
+                PurchaseOrderId = order.Id, DocumentDate = Date,
+                Lines = new[] { new { LineId = "1", PurchaseOrderLineId = "1", UnitMeasureId = unit, Quantity = "1" } }
+            }), "create linked receipt attachment owner");
+            var (receiptId, revision) = await Confirm(Receipt, draft.GetProperty("Id").GetString()!, draft.GetProperty("Revision").GetString()!);
+            Require(await admin.Post(Receipt + "/Post", new { Id = receiptId, Revision = revision, OperationId = Guid.NewGuid() }),
+                "post receipt to establish a commercial return source");
+            return await OwnerOf(Receipt, "PurchaseReceipt", receiptId);
+        }
+        async Task<(Owner, Owner)> SalesOwners()
+        {
+            int customerGroup = await Create("MasterData/CustomerGroup", new { Name = "05R attachment customers" });
+            int customerCategory = await Create("MasterData/CustomerCategory", new { Name = "05R attachment customer categories" });
+            int customer = await Create("MasterData/Customer", new
+            {
+                Name = "05R attachment customer", CustomerGroupId = customerGroup, CustomerCategoryId = customerCategory,
+                Street = "Fixture street", City = "Fixture City", State = "Fixture State", ZipCode = "01234",
+                PhoneNumber = "0123456789", EmailAddress = "whms-05r@example.test"
+            });
+            var order = Require(await admin.Post(Sales + "/Create", new
+            {
+                WarehouseId = visible, CustomerId = customer, OrderDate = Date,
+                Lines = new[] { new { LineId = "1", ProductId = product, UnitMeasureId = unit, Quantity = "1", UnitPrice = "1" } }
+            }), "create sales order attachment owner");
+            var (orderId, _) = await Confirm(Sales, order.GetProperty("Id").GetString()!, order.GetProperty("Revision").GetString()!);
+            var shipment = await NewOwner(Delivery, "SalesDelivery", new
+            {
+                SalesOrderId = orderId, DocumentDate = Date,
+                Lines = new[] { new { LineId = "1", SalesOrderLineId = "1", UnitMeasureId = unit, Quantity = "1" } }
+            });
+            return (await OwnerOf(Sales, "SalesOrder", orderId), shipment);
+        }
+        async Task RejectMalformed(string name, string media, byte[] bytes)
+        {
+            var original = await AttachmentFingerprint();
+            var start = System.Diagnostics.Stopwatch.StartNew();
+            var response = await Upload(actor, purchase, name, media, bytes);
+            start.Stop();
+            QualificationCheck("reject " + name + " as InvalidAttachment", response.ErrorCode == "InvalidAttachment", response);
+            QualificationCheck(name + " creates no durable metadata or BLOB", original == await AttachmentFingerprint());
+            if (name.EndsWith("-budget.pdf", StringComparison.Ordinal))
+                Console.WriteLine($"F24-PDF-BUDGET {name} rejected in {start.ElapsedMilliseconds} ms with {bytes.Length} input bytes.");
+        }
+        async Task<string> AttachmentFingerprint()
+        {
+            using var command = new SqlCommand("""
+                SELECT (
+                    SELECT Id, OwnerKind, OwnerId, Name, MediaType, Size, UploadedAtUtc,
+                        CONVERT(varchar(64), HASHBYTES('SHA2_256', Content), 2) AS BlobSha256
+                    FROM dbo.WarehouseAttachment
+                    ORDER BY Id
+                    FOR JSON PATH
+                );
+                """, sql);
+            return (string?)await command.ExecuteScalarAsync(token) ?? "";
+        }
+        async Task RoundTrip(Owner target, string name, string media, byte[] bytes)
+        {
+            QualificationCheck(target.OwnerKind + " appears in scoped owner selection", (await Owners(target.OwnerKind, target.Number))
+                .Any(choice => choice.GetProperty("Id").GetString() == target.Id));
+            var attachment = Require(await Upload(actor, target, name, "application/octet-stream", bytes),
+                "attach validated bytes to " + target.OwnerKind);
+            var attachmentId = attachment.GetProperty("Id").GetString()!;
+            var list = Require(await actor.Post(Path + "/List", new { target.OwnerKind, OwnerId = target.Id }), "list " + target.OwnerKind);
+            QualificationCheck(target.OwnerKind + " lists persisted " + media, list.GetProperty("OwnerNumber").GetString() == target.Number &&
+                Items(list, "Files").Any(file => file.GetProperty("Id").GetString() == attachmentId &&
+                    file.GetProperty("MediaType").GetString() == media && file.GetProperty("Size").GetInt32() == bytes.Length));
+            await Download(attachmentId, bytes, media, name);
+            using var binding = new SqlCommand("""
+                SELECT OwnerKind, OwnerId, Content FROM dbo.WarehouseAttachment WHERE Id = @id;
+                """, sql);
+            binding.Parameters.AddWithValue("@id", Guid.Parse(attachmentId));
+            await using (var row = await binding.ExecuteReaderAsync(token))
+                QualificationCheck(target.OwnerKind + " persists exact bytes under the expected owner",
+                    await row.ReadAsync(token) && row.GetString(0) == target.OwnerKind &&
+                    row.GetInt64(1) == long.Parse(target.Id, CultureInfo.InvariantCulture) &&
+                    row.GetFieldValue<byte[]>(2).SequenceEqual(bytes) && !await row.ReadAsync(token));
+            Require(await actor.Post(Path + "/Remove", new { Id = attachmentId }), "remove " + target.OwnerKind + " attachment");
         }
         async Task<JsonElement[]> Owners(string kind, string number) => Items(Require(await actor.Post(Path + "/Owners", new
         { OwnerKind = kind, ContainsText = number, Take = 5 }), "look up scoped attachment owners"), "Owners");
@@ -216,7 +396,9 @@ internal static class WarehouseAttachmentMatrix
 
     private static string DownloadPath(string id) => $"/Services/{Path}/Download?id={Uri.EscapeDataString(id)}";
 
-    private static byte[] CreatePdf()
+    private static string PdfStartXref() => Encoding.ASCII.GetString(Pdf).Split("startxref\n")[1].Split('\n')[0];
+
+    private static byte[] CreatePdf(bool xrefStream = false, bool missingPage = false, int extraObjects = 0, int revisions = 1, int pageCount = 1)
     {
         using var output = new MemoryStream();
         void Write(string text) => output.Write(Encoding.ASCII.GetBytes(text));
@@ -226,17 +408,51 @@ internal static class WarehouseAttachmentMatrix
             offsets.Add(output.Position);
             Write(FormattableString.Invariant($"{offsets.Count} 0 obj\n{content}\nendobj\n"));
         }
-        Write("%PDF-1.4\n");
+        Write(xrefStream ? "%PDF-1.5\n" : "%PDF-1.4\n");
         WriteObject("<< /Type /Catalog /Pages 2 0 R >>");
-        WriteObject("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        WriteObject("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> /Contents 4 0 R >>");
+        string children = missingPage ? "" : string.Join(' ', Enumerable.Range(3, pageCount).Select(i => FormattableString.Invariant($"{i} 0 R")));
+        WriteObject(FormattableString.Invariant($"<< /Type /Pages /Kids [{children}] /Count {pageCount} >>"));
+        for (int page = 0; page < pageCount; page++)
+            WriteObject(FormattableString.Invariant($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> /Contents {pageCount + 3} 0 R >>"));
         var contents = string.Concat(Enumerable.Repeat("% 05C PDF round-trip padding before the page drawing commands\n", 165)) + "q\nQ\n";
         WriteObject(FormattableString.Invariant($"<< /Length {contents.Length} >>\nstream\n{contents}endstream"));
+        for (int i = 0; i < extraObjects; i++)
+            WriteObject("<< /Title (Fixture information) >>");
         long xref = output.Position;
-        Write(FormattableString.Invariant($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n"));
-        foreach (long offset in offsets)
-            Write(FormattableString.Invariant($"{offset:0000000000} 00000 n \n"));
-        Write(FormattableString.Invariant($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"));
+        if (xrefStream)
+        {
+            offsets.Add(xref);
+            const int recordBytes = 7;
+            var data = new byte[(offsets.Count + 1) * recordBytes];
+            BinaryPrimitives.WriteUInt16BigEndian(data.AsSpan(5), ushort.MaxValue);
+            for (int i = 0; i < offsets.Count; i++)
+            {
+                int start = (i + 1) * recordBytes;
+                data[start] = 1;
+                BinaryPrimitives.WriteInt32BigEndian(data.AsSpan(start + 1), checked((int)offsets[i]));
+            }
+            using var compressed = new MemoryStream();
+            using (var zip = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+                zip.Write(data);
+            Write(FormattableString.Invariant($"{offsets.Count} 0 obj\n<< /Type /XRef /Root 1 0 R /Size {offsets.Count + 1} /W [1 4 2] /Filter /FlateDecode /Length {compressed.Length} >>\nstream\n"));
+            output.Write(compressed.ToArray());
+            Write("\nendstream\nendobj\n");
+        }
+        else
+        {
+            Write(FormattableString.Invariant($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n"));
+            foreach (long offset in offsets)
+                Write(FormattableString.Invariant($"{offset:0000000000} 00000 n \n"));
+            Write(FormattableString.Invariant($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\n"));
+        }
+        Write(FormattableString.Invariant($"startxref\n{xref}\n%%EOF\n"));
+        for (int revision = 1; revision < revisions; revision++)
+        {
+            WriteObject("<< /Title (Updated fixture information) >>");
+            long previous = xref;
+            xref = output.Position;
+            Write(FormattableString.Invariant($"xref\n{offsets.Count} 1\n{offsets[^1]:0000000000} 00000 n \ntrailer\n<< /Size {offsets.Count + 1} /Root 1 0 R /Info {offsets.Count} 0 R /Prev {previous} >>\nstartxref\n{xref}\n%%EOF\n"));
+        }
         return output.ToArray();
     }
 
@@ -261,6 +477,15 @@ internal static class WarehouseAttachmentMatrix
         Console.WriteLine("PASS 05C-FILE-01 " + label);
     }
 
-    internal sealed record BrowserFixture(string OwnerKind, string OwnerId, string OwnerNumber, string HiddenFileId, string Image);
+    private static void QualificationCheck(string label, bool passed, Reply? reply = null)
+    {
+        if (!passed)
+            throw new FixtureFailure($"FAIL 05R-FILE {label}{(reply is null ? "" : $" (HTTP {(int)reply.Status}, code {reply.SafeErrorCode})")}");
+        Console.WriteLine("PASS 05R-FILE " + label);
+    }
+
+    internal sealed record BrowserFixture(string OwnerKind, string OwnerId, string OwnerNumber, string HiddenFileId, string Image,
+        BrowserOwner[] OwnerDialogs);
+    internal sealed record BrowserOwner(string Route, string Kind, string Id, string Number);
     private sealed record Owner(string OwnerKind, string Id, string Number);
 }

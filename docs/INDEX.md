@@ -28,3 +28,4 @@
 - [WHMS-05A local verification and closeout](acceptance/WHMS-05A.md) and [returns source mapping, workflow and entry cases](acceptance/WHMS-05A-ENTRY.md)
 - [WHMS-05B local verification and closeout](acceptance/WHMS-05B.md) and [reports source mapping and entry cases](acceptance/WHMS-05B-ENTRY.md)
 - [WHMS-05C local verification and closeout](acceptance/WHMS-05C.md) and [attachments and Todo source mapping and entry cases](acceptance/WHMS-05C-ENTRY.md)
+- [WHMS-05R local qualification](acceptance/WHMS-05R.md) and [finding dispositions and evidence](acceptance/evidence/WHMS-05R-REVIEW.md)

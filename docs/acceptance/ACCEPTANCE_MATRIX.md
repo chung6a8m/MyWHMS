@@ -93,3 +93,7 @@ Raw laptop ZIP and 700 manifest checksums were not independently rehashed; SQL/C
 ## WHMS-05C — Attachments and private Todo
 
 **CLOSED (LOCAL VERIFIED) — 2026-12-07.** Tested revision `4785f8ca2d2fb6867b29680bb3688e3b7273b831` passed 1,056 grouped HTTP, SQL and Chrome checks, including 83 attachment assertions, 30 Todo assertions and seven new browser groups. Fresh and populated 2000 → 2100/2200 upgrade and repeat passed, including historical fingerprints and cleanup. [Source mapping and entry](WHMS-05C-ENTRY.md) · [Closeout](WHMS-05C.md)
+
+## WHMS-05R — Business parity hardening
+
+**IMPLEMENTED CANDIDATE — round-2 local qualification PASS on 2026-12-08.** Tested revision `62d7c72c77e6a23a4fbda539bed7ffac7c659dd9` covered the inherited schema and business gates through migration 2200, return reconciliation and rollback, localized return printing, bounded attachment validation and XLSX currency. The receipts report 1,640 Inventory fixture assertions, 35 independent SQL mutation scenarios, 1,244 HTTP/SQL assertion lines and 151 grouped Chrome checks. The 17 new PDF admission assertions cover SQL connection release, retryable busy responses, timeout and cancellation cleanup, and scope revalidation. Independent re-review and Owner acceptance are pending. [Local qualification](WHMS-05R.md) · [Review evidence](evidence/WHMS-05R-REVIEW.md#independent-review-round-2) · [Draft PR #24](https://github.com/chung6a8m/MyWHMS/pull/24)

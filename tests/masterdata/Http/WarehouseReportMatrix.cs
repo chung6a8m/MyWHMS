@@ -21,6 +21,7 @@ internal static class WarehouseReportMatrix
     private const string ExactProduct = "05B exact stock";
     private const string SettledProduct = "05B settled deficit";
     private const string MixedProduct = "05B mixed adjustment stock";
+    private const string ZeroValueProduct = "05R zero value stock";
     private const string AllowedName = "05B Main Warehouse";
     private const string SecondaryName = "05B Second Warehouse";
     private const string HiddenName = "05B Hidden Warehouse";
@@ -50,6 +51,7 @@ internal static class WarehouseReportMatrix
         int legacy = await Product(LegacyProduct);
         int settled = await Product(SettledProduct);
         int mixedProduct = await Product(MixedProduct);
+        int zeroValue = await Product(ZeroValueProduct);
         int vendor = await Partner("Vendor");
         int customer = await Partner("Customer");
         int tax = await Create("Settings/Tax", new { Name = "05B report tax", PercentageText = "7.125001" });
@@ -58,6 +60,7 @@ internal static class WarehouseReportMatrix
         var mainOrder = await Buy(first, exact, maxPrecisionQuantity, "1.234567");
         await Buy(first, exact, "1", "4", receive: false);
         await Buy(second, settled, "2", "3");
+        await Buy(second, zeroValue, "2", "0");
         await Buy(hidden, exact, "4.500001", "8.123456");
         var sale = await Sell(first, exact, "2.345678", "0.123456");
         await Sell(hidden, exact, "2", "0.654321");
@@ -267,6 +270,56 @@ internal static class WarehouseReportMatrix
             vietnameseWorkbook.Any(row => row.Contains(vietnameseTitle)) && vietnameseWorkbook.Any(row => row.Contains(stock.Cell(exactRow, "Available"))));
         var fullWorkbook = await Export("Stock", null);
         Check("XLSX keeps a formula-looking product label as literal text", fullWorkbook.Any(row => row.Contains(LegacyProduct)));
+        string baseCurrency = (string)(await ReadSql("SELECT BaseCurrency FROM dbo.CompanySettings WHERE Id = 1;", first)).Single()[0]!;
+        var postingDates = (await ReadSql("""
+            SELECT CONVERT(varchar(10), MIN(operation.BusinessDate), 23), CONVERT(varchar(10), MAX(operation.BusinessDate), 23)
+            FROM dbo.InventoryOperation AS operation JOIN dbo.InventoryLedger AS movement ON movement.OperationId = operation.OperationId
+            WHERE movement.WarehouseId = @warehouse OR movement.ProductId = @id;
+            """, first, zeroValue)).Single();
+        foreach (var (culture, valueCaption) in new[] { ("vi-VN", "Giá trị tồn kho"), ("en-US", "Inventory value") })
+        {
+            actor.SetCulture(culture);
+            foreach (string inventoryReport in new[] { "Stock", "Movements", "Transactions" })
+            {
+                string? day = inventoryReport == "Stock" ? null : (string)postingDates[0]!;
+                string? through = inventoryReport == "Stock" ? null : (string)postingDates[1]!;
+                var exactData = await Export(inventoryReport, first, day, ExactProduct, through);
+                int amountColumn = Array.IndexOf(exactData[0], $"{valueCaption} ({baseCurrency})");
+                Check($"{culture} {inventoryReport} XLSX uses the SQL base currency in its localized value header",
+                    amountColumn >= 0);
+                var expected = inventoryReport switch { "Stock" => stock, "Movements" => movements, _ => transactions };
+                var exactAmounts = expected.Rows.Where(row => expected.Cell(row, "Product") == ExactProduct)
+                    .Select(row => expected.Cell(row, "Value")).Order().ToArray();
+                Check($"{culture} {inventoryReport} XLSX preserves exact text values and scopes the applied filters",
+                    exactData.Skip(1).All(row => row.Contains(AllowedName) && row.Contains(ExactProduct) &&
+                        !row.Contains(HiddenName) && !row.Contains(SecondaryName)) &&
+                    exactData.Skip(1).Select(row => row[amountColumn]).Order().SequenceEqual(exactAmounts));
+
+                var zero = await Export(inventoryReport, second, day, ZeroValueProduct, through);
+                var unknown = await Export(inventoryReport, second, inventoryReport == "Stock" ? null : LegacyDate, LegacyProduct);
+                Check($"{culture} {inventoryReport} XLSX distinguishes exact zero text from an unknown value",
+                    zero.Length == 2 && zero[1][amountColumn] == "0.000000" && unknown.Length == 2 &&
+                    unknown[1].Contains(LegacyProduct) && unknown[1].ElementAtOrDefault(amountColumn) is null or "");
+
+                var empty = await Export(inventoryReport, hidden, day, through: through);
+                Check($"{culture} {inventoryReport} XLSX retains its currency when warehouse scope yields an empty workbook",
+                    empty.Length == 1 && empty[0][amountColumn] == $"{valueCaption} ({baseCurrency})");
+            }
+        }
+        // Model a historical currency change in the disposable fixture, with only read requests while the FK is relaxed.
+        string differentCurrency = baseCurrency == "USD" ? "EUR" : "USD";
+        await SetTestCurrency(differentCurrency, restore: false);
+        try
+        {
+            foreach (string culture in new[] { "vi-VN", "en-US" })
+            {
+                actor.SetCulture(culture);
+                await VerifyOrderExport("Purchasing", "dbo.PurchaseOrder", mainOrder, culture);
+                await VerifyOrderExport("Sales", "dbo.SalesOrder", sale, culture);
+            }
+        }
+        finally { await SetTestCurrency(baseCurrency, restore: true); }
+        actor.SetCulture("vi-VN");
         var printedVi = await Print("Stock", first);
         Check("Vietnamese print shows the localized caption, own warehouse and formatted decimals", printedVi.Contains(vietnameseTitle) &&
             printedVi.Contains(AllowedName) && !printedVi.Contains(HiddenName) && printedVi.Contains("1234567890120,777778"));
@@ -427,9 +480,39 @@ internal static class WarehouseReportMatrix
                 orders.Decimal(row, "Total") == (decimal)facts[3]! && orders.Cell(row, "Currency") == (string)facts[4]! &&
                 orders.Cell(row, "DocumentDate") == ((DateTime)facts[5]!).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }
-        async Task<string[][]> Export(string report, int? warehouseId)
+        async Task SetTestCurrency(string currency, bool restore)
         {
-            using var response = await actor.PostResponse(Path + "/Export", new { Report = report, WarehouseId = warehouseId });
+            using var command = new SqlCommand(restore ? """
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                UPDATE dbo.CompanySettings SET BaseCurrency = @currency WHERE Id = 1;
+                ALTER TABLE dbo.InventoryOperation WITH CHECK CHECK CONSTRAINT FK_InventoryOperation_CompanySettings;
+                COMMIT TRANSACTION;
+                """ : """
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                ALTER TABLE dbo.InventoryOperation NOCHECK CONSTRAINT FK_InventoryOperation_CompanySettings;
+                UPDATE dbo.CompanySettings SET BaseCurrency = @currency WHERE Id = 1;
+                COMMIT TRANSACTION;
+                """, sql);
+            command.Parameters.AddWithValue("@currency", currency);
+            await command.ExecuteNonQueryAsync(restore ? CancellationToken.None : token);
+        }
+        async Task VerifyOrderExport(string report, string table, Document order, string culture)
+        {
+            var facts = (await ReadSql($"""
+                SELECT Number, Subtotal, TaxAmount, Total, ConfirmedCurrency FROM {table} WHERE Id = @id;
+                """, first, long.Parse(order.Id, CultureInfo.InvariantCulture))).Single();
+            var cells = await Export(report, first, Date, (string)facts[0]!);
+            Check($"{culture} {report} XLSX preserves the recorded order currency and exact amounts as text",
+                cells.Length == 2 && cells[1][0] == (string)facts[0]! && cells[1][1] == AllowedName &&
+                cells[1][8] == (string)facts[4]! && cells[1][8] != differentCurrency &&
+                cells[1][5..8].SequenceEqual(facts[1..4].Cast<decimal>().Select(value => value.ToString("F6", CultureInfo.InvariantCulture))));
+        }
+        async Task<string[][]> Export(string report, int? warehouseId, string? day = null, string? text = null, string? through = null)
+        {
+            using var response = await actor.PostResponse(Path + "/Export", new
+            { Report = report, WarehouseId = warehouseId, FromDate = day, ToDate = through ?? day, ContainsText = text });
             Check("scoped XLSX responds with download MIME type", response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType ==
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             using var workbookStream = new MemoryStream(await response.Content.ReadAsByteArrayAsync(token));
@@ -446,16 +529,27 @@ internal static class WarehouseReportMatrix
             var sheet = XDocument.Load(worksheet);
             Check("XLSX worksheet stores no external formula or spreadsheet formulas from report data", !sheet.Descendants(openXml + "f").Any() &&
                 !archive.Entries.Any(entry => entry.FullName.StartsWith("xl/externalLinks/", StringComparison.Ordinal)));
-            return sheet.Descendants(openXml + "row").Select(row => row.Elements(openXml + "c").Select(cell =>
+            var rows = sheet.Descendants(openXml + "row").ToArray();
+            int width = rows[0].Elements(openXml + "c").Count();
+            return rows.Select(row =>
             {
-                string? value = cell.Element(openXml + "v")?.Value;
-                return (string?)cell.Attribute("t") switch
+                var values = new string[width];
+                Array.Fill(values, "");
+                foreach (var cell in row.Elements(openXml + "c"))
                 {
-                    "s" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int index) => shared[index],
-                    "inlineStr" => cell.Element(openXml + "is")?.Value ?? "",
-                    _ => "<numeric>" + value
-                };
-            }).ToArray()).ToArray();
+                    int column = 0;
+                    foreach (char letter in cell.Attribute("r")!.Value.TakeWhile(char.IsAsciiLetterUpper))
+                        column = column * 26 + letter - 'A' + 1;
+                    string? value = cell.Element(openXml + "v")?.Value;
+                    values[column - 1] = (string?)cell.Attribute("t") switch
+                    {
+                        "s" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int index) => shared[index],
+                        "inlineStr" => cell.Element(openXml + "is")?.Value ?? "",
+                        _ => value is null ? "" : "<numeric>" + value
+                    };
+                }
+                return values;
+            }).ToArray();
         }
         async Task<string> Print(string report, int warehouseId)
         {

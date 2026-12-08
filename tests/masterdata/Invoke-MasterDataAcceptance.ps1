@@ -136,6 +136,7 @@ function Invoke-Fixture([string]$Name, [string]$Project, [string]$OutputAssembly
     $output = Join-Path $scratch $Name
     $arguments = @('build', $Project, '--configuration', 'Release', '--artifacts-path', (Join-Path $output 'artifacts'),
         '--output', $output, "-p:SmokePublishDirectory=$app", '--nologo', '--tl:off')
+    if ($Attachments -and $Name -eq 'master-data-http') { $arguments += '-p:EnablePdfAdmissionFixture=true' }
     Invoke-Checked dotnet $arguments | Out-Host
     $fixture = Join-Path $output $OutputAssembly
     $destination = Join-Path $app $OutputAssembly

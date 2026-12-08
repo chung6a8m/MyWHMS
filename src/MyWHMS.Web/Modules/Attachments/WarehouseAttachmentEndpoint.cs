@@ -1,5 +1,7 @@
 using System.IO;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MyWHMS.Common;
 using MyWHMS.WarehouseSecurity;
 
@@ -8,7 +10,8 @@ namespace MyWHMS.Attachments.Endpoints;
 [Route("Services/Attachments/WarehouseAttachment/[action]")]
 [ConnectionKey("Default"), ServiceAuthorize(WarehousePermissionKeys.View)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class WarehouseAttachmentEndpoint(IRequestContext context) : BusinessServiceEndpoint
+public sealed class WarehouseAttachmentEndpoint(IRequestContext context, IConfiguration configuration,
+    ILogger<WarehouseAttachmentEndpoint> logger, AttachmentPdfProcess pdfProcess) : BusinessServiceEndpoint
 {
     private const int MaximumRequestBytes = WarehouseAttachments.MaxFileBytes + 64 * 1024;
     private readonly WarehouseAttachments attachments = new(context);
@@ -24,7 +27,8 @@ public sealed class WarehouseAttachmentEndpoint(IRequestContext context) : Busin
     [Consumes("multipart/form-data"), RequestSizeLimit(MaximumRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaximumRequestBytes, ValueLengthLimit = 256, ValueCountLimit = 8)]
     [TransformIgnore]
-    public async Task<WarehouseAttachmentView> Upload(IUnitOfWork uow, [FromForm] WarehouseAttachmentUploadForm form,
+    public async Task<ActionResult<WarehouseAttachmentView>> Upload([FromServices] ISqlConnections connections,
+        [FromForm] WarehouseAttachmentUploadForm form,
         CancellationToken cancellationToken)
     {
         var file = form?.File;
@@ -42,7 +46,22 @@ public sealed class WarehouseAttachmentEndpoint(IRequestContext context) : Busin
             throw InvalidUpload();
         }
 
-        return attachments.Upload(uow, form!.OwnerKind, form.OwnerId, file.FileName, content);
+        var saved = await attachments.UploadAsync(connections, form!.OwnerKind, form.OwnerId, file.FileName, content,
+            pdfProcess, configuration, logger, cancellationToken);
+        if (saved is not null)
+            return saved;
+
+        const string code = "AttachmentValidationBusy";
+        Response.Headers.RetryAfter = "1";
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, new ServiceResponse
+        {
+            Error = new ServiceError
+            {
+                Code = code,
+                Message = context.Localizer.TryGet("Site.WarehouseAttachments.Validation." + code) ??
+                    "PDF validation is busy. Try uploading again shortly."
+            }
+        });
     }
 
     [HttpGet]

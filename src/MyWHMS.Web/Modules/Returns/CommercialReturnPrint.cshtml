@@ -1,0 +1,95 @@
+@using System.Globalization
+@using MyWHMS.Returns
+@using MyWHMS.Returns.Pages
+@model CommercialReturnPrintModel
+@inject ITextLocalizer Localizer
+@{
+    Layout = null;
+    var title = Model.Kind.ToString(Localizer) + " " + Model.Data.Number;
+}
+<!doctype html>
+<html lang="@CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title</title>
+    <style nonce="@Html.CspNonce()">
+        body { color: #1a1a1a; font: 14px system-ui, sans-serif; margin: 2rem; }
+        h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+        dl { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .45rem 1rem; }
+        dt { font-weight: 600; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .print-table { overflow-x: auto; margin-top: 1rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border-bottom: 1px solid #b9b9b9; padding: .45rem .65rem; text-align: start; overflow-wrap: anywhere; }
+        th { background: #eee; }
+        .number { text-align: end; font-variant-numeric: tabular-nums; }
+        @@media print {
+            @@page { margin: 12mm; }
+            body { margin: 0; font-size: 9pt; }
+            .print-control { display: none; }
+            .print-table { overflow: visible; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <h1>@title</h1>
+    <dl>
+        <dt>@ReturnUiTexts.Source.ToString(Localizer)</dt>
+        <dd data-return-source>@Model.Data.SourceNumber</dd>
+        <dt>@ReturnUiTexts.Warehouse.ToString(Localizer)</dt>
+        <dd data-return-warehouse>@Model.Data.WarehouseName</dd>
+        <dt>@ReturnUiTexts.DocumentDate.ToString(Localizer)</dt>
+        <dd><time data-return-date datetime="@Model.Data.DocumentDate">@Model.Date</time></dd>
+        <dt>@ReturnUiTexts.Status.ToString(Localizer)</dt>
+        <dd data-return-status>@Model.Status.ToString(Localizer)</dd>
+    </dl>
+    @if (Model.Reversed)
+    {
+        <p>@ReturnUiTexts.ReversedPrintNote.ToString(Localizer)</p>
+    }
+    <button id="PrintCommercialReturn" class="print-control" type="button">@ReturnUiTexts.Print.ToString(Localizer)</button>
+    <script nonce="@Html.CspNonce()">
+        document.getElementById('PrintCommercialReturn').addEventListener('click', () => window.print());
+    </script>
+    <div class="print-table">
+        <table aria-label="@title">
+            <thead>
+                <tr>
+                    <th scope="col">@ReturnUiTexts.SourceLine.ToString(Localizer)</th>
+                    <th scope="col">@ReturnUiTexts.Product.ToString(Localizer)</th>
+                    <th scope="col" class="number">@ReturnUiTexts.Quantity.ToString(Localizer)</th>
+                    @if (Model.HasBaseQuantity)
+                    {
+                        <th scope="col" class="number">@ReturnUiTexts.BaseQuantity.ToString(Localizer)</th>
+                    }
+                    @if (Model.HasPosting)
+                    {
+                        <th scope="col" class="number">@ReturnUiTexts.PostedValue.ToString(Localizer)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var line in Model.Data.Lines)
+            {
+                <tr>
+                    <td>@line.SourceLineId</td>
+                    <td data-return-product>@line.ProductName</td>
+                    <td data-return-quantity class="number">@CommercialReturnPrintModel.Amount(line.Quantity, line.UnitName)</td>
+                    @if (Model.HasBaseQuantity)
+                    {
+                        <td data-return-base-quantity class="number">@CommercialReturnPrintModel.Amount(line.BaseQuantity, line.BaseUnitName)</td>
+                    }
+                    @if (Model.HasPosting)
+                    {
+                        <td data-return-posted-value class="number">@CommercialReturnPrintModel.Amount(line.ValueDelta, Model.Data.Currency)</td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

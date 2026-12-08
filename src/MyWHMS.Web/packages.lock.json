@@ -68,6 +68,15 @@
           "Microsoft.Data.SqlClient": "6.0.1"
         }
       },
+      "Magick.NET-Q8-AnyCPU": {
+        "type": "Direct",
+        "requested": "[15.1.1, 15.1.1]",
+        "resolved": "15.1.1",
+        "contentHash": "rR5IddjNrgQKqYTQagVWPiXhqE1QbQRpMbOmfk8vnzWGEUGIw25cBFabKv1miPrY07bbU8NCFZmNtXkJ/+70ow==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.1"
+        }
+      },
       "Microsoft.Data.SqlClient": {
         "type": "Direct",
         "requested": "[7.1.2, )",
@@ -101,6 +110,12 @@
         "requested": "[7.0.1, )",
         "resolved": "7.0.1",
         "contentHash": "C7tSjjLX0LZGu9BQ/xShsfuKujOqkWrRrko3qm8BT39NR1CuqywEDEFuu8grS90u9mhwdr+EW4j/lWtekvlHQQ=="
+      },
+      "PdfPig": {
+        "type": "Direct",
+        "requested": "[0.1.16, 0.1.16]",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
       },
       "Serenity.Assets": {
         "type": "Direct",
@@ -276,6 +291,11 @@
           "FluentMigrator": "8.0.1",
           "FluentMigrator.Abstractions": "8.0.1"
         }
+      },
+      "Magick.NET.Core": {
+        "type": "Transitive",
+        "resolved": "15.1.1",
+        "contentHash": "Jb8ph4BtzabDb9PRjXy1bWJVVZIelcOA1WicWzYgHhHeyzaKXbRgYdEq3DBQmFQgT/tw65oiyVTDee+SN1hX4Q=="
       },
       "MailKit": {
         "type": "Transitive",
