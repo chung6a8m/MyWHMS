@@ -6,7 +6,7 @@ The independent review baseline is `dd1b9a84f9a83145a61de42b29552b1f60d0cfe9`. I
 |---|---|---|
 | F05-01 Commercial Return historical integrity | P2 | Fixed in the candidate oracle. Five historical mutations were rejected and the enabled metadata guard rejected the direct deletion. |
 | F05-02 Printable return documents | P2 | Fixed in the candidate. Both return types passed localized HTML, current authorization and Chrome PDF checks. |
-| F05-03 Attachment content validation | P2 | Fixed in the candidate. All five supported formats passed exact-byte round trips and malformed inputs left storage unchanged. |
+| F05-03 Attachment content validation | P2 | Remediated after round 1. The candidate isolates PDF parsing and validates XLSX sheet identity. Independent re-review is pending. |
 | F05-04 XLSX currency completeness | P3 | Fixed in the candidate. Inventory value headers identify base currency and commercial exports retain recorded order currency. |
 
 All dispositions are proposed for independent review. Owner acceptance is pending.
@@ -48,7 +48,7 @@ The new XML assertion failed against the qualified baseline on `vi-VN Stock XLSX
 
 ## Raw local evidence
 
-The final integrated run passed at `9d3ec913f13a910f4befaff0f512ab8f0a148a4a`. Raw receipts are in `%LOCALAPPDATA%/MyWHMS/Evidence/05R-local/WHMS-05R-9d3ec91-raw-evidence.zip`. The archive includes both reviewed-baseline reproductions and candidate output with SQL messages and named fingerprints, HTTP and browser receipts, exact migration versions, and cleanup. All 2,015 evidence entries were reread from the finished ZIP and matched against `sha256-manifest.tsv`.
+The initial integrated run passed at `9d3ec913f13a910f4befaff0f512ab8f0a148a4a`. Raw receipts are in `%LOCALAPPDATA%/MyWHMS/Evidence/05R-local/WHMS-05R-9d3ec91-raw-evidence.zip`. The archive includes both reviewed-baseline reproductions and candidate output with SQL messages and named fingerprints, HTTP and browser receipts, exact migration versions, and cleanup. All 2,015 evidence entries were reread from the finished ZIP and matched against `sha256-manifest.tsv`.
 
 | Receipt or artifact | SHA-256 |
 |---|---|
@@ -65,4 +65,42 @@ The final integrated run passed at `9d3ec913f13a910f4befaff0f512ab8f0a148a4a`. R
 
 The retained predecessor run at `cab9b8ddf104202986e9e27733c4d35235eee15c` passed Inventory Core but failed the HTTP/Chrome stage at a purchase receipt retry after an injected HTTP 503. The test was synchronized with native dialog dismissal and given an awaited response-and-actions sequence. The same exact request and replay assertions passed for purchasing and sales before the integrated rerun. The earlier `e231f90` run was superseded by a browser-fixture permission adjustment and rejected by the provenance check. Its logs are retained separately from the final run.
 
-The evidence update after the tested revision changes four documentation files: `docs/acceptance/WHMS-05R.md`, `docs/acceptance/evidence/WHMS-05R-REVIEW.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md` and `docs/roadmap/ROADMAP.md`. The draft PR records the tested revision, final PR head and exact comparison.
+The initial evidence update at `41d934c1e6febe7503d983a28f4c5771ee2b37d2` changed four documentation files. That revision is the review-round-1 baseline.
+
+## Independent review round 1
+
+The reviewer supported F05-01, F05-02 and F05-04 and left F05-03 open with two findings. Both findings were addressed in `d6045161451975e23b377a350b53efd7f7584233`. They await independent re-review and Owner acceptance. [Review submission](https://github.com/chung6a8m/MyWHMS/pull/24#pullrequestreview-6225976252)
+
+### F24-PDF-BUDGET (P2)
+
+PdfPig performs the first cross-reference pass and builds the page catalog before `PdfDocument.Open` returns. The reviewed code applied classic cross-reference and page-count checks after that work in the web process. The verified reviewed publish accepted and persisted an 11,306-byte ordinary classic-table PDF when the HTTP fixture specified a lower entry limit. Its original implementation had no setting for that lower limit. The source inspection establishes the work-before-check gap. The local probe exercised ordinary PDFs with lowered thresholds. [Reviewer finding](https://github.com/chung6a8m/MyWHMS/pull/24#discussion_r4829079040) · [Pinned PdfPig open path](https://github.com/UglyToad/PdfPig/blob/v0.1.16/src/UglyToad.PdfPig/Parser/PdfDocumentFactory.cs)
+
+The web process supervises up to two parser processes at a time. Each child verifies its 128 MiB managed GC heap cap before reading any input. The parent applies a five-second deadline to input transfer and validation, kills unfinished children on cancellation or timeout, and waits for exit. The queue has a separate five-second admission wait. The GC cap covers the managed heap and GC bookkeeping. Peak working set is observed separately. No application settings or database connection string enter the child environment. The PDF still needs recognized cross-reference structure and a valid page tree. The child enforces the existing document-shape limits, and the bounded Flate decoder checks expanded data while reading structural streams. An owner-scope read precedes parsing. The transaction takes owner and scope locks afterward and repeats authorization before inserting the unchanged bytes. The preliminary read uses ordinary read-committed SQL without the write path's `HOLDLOCK` hints. [GC hard-limit semantics](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/garbage-collector#heap-hard-limit)
+
+The fixture tightens the configured caps to 12 cross-reference entries, two revisions and two pages. All three rejections returned `InvalidAttachment` and preserved the SQL attachment fingerprint. The next authorized upload used a two-page, two-revision PDF, then downloaded and independently checked its exact bytes. Classic-table and Flate cross-reference-stream controls passed. A separate run exercised the Windows apphost and verified all 102 attachment assertions. No parser processes remained after the integrated run.
+
+| Reduced-budget HTTP case | Parser outcome | Elapsed | Observed child peak working set |
+|---|---|---:|---:|
+| Classic cross-reference entries | `CrossReferenceEntries` | 250 ms | 49,872,896 bytes |
+| Incremental cross-reference sections | `CrossReferenceSections` | 268 ms | 50,442,240 bytes |
+| Page tree | `Pages` | 271 ms | 50,118,656 bytes |
+
+### F24-XLSX-IDENTITY (P3)
+
+The verified reviewed validator accepted nine workbooks with missing or invalid sheet attributes or duplicate sheet identity. It tracked only relationship IDs and targets. The candidate requires an Excel-compatible sheet name and an integer ID from 1 to 65,534. It validates decoded names and their case-insensitive uniqueness, numeric ID uniqueness, and the existing relationship and target rules separately. HTTP rejected ten invalid identity fixtures, including integer overflow, and matched the original SQL fingerprint after each rejection. Both single-sheet and distinct two-sheet workbooks completed exact-byte round trips. [Reviewer finding](https://github.com/chung6a8m/MyWHMS/pull/24#discussion_r4829079056) · [Microsoft sheet rules](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/ebf12ea5-2bb4-4af5-ab26-563f22d3f895)
+
+### Round-1 rerun and archive
+
+The full integrated local run exited 0 at `d6045161451975e23b377a350b53efd7f7584233`. All 22 checks in `qualification.json` passed. LocalDB migration history still ends at `20261207220000`. The populated 2000 → 2200 path preserved 36 fingerprint groups. The populated 05C → candidate path and historical replay preserved 40 groups. The inventories, browser and Foundation Practice runners verified database and instance cleanup. All 1,039 archived entries were independently reread and matched `sha256-manifest.tsv` in `%LOCALAPPDATA%/MyWHMS/Evidence/05R-review1/WHMS-05R-REVIEW1-d604516-raw-evidence.zip`.
+
+| Round-1 receipt or artifact | SHA-256 |
+|---|---|
+| `MyWHMS.Web.dll` | `01CF30E5995400E22DFA16085DB89CCE790A5FD7E789B51A283B8B57DF3799F6` |
+| `publish-provenance.json` | `543133FB70380F3F18F5D44A03C1E82E4C0636105987508F5839A03805064F35` |
+| `qualification.json` | `C80660A5273F8B17ECA8F21A8895ED2C7590C9AA7513CA7602309933F0AEBAF9` |
+| `inventory-acceptance.json` | `C8B5898822BC09212DB61E5F6261EA33EE0E9AFEA398B25E176E9D48D9FC8997` |
+| `master-data-acceptance.json` | `654866BA390E6E5448C54E06DEC521DA66241ACE28A0D449ADD7A48A6A62464C` |
+| Raw ZIP | `7D7418869B8E667D0F681BFE1839CBC137D991B23CDEAFE983F6F8425573DC62` |
+| `sha256-manifest.tsv` inside the ZIP | `9F363354928CFFB880558AEB4034013AC1DCD8FD3ADF5CE3C489CFD90A880978` |
+
+The draft PR records the exact comparison from the tested revision to the evidence-only update. Hosted CI is outside the scope of this round.
