@@ -9,7 +9,7 @@ The independent review baseline is `dd1b9a84f9a83145a61de42b29552b1f60d0cfe9`. I
 | F05-03 Attachment content validation | P2 | Remediated after round 1. The candidate isolates PDF parsing and validates XLSX sheet identity. Independent re-review is pending. |
 | F05-04 XLSX currency completeness | P3 | Fixed in the candidate. Inventory value headers identify base currency and commercial exports retain recorded order currency. |
 
-All dispositions are proposed for independent review. Owner acceptance is pending.
+The table above records the historical proposed dispositions. Subsequent independent reviews and Owner acceptance supersede those proposals; see the final disposition below and the [Owner-accepted closeout](WHMS-05R-CLOSEOUT.md).
 
 ## F05-01 Commercial Return reconciliation
 
@@ -136,3 +136,7 @@ The integrated HTTP log contains 17 PDF admission assertions, within 1,244 HTTP/
 | `sha256-manifest.tsv` inside the ZIP | `1A53DE88D71C8DF2BB4E2F70FB87226BCE6D17F97FCED6CCBFF2BFABB06C701F` |
 
 The draft PR records the exact comparison from the tested revision to the evidence-only update. Hosted CI is outside the scope of this round.
+
+## Independent review round 3 and Owner closeout
+
+[Round 3](https://github.com/chung6a8m/MyWHMS/pull/24#pullrequestreview-6232577683) accepted F24-PDF-ADMISSION as FIXED and found no new actionable findings. F24-PDF-BUDGET, F24-XLSX-IDENTITY and F05-01–04 are also FIXED within the independent static review scope. The Owner explicitly authorized merge and closeout on reported local qualification and independent static review, excluding hosted CI. [PR #24](https://github.com/chung6a8m/MyWHMS/pull/24) merged at `7f7e37aaf982419d365d805dbff93fefc584141a` from reviewed HEAD `1871735640eeca1c20192d7f1cab4ae9046cb906` with identical Git trees. **CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-08.** See [closeout receipt](WHMS-05R-CLOSEOUT.md) for the provenance and evidence boundary. Historical round-1/round-2 candidate statuses and receipts above are retained as captured. Raw laptop artifacts were not independently rehashed or replayed; no main runtime or hosted CI PASS is claimed.
