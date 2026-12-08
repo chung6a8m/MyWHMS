@@ -20,16 +20,12 @@ function Get-DatabaseBytes($Dev, $Database) {
     [long](Invoke-DevSql $Dev $Database.Name 'SELECT SUM(CONVERT(bigint, size)) * 8192 FROM sys.database_files;')
 }
 
-function Get-RegisteredDatabaseState($Dev, $Database) {
+function Get-RegisteredRecoveryGeneration($Dev, $Database) {
     # Recovery can read master even when the generation itself cannot be opened.
     Assert-LocalOwner $Dev
     $registered = @($Dev.State.Databases | Where-Object { $_.Id -ceq $Database.Id -and $_.Name -ceq $Database.Name })
     if ($registered.Count -ne 1) { throw 'The active database is not a registered trial generation.' }
     $paths = Get-DatabasePaths $Dev $Database
-    foreach ($file in @($paths.Mdf, $paths.Ldf)) {
-        Assert-PlainPath $file
-        if (![IO.File]::Exists($file)) { throw 'A registered database file is missing. Inspect the original generation before recovery.' }
-    }
     $files = @(Invoke-DevSql $Dev master @"
 SELECT d.state_desc, f.type_desc, f.physical_name
 FROM sys.databases d JOIN sys.master_files f ON f.database_id = d.database_id
@@ -41,7 +37,26 @@ ORDER BY f.file_id;
     if ($files[0] -ne "$state|ROWS|$($paths.Mdf)" -or $files[1] -ne "$state|LOG|$($paths.Ldf)") {
         throw 'LocalDB physical files do not match the registered recovery generation.'
     }
-    $state
+
+    $missing = @()
+    $retained = @()
+    foreach ($kind in 'Mdf','Ldf','Upload') {
+        $path = $paths.$kind
+        Assert-PlainPath $path
+        $attributes = Get-TrialPathAttributes $path
+        if ($null -eq $attributes) {
+            $missing += $path
+            continue
+        }
+        if ([bool]($attributes -band [IO.FileAttributes]::Directory) -ne ($kind -eq 'Upload')) {
+            throw "Unexpected filesystem object at the registered $kind path: $path."
+        }
+        $retained += $path
+    }
+    if ($state -eq 'ONLINE' -and ($paths.Mdf -in $missing -or $paths.Ldf -in $missing)) {
+        throw 'LocalDB reports ONLINE but a registered database file is missing. Inspect the generation before recovery.'
+    }
+    [ordered]@{ Database = $Database; SqlState = $state; MissingPaths = $missing; RetainedPaths = $retained }
 }
 
 function Get-DevBusinessFacts($Dev, $Database) {

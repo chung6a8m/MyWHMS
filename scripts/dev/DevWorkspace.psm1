@@ -13,10 +13,14 @@ function Assert-Id([string]$Id) {
     if ($Id -cnotmatch '^[0-9a-f]{32}$') { throw 'Invalid trial resource identity.' }
 }
 
+function Get-TrialPathAttributes([string]$Path) {
+    try { [IO.File]::GetAttributes($Path) }
+    catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] { }
+}
+
 function Assert-PlainPath([string]$Path) {
     for ($item = [IO.FileInfo]::new($Path); $null -ne $item; $item = [IO.Directory]::GetParent($item.FullName)) {
-        if ((Test-Path -LiteralPath $item.FullName) -and
-            ((Get-Item -LiteralPath $item.FullName -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        if ((Get-TrialPathAttributes $item.FullName) -band [IO.FileAttributes]::ReparsePoint) {
             throw "Trial paths must not use links or junctions: $($item.FullName)"
         }
     }

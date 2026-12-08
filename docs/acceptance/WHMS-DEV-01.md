@@ -29,7 +29,7 @@ This gate qualifies the Windows laptop workflow. The [Golden Business Scenario](
 | DEV-23 | Ten cycles and resource measurements, automated/manual laptop | **PASS**. Ten cycles plus measured business working set and verified force stop. Each controlled stop released the app and its LocalDB. |
 | DEV-24 | Owner replays runbook without IDE, manual laptop | **NOT_VERIFIED**. Owner replay of the Vietnamese runbook without an IDE remains open. |
 
-The test entry points are [Test-DevLifecycle.ps1](../../tests/dev/Test-DevLifecycle.ps1) and [Test-DevBusiness.ps1](../../tests/dev/Test-DevBusiness.ps1). Run them only on synthetic data under a dedicated LocalDB instance. The [laptop guide](../guides/LAPTOP-TRIAL-GUIDE.md) has the manual reboot and walkthrough cases. Record build and tested commits, actual observations and laptop OS, exact toolchain, published hashes, elapsed time and resource use in a private external evidence bundle.
+The test entry points include [Test-DevLifecycle.ps1](../../tests/dev/Test-DevLifecycle.ps1), [Test-DevBusiness.ps1](../../tests/dev/Test-DevBusiness.ps1) and [Test-DevOfflineRecovery.ps1](../../tests/dev/Test-DevOfflineRecovery.ps1). The offline recovery fixture covers interrupted retry, missing registered files and refusal of an unknown identity, mismatched paths or a reparse point. Run these tests only on synthetic data under a dedicated LocalDB instance. The [laptop guide](../guides/LAPTOP-TRIAL-GUIDE.md) has the manual reboot and walkthrough cases. Record build and tested commits, actual observations and laptop OS, exact toolchain, published hashes, elapsed time and resource use in a private external evidence bundle.
 
 ## Evidence recorded on 2026-12-08
 

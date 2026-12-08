@@ -240,28 +240,32 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
             ($pending.Action -eq 'Update' -or ($pending.Action -eq 'Restore' -and $pending['RetainFailedUpdate'] -and
                 $pending.SourceBackup -ceq $Options.BackupId))
         $active = $Dev.State.Database
-        $activeState = Get-RegisteredDatabaseState $Dev $active
+        $generation = Get-RegisteredRecoveryGeneration $Dev $active
+        $activeState = $generation.SqlState
         $retained = $null
-        if (!$retainFailedUpdate -and $activeState -ne 'ONLINE') {
+        if ($activeState -ne 'ONLINE') {
             $previousRetention = if ($pending -and $pending.Action -eq 'Restore') { $pending['RetainedUnavailable'] }
             $retry = $Options.Recover -and $previousRetention -and $pending.SourceBackup -ceq $backup.Id -and
                 $previousRetention.Database.Id -ceq $active.Id -and $previousRetention.Database.Name -ceq $active.Name
             if ($activeState -notin @('OFFLINE', 'RECOVERY_PENDING', 'SUSPECT', 'RESTORING', 'EMERGENCY')) {
                 throw "The registered database is $activeState. Wait for LocalDB to finish recovery and retry."
             }
-            if (!$retry -and !$Options.RetainUnavailableDatabase) {
+            if (!$retainFailedUpdate -and !$retry -and !$Options.RetainUnavailableDatabase) {
                 throw "The active database is $activeState. Use -Recover -RetainUnavailableDatabase to retain it and restore a verified backup separately."
             }
-            $retained = @{ Database = $active; SqlState = $activeState; PreviousOperation = if ($retry) {
+            $retained = $generation
+            $retained.PreviousOperation = if ($retry) {
                 $previousRetention.PreviousOperation
-            } elseif ($pending) { $pending.Action } }
-            Write-Warning "The active database is $activeState. Retaining its files and uploads without a new safety backup."
+            } elseif ($pending) { $pending.Action }
+            if (!$retainFailedUpdate) {
+                Write-Warning "The active database is $activeState. Retaining its existing files and uploads without a new safety backup."
+            }
         }
-        $safetyId = if ($retained) { '' } elseif ($retainFailedUpdate) {
+        $safetyId = if ($retainFailedUpdate) {
             if ($activeState -eq 'ONLINE') { Assert-Database $Dev $active }
             Write-Warning 'Using the verified pre-update backup. The interrupted database generation will be retained.'
             $Options.BackupId
-        } else { (New-DevBackup $Dev 'BeforeRestore').Id }
+        } elseif (!$retained) { (New-DevBackup $Dev 'BeforeRestore').Id } else { '' }
         $database = New-DatabaseIdentity $Dev
         Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate -RetainedUnavailable $retained
         Restore-DevCandidate $Dev $backup $database $release

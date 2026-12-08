@@ -59,13 +59,15 @@ $backup = .\scripts\dev\Backup-Dev.ps1
 
 Restore quay lại thời điểm của bản backup và giữ generation cũ. Khi reset, chạy `Reset-Dev.ps1 -WhatIf` trước, rồi chạy `Reset-Dev.ps1` và chỉ nhập lại tên database nếu chấp nhận chuyển sang database trống.
 
-Nếu LocalDB báo database đang dùng là `OFFLINE`, `RECOVERY_PENDING`, `SUSPECT`, `RESTORING` hoặc `EMERGENCY`, chỉ dùng lệnh dưới đây khi đã chọn đúng backup. LocalDB phải xác nhận đúng generation và đường dẫn MDF/LDF đã đăng ký. Restore giữ generation cũ và thư mục upload của nó, sau đó kiểm tra và chuyển sang database mới. Khi database đang `ONLINE`, restore thông thường vẫn tạo bản sao an toàn trước khi chuyển.
+Nếu LocalDB báo database đang dùng là `OFFLINE`, `RECOVERY_PENDING`, `SUSPECT`, `RESTORING` hoặc `EMERGENCY`, chỉ dùng lệnh dưới đây khi đã chọn đúng backup. LocalDB phải xác nhận đúng generation và đường dẫn MDF/LDF đã đăng ký, kể cả khi tệp tại một đường dẫn đã mất. Restore ghi nhận đường dẫn bị thiếu, giữ tệp và thư mục upload còn lại, rồi kiểm tra và chuyển sang database mới. Khi database đang `ONLINE`, restore thông thường vẫn tạo bản sao an toàn trước khi chuyển.
 
 ```powershell
 .\scripts\dev\Restore-Dev.ps1 -BackupId <id> -Recover -RetainUnavailableDatabase
 ```
 
 Nếu lần khôi phục bị ngắt sau khi ghi `Pending`, chạy lại với cùng BackupId và `-Recover`. Nếu có phiên bản schema khác, thêm `-UseBackupRelease` để chọn bản publish đã tạo backup.
+
+Nếu mất đăng ký instance hoặc metadata trong `master` của LocalDB, lệnh dừng trước khi tạo database mới. Giữ workspace, các tệp còn lại và backup để khôi phục thông tin đăng ký trước khi thử lại.
 
 ```powershell
 .\scripts\dev\Stop-Dev.ps1
