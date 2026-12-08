@@ -55,6 +55,17 @@ internal static class WarehouseReportMatrix
         int vendor = await Partner("Vendor");
         int customer = await Partner("Customer");
         int tax = await Create("Settings/Tax", new { Name = "05B report tax", PercentageText = "7.125001" });
+        int carton = await Create("MasterData/UnitMeasure", new { Name = "06A reporting case" });
+        int serviceItem = await Product("06A nonphysical service", physical: false);
+        Require(await admin.Post(Purchase + "/Create", new
+        {
+            WarehouseId = first, VendorId = vendor, OrderDate = Date,
+            Lines = new[]
+            {
+                new { LineId = "1", ProductId = exact, UnitMeasureId = carton, Quantity = "0.250001", UnitPrice = "1" },
+                new { LineId = "2", ProductId = serviceItem, UnitMeasureId = unit, Quantity = "19", UnitPrice = "1" }
+            }
+        }), "create draft classification fixture with mixed order units and nonphysical line");
 
         const string maxPrecisionQuantity = "1234567890123.123456";
         var mainOrder = await Buy(first, exact, maxPrecisionQuantity, "1.234567");
@@ -256,6 +267,33 @@ internal static class WarehouseReportMatrix
             Numeric(historicDashboard[first], "PostedMovements") == 0 && Numeric(historicDashboard[second], "PostedMovements") == 1 &&
             Numeric(historicDashboard[first], "InventoryValue") == Numeric(dashboard[first], "InventoryValue"));
 
+        var classifications = await Classifications();
+        foreach (var kind in new[] { "VendorGroup", "VendorCategory", "CustomerGroup", "CustomerCategory" })
+        {
+            bool purchase = kind.StartsWith("Vendor", StringComparison.Ordinal);
+            string name = "05B " + (purchase ? "Vendor" : "Customer") +
+                (kind.EndsWith("Group", StringComparison.Ordinal) ? " group" : " category");
+            var rows = classifications.Where(row => row.GetProperty("Kind").GetString() == kind).ToArray();
+            var table = purchase ? "PurchaseOrder" : "SalesOrder";
+            var expected = (await ReadSql($"""
+                SELECT SUM(line.Quantity)
+                FROM dbo.{table}Line AS line
+                JOIN dbo.{table} AS orders ON orders.Id = line.{table}Id
+                WHERE orders.State = 2 AND orders.WarehouseId IN (@warehouse, @id);
+                """, first, second)).Single()[0];
+            Check($"06A dashboard {kind} uses exact quantities from visible physical lines in each state and order UOM",
+                rows.Length == (purchase ? 3 : 1) && rows.All(row => row.GetProperty("Name").GetString() == name) &&
+                Quantity(2, "05B reporting each") == ((decimal)expected!).ToString("F6", CultureInfo.InvariantCulture) &&
+                (!purchase || Quantity(1, "05B reporting each") == "1.000000" &&
+                    Quantity(1, "06A reporting case") == "0.250001"));
+            string? Quantity(int state, string unit) => rows.Single(row => row.GetProperty("State").GetInt32() == state &&
+                row.GetProperty("Unit").GetString() == unit).GetProperty("Quantity").GetString();
+        }
+        Check("06A dashboard classifications contain no data for a hidden warehouse, an unknown warehouse or an order date with no orders",
+            (await Classifications(new { WarehouseId = hidden })).Length == 0 &&
+            (await Classifications(new { WarehouseId = int.MaxValue })).Length == 0 &&
+            (await Classifications(new { FromDate = LegacyDate, ToDate = LegacyDate })).Length == 0);
+
         var workbook = await Export("Stock", first);
         Check("xlsx output contains only scoped rows and stores the exact high-precision quantity as text",
             workbook.Any(row => row.Contains(AllowedName) && row.Contains(ExactProduct) && row.Contains(stock.Cell(exactRow, "Available"))) &&
@@ -331,13 +369,16 @@ internal static class WarehouseReportMatrix
         Require(await admin.Post(Grant + "/Delete", new { EntityId = firstGrant }), "revoke a previously visible warehouse");
         Check("same browser session loses the revoked warehouse in Options, Stock and Dashboard", (await Options()).SetEquals([second]) &&
             (await List("Stock", first)).Rows.Length == 0 && (await Dashboard()).Keys.ToHashSet().SetEquals([second]));
+        var reducedClassifications = await Classifications();
+        Check("06A dashboard recomputes published partner totals within the remaining scope after same-session revocation",
+            reducedClassifications.Length == 2 && reducedClassifications.All(row => row.GetProperty("Quantity").GetString() == "4.000000"));
         var revokedPrint = await Print("Stock", first);
         Check("the same session cannot export or print the previously visible warehouse after scope revocation",
             (await Export("Stock", first)).All(row => !row.Contains(AllowedName) && !row.Contains(ExactProduct)) &&
             !revokedPrint.Contains(AllowedName) && !revokedPrint.Contains(ExactProduct));
         Require(await admin.Post(Grant + "/Delete", new { EntityId = secondGrant }), "revoke the final warehouse grant");
         Check("permission without warehouse scope returns no rows, lookup choices or aggregate", (await Options()).Count == 0 &&
-            (await List("Stock")).Rows.Length == 0 && (await Dashboard()).Count == 0);
+            (await List("Stock")).Rows.Length == 0 && (await Dashboard()).Count == 0 && (await Classifications()).Length == 0);
         await AddGrant(actorId, first);
         await AddGrant(actorId, second);
 
@@ -346,8 +387,8 @@ internal static class WarehouseReportMatrix
         async Task<int> Create(string route, object entity) => Require(await admin.Post(route + "/Create", new { Entity = entity }),
             "create " + route).GetProperty("EntityId").GetInt32();
         Task<int> AddGrant(int userId, int? warehouseId) => Create(Grant, new { UserId = userId, WarehouseId = warehouseId, AllWarehouses = warehouseId is null });
-        Task<int> Product(string name) => Create("MasterData/Product", new { Name = name, BaseUnitMeasureId = unit, ProductGroupId = group,
-            UnitPriceText = "0", Physical = true });
+        Task<int> Product(string name, bool physical = true) => Create("MasterData/Product", new { Name = name, BaseUnitMeasureId = unit, ProductGroupId = group,
+            UnitPriceText = "0", Physical = physical });
         async Task<int> Partner(string kind)
         {
             int partnerGroup = await Create("MasterData/" + kind + "Group", new { Name = "05B " + kind + " group" });
@@ -456,6 +497,8 @@ internal static class WarehouseReportMatrix
         async Task<Dictionary<int, JsonElement>> Dashboard(object? request = null) => Items(
             Require(await actor.Post(Path + "/Dashboard", request ?? new { }), "load scoped dashboard"), "Warehouses")
             .ToDictionary(row => row.GetProperty("WarehouseId").GetInt32());
+        async Task<JsonElement[]> Classifications(object? request = null) => Items(
+            Require(await actor.Post(Path + "/Dashboard", request ?? new { }), "load scoped dashboard classifications"), "PartnerClassifications");
         async Task<List<object?[]>> ReadSql(string query, int warehouseId, long? documentId = null)
         {
             using var command = new SqlCommand(query, sql);

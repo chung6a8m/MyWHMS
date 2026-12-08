@@ -59,6 +59,8 @@ public static partial class Views
     /// <summary>Provides view paths in the <c>Reports</c> folder.</summary>
     public static partial class Reports
     {
+        /// <summary>The path to the <c>WarehouseDocumentPrint</c> view.</summary>
+        public const string WarehouseDocumentPrint = "~/Modules/Reports/WarehouseDocumentPrint.cshtml";
         /// <summary>The path to the <c>WarehouseReportPage</c> view.</summary>
         public const string WarehouseReportPage = "~/Modules/Reports/WarehouseReportPage.cshtml";
         /// <summary>The path to the <c>WarehouseReportPrint</c> view.</summary>

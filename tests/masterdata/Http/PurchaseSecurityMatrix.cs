@@ -7,7 +7,7 @@ internal static class PurchaseSecurityMatrix
     private const string Grants = "WarehouseSecurity/UserWarehouseGrant";
     private const string PermissionEndpoint = "Administration/UserPermission/Update";
     private const string Reason = "Correct the authorized receipt";
-    private static readonly string[] Actions = ["View", "Create", "Update", "Confirm", "Cancel", "Close", "Post", "Reverse"];
+    private static readonly string[] Actions = ["View", "Create", "Update", "Confirm", "Cancel", "Close", "Post", "Reverse", "Export"];
 
     internal static async Task Run(Session admin, Session actor, int adminId, int actorId, string connectionString, CancellationToken token)
     {
@@ -88,10 +88,24 @@ internal static class PurchaseSecurityMatrix
         var post = new { receipt.Id, receipt.Revision, OperationId = Guid.NewGuid() };
         var posted = await Act(Receipt, "Post", post, expectedState: 3);
         Check("authorized Post returns the committed acquisition amount as invariant text", AmountIs(posted, "20.500000"), posted);
+        await DocumentPrintMatrix.Printed(actor, "PurchaseOrder", order.Id,
+            "Purchase Order", "Purchasing security vendor", "41.000000");
+        await DocumentPrintMatrix.Printed(actor, "PurchaseReceipt", receipt.Id,
+            "Goods Receipt", "Purchasing security item", "20.500000");
+        await DocumentPrintMatrix.Unavailable(actor, "PurchaseOrder", hiddenOrder.Id, "outside warehouse scope");
+        await DocumentPrintMatrix.Unavailable(actor, "PurchaseReceipt", hiddenReceipt.Id, "outside warehouse scope");
+        await DocumentPrintMatrix.Unavailable(actor, "PurchaseReceipt", "invalid", "with a malformed ID");
+        await PermissionsExcept("Export");
+        await DocumentPrintMatrix.PermissionDenied(actor, "PurchaseReceipt", receipt.Id, "Export");
+        await PermissionsExcept("View");
+        await DocumentPrintMatrix.PermissionDenied(actor, "PurchaseOrder", order.Id, "View");
+        await PermissionsExcept(null);
         var postedId = Identity(posted);
         var reverse = new { postedId.Id, postedId.Revision, OperationId = Guid.NewGuid(), Reason };
         var reversed = await Act(Receipt, "Reverse", reverse, expectedState: 5);
         Check("authorized Reverse returns the original amount with its compensating sign", AmountIs(reversed, "-20.500000"), reversed);
+        await DocumentPrintMatrix.Printed(actor, "PurchaseReceipt", receipt.Id, "20.500000",
+            "Original posting shown for reference. Its stock effects have been reversed.");
 
         var repeatedPost = await actor.Post(Receipt + "/Post", post);
         Check("exact Post after reversal returns the committed amount and original revision", Replayed(repeatedPost, posted, "20.500000"), repeatedPost);
@@ -117,6 +131,7 @@ internal static class PurchaseSecurityMatrix
         await Deny(actor, Receipt + "/Reverse", reverse, "AccessDenied", "retrying after Reverse permission revocation in the same session");
         await PermissionsExcept(null);
         Require(await admin.Post(Grants + "/Delete", new { EntityId = grant }), "revoke the assigned grant");
+        await DocumentPrintMatrix.Unavailable(actor, "PurchaseReceipt", receipt.Id, "after same-session scope revocation");
         await AssertRows(actor, Order, new { }, []);
         await AssertRows(actor, Receipt, new { }, []);
         await Deny(actor, Order + "/Retrieve", new { order.Id }, "DocumentUnavailable", "in the same session after grant revocation");

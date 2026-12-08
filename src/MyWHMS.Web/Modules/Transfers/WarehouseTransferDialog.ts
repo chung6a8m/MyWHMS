@@ -1,5 +1,6 @@
 import { Authorization, ColumnSelection, confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, decimalInput, decimalValue,
     draftDecimal, el, field, input, lineTable, localDate, openDialog, refreshAfterCommand, select, setDraftCheck,
@@ -53,6 +54,9 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "WarehouseTransfer", transfer.Id);
+        appendWarehouseDocumentPrintLink(actions, "TransferDispatch", transfer.Id);
+        if (transfer.ReceiptDate)
+            appendWarehouseDocumentPrintLink(actions, "TransferReceipt", transfer.Id, transfer.Revision);
         const reload = async (newId: string) => {
             changed();
             await render(await service.Retrieve({ Id: newId }));

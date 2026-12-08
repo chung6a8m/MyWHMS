@@ -44,6 +44,11 @@ try {
     assert.equal(await dashboard.getByText(fixture.HiddenName).count(), 0);
     assert.equal(await page.locator('[data-metric="Warehouses"]').textContent(), "2");
     assert.equal(await secondRow.locator('[data-column="UnvaluedItems"]').textContent(), "1");
+    const classifications = page.getByRole("table", { name: "Số lượng đặt hàng theo phân loại đối tác" });
+    const caseOrder = classifications.getByRole("row").filter({ hasText: "Nhóm nhà cung cấp" }).filter({ hasText: "06A reporting case" });
+    await caseOrder.getByRole("cell", { name: "0,250001", exact: true }).waitFor();
+    assert.equal(await classifications.getByRole("rowheader", { name: "05B Customer category", exact: true }).count(), 1);
+    pass("06A browser dashboard localizes the classification table and preserves the exact order-unit quantity");
     await page.screenshot({ path: join(directory, "dashboard-vi.png"), animations: "disabled" });
     pass("05B browser Vietnamese dashboard shows only the scoped warehouse rows and the unvalued stock count");
 

@@ -126,12 +126,30 @@ try {
     await reopen(confirmed.Entity.Number);
     await status(4, "Received");
     await modal().getByRole("columnheader", { name: "Received value", exact: true }).waitFor();
+    const [receiptPrint] = await Promise.all([
+        page.waitForEvent("popup"),
+        modal().getByRole("link", { name: "Print receipt", exact: true }).click()
+    ]);
+    try {
+        await receiptPrint.getByRole("heading", { name: /^Transfer receipt / }).waitFor();
+        assert.equal(await receiptPrint.locator("html").getAttribute("lang"), "en-US");
+        assert.equal(new URL(receiptPrint.url()).searchParams.get("revision"), received.Entity.Revision);
+        await receiptPrint.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
+        await receiptPrint.emulateMedia({ media: "print" });
+        await receiptPrint.getByRole("button", { name: "Print or save as PDF" }).waitFor({ state: "hidden" });
+        const pdf = await receiptPrint.pdf({ path: join(report, "en-transfer-receipt.pdf"), preferCSSPageSize: true });
+        assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+        pass("06A-PRINT Chromium opens the transfer receipt with its exact value and saves an English PDF", { bytes: pdf.length });
+    } finally {
+        await receiptPrint.close();
+    }
     assert.equal(await button("Reverse dispatch").count(), 0);
     await modal().getByLabel("Receipt reversal reason", { exact: true }).fill("  Reverse browser receipt  ");
     const [reverseReceiptRequest, reverseReceipt] = await action("ReverseReceipt", "Reverse receipt", true);
     assert.equal(reverseReceiptRequest.Reason, "Reverse browser receipt");
     await status(3, "In transit");
     await modal().getByRole("columnheader", { name: "In-transit value", exact: true }).waitFor();
+    await modal().getByRole("link", { name: "Print receipt", exact: true }).waitFor({ state: "hidden" });
     await modal().getByText(/^100\.000000 [A-Z]{3}$/).waitFor();
     const restored = await service(path, "Retrieve", { Id: draft.Id });
     assert.equal(restored.Lines[0].TransitValue, "100.000000");

@@ -1,4 +1,5 @@
 ﻿export * from "./Reports/Pages.WarehouseReportPrintTexts";
+export * from "./Reports/WarehouseDashboardClassification";
 export * from "./Reports/WarehouseDashboardResponse";
 export * from "./Reports/WarehouseDashboardRow";
 export * from "./Reports/WarehouseReportColumn";

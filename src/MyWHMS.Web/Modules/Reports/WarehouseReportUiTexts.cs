@@ -20,6 +20,7 @@ public static class WarehouseReportUiTexts
     public static readonly LocalText Apply = "Apply filters";
     public static readonly LocalText Export = "Export XLSX";
     public static readonly LocalText Print = "Print";
+    public static readonly LocalText PrintReceipt = "Print receipt";
     public static readonly LocalText Results = "Report results";
     public static readonly LocalText Loading = "Loading warehouse data…";
     public static readonly LocalText LoadFailed = "Could not load warehouse data. Try again.";
@@ -39,6 +40,18 @@ public static class WarehouseReportUiTexts
     public static readonly LocalText PostedMovements = "Posted movements";
     public static readonly LocalText UnvaluedItems = "Unvalued positions";
     public static readonly LocalText Unvalued = "Unvalued";
+
+    public static class DashboardClassification
+    {
+        public static readonly LocalText Title = "Order quantities by partner classification";
+        public static readonly LocalText Type = "Classification";
+        public static readonly LocalText Name = "Group or category";
+        public static readonly LocalText Unit = "Order unit";
+        public static readonly LocalText VendorGroup = "Vendor group";
+        public static readonly LocalText VendorCategory = "Vendor category";
+        public static readonly LocalText CustomerGroup = "Customer group";
+        public static readonly LocalText CustomerCategory = "Customer category";
+    }
 
     public static class Column
     {

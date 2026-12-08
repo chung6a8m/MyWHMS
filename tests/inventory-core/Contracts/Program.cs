@@ -30,6 +30,18 @@ if (!configuration.IntegratedSecurity || configuration.InitialCatalog != expecte
     throw new InvalidOperationException("The fixture requires the disposable inventory LocalDB instance.");
 
 var connectionString = configuration.ConnectionString;
+if (hardening is "golden" or "golden-replay")
+{
+#if GOLDEN_BUSINESS_CONTRACTS
+    if (hardening == "golden")
+        GoldenBusinessContracts.Run(connectionString);
+    else
+        GoldenBusinessContracts.ReplayAfterRestart(connectionString);
+    return;
+#else
+    throw new InvalidOperationException("Build with IncludeGoldenBusinessContracts=true for golden scenario verification.");
+#endif
+}
 #if COMMERCIAL_RETURN_CONTRACTS
 if (hardening is "returns" or "returns-upgrade" or "returns-05c")
 {

@@ -192,6 +192,38 @@ public sealed class WarehouseReports(IRequestContext context)
         ORDER BY warehouse.Name, warehouse.Id;
         """;
 
+    private static readonly string dashboardClassificationSql = $"""
+        {SelectedWarehouses}, ClassifiedLines AS (
+            {ClassificationLinesSql("PurchaseOrder", "Vendor")}
+            UNION ALL
+            {ClassificationLinesSql("SalesOrder", "Customer")}
+        )
+        SELECT Kind, ClassificationName, State, UnitName, CONVERT(varchar(48), SUM(Quantity))
+        FROM ClassifiedLines
+        GROUP BY Kind, ClassificationId, ClassificationName, State, UnitId, UnitName
+        ORDER BY Kind, ClassificationName, ClassificationId, State, UnitName, UnitId;
+        """;
+
+    private static string ClassificationLinesSql(string order, string partner) => $"""
+        SELECT classification.Kind, classification.ClassificationId, classification.ClassificationName,
+            header.State, unit.Id AS UnitId, unit.Name AS UnitName, line.Quantity
+        FROM SelectedWarehouses AS warehouse
+        INNER JOIN dbo.{order} AS header ON header.WarehouseId = warehouse.Id
+        INNER JOIN dbo.{order}Line AS line ON line.{order}Id = header.Id
+        INNER JOIN dbo.Product AS product ON product.Id = line.ProductId AND product.Physical = 1
+        INNER JOIN dbo.UnitMeasure AS unit ON unit.Id = line.UnitMeasureId
+        INNER JOIN dbo.{partner} AS party ON party.Id = header.{partner}Id
+        INNER JOIN dbo.{partner}Group AS partyGroup ON partyGroup.Id = party.{partner}GroupId
+        INNER JOIN dbo.{partner}Category AS partyCategory ON partyCategory.Id = party.{partner}CategoryId
+        CROSS APPLY (VALUES
+            ('{partner}Group', partyGroup.Id, partyGroup.Name),
+            ('{partner}Category', partyCategory.Id, partyCategory.Name)
+        ) AS classification(Kind, ClassificationId, ClassificationName)
+        WHERE (@FromDate IS NULL OR header.OrderDate >= CONVERT(date, @FromDate, 23))
+            AND (@ToDate IS NULL OR header.OrderDate <= CONVERT(date, @ToDate, 23))
+            AND (@Search IS NULL OR CHARINDEX(@Search, warehouse.Name) > 0)
+        """;
+
     public WarehouseReportResponse List(IDbConnection connection, WarehouseReportRequest request, bool export = false)
     {
         var userId = new WarehouseScope(context).ReadQueryUserId(WarehousePermissionKeys.View);
@@ -256,7 +288,7 @@ public sealed class WarehouseReports(IRequestContext context)
         var userId = new WarehouseScope(context).ReadQueryUserId(WarehousePermissionKeys.View);
         var parameters = Filters(userId, request);
         var settings = ReadSettings(connection);
-        using var reader = SqlHelper.ExecuteReader(connection, DashboardSql, parameters);
+        using var reader = SqlHelper.ExecuteReader(connection, DashboardSql + "\n" + dashboardClassificationSql, parameters);
         var warehouses = new List<WarehouseDashboardRow>();
         while (reader.Read())
             warehouses.Add(new()
@@ -271,7 +303,25 @@ public sealed class WarehouseReports(IRequestContext context)
                 PostedMovements = ReadCount(reader, 7)
             });
 
-        return new() { Currency = settings.Currency, DisplayDecimals = settings.DisplayDecimals, Warehouses = [.. warehouses] };
+        var classifications = new List<WarehouseDashboardClassification>();
+        if (reader.NextResult())
+        {
+            while (reader.Read())
+                classifications.Add(new()
+                {
+                    Kind = reader.GetString(0),
+                    Name = reader.GetString(1),
+                    State = reader.GetByte(2),
+                    Unit = reader.GetString(3),
+                    Quantity = reader.GetString(4)
+                });
+        }
+
+        return new()
+        {
+            Currency = settings.Currency, DisplayDecimals = settings.DisplayDecimals,
+            Warehouses = [.. warehouses], PartnerClassifications = [.. classifications]
+        };
     }
 
     private static string OrderSql(string table, string partnerTable, string partnerKey) => $"""

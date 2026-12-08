@@ -3,7 +3,7 @@ internal static class AdjustmentSecurityMatrix
     private const string Path = "Adjustments/StockAdjustment";
     private const string Grant = "WarehouseSecurity/UserWarehouseGrant";
     private const string Date = "2026-12-07";
-    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse"];
+    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse", "Export"];
 
     internal static async Task Run(Session admin, Session actor, int adminId, int actorId)
     {
@@ -51,8 +51,12 @@ internal static class AdjustmentSecurityMatrix
         Check("retrieve returns exact receipt ledger values and persisted audit", detail.Value.GetProperty("Audit").GetArrayLength() == 4 &&
             detail.Value.GetProperty("Lines").EnumerateArray().Select(line => line.GetProperty("PostedValue").GetString())
                 .Order().SequenceEqual(new[] { "0.000000", "3.750000" }));
+        await DocumentPrintMatrix.Printed(actor, "StockAdjustment", posted.Id,
+            "Positive adjustment", "04B HTTP first warehouse", "04B HTTP second warehouse", "Count verified", "3.750000");
+        await DocumentPrintMatrix.Unavailable(actor, "StockAdjustment", hidden.Id, "with a mixed-scope document");
 
         Require(await admin.Post(Grant + "/Delete", new { EntityId = grantId }), "revoke second warehouse during existing session");
+        await DocumentPrintMatrix.Unavailable(actor, "StockAdjustment", posted.Id, "after same-session partial scope revocation");
         await Deny("Post", post, "WarehouseScopeDenied");
         await Deny("InspectPost", post, "WarehouseScopeDenied");
         await Deny("Retrieve", new { posted.Id }, "WarehouseScopeDenied");
@@ -73,6 +77,7 @@ internal static class AdjustmentSecurityMatrix
         var scrap = Identity(Require(await actor.Post(Path + "/Create", Scrap(first)), "create permitted scrap draft"));
         scrap = Identity(Require(await actor.Post(Path + "/Update", Scrap(second, scrap)), "replace scrap header warehouse"));
         var moved = Require(await actor.Post(Path + "/Retrieve", new { scrap.Id }), "retrieve updated scrap warehouse");
+        await DocumentPrintMatrix.Printed(actor, "StockAdjustment", scrap.Id, "Scrap", "04B HTTP second warehouse", "1.000000");
         Check("new scrap header propagates to all lines", moved.Value.GetProperty("Entity").GetProperty("ScrapWarehouseId").GetInt32() == second &&
             moved.Value.GetProperty("Lines")[0].GetProperty("WarehouseId").GetInt32() == second);
         await SetPermissions("Cancel");
@@ -80,6 +85,13 @@ internal static class AdjustmentSecurityMatrix
         await SetPermissions();
         Check("authorized Cancel ends the scrap draft", Require(await actor.Post(Path + "/Cancel", scrap),
             "cancel permitted scrap draft").Value.GetProperty("State").GetInt32() == 4);
+        var negative = Identity(Require(await actor.Post(Path + "/Create", new
+        {
+            Kind = 2, DocumentDate = Date,
+            Lines = new[] { new { WarehouseId = first, ProductId = product, UnitMeasureId = unit, Quantity = "0.5" } }
+        }), "create negative adjustment print fixture"));
+        await DocumentPrintMatrix.Printed(actor, "StockAdjustment", negative.Id,
+            "Negative adjustment", "04B HTTP first warehouse", "0.500000");
 
         object Draft(int left, int right, DocumentIdentity? document = null) => new
         {

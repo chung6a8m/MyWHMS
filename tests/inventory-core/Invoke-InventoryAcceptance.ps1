@@ -24,14 +24,15 @@ param(
     [switch]$TerminalGuardBaseline,
     [switch]$UpgradeSealBaseline,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A', 'WHMS-05R')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A', 'WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-02A'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
-$withCollaboration = $Increment -eq 'WHMS-05R'
+$withGolden = $Increment -eq 'WHMS-06A'
+$withCollaboration = $Increment -eq 'WHMS-05R' -or $withGolden
 $withReturns = $Increment -eq 'WHMS-05A' -or $withCollaboration
 $withWarehouseHardening = $Increment -eq 'WHMS-04R' -or $withReturns
 $withCount = $Increment -eq 'WHMS-04C' -or $withWarehouseHardening
@@ -101,7 +102,7 @@ $baselineMigration, $migration = switch ($Increment) {
     'WHMS-04C' { '20261207050000', '20261207180000' }
     'WHMS-04R' { '20261207050000', '20261207190000' }
     'WHMS-05A' { '20261207050000', '20261207200000' }
-    'WHMS-05R' { '20261207050000', '20261207220000' }
+    { $_ -in 'WHMS-05R', 'WHMS-06A' } { '20261207050000', '20261207220000' }
 }
 $candidateMigrations = if ($withCollaboration) { '20261207200000', '20261207210000', $migration }
     elseif ($withWarehouseHardening) { $migration }
@@ -123,7 +124,7 @@ $fingerprintCount = switch ($Increment) {
     'WHMS-04C' { 11 }
     'WHMS-04R' { 11 }
     'WHMS-05A' { 11 }
-    'WHMS-05R' { 11 }
+    { $_ -in 'WHMS-05R', 'WHMS-06A' } { 11 }
 }
 $latestWarehouseFacts = if (!$withWarehouseHardening) { 0 } else { 1800 }
 $returnHistoryFacts = if ($withCollaboration) { 2200 } else { 2000 }
@@ -619,6 +620,7 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
         if ($withAdjustment -and $Mode -in 'fresh', 'adjustment-upgrade') { $buildArgs += '-p:IncludeAdjustmentContracts=true' }
         if ($withCount -and $Mode -in 'fresh', 'count-upgrade', 'count-upgrade-replay', 'count-hardening') { $buildArgs += '-p:IncludeCountContracts=true' }
         if ($withReturns -and $Mode -like 'returns*') { $buildArgs += '-p:IncludeCommercialReturnContracts=true' }
+        if ($withGolden -and $Mode -in 'golden', 'golden-replay') { $buildArgs += '-p:IncludeGoldenBusinessContracts=true' }
         $null = Invoke-Logged dotnet $buildArgs "$log-build"
     } finally { Pop-Location }
 
@@ -627,14 +629,14 @@ function Invoke-InventoryFixture([string]$Source, [string]$Application, [string]
     Copy-Item -LiteralPath (Join-Path $output $fixture) -Destination $destination
     try {
         $fixtureHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-        if ($database -eq $freshDb -and $Mode -notlike 'returns*') { $receipt.fixtureAssemblySha256 = $fixtureHash }
+        if ($database -eq $freshDb -and $Mode -in '', 'fresh', 'count-hardening') { $receipt.fixtureAssemblySha256 = $fixtureHash }
         $launchArguments = @('exec', '--depsfile', 'MyWHMS.Web.deps.json', '--runtimeconfig', 'MyWHMS.Web.runtimeconfig.json', $fixture)
         Invoke-DotnetChild $Application $launchArguments @{
             MYWHMS_INVENTORY_SQL = New-TestConnection $database
             MYWHMS_INVENTORY_HARDENING = $Mode
         } $log
         $receipt.checks[$log] = @{ status = 'passed'; outputLog = "$log.stdout.log"; assemblySha256 = $fixtureHash }
-        if ($withDocuments -and $database -eq $freshDb -and $Mode -ne 'count-hardening' -and $Mode -notlike 'returns*') {
+        if ($withDocuments -and $database -eq $freshDb -and $Mode -in '', 'fresh') {
             $before = @(Read-StockFingerprint 'before-restart' -IncludePurchasing:$withPurchasing -IncludeSales:$withSales)
             Invoke-DotnetChild $Application $launchArguments @{
                 MYWHMS_INVENTORY_SQL = New-TestConnection $freshDb
@@ -1209,6 +1211,14 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
     Invoke-InventoryFixture $source $application $(if ($withHardening) { 'fresh' } else { '' })
     if ($withWarehouseHardening) { Invoke-InventoryFixture $source $application 'count-hardening' -LogName 'fixture-warehouse-hardening' }
     if ($withReturns) { Invoke-ReturnFixture $freshDb 'returns' }
+    if ($withGolden) {
+        Invoke-InventoryFixture $source $application 'golden' -LogName 'fixture-golden'
+        $beforeGoldenReplay = @(Read-StockFingerprint 'before-golden-replay' -IncludePurchasing -IncludeSales -WarehouseVersion $returnHistoryFacts)
+        Invoke-InventoryFixture $source $application 'golden-replay' -LogName 'fixture-golden-replay'
+        $afterGoldenReplay = @(Read-StockFingerprint 'after-golden-replay' -IncludePurchasing -IncludeSales -WarehouseVersion $returnHistoryFacts)
+        Assert-StockFingerprint $beforeGoldenReplay $afterGoldenReplay 'golden-replay' -IncludePurchasing -IncludeSales -WarehouseVersion $returnHistoryFacts
+        $receipt.checks['fixture-golden-replay'].stockFingerprints = 'preserved'
+    }
     if ($withCollaboration) { $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $collaborationSeed)) 'fresh-collaboration-history' }
     Test-Schema $freshDb 'after-fixture'
     if ($withCommercialHardening) {

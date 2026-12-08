@@ -1,5 +1,6 @@
 import { Authorization, confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import { ProductRow, UnitMeasureRow, VendorRow, WarehouseService } from "../ServerTypes/MasterData";
 import { TaxService } from "../ServerTypes/Settings";
 import { PurchaseOrderDetails, PurchaseOrderLineRequest, PurchaseOrderLineView, PurchaseOrderService,
@@ -30,6 +31,7 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "PurchaseOrder", order.Id);
+        appendWarehouseDocumentPrintLink(actions, "PurchaseOrder", order.Id);
         const reload = async (newId: string) => {
             changed();
             await render(await PurchaseOrderService.Retrieve({ Id: newId }));

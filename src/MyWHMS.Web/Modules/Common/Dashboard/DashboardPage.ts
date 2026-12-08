@@ -15,6 +15,7 @@ export default async function warehouseDashboardPage() {
         }
         renderCards(root, response.Warehouses);
         renderWarehouses(root, response);
+        renderClassifications(root, response.PartnerClassifications);
         status.textContent = "";
         status.hidden = true;
     } catch {
@@ -22,6 +23,26 @@ export default async function warehouseDashboardPage() {
     } finally {
         root.removeAttribute("aria-busy");
     }
+}
+
+function renderClassifications(root: HTMLElement, rows: WarehouseDashboardResponse["PartnerClassifications"]) {
+    if (!rows?.length) return;
+    const table = root.querySelector<HTMLTableElement>("#WarehouseClassificationTable");
+    const states = ["", "Draft", "Confirmed", "Closed", "Cancelled"];
+    for (const entry of rows) {
+        const row = table.tBodies[0].insertRow();
+        row.insertCell().textContent = reportText("DashboardClassification." + entry.Kind);
+        const name = document.createElement("th");
+        name.scope = "row";
+        name.textContent = entry.Name;
+        row.append(name);
+        row.insertCell().textContent = reportText("State." + states[entry.State]);
+        row.insertCell().textContent = entry.Unit;
+        const quantity = row.insertCell();
+        quantity.className = "text-end";
+        quantity.textContent = displayCount(entry.Quantity);
+    }
+    table.parentElement.hidden = false;
 }
 
 function renderCards(root: HTMLElement, warehouses: WarehouseDashboardRow[]) {

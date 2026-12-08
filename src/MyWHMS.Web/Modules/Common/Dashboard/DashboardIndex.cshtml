@@ -28,6 +28,19 @@
                 <tbody></tbody>
             </table>
         </div>
+        <div class="table-responsive mt-4" role="region" aria-labelledby="WarehouseClassificationCaption" tabindex="0" hidden>
+            <table id="WarehouseClassificationTable" class="table table-striped align-middle mb-0">
+                <caption id="WarehouseClassificationCaption" class="caption-top">@Text(WarehouseReportUiTexts.DashboardClassification.Title)</caption>
+                <thead><tr>
+                    <th scope="col">@Text(WarehouseReportUiTexts.DashboardClassification.Type)</th>
+                    <th scope="col">@Text(WarehouseReportUiTexts.DashboardClassification.Name)</th>
+                    <th scope="col">@Text(WarehouseReportUiTexts.Column.State)</th>
+                    <th scope="col">@Text(WarehouseReportUiTexts.DashboardClassification.Unit)</th>
+                    <th scope="col" class="text-end">@Text(WarehouseReportUiTexts.Column.Quantity)</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
     </section>
     @Html.ModulePageInit(ESM.DashboardPage)
 }
