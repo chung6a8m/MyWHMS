@@ -270,7 +270,7 @@ try
             await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_RETURNS_BROWSER_SCRIPT", adminId, returns);
         }
         if (Environment.GetEnvironmentVariable("MYWHMS_DOCUMENT_XLSX") == "1")
-            await DocumentExcelMatrix.Run(admin, viewer, configured.ConnectionString, address, token);
+            await DocumentExcelMatrix.Run(admin, viewer, adminId, configured.ConnectionString, address, token);
         if (Environment.GetEnvironmentVariable("MYWHMS_REPORTS") == "1")
         {
             var reports = await WarehouseReportMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);

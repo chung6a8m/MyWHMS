@@ -1,7 +1,17 @@
+using System.Collections;
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Claims;
 using System.Xml.Linq;
 using Microsoft.Data.SqlClient;
+using MyWHMS.Common;
+using MyWHMS.Reports;
+using MyWHMS.Transfers;
+using MyWHMS.WarehouseSecurity;
+using Serenity;
+using Serenity.Abstractions;
+using Serenity.Data;
+using Serenity.Services;
 
 internal static class DocumentExcelMatrix
 {
@@ -9,7 +19,7 @@ internal static class DocumentExcelMatrix
     private const string Grant = "WarehouseSecurity/UserWarehouseGrant";
     private const string Warehouse = "04A HTTP source";
 
-    internal static async Task Run(Session admin, Session viewer, string database, Uri address, CancellationToken token)
+    internal static async Task Run(Session admin, Session viewer, int adminId, string database, Uri address, CancellationToken token)
     {
         await using var sql = new SqlConnection(database);
         await sql.OpenAsync(token);
@@ -51,6 +61,7 @@ internal static class DocumentExcelMatrix
 
         await VerifyPrecision();
         await VerifyPermissions();
+        await VerifyTransferRevisionRace();
 
         async Task<List<Dictionary<string, string?>>> Query(string statement, params (string Name, object Value)[] parameters)
         {
@@ -210,6 +221,98 @@ internal static class DocumentExcelMatrix
             using var data = new MemoryStream(await response.Content.ReadAsByteArrayAsync(token));
             return Workbook.Read(data);
         }
+
+        async Task VerifyTransferRevisionRace()
+        {
+            const string transfer = "Transfers/WarehouseTransfer/";
+            const string date = "2026-12-07";
+            var seed = (await Query("""
+                SELECT source.Id AS SourceId, destination.Id AS DestinationId, product.Id AS ProductId,
+                    product.BaseUnitMeasureId AS UnitId
+                FROM dbo.Warehouse AS source CROSS JOIN dbo.Warehouse AS destination CROSS JOIN dbo.Product AS product
+                WHERE source.Name = N'04A HTTP source' AND destination.Name = N'04A HTTP destination'
+                    AND product.Name = N'04A HTTP product';
+                """)).Single();
+            int Key(string name) => int.Parse(seed[name]!, CultureInfo.InvariantCulture);
+            var draft = await admin.Post(transfer + "Create", new
+            {
+                SourceWarehouseId = Key("SourceId"), DestinationWarehouseId = Key("DestinationId"), DocumentDate = date,
+                Lines = new[] { new { ProductId = Key("ProductId"), UnitMeasureId = Key("UnitId"), Quantity = "0.5" } }
+            });
+            Check(draft.Success, "F25-03 create transfer for both export interleavings");
+            string id = draft.Value.GetProperty("Id").GetString()!;
+            var confirmed = await Change("Confirm", draft.Value.GetProperty("Revision").GetString()!);
+            var dispatched = await Change("Dispatch", confirmed);
+            string number = (await Query("SELECT Number FROM dbo.WarehouseTransfer WHERE Id = @id;",
+                ("@id", long.Parse(id, CultureInfo.InvariantCulture)))).Single()["Number"]!;
+
+            string received = await Race("Receive", dispatched, TransferState.Dispatched, "Received", "Posted");
+            await Race("ReverseReceipt", received, TransferState.Received, "In transit", "Reversed");
+
+            async Task<string> Change(string action, string revision)
+            {
+                var reply = await admin.Post(transfer + action, action switch
+                {
+                    "Confirm" => (object)new { Id = id, Revision = revision },
+                    "Receive" => new { Id = id, Revision = revision, OperationId = Guid.NewGuid(), ReceiptDate = date },
+                    "ReverseReceipt" => new { Id = id, Revision = revision, OperationId = Guid.NewGuid(), Reason = "F25-03 workbook race" },
+                    _ => new { Id = id, Revision = revision, OperationId = Guid.NewGuid() }
+                });
+                Check(reply.Success, $"F25-03 {action} commits through the native workflow ({reply.ErrorCode})");
+                return reply.Value.GetProperty("Revision").GetString()!;
+            }
+
+            async Task<string> Race(string action, string before, TransferState priorState, string dispatchState, string receiptState)
+            {
+                string? committed = null;
+                var behavior = new AfterTransferSelection(async row =>
+                {
+                    Check(row.Id == id && row.Revision == before && row.State == (int)priorState,
+                        $"F25-03 scoped SQL list observed {priorState} revision {before} before {action}");
+                    committed = await Change(action, before);
+                });
+                using (var connection = new WrappedConnection(new SqlConnection(database), SqlServer2012Dialect.Instance))
+                using (var work = BusinessUnitOfWork.Begin(connection))
+                {
+                    try
+                    {
+                        var document = await new WarehouseDocumentWorkbook(new TransferExportContext(adminId, behavior), work)
+                            .List("WarehouseTransfer", new ListRequest { EqualityFilter = new() { ["Number"] = number } }, token);
+                        var facts = string.Join(", ", document.Rows.Select(row => $"{row[2]} {row[4]} r{row[6]}"));
+                        throw new FixtureFailure($"FAIL F25-03 {action} exported {facts} after revision {committed} committed; expected a retryable conflict");
+                    }
+                    catch (ValidationError error) when (error.ErrorCode == "InventoryDocumentRevisionConflict")
+                    {
+                        Check(committed is not null, $"F25-03 workbook requests retry after {action} commits between its SQL reads");
+                    }
+                }
+
+                var retry = await Download(admin, "WarehouseTransfer/ListExcel", new { EqualityFilter = new { Number = number } });
+                Check(retry.Rows.Count == 2 && retry.Rows.All(row => row["Document ID"] == id && row["Number"] == number) &&
+                    retry.Rows[0]["Status"] == dispatchState && retry.Rows[0]["Revision"] == committed &&
+                    retry.Rows[1]["Status"] == receiptState && retry.Rows[1]["Revision"] == (action == "Receive" ? committed : before),
+                    $"F25-03 HTTP retry returns coherent {dispatchState} and {receiptState} rows with the committed revisions");
+                return committed!;
+            }
+        }
+    }
+
+    private sealed class TransferExportContext(int adminId, AfterTransferSelection behavior) : IRequestContext, IPermissionService, IBehaviorProvider
+    {
+        public ClaimsPrincipal User { get; } = new(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, adminId.ToString(CultureInfo.InvariantCulture))], "LocalFixture"));
+        public IPermissionService Permissions => this;
+        public IBehaviorProvider Behaviors => this;
+        public ITextLocalizer Localizer => NullTextLocalizer.Instance;
+        public ITwoLevelCache Cache => throw new NotSupportedException();
+        public bool HasPermission(string permission) => permission is WarehousePermissionKeys.View or WarehousePermissionKeys.Export;
+        public IEnumerable Resolve(Type handlerType, Type rowType, Type behaviorType) => new[] { behavior };
+    }
+
+    private sealed class AfterTransferSelection(Func<WarehouseTransferRow, Task> callback) : BaseListBehaviorAsync
+    {
+        public override Task OnAfterExecuteQueryAsync(IListRequestHandler handler, CancellationToken cancellationToken = default) =>
+            callback(((ListResponse<WarehouseTransferRow>)handler.Response).Entities.Single());
     }
 
     private static bool Matches(Dictionary<string, string?> actual, Dictionary<string, string?> expected) =>

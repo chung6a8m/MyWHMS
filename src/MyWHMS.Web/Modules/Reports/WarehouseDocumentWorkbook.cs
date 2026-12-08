@@ -82,16 +82,19 @@ internal sealed partial class WarehouseDocumentWorkbook(IRequestContext context,
         if (transfers.Count == 0)
             return new(columns, []);
 
-        // Hold the grants from the scoped transfer list while expanding it to individual receipt stages.
+        // Hold the authorizing grants while reading receipt history for the selected warehouse pairs.
         scope.RequireForWrite(work, WarehousePermissionKeys.Export, transfers.SelectMany(transfer =>
             new[] { transfer.SourceWarehouseId.GetValueOrDefault(), transfer.DestinationWarehouseId.GetValueOrDefault() }).Distinct().ToArray());
-        var receipts = work.Connection.Query<TransferReceiptHeader>("""
+        var selection = JsonSerializer.Serialize(transfers.Select(transfer =>
+            new { transfer.Id, transfer.SourceWarehouseId, transfer.DestinationWarehouseId, transfer.Revision }));
+        var connection = work.Connection;
+        var receipts = connection.Query<TransferReceiptHeader>("""
             SELECT CONVERT(varchar(20), command.TransferId) AS TransferId,
                 CONVERT(varchar(20), command.ResultingRevision) AS Revision,
                 CONVERT(char(10), document.DocumentDate, 23) AS DocumentDate, CONVERT(int, document.State) AS State,
                 document.ConfirmedCurrency AS Currency
             FROM OPENJSON(@selection) WITH (Id bigint, SourceWarehouseId int, DestinationWarehouseId int) AS selected
-            JOIN dbo.WarehouseTransfer AS transfer WITH (HOLDLOCK) ON transfer.Id = selected.Id
+            JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = selected.Id
                 AND transfer.SourceWarehouseId = selected.SourceWarehouseId
                 AND transfer.DestinationWarehouseId = selected.DestinationWarehouseId
             JOIN dbo.WarehouseTransferCommand AS command ON command.TransferId = transfer.Id
@@ -100,9 +103,21 @@ internal sealed partial class WarehouseDocumentWorkbook(IRequestContext context,
             WHERE command.Action = @receive
             ORDER BY command.TransferId, command.ResultingRevision DESC
             OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY;
-            """, new { selection = JsonSerializer.Serialize(transfers.Select(transfer =>
-                    new { transfer.Id, transfer.SourceWarehouseId, transfer.DestinationWarehouseId })), receive = (int)TransferAction.Receive,
-                limit = RowLimit - transfers.Count + 1 }).ToArray();
+            """, new { selection, receive = (int)TransferAction.Receive, limit = RowLimit - transfers.Count + 1 }).ToArray();
+
+        // Receive and ReverseReceipt change the receipt facts and advance the transfer revision in one transaction.
+        // Recheck after reading receipt states so each selected revision spans both reads without taking lifecycle locks.
+        var unchanged = connection.Query<int>("""
+            SELECT COUNT(*)
+            FROM OPENJSON(@selection) WITH (Id bigint, SourceWarehouseId int, DestinationWarehouseId int, Revision bigint) AS selected
+            JOIN dbo.WarehouseTransfer AS transfer ON transfer.Id = selected.Id
+                AND transfer.SourceWarehouseId = selected.SourceWarehouseId
+                AND transfer.DestinationWarehouseId = selected.DestinationWarehouseId
+                AND transfer.Revision = selected.Revision;
+            """, new { selection }).Single();
+        if (unchanged != transfers.Count)
+            throw new ValidationError(nameof(InventoryDocumentTexts.InventoryDocumentRevisionConflict),
+                InventoryDocumentTexts.InventoryDocumentRevisionConflict.ToString(context.Localizer));
         if (receipts.Length + transfers.Count > RowLimit)
             throw Limit(context.Localizer);
 
