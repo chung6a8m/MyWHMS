@@ -10,10 +10,12 @@ internal static class DocumentPrintMatrix
         session.SetCulture("en-US");
         using var response = await session.Get(PrintPath(kind, id, revision));
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        var missing = expected.Where(value => !html.Contains(value, StringComparison.Ordinal)).ToArray();
+        if (missing.Length > 0)
+            throw new FixtureFailure($"06A-PRINT {kind} {id} (HTTP {(int)response.StatusCode}) missing {string.Join(" | ", missing)}");
         Check($"{kind} renders localized document facts and exact text for {id} (HTTP {(int)response.StatusCode})",
             response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType == "text/html" &&
-            response.Headers.CacheControl?.NoStore == true && html.Contains("PrintWarehouseDocument", StringComparison.Ordinal) &&
-            expected.All(value => html.Contains(value, StringComparison.Ordinal)));
+            response.Headers.CacheControl?.NoStore == true && html.Contains("PrintWarehouseDocument", StringComparison.Ordinal));
     }
 
     internal static async Task Unavailable(Session session, string kind, string id, string scenario, string? revision = null)

@@ -263,7 +263,8 @@ internal sealed class WarehouseDocumentPrintData(IRequestContext context, IUnitO
     private static LocalText? ReversalNote(int? state) =>
         state == (int)InventoryDocumentState.Reversed ? ReturnUiTexts.ReversedPrintNote : null;
 
-    private static string? Date(DateTime? date) => date?.ToString("d", CultureInfo.CurrentCulture);
+    private static string? Date(DateTime? date) =>
+        date?.ToString("d", CultureInfo.GetCultureInfo(CultureInfo.CurrentCulture.Name));
 
     private static string? Amount(string? value, string? unit) => value is null ? null :
         value.Replace(".", CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal) +
