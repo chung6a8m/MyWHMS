@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -95,6 +96,7 @@ try {
     const historical = await retrieve(purchaseDraft.Id);
     assert.equal(historical.Lines[0].ValueDelta, posted.Lines[0].ValueDelta);
     pass("05A browser reverses the purchase return and preserves its historical posted value", { reversal, historical });
+    await documentLineWorkbook(page, "CommercialReturn", purchaseDraft.Id, report, "purchase-return");
 
     await open("en-US");
     const salesDraft = await draft(fixture.Sale, fixture.BaseUnit, "1.250000", "1.250000", en);
@@ -110,6 +112,10 @@ try {
     await page.screenshot({ path: join(report, "sales-posted-en.png"), animations: "disabled" });
     pass("05A browser English sales return posts exact base units and original delivery value after its sales order closed",
         { source: fixture.Sale, line: sales.Lines[0] });
+    await documentLineWorkbook(page, "CommercialReturn", salesDraft.Id, report, "sales-return");
+    await documentListWorkbook(page, path, "CommercialReturn", sales.Number, report, "sales-return");
+    await documentListWorkbook(page, path, "CommercialReturn", historical.Number, report, "purchase-return");
+    pass("06A-DOCUMENT-XLSX Chrome downloads both filtered return kinds and their saved line workbook");
 
     await checkPrint(fixture.Purchase, "purchase", fixture.AlternateUnit, "1.500000", ["-15.000000", "-7.000000"],
         ["Trả hàng nhà cung cấp", "Purchase return"]);

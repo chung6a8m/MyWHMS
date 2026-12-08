@@ -16,7 +16,23 @@ internal sealed class PersonalTodos(IRequestContext context)
         if (request.Skip < 0 || request.Take is < 0 or > 100)
             throw Invalid();
         var take = request.Take == 0 ? 50 : request.Take;
-        var rows = connection.Query<PersonalTodoSummary>("""
+        var rows = ReadSummaries(connection, owner, request.Skip, take);
+        var total = connection.Query<int>("""
+            SELECT COUNT(*) FROM dbo.PersonalTodo AS todo
+            JOIN dbo.Users AS owner ON owner.UserId = todo.OwnerId AND owner.IsActive = 1
+            WHERE todo.OwnerId = @owner;
+            """, new { owner }).Single();
+        return new() { Entities = rows, Skip = request.Skip, Take = take, TotalCount = total };
+    }
+
+    internal List<PersonalTodoSummary> ExportSummaries(IUnitOfWork uow)
+    {
+        var (connection, owner) = Authorize(uow);
+        return ReadSummaries(connection, owner, skip: 0, take: int.MaxValue);
+    }
+
+    private static List<PersonalTodoSummary> ReadSummaries(IDbConnection connection, int owner, int skip, int take) =>
+        connection.Query<PersonalTodoSummary>("""
             SELECT CONVERT(varchar(20), todo.Id) AS Id, CONVERT(varchar(20), todo.Revision) AS Revision,
                 todo.Name, todo.Description, items.ItemCount, items.CompletedCount
             FROM dbo.PersonalTodo AS todo
@@ -29,14 +45,7 @@ internal sealed class PersonalTodos(IRequestContext context)
             WHERE todo.OwnerId = @owner
             ORDER BY todo.Id DESC
             OFFSET @Skip ROWS FETCH NEXT @take ROWS ONLY;
-            """, new { owner, request.Skip, take }).ToList();
-        var total = connection.Query<int>("""
-            SELECT COUNT(*) FROM dbo.PersonalTodo AS todo
-            JOIN dbo.Users AS owner ON owner.UserId = todo.OwnerId AND owner.IsActive = 1
-            WHERE todo.OwnerId = @owner;
-            """, new { owner }).Single();
-        return new() { Entities = rows, Skip = request.Skip, Take = take, TotalCount = total };
-    }
+            """, new { owner, skip, take }).ToList();
 
     internal PersonalTodoDetails Retrieve(IUnitOfWork uow, string? textId)
     {

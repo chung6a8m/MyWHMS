@@ -51,6 +51,9 @@ public class ProductEndpoint : BusinessServiceEndpoint
         [FromServices] IExcelExporter exporter, CancellationToken cancellationToken = default)
     {
         var data = (await List(connection, request, handler, cancellationToken)).Entities;
+        // Keep each persisted digit as text, including values beyond Excel's numeric precision.
+        foreach (var product in data)
+            product.UnitPriceDisplay = product.UnitPriceText;
         var bytes = exporter.Export(data, typeof(Columns.ProductColumns), request.ExportColumns);
         return ExcelContentResult.Create(bytes, "ProductList_" +
             DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");

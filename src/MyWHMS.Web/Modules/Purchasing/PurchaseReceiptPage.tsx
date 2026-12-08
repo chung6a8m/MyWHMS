@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { PurchaseReceiptColumns, PurchaseReceiptRow, PurchaseReceiptService } from "../ServerTypes/Purchasing";
 import { openPurchaseReceipt } from "./PurchaseReceiptDialog";
 import { receiptStatus, warehousePermission } from "./PurchasingDialog";
@@ -9,6 +10,10 @@ class PurchaseReceiptGrid extends EntityGrid<PurchaseReceiptRow> {
     protected override getColumnsKey() { return PurchaseReceiptColumns.columnsKey; }
     protected override getRowDefinition() { return PurchaseReceiptRow; }
     protected override getService() { return PurchaseReceiptService.baseUrl; }
+
+    protected override getButtons() {
+        return appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "PurchaseReceipt");
+    }
 
     protected override getColumns() {
         const columns = super.getColumns();

@@ -9,7 +9,7 @@ internal static class SalesSecurityMatrix
     private const string Grants = "WarehouseSecurity/UserWarehouseGrant";
     private const string PermissionEndpoint = "Administration/UserPermission/Update";
     private const string Reason = "Correct the authorized delivery";
-    private static readonly string[] Actions = ["View", "Create", "Update", "Confirm", "Cancel", "Close", "Post", "Reverse"];
+    private static readonly string[] Actions = ["View", "Create", "Update", "Confirm", "Cancel", "Close", "Post", "Reverse", "Export"];
 
     internal static async Task Run(Session admin, Session actor, int adminId, int actorId, string connectionString, CancellationToken token)
     {
@@ -106,6 +106,9 @@ internal static class SalesSecurityMatrix
 
         var post = new { delivery.Id, delivery.Revision, OperationId = Guid.NewGuid() };
         var posted = await Act(Delivery, "Post", post, expectedState: 3);
+        await DocumentPrintMatrix.Printed(actor, "SalesOrder", order.Id, "Sales Order", "163.900000", "149.000000", "14.900000");
+        await DocumentPrintMatrix.Printed(actor, "SalesDelivery", delivery.Id, "Delivery", "-15.000000");
+        await DocumentPrintMatrix.Unavailable(actor, "SalesDelivery", hiddenDelivery.Id, "outside warehouse scope");
         var deliveryDetail = await actor.Post(Delivery + "/Retrieve", new { delivery.Id });
         Check("authorized Post stores outbound stock value at moving cost, separate from the selling price", deliveryDetail.Success &&
             deliveryDetail.Value.GetProperty("Lines")[0].GetProperty("StockValue").GetString() == "-15.000000" &&

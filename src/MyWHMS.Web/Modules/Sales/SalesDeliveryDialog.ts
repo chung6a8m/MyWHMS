@@ -1,5 +1,7 @@
 import { confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
+import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import { UnitMeasureRow } from "../ServerTypes/MasterData";
 import { SalesOrderService, SalesDeliveryDetails, SalesDeliveryLineRequest, SalesDeliveryLineView,
     SalesDeliveryService, SalesUiTexts as text } from "../ServerTypes/Sales";
@@ -24,6 +26,8 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "SalesDelivery", delivery.Id);
+        appendDocumentDetailExcel(actions, "SalesDelivery", delivery.Id);
+        appendWarehouseDocumentPrintLink(actions, "SalesDelivery", delivery.Id);
         let sourceLookup: SourceLineLookup | undefined;
         const reload = async (newId: string) => {
             sourceLookup?.retire();

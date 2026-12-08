@@ -2,7 +2,7 @@ internal static class StockCountSecurityMatrix
 {
     private const string Path = "StockCounts/StockCount";
     private const string Grant = "WarehouseSecurity/UserWarehouseGrant";
-    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse"];
+    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse", "Export"];
 
     internal static async Task Run(Session admin, Session actor, int adminId, int actorId)
     {
@@ -57,6 +57,9 @@ internal static class StockCountSecurityMatrix
         await Deny("InspectPost", request, "AccessDenied");
         await SetPermissions();
         var posted = Identity(Require(await actor.Post(Path + "/Post", request), "post matched count"));
+        await DocumentPrintMatrix.Printed(actor, "StockCount", posted.Id,
+            "Stock Count", "04C HTTP physical product", "0.000000", "This count posted with no stock movement.");
+        await DocumentPrintMatrix.Unavailable(actor, "StockCount", hidden.Id, "outside warehouse scope");
         Require(await admin.Post(Grant + "/Delete", new { EntityId = grant }), "revoke warehouse in same session");
         await Deny("Post", request, "WarehouseScopeDenied");
         await Deny("InspectPost", request, "WarehouseScopeDenied");

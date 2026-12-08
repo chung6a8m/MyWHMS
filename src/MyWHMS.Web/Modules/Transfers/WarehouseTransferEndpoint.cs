@@ -21,7 +21,8 @@ public sealed class WarehouseTransferEndpoint(IRequestContext context) : Busines
     {
         var id = transport.PositiveId(request.Id);
         workflow.LockAuthorized(uow, id, WarehousePermissionKeys.View);
-        return new WarehouseTransferReader(new WarehouseScope(context), transport).Retrieve(uow, id);
+        return new WarehouseTransferReader(new WarehouseScope(context), transport).Retrieve(uow, id,
+            includeReceiptHistory: context.Permissions.HasPermission(WarehousePermissionKeys.Export));
     }
 
     [HttpPost, AuthorizeCreate(typeof(WarehouseTransferRow))]

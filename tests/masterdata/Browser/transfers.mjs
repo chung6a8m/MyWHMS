@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -119,6 +120,9 @@ try {
     assert.equal(received.Lines[0].TransitValue ?? null, null);
     assert.equal(received.Lines[0].ReceivedQuantity, "3.000000");
     assert.equal(received.Lines[0].ReceivedValue, "100.000000");
+    await modal().getByRole("region", { name: "Lịch sử nhập kho" }).getByRole("link", {
+        name: `In phiếu nhận, phiên bản ${replay.Revision}`, exact: true
+    }).waitFor();
     await page.screenshot({ path: join(report, "vi-received.png"), animations: "disabled" });
     pass("04A browser lost receipt acknowledgment reuses revision, operation ID and date", { request: retryRequest, replay });
 
@@ -126,17 +130,46 @@ try {
     await reopen(confirmed.Entity.Number);
     await status(4, "Received");
     await modal().getByRole("columnheader", { name: "Received value", exact: true }).waitFor();
+    const [receiptPrint] = await Promise.all([
+        page.waitForEvent("popup"),
+        modal().getByRole("link", { name: "Print receipt", exact: true }).click()
+    ]);
+    try {
+        await receiptPrint.getByRole("heading", { name: /^Transfer receipt / }).waitFor();
+        assert.equal(await receiptPrint.locator("html").getAttribute("lang"), "en-US");
+        assert.equal(new URL(receiptPrint.url()).searchParams.get("revision"), received.Entity.Revision);
+        await receiptPrint.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
+        await receiptPrint.emulateMedia({ media: "print" });
+        await receiptPrint.getByRole("button", { name: "Print or save as PDF" }).waitFor({ state: "hidden" });
+        const pdf = await receiptPrint.pdf({ path: join(report, "en-transfer-receipt.pdf"), preferCSSPageSize: true });
+        assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+        pass("06A-PRINT Chromium opens the transfer receipt with its exact value and saves an English PDF", { bytes: pdf.length });
+    } finally {
+        await receiptPrint.close();
+    }
     assert.equal(await button("Reverse dispatch").count(), 0);
     await modal().getByLabel("Receipt reversal reason", { exact: true }).fill("  Reverse browser receipt  ");
     const [reverseReceiptRequest, reverseReceipt] = await action("ReverseReceipt", "Reverse receipt", true);
     assert.equal(reverseReceiptRequest.Reason, "Reverse browser receipt");
     await status(3, "In transit");
     await modal().getByRole("columnheader", { name: "In-transit value", exact: true }).waitFor();
+    await modal().getByRole("link", { name: "Print receipt", exact: true }).waitFor({ state: "hidden" });
     await modal().getByText(/^100\.000000 [A-Z]{3}$/).waitFor();
     const restored = await service(path, "Retrieve", { Id: draft.Id });
     assert.equal(restored.Lines[0].TransitValue, "100.000000");
     assert.equal(restored.Lines[0].ReceivedValue ?? null, null);
+    await modal().getByRole("region", { name: "Receipt history" }).getByRole("link", {
+        name: `Print receipt, revision ${replay.Revision}`, exact: true
+    }).waitFor();
     await page.screenshot({ path: join(report, "en-restored-transit.png"), animations: "disabled" });
+
+    await modal().getByLabel("Receipt date (defaults to the business date)", { exact: true }).fill(receiptDate);
+    const [, replacement] = await action("Receive", "Receive", true);
+    await status(4, "Received");
+    await modal().getByLabel("Receipt reversal reason", { exact: true }).fill("Reverse the replacement browser receipt");
+    await action("ReverseReceipt", "Reverse receipt", true);
+    await status(3, "In transit");
+    await verifyReceiptHistory(confirmed.Entity.Number, [replacement.Revision, replay.Revision]);
 
     await modal().getByLabel("Dispatch reversal reason", { exact: true }).fill("Reverse browser dispatch");
     const [, reverseDispatch] = await action("ReverseDispatch", "Reverse dispatch", true);
@@ -148,6 +181,10 @@ try {
     assert.equal((await service(path, "InspectReceive", lostRequest)).Outcome, "Committed");
     await page.screenshot({ path: join(report, "en-reversed.png"), animations: "disabled" });
     pass("04A browser English reversal restores transit before reversing dispatch", { restored: restored.Lines[0], reversed: reversed.Lines[0] });
+    await documentLineWorkbook(page, "TransferDispatch", draft.Id, report);
+    await documentLineWorkbook(page, "TransferReceipt", draft.Id, report, "historical-receipt", replay.Revision);
+    await documentListWorkbook(page, path, "WarehouseTransfer", confirmed.Entity.Number, report);
+    pass("06A-DOCUMENT-XLSX Chrome exports the filtered transfer and both dispatch and historical receipt lines");
 
     const cancelled = await service(path, "Create", draftRequest);
     const cancelView = await service(path, "Retrieve", { Id: cancelled.Id });
@@ -189,6 +226,44 @@ async function open(language) {
     assert.equal(new URL(page.url()).pathname, `/${path}`);
     assert.equal(await page.locator("html").getAttribute("lang"), language);
     await page.locator(".slick-header-column").first().waitFor();
+}
+
+async function verifyReceiptHistory(number, revisions) {
+    const audit = await browser.newContext({ viewport: evidence.viewport });
+    try {
+        await audit.addCookies([{ name: "LanguagePreference", value: "en-US", url: url.href }]);
+        const auditPage = await audit.newPage();
+        auditPage.setDefaultTimeout(10000);
+        await auditPage.goto(new URL("Account/Login", url).href);
+        await auditPage.locator('input[name="Username"]').fill("admin");
+        await auditPage.locator('input[name="Password"]').fill(password);
+        await Promise.all([auditPage.waitForURL(candidate => candidate.pathname === "/"), auditPage.locator('#LoginPanel button[type="submit"]').click()]);
+        await auditPage.goto(new URL(path, url).href);
+        await auditPage.locator(".s-EditLink").filter({ hasText: number }).click();
+        const history = auditPage.getByRole("region", { name: "Receipt history" });
+        await history.waitFor();
+        assert.equal(await history.getByRole("link").count(), 2);
+        assert.equal(await auditPage.getByRole("link", { name: "Print receipt", exact: true }).count(), 0);
+        await auditPage.screenshot({ path: join(report, "en-historical-receipts.png"), animations: "disabled" });
+        for (const revision of revisions) {
+            const link = history.getByRole("link", { name: `Print receipt, revision ${revision}`, exact: true });
+            const [print] = await Promise.all([auditPage.waitForEvent("popup"), link.click()]);
+            try {
+                await print.getByRole("heading", { name: `Transfer receipt ${number}` }).waitFor();
+                assert.equal(new URL(print.url()).searchParams.get("revision"), revision);
+                const fact = label => print.locator("dt").filter({ hasText: label }).locator("xpath=following-sibling::dd[1]");
+                assert.equal(await fact(/^Receipt revision$/).textContent(), revision);
+                assert.equal(await fact(/^Receipt date$/).textContent(), "12/7/2026");
+                assert.equal(await fact(/^Status$/).textContent(), "Reversed");
+                await print.getByRole("cell", { name: /^100\.000000 [A-Z]{3}$/ }).waitFor();
+            } finally {
+                await print.close();
+            }
+        }
+        pass("F25-01 fresh browser session discovers two distinct reversed same-day receipt prints", { revisions });
+    } finally {
+        await audit.close();
+    }
 }
 
 function pass(name, observed) {

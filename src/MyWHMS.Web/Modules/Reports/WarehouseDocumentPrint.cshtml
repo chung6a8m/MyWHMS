@@ -1,0 +1,80 @@
+@using System.Globalization
+@using MyWHMS.Reports.Pages
+@model WarehouseDocumentPrintModel
+@inject ITextLocalizer Localizer
+@{
+    Layout = null;
+    var columns = Model.VisibleColumns;
+}
+<!doctype html>
+<html lang="@CultureInfo.CurrentUICulture.Name">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Model.Title</title>
+    <style nonce="@Html.CspNonce()">
+        body { color: #1a1a1a; font: 14px system-ui, sans-serif; margin: 2rem; }
+        h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+        dl { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .45rem 1rem; }
+        dt { font-weight: 600; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .print-table { overflow-x: auto; margin-top: 1rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border-bottom: 1px solid #b9b9b9; padding: .45rem .65rem; text-align: start; overflow-wrap: anywhere; }
+        th { background: #eee; }
+        td { font-variant-numeric: tabular-nums; }
+        @@media print {
+            @@page { margin: 12mm; }
+            body { margin: 0; font-size: 9pt; }
+            .print-control { display: none; }
+            .print-table { overflow: visible; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <h1>@Model.Title</h1>
+    <dl>
+        @foreach (var (label, value) in Model.Facts)
+        {
+            if (value is not null)
+            {
+                <dt>@label.ToString(Localizer)</dt>
+                <dd>@value</dd>
+            }
+        }
+    </dl>
+    @if (Model.Note is not null)
+    {
+        <p>@Model.Note.ToString(Localizer)</p>
+    }
+    <button id="PrintWarehouseDocument" class="print-control" type="button">@WarehouseReportPrintTexts.Print.ToString(Localizer)</button>
+    <script nonce="@Html.CspNonce()">
+        document.getElementById("PrintWarehouseDocument").addEventListener("click", () => window.print());
+    </script>
+    <div class="print-table">
+        <table aria-label="@Model.Title">
+            <thead>
+                <tr>
+                    @foreach (var index in columns)
+                    {
+                        <th scope="col">@Model.Columns[index].ToString(Localizer)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        @foreach (var index in columns)
+                        {
+                            <td>@(line[index] ?? "—")</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

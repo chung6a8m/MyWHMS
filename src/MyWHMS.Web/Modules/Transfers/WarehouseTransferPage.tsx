@@ -1,4 +1,5 @@
 import { EntityGrid, gridPageInit, htmlEncode } from "@serenity-is/corelib";
+import { appendDocumentListExcel } from "../Reports/WarehouseDocumentExcel";
 import { WarehouseTransferColumns, WarehouseTransferRow, WarehouseTransferService } from "../ServerTypes/Transfers";
 import { canEditTransferDraft, openWarehouseTransfer, transferStatus } from "./WarehouseTransferDialog";
 
@@ -10,7 +11,7 @@ class WarehouseTransferGrid extends EntityGrid<WarehouseTransferRow> {
     protected override getService() { return WarehouseTransferService.baseUrl; }
 
     protected override getButtons() {
-        const buttons = super.getButtons();
+        const buttons = appendDocumentListExcel(super.getButtons(), this, () => this.onViewSubmit(), "WarehouseTransfer");
         return canEditTransferDraft("Create") ? buttons : buttons.filter(button => !button.cssClass?.includes("add-button"));
     }
 

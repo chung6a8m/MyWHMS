@@ -33,6 +33,18 @@ export const WarehouseReportUiTexts: {
         readonly Value: string;
         readonly Warehouse: string;
     };
+    DashboardClassification: {
+        asKey(): typeof WarehouseReportUiTexts.DashboardClassification;
+        asTry(): typeof WarehouseReportUiTexts.DashboardClassification;
+        readonly CustomerCategory: string;
+        readonly CustomerGroup: string;
+        readonly Name: string;
+        readonly Title: string;
+        readonly Type: string;
+        readonly Unit: string;
+        readonly VendorCategory: string;
+        readonly VendorGroup: string;
+    };
     DocumentType: {
         asKey(): typeof WarehouseReportUiTexts.DocumentType;
         asTry(): typeof WarehouseReportUiTexts.DocumentType;
@@ -69,7 +81,12 @@ export const WarehouseReportUiTexts: {
     readonly PostedMovements: string;
     readonly Previous: string;
     readonly Print: string;
+    readonly PrintReceipt: string;
     readonly Purchasing: string;
+    readonly RecentOrderDate: string;
+    readonly RecentPurchaseLines: string;
+    readonly RecentSalesLines: string;
+    readonly RecentUnitPrice: string;
     readonly Report: string;
     readonly Results: string;
     readonly Sales: string;
@@ -95,6 +112,7 @@ export const WarehouseReportUiTexts: {
     readonly Warehouses: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Site.WarehouseReports.', {
     Column: {},
+    DashboardClassification: {},
     DocumentType: {},
     State: {}
 }) as any;

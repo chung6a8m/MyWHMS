@@ -1,4 +1,4 @@
-import { confirmDialog, Dialog, localText } from "@serenity-is/corelib";
+import { confirmDialog, Dialog, localText, postToService } from "@serenity-is/corelib";
 import { actionButton, command, el, field, input, openDialog, setDraftCheck } from "../Common/CommercialDocuments/CommercialDialog";
 import { formatExactDecimal } from "../Common/DecimalInput/ExactDecimal";
 import { PersonalTodoDetails, PersonalTodoItemData, PersonalTodoService as service, PersonalTodoSummary } from "../ServerTypes/Todo";
@@ -76,10 +76,15 @@ export default function personalTodoPage(options: EditorOptions) {
         });
     };
     add.addEventListener("click", () => open());
+    root.querySelector<HTMLButtonElement>("#PersonalTodoExport").addEventListener("click", () => exportTodos());
     reload.addEventListener("click", () => void load(offset));
     previous.addEventListener("click", () => void load(Math.max(0, offset - pageSize)));
     next.addEventListener("click", () => void load(offset + pageSize));
     void load(0);
+}
+
+function exportTodos(id?: string) {
+    postToService({ service: service.baseUrl + "/Export", request: { Id: id }, target: "_blank" });
 }
 
 function tile(todo: PersonalTodoSummary, edit: () => void) {
@@ -192,6 +197,7 @@ function editTodo(todo: PersonalTodoDetails, limits: EditorOptions, changed: () 
     const actions = el("div", "d-flex flex-wrap gap-2");
     actions.append(save);
     if (todo.Id) {
+        actions.append(actionButton(text("ExportItems"), () => exportTodos(todo.Id)));
         const remove = finishAfter(() => service.Delete({ Id: todo.Id, Revision: todo.Revision }));
         const button = actionButton(text("Delete"), () => confirmDialog(text("ConfirmDelete"), remove));
         button.id = "PersonalTodoDelete";

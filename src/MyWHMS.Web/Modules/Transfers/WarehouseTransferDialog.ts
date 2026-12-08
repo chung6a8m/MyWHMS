@@ -1,5 +1,7 @@
 import { Authorization, ColumnSelection, confirmDialog, localText, notifyError } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel, receiptExcelLabel } from "../Reports/WarehouseDocumentExcel";
+import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, decimalInput, decimalValue,
     draftDecimal, el, field, input, lineTable, localDate, openDialog, refreshAfterCommand, select, setDraftCheck,
@@ -41,7 +43,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
     const details: WarehouseTransferDetails = id ? await service.Retrieve({ Id: id }) : { Entity: {}, Lines: [] };
     const content = openDialog(text.Transfer);
 
-    const render = async ({ Entity: transfer, Lines: lines }: WarehouseTransferDetails) => {
+    const render = async ({ Entity: transfer, Lines: lines, ReceiptHistory: receipts = [] }: WarehouseTransferDetails) => {
         const state = transfer.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditTransferDraft(transfer.Id ? "Update" : "Create");
         const draftOptions = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -53,6 +55,10 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "WarehouseTransfer", transfer.Id);
+        appendDocumentDetailExcel(actions, "TransferDispatch", transfer.Id);
+        appendWarehouseDocumentPrintLink(actions, "TransferDispatch", transfer.Id);
+        if (transfer.ReceiptDate)
+            appendWarehouseDocumentPrintLink(actions, "TransferReceipt", transfer.Id, transfer.Revision);
         const reload = async (newId: string) => {
             changed();
             await render(await service.Retrieve({ Id: newId }));
@@ -127,6 +133,23 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
                 summary.append(lookupStatus);
             }
             content.replaceChildren(header, summary, showLines(lines, state, transfer.ConfirmedCurrency), actions);
+        }
+
+        if (transfer.Id && receipts.length && warehousePermission("View") && warehousePermission("Export")) {
+            const history = el("section", "mt-3");
+            history.setAttribute("aria-label", text.ReceiptHistory);
+            const list = el("ul", "list-unstyled d-grid gap-2 mb-0");
+            for (const receipt of receipts) {
+                const item = el("li", "d-flex align-items-center flex-wrap gap-2");
+                const label = text.PrintReceiptRevision.replace("{0}", receipt.Revision);
+                appendWarehouseDocumentPrintLink(item, "TransferReceipt", transfer.Id, receipt.Revision, label);
+                appendDocumentDetailExcel(item, "TransferReceipt", transfer.Id, receipt.Revision, receiptExcelLabel(receipt.Revision));
+                item.append(el("span", "text-body-secondary",
+                    `${receipt.DocumentDate} · ${receipt.Reversed ? text.Reversed : text.Received}`));
+                list.append(item);
+            }
+            history.append(el("h2", "h6", text.ReceiptHistory), list);
+            content.append(history);
         }
 
         const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {

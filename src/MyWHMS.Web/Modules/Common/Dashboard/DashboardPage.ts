@@ -1,3 +1,4 @@
+import { formatDate, resolveUrl } from "@serenity-is/corelib";
 import { displayCount, displayMoney, reportText } from "../../Reports/WarehouseReportDisplay";
 import { WarehouseDashboardResponse, WarehouseDashboardRow, WarehouseReportService } from "../../ServerTypes/Reports";
 
@@ -15,6 +16,9 @@ export default async function warehouseDashboardPage() {
         }
         renderCards(root, response.Warehouses);
         renderWarehouses(root, response);
+        renderClassifications(root, response.PartnerClassifications);
+        renderRecentLines(root, "RecentPurchaseLines", "~/Purchasing/PurchaseOrder", response.RecentPurchaseLines);
+        renderRecentLines(root, "RecentSalesLines", "~/Sales/SalesOrder", response.RecentSalesLines);
         status.textContent = "";
         status.hidden = true;
     } catch {
@@ -22,6 +26,53 @@ export default async function warehouseDashboardPage() {
     } finally {
         root.removeAttribute("aria-busy");
     }
+}
+
+function renderRecentLines(root: HTMLElement, id: string, orderPage: string, rows: WarehouseDashboardResponse["RecentPurchaseLines"]) {
+    if (!rows?.length) return;
+    const table = root.querySelector<HTMLTableElement>("#" + id);
+    const url = resolveUrl(orderPage) + "#edit/";
+    for (const line of rows) {
+        const row = table.tBodies[0].insertRow();
+        row.dataset.orderId = line.OrderId;
+        row.dataset.lineId = line.LineId;
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        const link = document.createElement("a");
+        link.textContent = line.OrderNumber;
+        link.href = url + encodeURIComponent(line.OrderId);
+        heading.append(link);
+        row.append(heading);
+        for (const text of [formatDate(line.OrderDate, "d"), line.WarehouseName, line.Partner, line.Product, line.Unit])
+            row.insertCell().textContent = text;
+        const quantity = row.insertCell();
+        quantity.className = "text-end";
+        quantity.textContent = displayCount(line.Quantity);
+        const price = row.insertCell();
+        price.className = "text-end";
+        price.textContent = displayCount(line.UnitPrice) + " " + line.Currency;
+    }
+    table.parentElement.hidden = false;
+}
+
+function renderClassifications(root: HTMLElement, rows: WarehouseDashboardResponse["PartnerClassifications"]) {
+    if (!rows?.length) return;
+    const table = root.querySelector<HTMLTableElement>("#WarehouseClassificationTable");
+    const states = ["", "Draft", "Confirmed", "Closed", "Cancelled"];
+    for (const entry of rows) {
+        const row = table.tBodies[0].insertRow();
+        row.insertCell().textContent = reportText("DashboardClassification." + entry.Kind);
+        const name = document.createElement("th");
+        name.scope = "row";
+        name.textContent = entry.Name;
+        row.append(name);
+        row.insertCell().textContent = reportText("State." + states[entry.State]);
+        row.insertCell().textContent = entry.Unit;
+        const quantity = row.insertCell();
+        quantity.className = "text-end";
+        quantity.textContent = displayCount(entry.Quantity);
+    }
+    table.parentElement.hidden = false;
 }
 
 function renderCards(root: HTMLElement, warehouses: WarehouseDashboardRow[]) {

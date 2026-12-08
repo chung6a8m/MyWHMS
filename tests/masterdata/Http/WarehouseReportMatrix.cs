@@ -27,6 +27,7 @@ internal static class WarehouseReportMatrix
     private const string HiddenName = "05B Hidden Warehouse";
     private const string Reason = "05B report ledger fixture";
     private static readonly string[] Tabs = ["Stock", "Movements", "Transactions", "Purchasing", "Sales"];
+    private static readonly string[] RecentFields = ["RecentPurchaseLines", "RecentSalesLines"];
 
     internal static async Task<BrowserFixture> Run(Session admin, Session actor, int adminId, int actorId, string database,
         CancellationToken token)
@@ -55,6 +56,17 @@ internal static class WarehouseReportMatrix
         int vendor = await Partner("Vendor");
         int customer = await Partner("Customer");
         int tax = await Create("Settings/Tax", new { Name = "05B report tax", PercentageText = "7.125001" });
+        int carton = await Create("MasterData/UnitMeasure", new { Name = "06A reporting case" });
+        int serviceItem = await Product("06A nonphysical service", physical: false);
+        Require(await admin.Post(Purchase + "/Create", new
+        {
+            WarehouseId = first, VendorId = vendor, OrderDate = Date,
+            Lines = new[]
+            {
+                new { LineId = "1", ProductId = exact, UnitMeasureId = carton, Quantity = "0.250001", UnitPrice = "1" },
+                new { LineId = "2", ProductId = serviceItem, UnitMeasureId = unit, Quantity = "19", UnitPrice = "1" }
+            }
+        }), "create draft classification fixture with mixed order units and nonphysical line");
 
         const string maxPrecisionQuantity = "1234567890123.123456";
         var mainOrder = await Buy(first, exact, maxPrecisionQuantity, "1.234567");
@@ -256,6 +268,33 @@ internal static class WarehouseReportMatrix
             Numeric(historicDashboard[first], "PostedMovements") == 0 && Numeric(historicDashboard[second], "PostedMovements") == 1 &&
             Numeric(historicDashboard[first], "InventoryValue") == Numeric(dashboard[first], "InventoryValue"));
 
+        var classifications = await Classifications();
+        foreach (var kind in new[] { "VendorGroup", "VendorCategory", "CustomerGroup", "CustomerCategory" })
+        {
+            bool purchase = kind.StartsWith("Vendor", StringComparison.Ordinal);
+            string name = "05B " + (purchase ? "Vendor" : "Customer") +
+                (kind.EndsWith("Group", StringComparison.Ordinal) ? " group" : " category");
+            var rows = classifications.Where(row => row.GetProperty("Kind").GetString() == kind).ToArray();
+            var table = purchase ? "PurchaseOrder" : "SalesOrder";
+            var expected = (await ReadSql($"""
+                SELECT SUM(line.Quantity)
+                FROM dbo.{table}Line AS line
+                JOIN dbo.{table} AS orders ON orders.Id = line.{table}Id
+                WHERE orders.State = 2 AND orders.WarehouseId IN (@warehouse, @id);
+                """, first, second)).Single()[0];
+            Check($"06A dashboard {kind} uses exact quantities from visible physical lines in each state and order UOM",
+                rows.Length == (purchase ? 3 : 1) && rows.All(row => row.GetProperty("Name").GetString() == name) &&
+                Quantity(2, "05B reporting each") == ((decimal)expected!).ToString("F6", CultureInfo.InvariantCulture) &&
+                (!purchase || Quantity(1, "05B reporting each") == "1.000000" &&
+                    Quantity(1, "06A reporting case") == "0.250001"));
+            string? Quantity(int state, string unit) => rows.Single(row => row.GetProperty("State").GetInt32() == state &&
+                row.GetProperty("Unit").GetString() == unit).GetProperty("Quantity").GetString();
+        }
+        Check("06A dashboard classifications contain no data for a hidden warehouse, an unknown warehouse or an order date with no orders",
+            (await Classifications(new { WarehouseId = hidden })).Length == 0 &&
+            (await Classifications(new { WarehouseId = int.MaxValue })).Length == 0 &&
+            (await Classifications(new { FromDate = LegacyDate, ToDate = LegacyDate })).Length == 0);
+
         var workbook = await Export("Stock", first);
         Check("xlsx output contains only scoped rows and stores the exact high-precision quantity as text",
             workbook.Any(row => row.Contains(AllowedName) && row.Contains(ExactProduct) && row.Contains(stock.Cell(exactRow, "Available"))) &&
@@ -328,26 +367,81 @@ internal static class WarehouseReportMatrix
         Check("English print localizes the same scoped high-precision rows", printedEn.Contains(englishTitle) &&
             printedEn.Contains(AllowedName) && !printedEn.Contains(HiddenName) && printedEn.Contains("1234567890120.777778"));
 
+        int recentProduct = await Product("06A recent order stock");
+        await Create("MasterData/ProductUnitConversion", new { ProductId = recentProduct, UnitMeasureId = carton, FactorText = "2" });
+        const string recentDate = "2026-12-09";
+        const string tieDate = "2026-12-08";
+        const string excludedDate = "2026-12-11";
+        var receivedStock = await Buy(first, recentProduct, "2469135780300", "1", date: excludedDate);
+        await Change(Purchase, "Close", receivedStock);
+        await Buy(hidden, recentProduct, "50", "1");
+        var browserOrders = new List<RecentOrderBrowser>();
+        foreach (var (route, partnerId, partnerKey) in new[] { (Purchase, vendor, "VendorId"), (Sales, customer, "CustomerId") })
+        {
+            var latest = await Change(route, "Confirm", await NewRecentOrder(first, recentDate, 2, highPrecision: true));
+            await Change(route, "Confirm", await NewRecentOrder(first, tieDate, 16));
+            await Change(route, "Confirm", await NewRecentOrder(first, tieDate, 17));
+            await Change(route, "Confirm", await NewRecentOrder(hidden, "2026-12-10", 2));
+            await NewRecentOrder(first, excludedDate, 1);
+            await Change(route, "Cancel", await NewRecentOrder(first, excludedDate, 1));
+            if (route == Sales)
+                await Change(route, "Close", await Change(route, "Confirm", await NewRecentOrder(first, excludedDate, 1)));
+            browserOrders.Add(new(latest.Id, Require(await actor.Post(route + "/Retrieve", new { latest.Id }), "read recent browser order")
+                .GetProperty("Entity").GetProperty("Number").GetString()!));
+
+            async Task<Document> NewRecentOrder(int warehouseId, string date, int count, bool highPrecision = false) =>
+                Identity(Require(await admin.Post(route + "/Create", new Dictionary<string, object>
+                {
+                    ["WarehouseId"] = warehouseId, [partnerKey] = partnerId, ["OrderDate"] = date,
+                    ["Lines"] = Enumerable.Range(1, count).Reverse().Select(line => new
+                    {
+                        LineId = line.ToString(CultureInfo.InvariantCulture), ProductId = recentProduct,
+                        UnitMeasureId = highPrecision && line == 1 ? carton : unit,
+                        Quantity = highPrecision && line == 1 ? maxPrecisionQuantity : "0.123456", UnitPrice = "1.234567"
+                    }).ToArray()
+                }), "create recent confirmed-line feed fixture"));
+        }
+        await VerifyRecentFeeds(new[] { first, second });
+        var scopedRecent = await ReadDashboard(new { WarehouseId = hidden });
+        var unknownRecent = await ReadDashboard(new { WarehouseId = int.MaxValue });
+        var datedRecent = await ReadDashboard(new { FromDate = recentDate, ToDate = recentDate });
+        Check("06A-RECENT-LINES-01 each feed applies warehouse and date filters before the cap",
+            RecentFields.All(field => Items(scopedRecent, field).Length == 0 && Items(unknownRecent, field).Length == 0 &&
+                Items(datedRecent, field).Length == 2));
+        await Permissions("Export");
+        var recentWithoutView = await actor.Post(Path + "/Dashboard", new { });
+        Check("06A-RECENT-LINES-01 the existing session loses both feeds without View",
+            recentWithoutView.ErrorCode == "AccessDenied", recentWithoutView);
+        await Permissions("View", "Export");
+
         Require(await admin.Post(Grant + "/Delete", new { EntityId = firstGrant }), "revoke a previously visible warehouse");
         Check("same browser session loses the revoked warehouse in Options, Stock and Dashboard", (await Options()).SetEquals([second]) &&
             (await List("Stock", first)).Rows.Length == 0 && (await Dashboard()).Keys.ToHashSet().SetEquals([second]));
+        var reducedClassifications = await Classifications();
+        Check("06A dashboard recomputes published partner totals within the remaining scope after same-session revocation",
+            reducedClassifications.Length == 2 && reducedClassifications.All(row => row.GetProperty("Quantity").GetString() == "4.000000"));
+        await VerifyRecentFeeds(new[] { second });
         var revokedPrint = await Print("Stock", first);
         Check("the same session cannot export or print the previously visible warehouse after scope revocation",
             (await Export("Stock", first)).All(row => !row.Contains(AllowedName) && !row.Contains(ExactProduct)) &&
             !revokedPrint.Contains(AllowedName) && !revokedPrint.Contains(ExactProduct));
         Require(await admin.Post(Grant + "/Delete", new { EntityId = secondGrant }), "revoke the final warehouse grant");
         Check("permission without warehouse scope returns no rows, lookup choices or aggregate", (await Options()).Count == 0 &&
-            (await List("Stock")).Rows.Length == 0 && (await Dashboard()).Count == 0);
+            (await List("Stock")).Rows.Length == 0 && (await Dashboard()).Count == 0 && (await Classifications()).Length == 0);
+        var noRecentGrants = await ReadDashboard();
+        Check("06A-RECENT-LINES-01 both recent feeds remain empty with no warehouse grants",
+            RecentFields.All(field => Items(noRecentGrants, field).Length == 0));
         await AddGrant(actorId, first);
         await AddGrant(actorId, second);
 
-        return new(first, second, hidden, AllowedName, SecondaryName, HiddenName, ExactProduct, LegacyProduct, LegacyDate);
+        return new(first, second, hidden, AllowedName, SecondaryName, HiddenName, ExactProduct, LegacyProduct, LegacyDate,
+            browserOrders[0], browserOrders[1]);
 
         async Task<int> Create(string route, object entity) => Require(await admin.Post(route + "/Create", new { Entity = entity }),
             "create " + route).GetProperty("EntityId").GetInt32();
         Task<int> AddGrant(int userId, int? warehouseId) => Create(Grant, new { UserId = userId, WarehouseId = warehouseId, AllWarehouses = warehouseId is null });
-        Task<int> Product(string name) => Create("MasterData/Product", new { Name = name, BaseUnitMeasureId = unit, ProductGroupId = group,
-            UnitPriceText = "0", Physical = true });
+        Task<int> Product(string name, bool physical = true) => Create("MasterData/Product", new { Name = name, BaseUnitMeasureId = unit, ProductGroupId = group,
+            UnitPriceText = "0", Physical = physical });
         async Task<int> Partner(string kind)
         {
             int partnerGroup = await Create("MasterData/" + kind + "Group", new { Name = "05B " + kind + " group" });
@@ -368,11 +462,11 @@ internal static class WarehouseReportMatrix
             action + " " + route));
         async Task Post(string route, Document doc) => Require(await admin.Post(route + "/Post", new { doc.Id, doc.Revision, OperationId = Guid.NewGuid() }),
             "post " + route);
-        async Task<Document> Buy(int warehouseId, int productId, string quantity, string price, bool receive = true)
+        async Task<Document> Buy(int warehouseId, int productId, string quantity, string price, bool receive = true, string date = Date)
         {
             var draft = Identity(Require(await admin.Post(Purchase + "/Create", new
             {
-                WarehouseId = warehouseId, VendorId = vendor, TaxId = tax, OrderDate = Date,
+                WarehouseId = warehouseId, VendorId = vendor, TaxId = tax, OrderDate = date,
                 Lines = new[] { new { LineId = "1", ProductId = productId, UnitMeasureId = unit, Quantity = quantity, UnitPrice = price } }
             }), "create commercial purchase seed"));
             if (!receive)
@@ -380,7 +474,7 @@ internal static class WarehouseReportMatrix
             var order = await Change(Purchase, "Confirm", draft);
             var receipt = Identity(Require(await admin.Post(Receipt + "/Create", new
             {
-                PurchaseOrderId = order.Id, DocumentDate = Date,
+                PurchaseOrderId = order.Id, DocumentDate = date,
                 Lines = new[] { new { LineId = "1", PurchaseOrderLineId = "1", UnitMeasureId = unit, Quantity = quantity } }
             }), "create linked goods receipt"));
             await Post(Receipt, await Change(Receipt, "Confirm", receipt));
@@ -453,9 +547,66 @@ internal static class WarehouseReportMatrix
             int skip = 0, int take = 50) => Report.Parse(Require(await actor.Post(Path + "/List", new
             { Report = report, WarehouseId = warehouseId, FromDate = from, ToDate = to, ContainsText = text, Skip = skip, Take = take }),
             "load " + report + " report"));
-        async Task<Dictionary<int, JsonElement>> Dashboard(object? request = null) => Items(
-            Require(await actor.Post(Path + "/Dashboard", request ?? new { }), "load scoped dashboard"), "Warehouses")
+        async Task<JsonElement> ReadDashboard(object? request = null) =>
+            Require(await actor.Post(Path + "/Dashboard", request ?? new { }), "load scoped dashboard");
+        async Task<Dictionary<int, JsonElement>> Dashboard(object? request = null) => Items(await ReadDashboard(request), "Warehouses")
             .ToDictionary(row => row.GetProperty("WarehouseId").GetInt32());
+        async Task<JsonElement[]> Classifications(object? request = null) => Items(
+            await ReadDashboard(request), "PartnerClassifications");
+        async Task VerifyRecentFeeds(int[] authorizedWarehouses)
+        {
+            var output = await ReadDashboard();
+            foreach (var (table, partner, field) in new[]
+            {
+                ("PurchaseOrder", "Vendor", RecentFields[0]), ("SalesOrder", "Customer", RecentFields[1])
+            })
+            {
+                var source = await ReadSql($"""
+                    SELECT orders.WarehouseId, orders.Id, line.LineId, orders.OrderDate, orders.State, orders.Number,
+                        warehouse.Name, party.Name, product.Name, unit.Name, line.Quantity, line.UnitPrice, orders.ConfirmedCurrency
+                    FROM dbo.{table}Line AS line
+                    JOIN dbo.{table} AS orders ON orders.Id = line.{table}Id
+                    JOIN dbo.{partner} AS party ON party.Id = orders.{partner}Id
+                    JOIN dbo.Warehouse AS warehouse ON warehouse.Id = orders.WarehouseId
+                    JOIN dbo.Product AS product ON product.Id = line.ProductId
+                    JOIN dbo.UnitMeasure AS unit ON unit.Id = line.UnitMeasureId;
+                    """, first);
+                var eligible = source.Where(row => authorizedWarehouses.Contains((int)row[0]!) && (byte)row[4]! == 2).ToArray();
+                if (authorizedWarehouses.Length == 2)
+                {
+                    Check($"06A-RECENT-LINES-01 {field} SQL fixture exceeds 30, ties across orders, uses mixed UOM and includes newer hidden or nonconfirmed rows",
+                        eligible.Length > 30 &&
+                        eligible.Count(row => (DateTime)row[3]! == DateTime.Parse(tieDate, CultureInfo.InvariantCulture)) == 33 &&
+                        eligible.Any(row => (decimal)row[10]! == decimal.Parse(maxPrecisionQuantity, CultureInfo.InvariantCulture) &&
+                            (string)row[9]! == "06A reporting case") &&
+                        source.Any(row => (int)row[0]! == hidden && (byte)row[4]! == 2 &&
+                            (DateTime)row[3]! > DateTime.Parse(recentDate, CultureInfo.InvariantCulture)) &&
+                        source.Where(row => (int)row[0]! == first && (DateTime)row[3]! == DateTime.Parse(excludedDate, CultureInfo.InvariantCulture))
+                            .Select(row => (byte)row[4]!).ToHashSet().IsSupersetOf(new byte[] { 1, 3, 4 }));
+                }
+                var expected = eligible.OrderByDescending(row => (DateTime)row[3]!).ThenByDescending(row => (long)row[1]!)
+                    .ThenBy(row => (long)row[2]!).Take(30).Select(row => new[]
+                    {
+                        ((int)row[0]!).ToString(CultureInfo.InvariantCulture), ((long)row[1]!).ToString(CultureInfo.InvariantCulture),
+                        ((long)row[2]!).ToString(CultureInfo.InvariantCulture), ((DateTime)row[3]!).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        (string)row[5]!, (string)row[6]!, (string)row[7]!, (string)row[8]!, (string)row[9]!,
+                        ((decimal)row[10]!).ToString("F6", CultureInfo.InvariantCulture),
+                        ((decimal)row[11]!).ToString("F6", CultureInfo.InvariantCulture), (string)row[12]!
+                    }).ToArray();
+                var actual = Items(output, field).Select(row => new[]
+                    {
+                        row.GetProperty("WarehouseId").GetInt32().ToString(CultureInfo.InvariantCulture),
+                        row.GetProperty("OrderId").GetString()!, row.GetProperty("LineId").GetString()!,
+                        row.GetProperty("OrderDate").GetString()!, row.GetProperty("OrderNumber").GetString()!,
+                        row.GetProperty("WarehouseName").GetString()!, row.GetProperty("Partner").GetString()!,
+                        row.GetProperty("Product").GetString()!, row.GetProperty("Unit").GetString()!,
+                        row.GetProperty("Quantity").GetString()!, row.GetProperty("UnitPrice").GetString()!,
+                        row.GetProperty("Currency").GetString()!
+                    }).ToArray();
+                Check($"06A-RECENT-LINES-01 {field} agrees with raw SQL sequencing and every stored field across {authorizedWarehouses.Length} visible warehouse(s)",
+                    actual.Length == expected.Length && actual.Zip(expected).All(pair => pair.First.SequenceEqual(pair.Second)));
+            }
+        }
         async Task<List<object?[]>> ReadSql(string query, int warehouseId, long? documentId = null)
         {
             using var command = new SqlCommand(query, sql);
@@ -594,7 +745,8 @@ internal static class WarehouseReportMatrix
     }
 
     internal sealed record BrowserFixture(int First, int Second, int Hidden, string FirstName, string SecondName, string HiddenName,
-        string ExactProduct, string LegacyProduct, string LegacyDate);
+        string ExactProduct, string LegacyProduct, string LegacyDate, RecentOrderBrowser RecentPurchase, RecentOrderBrowser RecentSale);
+    internal sealed record RecentOrderBrowser(string Id, string Number);
     private sealed record Document(string Id, string Revision);
     private sealed record Column(string Key, string Title);
 

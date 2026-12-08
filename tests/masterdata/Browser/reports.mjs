@@ -44,6 +44,19 @@ try {
     assert.equal(await dashboard.getByText(fixture.HiddenName).count(), 0);
     assert.equal(await page.locator('[data-metric="Warehouses"]').textContent(), "2");
     assert.equal(await secondRow.locator('[data-column="UnvaluedItems"]').textContent(), "1");
+    const classifications = page.getByRole("table", { name: "Số lượng đặt hàng theo phân loại đối tác" });
+    const caseOrder = classifications.getByRole("row").filter({ hasText: "Nhóm nhà cung cấp" }).filter({ hasText: "06A reporting case" });
+    await caseOrder.getByRole("cell", { name: "0,250001", exact: true }).waitFor();
+    const customerCategory = classifications.getByRole("row")
+        .filter({ has: page.getByRole("rowheader", { name: "05B Customer category", exact: true }) })
+        .filter({ has: page.getByRole("cell", { name: "Đã xác nhận", exact: true }) })
+        .filter({ has: page.getByRole("cell", { name: "05B reporting each", exact: true }) });
+    assert.equal(await customerCategory.count(), 1);
+    await customerCategory.getByRole("cell", { name: "6,543182", exact: true }).waitFor();
+    pass("06A browser dashboard localizes the classification table and preserves the exact order-unit quantity");
+    await verifyRecentOrderLinks("vi-VN", [
+        "Các dòng đơn mua đã xác nhận gần đây", "Các dòng đơn bán đã xác nhận gần đây"
+    ], "1.234.567.890.123,123456", "1,234567");
     await page.screenshot({ path: join(directory, "dashboard-vi.png"), animations: "disabled" });
     pass("05B browser Vietnamese dashboard shows only the scoped warehouse rows and the unvalued stock count");
 
@@ -97,6 +110,11 @@ try {
     await page.screenshot({ path: join(directory, "historical-transactions-en.png"), animations: "disabled" });
     pass("05B browser report filters load the unvalued historical transaction and print uses the applied scope and dates", { request });
 
+    await page.goto(base.href);
+    await verifyRecentOrderLinks("en-US", [
+        "Recent confirmed purchase order lines", "Recent confirmed sales order lines"
+    ], "1,234,567,890,123.123456", "1.234567");
+
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual(evidence.consoleErrors, []);
     evidence.status = "passed";
@@ -107,6 +125,30 @@ try {
 } finally {
     await writeFile(join(directory, "browser.json"), JSON.stringify(evidence, null, 2));
     await browser.close();
+}
+
+async function verifyRecentOrderLinks(cultureName, captions, quantity, price) {
+    const routes = ["/Purchasing/PurchaseOrder", "/Sales/SalesOrder"];
+    const orders = [fixture.RecentPurchase, fixture.RecentSale];
+    for (const [index, caption] of captions.entries()) {
+        const recent = page.getByRole("table", { name: caption });
+        await recent.waitFor();
+        assert.equal(await recent.locator("tbody tr").count(), 30);
+        assert.equal(await recent.getByRole("cell", { name: fixture.HiddenName, exact: true }).count(), 0);
+        const order = orders[index];
+        const row = recent.locator(`tr[data-order-id="${order.Id}"][data-line-id="1"]`);
+        await row.getByRole("cell", { name: quantity, exact: true }).waitFor();
+        assert.equal(await row.getByRole("cell", { name: "06A reporting case", exact: true }).count(), 1);
+        assert.match(await row.locator("td").last().textContent(), new RegExp("^" + price.replace(".", "\\.") + " [A-Z]{3}$"));
+        const link = row.getByRole("link", { name: order.Number, exact: true });
+        await Promise.all([
+            page.waitForURL(url => url.pathname === routes[index] && url.hash === "#edit/" + order.Id),
+            link.click()
+        ]);
+        await page.locator(".modal.show").last().getByText(order.Number, { exact: true }).waitFor();
+        await page.goto(base.href);
+    }
+    pass(`06A-RECENT-LINES-01 browser ${cultureName} renders both scoped feeds and opens exact source orders`);
 }
 
 async function culture(language) {

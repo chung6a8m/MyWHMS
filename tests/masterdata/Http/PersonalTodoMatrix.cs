@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.Data.SqlClient;
 
 internal static class PersonalTodoMatrix
@@ -19,7 +21,7 @@ internal static class PersonalTodoMatrix
         var privateList = Identity(Require(await actor.Post(Path + "/Create", new
         {
             Name = PersonalName, Description = "Tài liệu và kiểm tra",
-            Items = new[] { new Item("Second named but first position", "First note", true), new Item("First named but second position", "Second note", false) }
+            Items = new[] { new Item("Second named but first position", "First note", true), new Item("First named but second position", "=1+1", false) }
         }), "create ordered nested items without a warehouse capability"));
         var adminList = Identity(Require(await admin.Post(Path + "/Create", new
         {
@@ -37,8 +39,9 @@ internal static class PersonalTodoMatrix
         Check("TODO detail preserves submitted order, accents, notes and completion", items is [var first, var second] &&
             first.GetProperty("Name").GetString() == "Second named but first position" && first.GetProperty("Completed").GetBoolean() &&
             second.GetProperty("Name").GetString() == "First named but second position" && !second.GetProperty("Completed").GetBoolean() &&
-            first.GetProperty("Description").GetString() == "First note" && second.GetProperty("Description").GetString() == "Second note" &&
+            first.GetProperty("Description").GetString() == "First note" && second.GetProperty("Description").GetString() == "=1+1" &&
             stored.GetProperty("Description").GetString() == "Tài liệu và kiểm tra");
+        await CheckExports(admin, actor, privateList.Id, adminList.Id, token);
         var forge = await actor.Post(Path + "/Create", new
         {
             Name = "05C attempted ownership override", OwnerId = adminId, UserId = adminId, Items = Array.Empty<Item>()
@@ -57,6 +60,7 @@ internal static class PersonalTodoMatrix
         foreach (var (session, id) in new[] { (admin, privateList.Id), (actor, adminList.Id) })
         {
             await DenyUnavailable(session, "Retrieve", id, value => new { Id = value });
+            await DenyUnavailable(session, "Export", id, value => new { Id = value });
             await DenyUnavailable(session, "Update", id, value => new { Id = value, Revision = "1", Name = "Unauthorized edit", Items = Array.Empty<Item>() });
             await DenyUnavailable(session, "Delete", id, value => new { Id = value, Revision = "1" });
         }
@@ -109,6 +113,53 @@ internal static class PersonalTodoMatrix
         children.Parameters.AddWithValue("@id", long.Parse(current.Id, CultureInfo.InvariantCulture));
         Check("SQL confirms deletion removes the private checklist's nested rows", await children.ExecuteScalarAsync(token) is 0);
         return new(AdminName);
+    }
+
+    private static async Task CheckExports(Session admin, Session actor, string privateId, string adminId, CancellationToken token)
+    {
+        actor.SetCulture("vi-VN");
+        var summary = await Export(actor, new { }, "Personal-Checklists.xlsx", token);
+        Check("06A Todo workbook localizes headers and includes only the caller's list and its saved counts",
+            summary.Length == 2 && summary[0].SequenceEqual(["Tên danh sách", "Mô tả", "Các mục", "Đã hoàn thành"]) &&
+            summary[1].SequenceEqual([PersonalName, "Tài liệu và kiểm tra", "2", "1"]));
+        var administrator = await Export(admin, new { Id = adminId }, "Checklist-Items.xlsx", token);
+        Check("06A Todo administrator workbook contains only that account's requested checklist items",
+            administrator.Length == 2 && administrator[1][0] == "Sole administrator item");
+        actor.SetCulture("en-US");
+        var items = await Export(actor, new { Id = privateId }, "Checklist-Items.xlsx", token);
+        Check("06A Todo saved items workbook preserves persisted positions, notes and completion",
+            items.Length == 3 && items[0].SequenceEqual(["Item name", "Item description", "Completed"]) &&
+            items[1].SequenceEqual(["Second named but first position", "First note", "Yes"]) &&
+            items[2].SequenceEqual(["First named but second position", "=1+1", "No"]));
+    }
+
+    private static async Task<string[][]> Export(Session session, object request, string fileName, CancellationToken token)
+    {
+        using var response = await session.PostResponse(Path + "/Export", request);
+        var disposition = response.Content.Headers.ContentDisposition;
+        Check($"06A Todo returns an uncached {fileName} workbook (HTTP {(int)response.StatusCode})",
+            response.IsSuccessStatusCode && response.Headers.CacheControl?.NoStore == true &&
+            response.Content.Headers.ContentType?.MediaType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" &&
+            disposition?.DispositionType == "attachment" && disposition.FileNameStar == fileName);
+        using var bytes = new MemoryStream(await response.Content.ReadAsByteArrayAsync(token));
+        using var archive = new ZipArchive(bytes);
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using var sharedStream = archive.GetEntry("xl/sharedStrings.xml")?.Open();
+        var shared = sharedStream is null ? [] : XDocument.Load(sharedStream).Descendants(ns + "si").Select(element => element.Value).ToArray();
+        using var sheetStream = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var sheet = XDocument.Load(sheetStream);
+        Check("06A Todo workbook contains plain data cells without formulas or external links",
+            !sheet.Descendants(ns + "f").Any() && !archive.Entries.Any(entry => entry.FullName.StartsWith("xl/externalLinks/", StringComparison.Ordinal)));
+        return sheet.Descendants(ns + "row").Select(row => row.Elements(ns + "c").Select(cell =>
+        {
+            var value = cell.Element(ns + "v")?.Value;
+            return (string?)cell.Attribute("t") switch
+            {
+                "s" => shared[int.Parse(value!, CultureInfo.InvariantCulture)],
+                "inlineStr" => cell.Element(ns + "is")?.Value ?? "",
+                _ => value ?? ""
+            };
+        }).ToArray()).ToArray();
     }
 
     private static async Task DenyUnavailable(Session session, string action, string id, Func<string, object> request)

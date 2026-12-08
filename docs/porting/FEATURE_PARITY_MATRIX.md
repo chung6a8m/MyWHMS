@@ -30,6 +30,19 @@ Baseline NUnit coverage includes CRUD UI for customer, vendor, product and wareh
 
 `Companies/MyCompany.cshtml.js`, `NumberSequences/NumberSequenceList.cshtml.js`, `Customers/CustomerList.cshtml.js`, `Products/ProductList.cshtml.js` and `Todos/TodoList.cshtml.js` provide client-side spreadsheet actions that consume previously loaded data. Scope applies to those underlying queries and to any dedicated export API introduced later. The movement report pivots signed movements by product, warehouse and module. The baseline implementation supplies no separate export invocation on that page.
 
+## WHMS-06A parity cases
+
+<a id="whms-06a-open-parity-cases"></a>
+
+All seven F25-02 cases passed locally. The [laptop receipt](../acceptance/WHMS-06A.md#f25-02-parity-closeout) binds each result and the 22-group qualification to the tested candidate. [Pinned trace and qualification cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases)
+
+| Use case and related register row | Source to target disposition | Acceptance cases and status |
+|---|---|---|
+| Recent line feeds · 05B-REPORT-01 | The dashboard presents separate recent confirmed purchase and sales lines after applying warehouse scope. Both feeds retain entered units, exact quantities and prices, and source order links. | 06A-RECENT-LINES-01 · **PASS** |
+| Workflow list and line XLSX · 03A, 03B, 04A–C, 05A, 05B | The native workflow list and saved dialog export twelve source document variants, including historical receipt revisions and counts with zero movement. Each export checks View, Export and all applicable warehouse grants. | 06A-DOCUMENT-XLSX-01 and 06A-DOCUMENT-XLSX-02 · **PASS** |
+| Master grid XLSX · 01B-SETTINGS-01, 01B-UOM-01, 01B-MASTER-01, 01B-NUMBER-01 and 01C-SEC-01 | Native Excel toolbars export the mapped master and settings grids with filters, exact decimals and current permissions. Product Unit Conversion follows the same native action. | 06A-MASTER-XLSX-01 · **PASS** |
+| Self-service profile · 05C-UTIL-01 | The native account menu opens the actor's private profile, with separate first and last names, a company label, avatar and three-field workbook. | 06A-PROFILE-01, 06A-PROFILE-02 and 06A-PROFILE-03 · **PASS** |
+
 ## Decision boundaries from the source
 
 - **Q-08.** `PurchaseOrderService` and `SalesOrderService` total active lines, compute percentage on subtotal and add it to the subtotal using binary floating point. The baseline supplies neither a rounding contract nor a portable decimal transport. OWN-WHMS-09 approves base currency, server-side high precision, display precision and multiple UOM. WHMS-01B can store an independent tax percentage and conversion factor and prove exact transport without pricing calculations. Owner approval for tax basis, rounding and valuation bounds is due before WHMS-02C and any workflow that calculates document totals.

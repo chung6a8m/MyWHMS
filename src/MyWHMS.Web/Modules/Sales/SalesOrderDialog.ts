@@ -1,5 +1,7 @@
 import { Authorization, confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
+import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
 import { ProductRow, UnitMeasureRow, CustomerRow, WarehouseService } from "../ServerTypes/MasterData";
 import { TaxService } from "../ServerTypes/Settings";
 import { SalesOrderDetails, SalesOrderLineRequest, SalesOrderLineView, SalesOrderService,
@@ -30,6 +32,8 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
         const summary = el("div", "d-flex flex-wrap gap-3");
         const actions = el("div", "d-flex flex-wrap gap-2");
         appendAttachmentLink(actions, "SalesOrder", order.Id);
+        appendDocumentDetailExcel(actions, "SalesOrder", order.Id);
+        appendWarehouseDocumentPrintLink(actions, "SalesOrder", order.Id);
         const reload = async (newId: string) => {
             changed();
             await render(await SalesOrderService.Retrieve({ Id: newId }));

@@ -1,8 +1,8 @@
-﻿import { EntityGrid } from "@serenity-is/corelib";
+﻿import { ExcelExportGrid } from "../../Common/ExcelExportGrid";
 import { ProductGroupColumns, ProductGroupRow, ProductGroupService } from "../../ServerTypes/MasterData";
 import { ProductGroupDialog } from "./ProductGroupDialog";
 
-export class ProductGroupGrid extends EntityGrid<ProductGroupRow> {
+export class ProductGroupGrid extends ExcelExportGrid<ProductGroupRow> {
     static override [Symbol.typeInfo] = this.registerClass("MyWHMS.MasterData.");
 
     protected override getColumnsKey() { return ProductGroupColumns.columnsKey; }

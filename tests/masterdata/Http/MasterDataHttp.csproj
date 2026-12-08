@@ -15,5 +15,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Reference Include="MyWHMS.Web" HintPath="$(SmokePublishDirectory)/MyWHMS.Web.dll" />
     <Reference Include="Microsoft.Data.SqlClient" HintPath="$(SmokePublishDirectory)/Microsoft.Data.SqlClient.dll" />
+    <Reference Include="Serenity.Net.Core" HintPath="$(SmokePublishDirectory)/Serenity.Net.Core.dll" />
+    <Reference Include="Serenity.Net.Services" HintPath="$(SmokePublishDirectory)/Serenity.Net.Services.dll" />
   </ItemGroup>
 </Project>

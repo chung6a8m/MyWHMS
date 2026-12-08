@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [string]$BuildsDirectory
+    [string]$BuildsDirectory,
+    [ValidateSet('WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-05R'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,7 @@ if (Test-Path -LiteralPath (Join-Path $report 'qualification.json')) {
     throw 'Use a new report directory so previous qualification evidence is retained.'
 }
 $null = New-Item -ItemType Directory -Path $report -Force
-$receipt = [ordered]@{ head = $head; status = 'FAILED'; checks = [ordered]@{} }
+$receipt = [ordered]@{ increment = $Increment; head = $head; status = 'FAILED'; checks = [ordered]@{} }
 
 function Invoke-QualificationCheck([string]$Name, [scriptblock]$Action) {
     $log = Join-Path $report "$Name.log"
@@ -99,14 +100,17 @@ try {
         ReportDirectory = Join-Path $report 'inventory'
     }
     if (@($qualification.Keys | Where-Object { $receipt.checks["build-$_"].status -ne 'PASS' }).Count -eq 0) {
-        Invoke-QualificationCheck inventory { & ./tests/inventory-core/Invoke-InventoryAcceptance.ps1 -Increment WHMS-05R @inventoryInputs }
+        Invoke-QualificationCheck inventory { & ./tests/inventory-core/Invoke-InventoryAcceptance.ps1 -Increment $Increment @inventoryInputs }
     } else { $receipt.checks.inventory = @{ status = 'NOT_VERIFIED'; reason = 'A required qualified build failed.' } }
 
     if ($receipt.checks["build-$candidate"].status -eq 'PASS') {
-        $migrations = @(3..22 | ForEach-Object { [long](20261207000000 + $_ * 10000) })
+        $completeParity = $Increment -eq 'WHMS-06A'
+        $lastMigration = if ($completeParity) { 23 } else { 22 }
+        $migrations = @(3..$lastMigration | ForEach-Object { [long](20261207000000 + $_ * 10000) })
         Invoke-QualificationCheck http-browser {
             & ./tests/masterdata/Invoke-MasterDataAcceptance.ps1 -WarehouseSecurity -Browser -Purchasing -Sales -Transfers `
                 -Adjustments -Counts -Returns -Reports -Attachments -Todo -AdditionalMigration $migrations `
+                -ParityCompletion:$completeParity `
                 -ApplicationDirectory $candidateApplication -ReportDirectory (Join-Path $report 'http-browser')
         }
     } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate qualified build failed.' } }
@@ -132,4 +136,4 @@ try {
     Pop-Location
     $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8
 }
-if ($receipt.status -ne 'PASS') { throw 'WHMS-05R qualification has failed or unverified checks. Inspect qualification.json and raw logs.' }
+if ($receipt.status -ne 'PASS') { throw "$Increment qualification has failed or unverified checks. Inspect qualification.json and raw logs." }

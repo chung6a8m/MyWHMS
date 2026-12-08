@@ -1,0 +1,17 @@
+{
+  "Site.WarehouseDocumentExport.ExportList": "Xuất danh sách chứng từ XLSX",
+  "Site.WarehouseDocumentExport.ExportLines": "Xuất dòng đã lưu XLSX",
+  "Site.WarehouseDocumentExport.ExportReceiptLines": "Xuất phiếu nhận XLSX",
+  "Site.WarehouseDocumentExport.ExportReceiptRevision": "Xuất phiếu nhận, phiên bản {0}",
+  "Site.WarehouseDocumentExport.DocumentId": "ID chứng từ",
+  "Site.WarehouseDocumentExport.SourceId": "ID chứng từ gốc",
+  "Site.WarehouseDocumentExport.SourceNumber": "Chứng từ gốc",
+  "Site.WarehouseDocumentExport.LineId": "ID dòng",
+  "Site.WarehouseDocumentExport.Revision": "Phiên bản",
+  "Site.WarehouseDocumentExport.BaseUnit": "Đơn vị cơ sở",
+  "Site.WarehouseDocumentExport.HasVariance": "Có chênh lệch",
+  "Site.WarehouseDocumentExport.Yes": "Có",
+  "Site.WarehouseDocumentExport.No": "Không",
+  "Site.WarehouseDocumentExport.Limit": "Tệp vượt quá 10.000 dòng. Hãy thu hẹp bộ lọc trước khi xuất.",
+  "Site.WarehouseDocumentExport.Unavailable": "Không thể xuất chứng từ này."
+}

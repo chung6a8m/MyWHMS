@@ -11,6 +11,8 @@ export const PersonalTodoTexts: {
     readonly Description: string;
     readonly Edit: string;
     readonly Empty: string;
+    readonly ExportItems: string;
+    readonly ExportLists: string;
     readonly Invalid: string;
     readonly ItemDescription: string;
     readonly ItemName: string;
@@ -19,6 +21,7 @@ export const PersonalTodoTexts: {
     readonly Loading: string;
     readonly Name: string;
     readonly Next: string;
+    readonly No: string;
     readonly Page: string;
     readonly Previous: string;
     readonly Progress: string;
@@ -28,4 +31,5 @@ export const PersonalTodoTexts: {
     readonly Save: string;
     readonly Title: string;
     readonly Unavailable: string;
+    readonly Yes: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Site.PersonalTodo.', {}) as any;

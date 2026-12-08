@@ -14,6 +14,7 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$Reports,
     [Parameter(ParameterSetName = 'Full')][switch]$Attachments,
     [Parameter(ParameterSetName = 'Full')][switch]$Todo,
+    [Parameter(ParameterSetName = 'Full')][switch]$ParityCompletion,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
@@ -59,6 +60,7 @@ $receipt = [ordered]@{
     reports = [bool]$Reports
     attachments = [bool]$Attachments
     todo = [bool]$Todo
+    parityCompletion = [bool]$ParityCompletion
     localDbInstance = $instance
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
@@ -124,6 +126,10 @@ function Test-Schema([string]$Database, [string]$Stage) {
         if ((Read-Database $Database 'SELECT COUNT(*) FROM dbo.UserWarehouseGrant;') -cne '0') {
             throw "Unexpected automatic warehouse access in $Stage."
         }
+    }
+    if ($ParityCompletion) {
+        Invoke-Checked sqlcmd ($sqlArgs + @('-d', $Database, '-i', (Join-Path $masterDataTests 'Assert-PersonalProfile.sql'))) |
+            Tee-Object -FilePath (Join-Path $report "$Stage-profile-sql.log") | Out-Host
     }
     $versions = @(Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
     if (($versions -join ',') -cne (($baselineVersions + $migration + $AdditionalMigration) -join ',')) {
@@ -218,6 +224,9 @@ try {
 
     if (!$BaselineOnly) {
         $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
+        if ($ParityCompletion) {
+            $null = Read-Database $upgradeDb "UPDATE dbo.Users SET DisplayName = N'Existing profile account' WHERE Username = N'admin';"
+        }
         if ($WarehouseSecurity) {
             $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01C upgrade warehouse');"
         }
@@ -230,16 +239,41 @@ try {
             throw 'The scope migration lost the existing warehouse.'
         }
         $receipt.checks.upgrade.sentinel = 'preserved'
+        if ($ParityCompletion) {
+            if ((Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Users WHERE Username = N'admin' AND DisplayName = N'Existing profile account';") -cne '1' -or
+                (Read-Database $upgradeDb 'SELECT COUNT(*) FROM dbo.PersonalProfile;') -cne '0') {
+                throw 'The profile migration changed the existing account or seeded profile data.'
+            }
+            $receipt.checks.upgrade.profileAccount = 'preserved'
+        }
 
         Invoke-Migration $app $freshDb
         Test-Schema $freshDb 'fresh'
         $null = Read-Database $freshDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01B repeat sentinel');"
+        if ($ParityCompletion) {
+            $null = Read-Database $freshDb @'
+INSERT dbo.PersonalProfile (UserId, FirstName, LastName, CompanyLabel)
+SELECT UserId, N'Existing', N'Profile', N'Repeat sentinel' FROM dbo.Users WHERE Username = N'admin';
+'@
+        }
         Invoke-Migration $app $freshDb
         Test-Schema $freshDb 'repeat'
         if ((Read-Database $freshDb "SELECT COUNT(*) FROM dbo.Warehouse WHERE Name = N'WHMS-01B repeat sentinel';") -cne '1') {
             throw 'Repeated migration lost or duplicated the warehouse sentinel.'
         }
         $receipt.checks.repeat.sentinel = 'preserved'
+        if ($ParityCompletion) {
+            if ((Read-Database $freshDb @'
+SELECT COUNT(*) FROM dbo.PersonalProfile AS profile JOIN dbo.Users AS account ON account.UserId = profile.UserId
+WHERE account.Username = N'admin' AND profile.FirstName = N'Existing'
+    AND profile.LastName = N'Profile' AND profile.CompanyLabel = N'Repeat sentinel';
+'@) -cne '1') { throw 'Migration repeat changed the profile sentinel.' }
+            $null = Read-Database $freshDb @'
+DELETE profile FROM dbo.PersonalProfile AS profile JOIN dbo.Users AS account ON account.UserId = profile.UserId
+WHERE account.Username = N'admin' AND profile.CompanyLabel = N'Repeat sentinel';
+'@
+            $receipt.checks.repeat.profileSentinel = 'preserved'
+        }
 
         $previousConnection = $env:MYWHMS_MASTERDATA_SQL
         $previousMode = $env:MYWHMS_WAREHOUSE_SECURITY
@@ -265,6 +299,10 @@ try {
             MYWHMS_ATTACHMENTS_BROWSER_SCRIPT = $null
             MYWHMS_TODO = if ($Todo) { '1' } else { '0' }
             MYWHMS_TODO_BROWSER_SCRIPT = $null
+            MYWHMS_PARITY_COMPLETION = if ($ParityCompletion) { '1' } else { '0' }
+            MYWHMS_DOCUMENT_XLSX = if ($ParityCompletion -and $Purchasing -and $Sales -and $Transfers -and $Adjustments -and $Counts -and $Returns) { '1' } else { '0' }
+            MYWHMS_MASTER_XLSX_BROWSER_SCRIPT = $null
+            MYWHMS_PROFILE_BROWSER_SCRIPT = $null
             MYWHMS_COMMERCIAL_HARDENING_BASELINE = if ($CommercialHardeningBaseline) { '1' } else { '0' }
             MYWHMS_COMMERCIAL_REVIEW_BASELINE = if ($CommercialReviewBaseline) { '1' } else { '0' }
         }
@@ -295,6 +333,10 @@ try {
                 if ($Reports) { $browserEnvironment['MYWHMS_REPORTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'reports.mjs' }
                 if ($Attachments) { $browserEnvironment['MYWHMS_ATTACHMENTS_BROWSER_SCRIPT'] = Join-Path $browserTests 'attachments.mjs' }
                 if ($Todo) { $browserEnvironment['MYWHMS_TODO_BROWSER_SCRIPT'] = Join-Path $browserTests 'todo.mjs' }
+                if ($ParityCompletion) {
+                    $browserEnvironment['MYWHMS_MASTER_XLSX_BROWSER_SCRIPT'] = Join-Path $browserTests 'master-grid-excel.mjs'
+                    $browserEnvironment['MYWHMS_PROFILE_BROWSER_SCRIPT'] = Join-Path $browserTests 'profile.mjs'
+                }
                 $browserEnvironment['MYWHMS_BROWSER_REPORT'] = $browserReport
                 $browserEnvironment['MYWHMS_BROWSER_PLAYWRIGHT'] = Join-Path $browserDependencies 'node_modules/playwright/index.mjs'
             }

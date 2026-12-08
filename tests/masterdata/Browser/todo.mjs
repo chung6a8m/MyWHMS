@@ -49,6 +49,8 @@ try {
     const tile = list.locator(`[data-todo-id="${created.Id}"]`);
     await tile.getByText(name).waitFor();
     assert.equal(await list.getByText(fixture.AdminName).count(), 0);
+    const exportLists = page.getByRole("button", { name: "Xuất danh sách việc", exact: true });
+    await verifyDownload(exportLists, "Personal-Checklists.xlsx");
     await tile.click();
     await names.nth(1).waitFor();
     assert.equal(await names.nth(0).inputValue(), "Kiểm tra chứng từ");
@@ -70,6 +72,9 @@ try {
     assert.equal(await completed.nth(0).isChecked(), true);
     assert.equal(await completed.nth(1).isChecked(), true);
     assert.equal(await editor().locator("#PersonalTodoSave").textContent(), "Save");
+    await verifyDownload(editor().getByRole("button", { name: "Export saved items", exact: true }), "Checklist-Items.xlsx");
+    assert.equal(await names.nth(1).inputValue(), "Đếm kiện hàng");
+    pass("06A browser downloads localized Todo list and saved checklist workbooks from their normal entry points");
     await command("Delete", async () => {
         await editor().locator("#PersonalTodoDelete").click();
         await page.locator(".modal.show").last().locator(".modal-footer .btn-primary").click();
@@ -93,6 +98,10 @@ try {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data: {}
     });
     assert.equal((await denied.json()).Error?.Code, "NotLoggedIn");
+    const deniedExport = await page.request.post(new URL(`Services/${path}/Export`, base).href, {
+        headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data: {}
+    });
+    assert.equal((await deniedExport.json()).Error?.Code, "NotLoggedIn");
     pass("05C browser reuses the native password page and Signout removes private Todo access");
 
     assert.deepEqual(evidence.consoleErrors, []);
@@ -108,6 +117,13 @@ try {
 }
 
 function editor() { return page.locator(".modal.show").last(); }
+
+async function verifyDownload(button, filename) {
+    const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    assert.equal(download.suggestedFilename(), filename);
+    assert.equal(await download.failure(), null);
+    await download.saveAs(join(directory, filename));
+}
 
 async function command(action, click) {
     const waiting = page.waitForResponse(reply => reply.url().endsWith(`/Services/${path}/${action}`));

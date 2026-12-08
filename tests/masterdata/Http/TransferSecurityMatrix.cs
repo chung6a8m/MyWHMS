@@ -6,7 +6,7 @@ internal static class TransferSecurityMatrix
     private const string Receipt = "Purchasing/PurchaseReceipt";
     private const string Reason = "Correct the transfer receipt";
     private const string Date = "2026-12-07";
-    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse"];
+    private static readonly string[] Permissions = ["View", "Create", "Update", "Confirm", "Cancel", "Post", "Reverse", "Export"];
 
     internal static async Task Run(Session admin, Session actor, int adminId, int actorId)
     {
@@ -55,6 +55,8 @@ internal static class TransferSecurityMatrix
         await Deny("Create", Draft(destination, source), "WarehouseScopeDenied", "destination-only scope");
         await Deny("Retrieve", new { hidden.Id }, "WarehouseScopeDenied", "source-only scope");
         await Deny("Retrieve", new { opposite.Id }, "WarehouseScopeDenied", "destination-only scope");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferDispatch", hidden.Id, "with source-only scope");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferDispatch", opposite.Id, "with destination-only scope");
         Check("both one-sided routes are filtered from List", (await ListIds()).Length == 0);
 
         var destinationGrant = await Create(admin, Grant, new { UserId = actorId, WarehouseId = destination, AllWarehouses = false });
@@ -81,22 +83,55 @@ internal static class TransferSecurityMatrix
         var line = details.Value.GetProperty("Lines")[0];
         Check("authenticated detail carries exact transit quantity and value", line.GetProperty("TransitQuantity").GetString() == "1.000000"
             && line.GetProperty("TransitValue").GetString() == "7.750000");
+        await DocumentPrintMatrix.Printed(actor, "TransferDispatch", dispatched.Id,
+            "Transfer dispatch", "04A HTTP source", "04A HTTP destination", "7.750000");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferReceipt", dispatched.Id, "before receipt");
 
         Require(await admin.Post(Grant + "/Delete", new { EntityId = destinationGrant }), "revoke destination grant on existing session");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferDispatch", dispatched.Id, "after same-session destination revocation");
         await Deny("Dispatch", dispatch, "WarehouseScopeDenied", "same-session revocation of destination scope on replay");
         await Deny("InspectDispatch", dispatch, "WarehouseScopeDenied", "same-session revocation on operation inspection");
         await Deny("Retrieve", new { dispatched.Id }, "WarehouseScopeDenied", "same-session revocation on details");
         Check("same-session revocation removes the transfer from List", (await ListIds()).Length == 0);
         var receive = new { dispatched.Id, dispatched.Revision, OperationId = Guid.NewGuid(), ReceiptDate = Date };
         await Deny("Receive", receive, "WarehouseScopeDenied", "same-session revocation before receiving");
-        await Create(admin, Grant, new { UserId = actorId, WarehouseId = destination, AllWarehouses = false });
+        destinationGrant = await Create(admin, Grant, new { UserId = actorId, WarehouseId = destination, AllWarehouses = false });
         var received = Identity(Require(await actor.Post(Transfer + "/Receive", receive), "receive with both scopes restored"));
+        await DocumentPrintMatrix.Printable(actor, "TransferReceipt", received.Id, received.Revision,
+            "Transfer receipt", "04A HTTP source", "04A HTTP destination", "7.750000");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferReceipt", received.Id, "with an earlier revision", dispatched.Revision);
         var reverse = new { received.Id, received.Revision, OperationId = Guid.NewGuid(), Reason };
         await GrantActions("Reverse");
         await Deny("ReverseReceipt", reverse, "AccessDenied", "both scopes without Reverse");
         await Deny("InspectReverseReceipt", reverse, "AccessDenied", "both scopes without Reverse");
         await GrantActions();
         var reversed = Identity(Require(await actor.Post(Transfer + "/ReverseReceipt", reverse), "reverse receipt with both scopes"));
+        await CheckReceiptHistory((received.Revision, true));
+        await DocumentPrintMatrix.Printable(actor, "TransferReceipt", received.Id, received.Revision, "Reversed",
+            "12/7/2026", "7.750000", "Original posting shown for reference. Its stock effects have been reversed.");
+        var replacement = Identity(Require(await actor.Post(Transfer + "/Receive", new
+        {
+            reversed.Id, reversed.Revision, OperationId = Guid.NewGuid(), ReceiptDate = Date
+        }), "receive again on the same document date"));
+        await CheckReceiptHistory((replacement.Revision, false), (received.Revision, true));
+        await DocumentPrintMatrix.Printable(actor, "TransferReceipt", replacement.Id, replacement.Revision,
+            "Posted", "12/7/2026", "7.750000", "Receipt revision");
+        await DocumentPrintMatrix.Printable(actor, "TransferReceipt", received.Id, received.Revision,
+            "Reversed", "12/7/2026", "7.750000", "Receipt revision");
+        await GrantActions("Export");
+        var viewOnly = Require(await actor.Post(Transfer + "/Retrieve", new { draft.Id }), "retrieve as an operator without Export");
+        Check("F25-01 View alone keeps transfer detail available without exposing printable receipt history",
+            !viewOnly.Value.TryGetProperty("ReceiptHistory", out var history) || history.GetArrayLength() == 0);
+        await DocumentPrintMatrix.PermissionDenied(actor, "TransferReceipt", received.Id, "Export", received.Revision);
+        await GrantActions("View");
+        await Deny("Retrieve", new { draft.Id }, "AccessDenied", "Export and both warehouse grants without View");
+        await DocumentPrintMatrix.PermissionDenied(actor, "TransferReceipt", received.Id, "View", received.Revision);
+        await GrantActions();
+        reversed = Identity(Require(await actor.Post(Transfer + "/ReverseReceipt", new
+        {
+            replacement.Id, replacement.Revision, OperationId = Guid.NewGuid(), Reason
+        }), "reverse the replacement receipt"));
+        await CheckReceiptHistory((replacement.Revision, true), (received.Revision, true));
         var terminal = Require(await actor.Post(Transfer + "/ReverseDispatch", new
         {
             reversed.Id, reversed.Revision, OperationId = Guid.NewGuid(), Reason
@@ -104,6 +139,23 @@ internal static class TransferSecurityMatrix
         Check("both reversals return the transfer to the terminal reversed state", terminal.Value.GetProperty("State").GetInt32() == 6);
         var retry = Require(await actor.Post(Transfer + "/Receive", receive), "authorized exact retry after reversal");
         Check("exact historical retry preserves original receipt revision", Identity(retry) == received && retry.Value.GetProperty("Replayed").GetBoolean());
+        Require(await admin.Post(Grant + "/Delete", new { EntityId = destinationGrant }), "revoke scope before reading historical receipts");
+        await Deny("Retrieve", new { draft.Id }, "WarehouseScopeDenied", "historical receipt discovery after destination grant revocation");
+        await DocumentPrintMatrix.Unavailable(actor, "TransferReceipt", received.Id,
+            "for a historical receipt after same-session destination revocation", received.Revision);
+
+        async Task CheckReceiptHistory(params (string Revision, bool Reversed)[] expected)
+        {
+            var detail = Require(await actor.Post(Transfer + "/Retrieve", new { draft.Id }), "retrieve printable receipt history");
+            const string assertion = "F25-01 transfer detail lists recorded receipt date, status and committed revision in newest-first order";
+            var actual = detail.Value.TryGetProperty("ReceiptHistory", out var rows)
+                ? rows.EnumerateArray().Select(row => (row.GetProperty("Revision").GetString(),
+                    row.GetProperty("Reversed").GetBoolean(), row.GetProperty("DocumentDate").GetString())).ToArray()
+                : [];
+            if (!actual.SequenceEqual(expected.Select(row => ((string?)row.Revision, row.Reversed, (string?)Date))))
+                throw new FixtureFailure("FAIL " + assertion);
+            Console.WriteLine("PASS " + assertion);
+        }
 
         async Task GrantActions(string? except = null) => Require(await admin.Post("Administration/UserPermission/Update", new
         {

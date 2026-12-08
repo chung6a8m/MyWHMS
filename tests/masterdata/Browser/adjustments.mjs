@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -109,6 +110,7 @@ try {
     await modal().getByText(/^99,999999 [A-Z]{3}$/).waitFor();
     await page.screenshot({ path: join(report, "vi-positive-posted.png"), animations: "disabled" });
     pass("04B browser lost positive posting acknowledgment reuses operation and preserves audit", { replay, audit: posted.Audit });
+    await documentLineWorkbook(page, "StockAdjustment", draft.Id, report, "positive");
 
     await open("en-US");
     await page.locator(".add-button:visible").click();
@@ -148,6 +150,16 @@ try {
     assert.equal((await service(path, "InspectPost", scrapPostRequest)).Outcome, "Committed");
     await page.screenshot({ path: join(report, "en-scrap-reversed.png"), animations: "disabled" });
     pass("04B browser English scrap uses one warehouse and reverses exact moving-average value", { lines: reversed.Lines, audit: reversed.Audit });
+    await documentLineWorkbook(page, "StockAdjustment", scrap.Id, report, "scrap");
+    const negative = await service(path, "Create", { Kind: 2, DocumentDate: date,
+        Lines: [{ WarehouseId: warehouse, ProductId: product, UnitMeasureId: base, Quantity: "0.5" }] });
+    const negativeSaved = await service(path, "Retrieve", { Id: negative.Id });
+    await documentListWorkbook(page, path, "StockAdjustment", negativeSaved.Entity.Number, report, "negative");
+    await page.locator(".s-EditLink").filter({ hasText: negativeSaved.Entity.Number }).click();
+    await documentLineWorkbook(page, "StockAdjustment", negative.Id, report, "negative");
+    await documentListWorkbook(page, path, "StockAdjustment", posted.Entity.Number, report, "positive");
+    await documentListWorkbook(page, path, "StockAdjustment", reversed.Entity.Number, report, "scrap");
+    pass("06A-DOCUMENT-XLSX Chrome exports filtered positive adjustment, negative adjustment and scrap records and saved lines");
 
     evidence.sql = { positiveId: draft.Id, positiveOperationId: replay.OperationId, scrapId: scrap.Id,
         scrapOperationId: scrapPost.OperationId, scrapReversalId: reversal.OperationId, warehouse, otherWarehouse, product };

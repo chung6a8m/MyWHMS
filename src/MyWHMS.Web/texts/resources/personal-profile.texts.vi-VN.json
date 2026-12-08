@@ -1,0 +1,18 @@
+{
+  "Navigation.My Profile": "Hồ sơ của tôi",
+  "Site.PersonalProfile.Title": "Hồ sơ của tôi",
+  "Site.PersonalProfile.FirstName": "Tên",
+  "Site.PersonalProfile.LastName": "Họ",
+  "Site.PersonalProfile.CompanyLabel": "Nhãn công ty",
+  "Site.PersonalProfile.Save": "Lưu hồ sơ",
+  "Site.PersonalProfile.Saved": "Đã lưu hồ sơ.",
+  "Site.PersonalProfile.Export": "Xuất hồ sơ",
+  "Site.PersonalProfile.Password": "Đổi mật khẩu",
+  "Site.PersonalProfile.Avatar": "Ảnh đại diện",
+  "Site.PersonalProfile.AvatarFile": "Tệp ảnh đại diện",
+  "Site.PersonalProfile.UploadAvatar": "Cập nhật ảnh đại diện",
+  "Site.PersonalProfile.AvatarSaved": "Đã cập nhật ảnh đại diện.",
+  "Site.PersonalProfile.InvalidProfile": "Nhập họ, tên hợp lệ và nhãn công ty nếu cần.",
+  "Site.PersonalProfile.InvalidAvatar": "Chọn ảnh PNG hoặc JPEG hợp lệ, tối đa 2 MiB.",
+  "Site.PersonalProfile.RequestFailed": "Không thể hoàn tất yêu cầu hồ sơ."
+}

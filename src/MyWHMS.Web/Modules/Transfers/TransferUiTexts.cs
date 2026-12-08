@@ -17,6 +17,9 @@ public static class TransferUiTexts
     public static readonly LocalText DocumentDate = "Transfer date";
     public static readonly LocalText ReceiptDate = "Receipt date";
     public static readonly LocalText ReceiptDateOptional = "Receipt date (defaults to the business date)";
+    public static readonly LocalText ReceiptHistory = "Receipt history";
+    public static readonly LocalText ReceiptRevision = "Receipt revision";
+    public static readonly LocalText PrintReceiptRevision = "Print receipt, revision {0}";
     public static readonly LocalText Product = "Product";
     public static readonly LocalText Unit = "Unit";
     public static readonly LocalText Quantity = "Quantity";

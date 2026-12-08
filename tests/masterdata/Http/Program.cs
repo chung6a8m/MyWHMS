@@ -21,6 +21,7 @@ const string tax = "Settings/Tax";
 const string sequence = "Settings/NumberSequence";
 const string price = "9999999999999.123456";
 bool warehouseSecurity = Environment.GetEnvironmentVariable("MYWHMS_WAREHOUSE_SECURITY") == "1";
+bool completeParity = Environment.GetEnvironmentVariable("MYWHMS_PARITY_COMPLETION") == "1";
 
 var configured = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("MYWHMS_MASTERDATA_SQL") ?? "");
 if (!Regex.IsMatch(configured.DataSource, @"\A\(localdb\)\\MyWhms01B_[0-9a-f]{32}\z") ||
@@ -30,7 +31,7 @@ if (!Regex.IsMatch(configured.DataSource, @"\A\(localdb\)\\MyWhms01B_[0-9a-f]{32
     Console.Error.WriteLine("Supply the acceptance runner's disposable LocalDB connection.");
     return 1;
 }
-using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(ExactDecimalBrowser.Enabled ? 6 : 3));
+using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(ExactDecimalBrowser.Enabled ? (completeParity ? 12 : 6) : 3));
 var token = deadline.Token;
 
 try
@@ -268,6 +269,8 @@ try
             var returns = await ReturnSecurityMatrix.Run(admin, viewer, adminId, viewerId);
             await ExactDecimalBrowser.Run(address, password, token, "MYWHMS_RETURNS_BROWSER_SCRIPT", adminId, returns);
         }
+        if (Environment.GetEnvironmentVariable("MYWHMS_DOCUMENT_XLSX") == "1")
+            await DocumentExcelMatrix.Run(admin, viewer, adminId, configured.ConnectionString, address, token);
         if (Environment.GetEnvironmentVariable("MYWHMS_REPORTS") == "1")
         {
             var reports = await WarehouseReportMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
@@ -285,6 +288,11 @@ try
         {
             var todo = await PersonalTodoMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, token);
             await ExactDecimalBrowser.Run(address, viewerPassword, token, "MYWHMS_TODO_BROWSER_SCRIPT", viewerId, todo);
+        }
+        if (completeParity)
+        {
+            await MasterGridExcelMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, address, password, token);
+            await PersonalProfileMatrix.Run(admin, viewer, adminId, viewerId, configured.ConnectionString, address, viewerPassword, token);
         }
     }
     finally
