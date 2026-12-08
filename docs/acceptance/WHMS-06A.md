@@ -1,6 +1,6 @@
 # WHMS-06A cross-module assurance
 
-**LOCAL VERIFIED for cross-module assurance and the delivered parity changes — 2026-12-08.** Full G-PARITY remains **NOT_VERIFIED**. The tested application and fixtures are at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The closeout commit changes only documentation. Hosted CI is outside this laptop closeout.
+**LOCAL VERIFIED for cross-module assurance and the delivered parity changes — 2026-12-08.** Full G-PARITY remains **NOT_VERIFIED**. The original qualification tested application and fixtures at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The original closeout commit `25e9f5bdd2055f313a5750051490936ba163dfd1` changes only documentation relative to that tested revision. Hosted CI is outside this laptop closeout.
 
 The [entry cases](WHMS-06A-ENTRY.md) define the golden chain and the laptop qualification. The [parity trace](WHMS-06A-PARITY.md) records the pinned source behavior, tested target entry points and remaining differences.
 
@@ -43,6 +43,22 @@ The earlier print preflight at `ce789861ab4ec18c4b7b5bf3457be46ce0c06367` found 
 | ZIP checksum manifest | `AE2E05BBB902271332DE70CA5FCCD4FB9352E52C8D182455FE7A362B4EF46C93` |
 
 The raw archive is `%LOCALAPPDATA%/MyWHMS/Evidence/06A-local/WHMS-06A-f73e0d9e56e3-raw-evidence.zip`. All 998 entries listed in its manifest were rehashed from the archive. It includes the evidence for both retry stages and the independent PDF extraction checks.
+
+## PR #25 review follow-up
+
+**F25-01 — LOCAL VERIFIED** at `ba1395ab5227f4713561a7cf869283e71d15d91a`. The normal transfer dialog lists durable Receive revisions with receipt date and current receipt status for users holding View, Export and both warehouse grants. The transfer number and committed receipt revision identify each print. A fresh Chrome session selected two reversed same-day receipts from the history and checked each original date, amount and revision. HTTP verified empty history without Export and denied history and direct print after destination-grant revocation. Posting, compensation and the existing effective receipt action retain their prior behavior. [F25-01 review](https://github.com/chung6a8m/MyWHMS/pull/25#discussion_r4835066098) · [F25-01 acceptance case](WHMS-06A-ENTRY.md)
+
+The focused Windows run passed a clean Release build and a 551-file publish, Sergen and TypeScript drift checks, 354 HTTP/SQL assertions, 46 Chrome checks including seven transfer groups, and 57 master-data plus 42 warehouse-scope SQL contract assertions. LocalDB 15.0.4382.1 passed fresh, populated upgrade and repeat migrations. Chrome 158.0.8127.108 saved the transfer PDF, whose extracted revision label, amount and page bounds passed independent checks. The disposable LocalDB registration was confirmed absent after cleanup. This follow-up reran the affected suites. The original 22/22 qualification remains recorded at its tested SHA.
+
+| Follow-up evidence | SHA-256 |
+|---|---|
+| `MyWHMS.Web.dll` | `CFC54752AADE31162693CB58D0ACE4DDF06E2B0C62A035EE0609D36F23300651` |
+| HTTP and SQL receipt | `6932ADC7AFAA2D946534F4CF62A96865B3DE4ACA6031825EA9BE43EE84E162F0` |
+| Raw ZIP | `21E06185603CE611E4D736C5776C35EDB95A08F0459AE22DDC203A0AEDBD4D27` |
+
+The tested-revision archive is `%LOCALAPPDATA%/MyWHMS/Evidence/06A-review/WHMS-06A-F25-ba1395ab5227-raw.zip`. All 58 manifest entries were rehashed. The archive includes the preceding failed preflight against the application without receipt discovery and the successful focused replay.
+
+**F25-02 — acceptance backlog recorded.** Seven implementation and qualification cases cover the four remaining parity gaps in the authoritative register. All seven remain **NOT_VERIFIED**. WHMS-06B entry requires full WHMS-06A closure, including disposition of every open G-PARITY case. [F25-02 review](https://github.com/chung6a8m/MyWHMS/pull/25#discussion_r4835066107) · [Implementation and qualification cases](WHMS-06A-PARITY.md#implementation-and-qualification-cases) · [Feature parity register](../porting/FEATURE_PARITY_MATRIX.md#whms-06a-open-parity-cases)
 
 ## Reproduce the laptop run
 
