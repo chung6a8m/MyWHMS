@@ -281,7 +281,16 @@ function Get-Release($Dev, [string]$Id, [switch]$Verify) {
     if ($release.Id -cne $Id -or $release.WorkspaceId -cne $Dev.State.Id -or $release.Commit -cnotmatch '^[0-9a-f]{40}$') {
         throw 'Published release identity mismatch.'
     }
-    if ($Verify) { Assert-Inventory (Get-ReleaseFolder $Dev $release) $release.Files }
+    if ($Verify) {
+        if ($release['Source']) {
+            $manifest = Get-DevFolder $Dev "runtime/$Id/publish-provenance.json"
+            if (!(Test-Path -LiteralPath $manifest -PathType Leaf) -or
+                (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -cne $release.Source.PublishManifestSha256) {
+                throw 'Published release provenance manifest is missing or changed.'
+            }
+        }
+        Assert-Inventory (Get-ReleaseFolder $Dev $release) $release.Files
+    }
     $release
 }
 
@@ -293,6 +302,7 @@ function Get-DevDiskBytes([string]$Path) {
 }
 
 # Private implementation includes process transitions and data recovery.
+. (Join-Path $PSScriptRoot '../build/QualificationProvenance.ps1')
 . (Join-Path $PSScriptRoot 'DevRuntime.ps1')
 . (Join-Path $PSScriptRoot 'DevRecovery.ps1')
 . (Join-Path $PSScriptRoot 'DevSeed.ps1')

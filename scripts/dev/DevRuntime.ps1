@@ -1,10 +1,10 @@
-function Get-DevToolchain([string]$NodeDirectory) {
+function Get-DevToolchain([string]$NodeDirectory, [string]$Source) {
     foreach ($command in 'git', 'dotnet', 'node', 'npm.cmd', 'SqlLocalDB', 'sqlcmd') {
         if (!(Get-Command $command -ErrorAction SilentlyContinue)) { throw "Required tool '$command' is missing from PATH." }
     }
-    $sdk = (Read-DevJson (Join-Path $script:Repository 'global.json')).sdk.version
-    $node = (Get-Content -Raw -LiteralPath (Join-Path $script:Repository '.node-version')).Trim()
-    $project = Join-Path $script:Repository 'src/MyWHMS.Web'
+    $sdk = (Read-DevJson (Join-Path $Source 'global.json')).sdk.version
+    $node = (Get-Content -Raw -LiteralPath (Join-Path $Source '.node-version')).Trim()
+    $project = Join-Path $Source 'src/MyWHMS.Web'
     $projectXml = [xml](Get-Content -Raw -LiteralPath (Join-Path $project 'MyWHMS.Web.csproj'))
     $runtime = $projectXml.SelectSingleNode('//RuntimeFrameworkVersion').InnerText
     $npm = (Read-DevJson (Join-Path $project 'package.json')).engines.npm
@@ -35,20 +35,14 @@ function Assert-DotNetRuntime([string]$Version) {
 function New-DevRelease($Dev, [string]$NodeDirectory) {
     Push-Location -LiteralPath $script:Repository
     $originalPath = $env:PATH
-    $buildLock = $null
+    $source = $null
     try {
-        $gitDirectory = Invoke-DevNative git @('rev-parse', '--absolute-git-dir')
-        $buildLockPath = Join-Path $gitDirectory 'mywhms-trial-build.lock'
-        Assert-PlainPath $buildLockPath
-        try { $buildLock = [IO.File]::Open($buildLockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
-        catch [IO.IOException] { throw 'Another trial workspace is building this checkout. Retry when its build finishes.' }
         if ($NodeDirectory) {
             $NodeDirectory = [IO.Path]::GetFullPath($NodeDirectory)
             if (!(Test-Path -LiteralPath (Join-Path $NodeDirectory 'node.exe')) -or
                 !(Test-Path -LiteralPath (Join-Path $NodeDirectory 'npm.cmd'))) { throw 'NodeDirectory must contain node.exe and npm.cmd.' }
             $env:PATH = "$NodeDirectory;$originalPath"
         }
-        $toolchain = Get-DevToolchain $NodeDirectory
         $head = Get-DevHead
         if (Invoke-DevNative git @('status', '--porcelain', '--untracked-files=normal')) {
             throw 'Commit source changes and put aside untracked files before building a SHA-bound trial release.'
@@ -57,38 +51,73 @@ function New-DevRelease($Dev, [string]$NodeDirectory) {
         $id = [guid]::NewGuid().ToString('N')
         $folder = Get-DevFolder $Dev "runtime/$id" -Create
         Write-DevJson (Join-Path $folder 'build.json') @{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head }
+        $source = Join-Path $folder 'source'
+        Export-QualificationSource $script:Repository $head $source
+        $inputs = @(Get-DevInventory $source)
+        $archiveHash = (Get-FileHash -LiteralPath "$source.tar" -Algorithm SHA256).Hash
+        $tree = Invoke-DevNative git @('rev-parse', "$head^{tree}")
+        Set-Location -LiteralPath $source
+        $toolchain = Get-DevToolchain $NodeDirectory $source
+
+        # End upward MSBuild configuration discovery at the archived repository root.
+        foreach ($name in 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props') {
+            $boundary = Join-Path $source $name
+            if (!(Test-Path -LiteralPath $boundary)) { [IO.File]::WriteAllText($boundary, '<Project />') }
+        }
         $publish = Join-Path $folder 'published'
-        $project = Join-Path $script:Repository 'src/MyWHMS.Web/MyWHMS.Web.csproj'
+        $project = Join-Path $source 'src/MyWHMS.Web/MyWHMS.Web.csproj'
+        $audit = @("-p:CustomAfterMicrosoftCommonTargets=$(Join-Path $source 'scripts/build/VendorIsolation.targets')",
+            "-p:MyWhmsVendorAuditPath=$folder", '-p:SkipTSBuild=false')
         $log = Join-Path $folder 'build.log'
         Write-Host "Building $head. Build log: $log"
-        dotnet restore MyWHMS.slnx --locked-mode --tl:off *> $log
+        dotnet restore MyWHMS.slnx --locked-mode --configfile (Join-Path $source 'NuGet.Config') --tl:off @audit *> $log
         if ($LASTEXITCODE -ne 0) { throw "Locked NuGet restore failed. See $log." }
-        dotnet build MyWHMS.slnx -c Release --no-restore --tl:off *>> $log
+        dotnet build MyWHMS.slnx -c Release --no-restore --tl:off @audit *>> $log
         if ($LASTEXITCODE -ne 0) { throw "Release build (including npm ci and Serenity generation) failed. See $log." }
-        & (Join-Path $script:Repository 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
-        dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish *>> $log
+        & (Join-Path $source 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
+        dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @audit *>> $log
         if ($LASTEXITCODE -ne 0) { throw "Release publish failed. See $log." }
-        if ((Get-DevHead) -ne $head -or (Invoke-DevNative git @('status', '--porcelain', '--untracked-files=normal'))) {
-            throw "Source or generated tracked artifacts changed while building. See $log and git status."
+        $checkout = [regex]::Escape($script:Repository.Replace('\', '/') + '/')
+        foreach ($name in 'compiler.txt', 'typescript.txt', 'publish.txt') {
+            $paths = @(Get-Content -LiteralPath (Join-Path $folder $name))
+            if (!$paths.Count -or ($paths.Replace('\', '/') -match "(?i)^$checkout")) {
+                throw "An audit report is empty or references the live checkout: $name."
+            }
+        }
+        foreach ($inputFile in $inputs) {
+            $path = Join-Path $source $inputFile.Path
+            if (!(Test-Path -LiteralPath $path -PathType Leaf) -or
+                (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $inputFile.Sha256) {
+                throw "Archived source or checked-in generator output changed: $($inputFile.Path). See $log."
+            }
         }
         foreach ($item in 'MyWHMS.Web.dll', 'appsettings.Development.json', 'wwwroot/esm/Modules/Membership/Account/Login/LoginPage.js') {
             if (!(Test-Path -LiteralPath (Join-Path $publish $item) -PathType Leaf)) { throw "Publish output is missing $item." }
         }
-        $migrations = @(Get-ChildItem -LiteralPath (Join-Path $script:Repository 'src/MyWHMS.Web/Migrations/DefaultDB') -Filter '*.cs' |
+        $migrations = @(Get-ChildItem -LiteralPath (Join-Path $source 'src/MyWHMS.Web/Migrations/DefaultDB') -Filter '*.cs' |
             Select-String -Pattern '\bMigrationKey\((\d{8}_\d{4})' -AllMatches |
             ForEach-Object { foreach ($match in $_.Matches) { $match.Groups[1].Value.Replace('_', '') + '00' } } |
             Sort-Object)
         if (!$migrations.Count -or @($migrations | Sort-Object -Unique).Count -ne $migrations.Count) {
             throw 'Could not derive a unique migration contract from the checked-in source.'
         }
+        $manifest = Join-Path $folder 'publish-provenance.json'
+        Write-PublishProvenance $manifest $head $publish
         $release = [ordered]@{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head; BuiltUtc = [DateTime]::UtcNow.ToString('o')
+            Source = @{ Tree = $tree; ArchiveSha256 = $archiveHash; Files = $inputs.Count
+                PublishManifestSha256 = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash }
             Toolchain = $toolchain; Migrations = $migrations; Files = @(Get-DevInventory $publish) }
         Write-DevJson (Join-Path $folder 'release.json') $release
         $release
     } finally {
-        if ($buildLock) { $buildLock.Dispose() }
         $env:PATH = $originalPath
         Pop-Location
+        if ($source) {
+            Assert-PlainPath $source
+            Assert-PlainPath "$source.tar"
+            if (Test-Path -LiteralPath $source) { Remove-Item -LiteralPath $source -Recurse -Force }
+            [IO.File]::Delete("$source.tar")
+        }
     }
 }
 

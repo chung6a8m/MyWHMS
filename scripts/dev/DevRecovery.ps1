@@ -20,6 +20,30 @@ function Get-DatabaseBytes($Dev, $Database) {
     [long](Invoke-DevSql $Dev $Database.Name 'SELECT SUM(CONVERT(bigint, size)) * 8192 FROM sys.database_files;')
 }
 
+function Get-RegisteredDatabaseState($Dev, $Database) {
+    # Recovery can read master even when the generation itself cannot be opened.
+    Assert-LocalOwner $Dev
+    $registered = @($Dev.State.Databases | Where-Object { $_.Id -ceq $Database.Id -and $_.Name -ceq $Database.Name })
+    if ($registered.Count -ne 1) { throw 'The active database is not a registered trial generation.' }
+    $paths = Get-DatabasePaths $Dev $Database
+    foreach ($file in @($paths.Mdf, $paths.Ldf)) {
+        Assert-PlainPath $file
+        if (![IO.File]::Exists($file)) { throw 'A registered database file is missing. Inspect the original generation before recovery.' }
+    }
+    $files = @(Invoke-DevSql $Dev master @"
+SELECT CONCAT(d.state_desc, '|', f.type_desc, '|', f.physical_name)
+FROM sys.databases d JOIN sys.master_files f ON f.database_id = d.database_id
+WHERE d.name = $(Quote-Sql $Database.Name) AND d.database_id > 4
+ORDER BY f.file_id;
+"@)
+    if ($files.Count -ne 2) { throw 'LocalDB did not find exactly two files for the registered recovery generation.' }
+    $state = $files[0].Split('|')[0]
+    if ($files[0] -ne "$state|ROWS|$($paths.Mdf)" -or $files[1] -ne "$state|LOG|$($paths.Ldf)") {
+        throw 'LocalDB physical files do not match the registered recovery generation.'
+    }
+    $state
+}
+
 function Get-DevBusinessFacts($Dev, $Database) {
     $facts = Invoke-DevSql $Dev $Database.Name @'
 WITH ledger AS (

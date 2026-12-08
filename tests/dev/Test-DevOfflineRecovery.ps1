@@ -25,7 +25,7 @@ function Master([string]$Query) {
 }
 try {
     $checkpoint = & "$dev/Backup-Dev.ps1" -Workspace $Workspace
-    $null = & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $checkpoint.Id -Recover
+    $null = & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $checkpoint.Id -Recover -RetainUnavailableDatabase
     Assert ((State).Transition.Operation.SafetyBackup -and (State).Transition.Operation.SafetyBackup -ne $checkpoint.Id) 'Online restore recorded a new verified safety backup.'
     $initial = Status
     $null = SqlLocalDB start $initial.Instance
@@ -37,6 +37,15 @@ try {
     Assert (!(State).Pending) 'Offline fixture has no pending operation.'
     Assert (Reject { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $checkpoint.Id -Recover } 'RetainUnavailableDatabase') 'Offline restore requires explicit consent.'
     Assert (Reject { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId ([guid]::NewGuid().ToString('N')) -Recover -RetainUnavailableDatabase } 'No complete registered backup') 'Missing backup was rejected.'
+    $invalid = Join-Path $Workspace "backups/$($checkpoint.Id)/database.bak"
+    $length = (Get-Item -LiteralPath $invalid).Length
+    try {
+        [IO.File]::AppendAllText($invalid, 'tampered')
+        Assert (Reject { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $checkpoint.Id -Recover -RetainUnavailableDatabase } 'SHA-256') 'Tampered backup was rejected while the active database was offline.'
+    } finally {
+        $stream = [IO.File]::OpenWrite($invalid)
+        try { $stream.SetLength($length) } finally { $stream.Dispose() }
+    }
     Assert ((State).Database.Id -eq $initial.DatabaseId -and !(State).Pending) 'Rejected restore leaves active identity and journal unchanged.'
 
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Command pwsh).Source)

@@ -7,13 +7,14 @@ function Assert-NoPending($Dev) {
 }
 
 function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '',
-    [switch]$RetainFailedUpdate) {
+    [switch]$RetainFailedUpdate, $RetainedUnavailable) {
     if ($Action -in @('Initialize', 'Reset', 'Restore')) {
         $Dev.State.Candidates = @($Dev.State['Candidates'] | Where-Object { $_ }) + @($Candidate)
     }
     $Dev.State.Pending = @{
         Action = $Action; Candidate = $Candidate; Release = $Release.Id
         SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; RetainFailedUpdate = [bool]$RetainFailedUpdate
+        RetainedUnavailable = $RetainedUnavailable
         StartedUtc = [DateTime]::UtcNow.ToString('o')
     }
     Save-DevWorkspace $Dev
@@ -223,6 +224,9 @@ function Invoke-WithLocalOwner($Dev, [scriptblock]$Action) {
 function Invoke-WorkspaceRestore($Dev, $Options) {
     Assert-Initialized $Dev
     Assert-NoMigrationProcess $Dev
+    if ($Options.RetainUnavailableDatabase -and !$Options.Recover) {
+        throw 'Use -Recover with -RetainUnavailableDatabase to authorize retaining the inaccessible generation.'
+    }
     if ($Dev.State.Pending -and !$Options.Recover) { Assert-NoPending $Dev }
     $metadata = Get-BackupMetadata $Dev $Options.BackupId
     $releaseId = if ($Options.UseBackupRelease) { $metadata.Release } else { $Dev.State.Release }
@@ -235,12 +239,31 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
         $retainFailedUpdate = $Options.Recover -and $pending -and $Options.BackupId -ceq $pending.SafetyBackup -and
             ($pending.Action -eq 'Update' -or ($pending.Action -eq 'Restore' -and $pending['RetainFailedUpdate'] -and
                 $pending.SourceBackup -ceq $Options.BackupId))
-        $safetyId = if ($retainFailedUpdate) {
+        $active = $Dev.State.Database
+        $activeState = Get-RegisteredDatabaseState $Dev $active
+        $retained = $null
+        if (!$retainFailedUpdate -and $activeState -ne 'ONLINE') {
+            $previousRetention = if ($pending -and $pending.Action -eq 'Restore') { $pending['RetainedUnavailable'] }
+            $retry = $Options.Recover -and $previousRetention -and $pending.SourceBackup -ceq $backup.Id -and
+                $previousRetention.Database.Id -ceq $active.Id -and $previousRetention.Database.Name -ceq $active.Name
+            if ($activeState -notin @('OFFLINE', 'RECOVERY_PENDING', 'SUSPECT', 'RESTORING', 'EMERGENCY')) {
+                throw "The registered database is $activeState. Wait for LocalDB to finish recovery and retry."
+            }
+            if (!$retry -and !$Options.RetainUnavailableDatabase) {
+                throw "The active database is $activeState. Use -Recover -RetainUnavailableDatabase to retain it and restore a verified backup separately."
+            }
+            $retained = @{ Database = $active; SqlState = $activeState; PreviousOperation = if ($retry) {
+                $previousRetention.PreviousOperation
+            } elseif ($pending) { $pending.Action } }
+            Write-Warning "The active database is $activeState. Retaining its files and uploads without a new safety backup."
+        }
+        $safetyId = if ($retained) { '' } elseif ($retainFailedUpdate) {
+            if ($activeState -eq 'ONLINE') { Assert-Database $Dev $active }
             Write-Warning 'Using the verified pre-update backup. The interrupted database generation will be retained.'
             $Options.BackupId
         } else { (New-DevBackup $Dev 'BeforeRestore').Id }
         $database = New-DatabaseIdentity $Dev
-        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate
+        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate -RetainedUnavailable $retained
         Restore-DevCandidate $Dev $backup $database $release
         Test-DevCandidate $Dev $database $release
         Stop-LocalOwner $Dev
