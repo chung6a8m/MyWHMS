@@ -30,3 +30,14 @@
 - [WHMS-05C local verification and closeout](acceptance/WHMS-05C.md) and [attachments and Todo source mapping and entry cases](acceptance/WHMS-05C-ENTRY.md)
 - [WHMS-05R local qualification](acceptance/WHMS-05R.md), [finding dispositions and evidence](acceptance/evidence/WHMS-05R-REVIEW.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-05R-CLOSEOUT.md)
 - [WHMS-06A laptop qualification](acceptance/WHMS-06A.md), [entry cases](acceptance/WHMS-06A-ENTRY.md) [source parity trace](acceptance/WHMS-06A-PARITY.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-06A-CLOSEOUT.md)
+
+## WHMS-06B — production readiness design
+
+- [Q-11 Owner Decisions (12/12)](decisions/Q-11-PRODUCTION-READINESS.md)
+- [Deployment architecture](architecture/DEPLOYMENT_ARCHITECTURE.md) · [Runtime and security contract](engineering/WHMS-06B-RUNTIME.md)
+- [Backup, restore, migration and rollback contract](engineering/WHMS-06B-RECOVERY.md)
+- [Operations, workload and qualification contract](engineering/WHMS-06B-QUALIFICATION.md)
+- [Entry and acceptance cases](acceptance/WHMS-06B-ENTRY.md) · [Detailed roadmap](roadmap/WHMS-06B-ROADMAP.md)
+- [Codex implementation guide](engineering/WHMS-06B-IMPLEMENTATION.md)
+
+Design approved; implementation PLANNED; G-DEPLOY NOT_VERIFIED.

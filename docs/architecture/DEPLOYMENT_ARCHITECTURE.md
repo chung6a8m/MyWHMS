@@ -1,3 +1,29 @@
-# Deployment architecture
+# Deployment architecture — approved WHMS-06B target
 
-Linux native target: reverse proxy/TLS -> Kestrel MyWHMS.Web managed by systemd -> SQL Server and persistent upload storage. SQL can be remote or colocated subject to resource qualification. DEV Windows installed SQL or container; CI isolated SQL; DEMO/UAT and PROD separate databases and file roots. No required broker, Redis, Vault, Kubernetes or separate worker at bootstrap. User secrets/environment variables, no production demo seeding or vendor assets in publish. Persist ASP.NET data-protection keys where required; restrict DB/service accounts, trusted proxy configuration, health/readiness, structured logging and correlation IDs. Publish versioned artifact; migration preflight, backup, restore drill and compatible rollback plan before production upgrade. RPO/RTO and host topology open until 06B. App-first; design deployment now, qualify actual deployment later.
+**DESIGN APPROVED / NOT IMPLEMENTED OR QUALIFIED.** [Q-11 ADR](../decisions/Q-11-PRODUCTION-READINESS.md) supersedes open topology, recovery and secrets options. [06A closed](../acceptance/evidence/WHMS-06A-CLOSEOUT.md); G-DEPLOY NOT_VERIFIED.
+
+```text
+Browser -> HTTPS Caddy -> loopback Kestrel/systemd MyWHMS.Web
+                             -> local TLS SQL Server 2025
+                             -> bounded PDF child processes
+systemd timers -> SQL backup -> protected spool -> encrypted immutable offsite
+External monitor -> HTTPS probe + host/backup heartbeat -> operator
+Operator -> restricted SSH -> install/migrate/restore/diagnose
+```
+
+One Ubuntu 24.04 LTS VPS, supported SQL Server 2025 CU1+, compatibility 150, ASP.NET Core 10. Record actual supported pins and production-licensed edition. No SDK/Node/source/vendor snapshots on production. DEV remains Windows SQL/LocalDB or container; Linux QUAL disposable; PREPROD target VPS with synthetic isolated DB/state; PROD only by separate authorization. Never share database, keys or credentials across environments.
+
+| Proposed path | Contract |
+|---|---|
+| /opt/mywhms/releases/<release-id>/ | Immutable root/operator-owned publish; runtime read-only |
+| /opt/mywhms/current | Atomic symlink on same filesystem, app stopped before switch |
+| /etc/mywhms/ | Nonsecret config and restricted credential sources |
+| /var/lib/mywhms/keys/ | Stable certificate-encrypted DP key ring |
+| /var/lib/mywhms/state/ | Inventoried necessary non-SQL state; private temp/cache separate |
+| /var/lib/mywhms/backup/ | Protected staging, encrypted local spool, manifests/receipts |
+| systemd journal | Bounded structured logs |
+| Offsite | Encrypted DB chain, artifacts and recovery bundles, independently held keys |
+
+Warehouse attachments, Todo, profile and avatar are in SQL; not separate attachment backup. Inventory native Serenity upload/mail state and relocate necessary files outside release; avoid writes to immutable package. SQL and Caddy configuration/TLS reprovisioning in recovery inventory. No mandatory infrastructure beyond SQL/app/Caddy and transient tools. 2 GiB budget covers app/support (including PDF workers, Caddy, backup/encryption/upload/monitoring); account OS and SQL separately and verify whole-host pressure. No silent resource exclusions.
+
+Runtime never auto-creates/migrates production DB. Dedicated migration step and SQL role; secure admin bootstrap; persistent DP ring; trusted forwarded headers, strict TLS, firewall, health readiness. Operator-controlled release state machine; compatible rollback only, actual offsite recovery drill. [Runtime contract](../engineering/WHMS-06B-RUNTIME.md) · [Recovery](../engineering/WHMS-06B-RECOVERY.md) · [Qualification](../engineering/WHMS-06B-QUALIFICATION.md) · [Entry](../acceptance/WHMS-06B-ENTRY.md).

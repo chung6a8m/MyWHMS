@@ -1,0 +1,6 @@
+---
+name: whms-sql-recovery
+description: Implement or review MyWHMS SQL FULL backup chain, encrypted immutable offsite storage, restore and recovery drills.
+---
+
+Status: DRAFT. Read Q-11, WHMS-06B-RECOVERY and entry/qualification cases. Verify licensed edition and supported features; no native backup encryption/compression assumption. Schedule full weekly, diff daily, log every 5 min. Derive actual LSN/fork/base from headers, verify SHA/encryption/object version/retention and continuous offsite chain before updating recovery point. Chain-aware retention; preserve older bases, dependencies and key escrow. Use explicit disposable target, independent recovery credentials, actual SQL restore and markers/DBCC/ledger/valuation/reservation/source binding and attachment hashes; no real data/credentials in evidence. RPO/RTO clocks as defined; total-loss drill cannot use original host. Negative cases: missing chain, wrong fork/key/target, failed upload, immutable writer denial, interrupted restore, post-resume destructive rollback refusal. Record exact artifact/SQL/host/receipt hashes, raw failure and cleanup. No inferred PASS from VERIFYONLY or upload schedule. No production destructive commands or automatic merge.

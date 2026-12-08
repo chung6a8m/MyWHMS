@@ -1,0 +1,27 @@
+# Codex implementation guide — WHMS-06B
+
+Use [approved Q-11](../decisions/Q-11-PRODUCTION-READINESS.md), [entry/acceptance](../acceptance/WHMS-06B-ENTRY.md), [roadmap](../roadmap/WHMS-06B-ROADMAP.md), [runtime](WHMS-06B-RUNTIME.md), [recovery](WHMS-06B-RECOVERY.md), [qualification](WHMS-06B-QUALIFICATION.md). Read root/scoped AGENTS, relevant .agents/skills, prior evidence, current main, exact pinned APIs; inspect source not infer. Work one increment per independent PR. Q-11 approved, ENV inputs pending; do not purchase VPS/storage, use live secrets, configure real DNS, deploy or execute destructive commands against production. If missing Linux/external resources, complete safe implementation and synthetic tests; record BLOCKED cases and precise operator prompt for disposable Linux/target verification. Do not silently fallback to containers/Windows as native qualification.
+
+## First task prompt: 06B.1
+
+Implement WHMS-06B.1 on an independent PR based on current main, not another business increment. Start with current Startup.Configure/DataMigrations/Program migrate command and initial admin migration. Inspect native Serenity API and current build/runtime fixture. Add production configuration contract with explicit validated mode and credentials (systemd source), read-only schema compatibility check and separate operator migrate/provision path; preserve DEV and current tests. Enforce least-privilege runtime, migration and backup roles, secure admin bootstrap, encrypted stable DP ring and environment separation, minimal liveness/readiness, production ClamAV disabled with honest scan status. Use narrow production settings and avoid real secret values in repo/CLI/log. Add SQL provisioning templates/scripts and tests on disposable SQL; prove denied DDL/backup/grant/other DB and authorized posting, missing/wrong schema/secret, startup fail-closed, default admin rejection, rotation, DP restart/cross-env, health and native authorization. Verify all .1 acceptance cases possible, mark others NOT_VERIFIED/BLOCKED with exact command and environment needs. Keep 06A business regression and provenance. No Caddy/backup/rollout implementation beyond required interfaces; no production execution. Commit on PR branch, attach evidence and summary by case, request independent review; do not merge.
+
+## Subsequent handoffs
+
+- .2: use immutable publish digest and native Linux unit/proxy/installer. Test unsafe archive, restart/health, external port/forwarded trust, TLS renewal, read-only state, native dependency, logs/alerts/diagnose. Build host can have SDK/Node; target must not require them. Stage only in isolated environment. Preserve .1 contracts.
+- .3: build native SQL backup, actual header/LSN-chain, encrypted offsite immutable receipt, retention and verified restore. Simulate upload interruption/gap, test real provider when authorized; no actual credentials in outputs. Independent markers and recovery bundle, no source host reliance. Do not assert RPO from schedule.
+- .4: implement durable deployment phase and locks, maintenance writer quiescence, schema-set compatibility, explicit migration and recovery. Inject failures in disposable targets and record persisted state; prove post-resume destructive restore refused. Use .3 actual verified backup, never dummy restore.
+- .5: pre-register actual ENV and workload/targets; run on native target VPS PREPROD, isolated replacement host, external storage/monitor. Full applicable inherited regression plus resource and recovery cases at exact artifact. If unavailable, return operator-run commands and BLOCKED evidence, not PASS.
+
+## PR/evidence checklist
+
+- Scope, non-goals, requirements mapped to case IDs and Q-11 IDs; exact base/HEAD, code diff and generated outputs; explain defaults/changes and pending inputs.
+- Inspect/verify pinned dependencies, use locked publish, no vendor mutation; portable Bash with strict error checks, quoting, unique run IDs, target confirmation, fail-closed traps/cleanup; never shell xtrace secrets.
+- Test real SQL/HTTP/browser/native processes, positive/negative/race/fault controls, deterministic expected values; no mocked production proof or tests based solely on status codes. Preserve failed attempts and cleanup receipts; keep evidence outside release, no secrets/production data, manifest exact hashes.
+- Run affected and applicable inherited suites (06A runner currently tests/qualification/Invoke-Whms05R.ps1 -Increment WHMS-06A); port/adapt only with documented equivalent oracle on Linux. No silent skips.
+- Report per-case actual/expected/status/environment/SHA; identify actual vs inherited results, missing raw evidence, source inspection vs execution, review scope, risks, next actions. No CI_VERIFIED claim without evidence, no change of CI policy; Owner may explicitly accept scoped local/target evidence. No automatic merge or go-live.
+- After remediation rerun affected tests on final committed candidate; review diff and raw evidence; Owner authorized merge only, verify merge tree and update roadmap/acceptance with closeout and any deferred cases.
+
+## Skills
+
+Use existing serenity-migrations, serenity-review and vendor-refresh as applicable. New Linux deployment, SQL recovery and qualification skills are DRAFT until exercised and evidence recorded. Update them incrementally, not a second authority for Owner policies.

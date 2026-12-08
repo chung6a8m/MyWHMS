@@ -104,3 +104,9 @@ The Owner authorized separate WHMS-05A through WHMS-05C pull requests and merges
 ## WHMS-05C Todo placement approved 2026-12-07
 
 Todo lists and their items are private to the signed-in account that owns them. Use the native Serene account and session identity. [WHMS-05C entry contract](../acceptance/WHMS-05C-ENTRY.md)
+
+## WHMS-06B production readiness approved 2026-12-08
+
+The Owner selected all 12 Q-11 options: 11.1 A — Single VPS / Colocated; 11.2 B — Modern LTS Baseline; 11.3 D — Application budget-first; 11.4 B — Versioned Releases + Atomic Switch; 11.5 B — Caddy + Automatic HTTPS; 11.6 B — Native Hardened; 11.7 B — Balanced Business Recovery; 11.8 B — Balanced Offsite Backup; 11.9 B — Controlled Maintenance & Compatibility-aware Rollback; 11.10 B — Lightweight Proactive Monitoring; 11.11 B — Resource-aware Security / Optional Antivirus; 11.12 B — Hybrid Evidence-based Qualification.
+
+[Q-11 ADR](Q-11-PRODUCTION-READINESS.md) is authoritative for the selected policies, recovery objectives, resource budget and open environment inputs. The Owner authorized this design documentation commit. No implementation PR merge, infrastructure procurement, live deployment or go-live is authorized by implication. G-DEPLOY remains NOT_VERIFIED.
