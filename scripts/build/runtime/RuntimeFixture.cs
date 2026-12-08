@@ -17,7 +17,18 @@ using SkiaSharp;
 internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
 {
     private static readonly long[] BaselineVersions = [20141103140000, 20141111113000, 20160515072600, 20161029130000];
-    private static readonly long[] ExpectedVersions = [.. BaselineVersions, 20261105120000];
+    // Independent, reviewed migration oracle: update with every DefaultDB migration.
+    // Do not derive expected versions from the assembly or the database under test.
+    private static readonly long[] ExpectedVersions =
+    [
+        .. BaselineVersions, 20261105120000,
+        20261207010000, 20261207020000, 20261207030000, 20261207040000,
+        20261207050000, 20261207060000, 20261207070000, 20261207080000,
+        20261207090000, 20261207100000, 20261207110000, 20261207120000,
+        20261207130000, 20261207140000, 20261207150000, 20261207160000,
+        20261207170000, 20261207180000, 20261207190000, 20261207200000,
+        20261207210000, 20261207220000, 20261207230000
+    ];
     private static readonly string[] FoundationalTables =
         ["Exceptions", "Languages", "RolePermissions", "Roles", "UserPermissions", "UserPreferences", "UserRoles", "Users"];
     private static readonly ColumnEntry[] NormalizedColumns =
@@ -143,7 +154,8 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             phase = "upgrade with published CLI";
             await Migrate(upgrade, token);
             var upgradedVersions = CheckDatabase(upgrade, "upgrade", "baseline");
-            Check("upgrade preserves earlier applied migration records", priorVersions.SequenceEqual(upgradedVersions[..^1]));
+            Check("upgrade preserves earlier applied migration records",
+                priorVersions.SequenceEqual(upgradedVersions.Take(priorVersions.Length)));
             using (var connection = Open(upgrade))
             {
                 var expected = receipt.Sql.UpgradeFixture["before"].Expected with
@@ -328,9 +340,12 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         var observation = new VersionObservation(expected, preservedFrom);
         receipt.Sql.VersionInfo[label] = observation;
         using var command = new SqlCommand("""
-            SELECT TOP (8) Version, AppliedOn, Description, COUNT(*) OVER ()
+            SELECT TOP (@rowLimit) Version, AppliedOn, Description, COUNT(*) OVER ()
             FROM dbo.VersionInfo ORDER BY Version
             """, connection);
+        // Retain every expected row plus one unexpected row, while COUNT(*) reports the full set.
+        // Missing, extra or duplicate versions still fail the exact-count and sequence checks.
+        command.Parameters.AddWithValue("@rowLimit", checked(expected.Length + 1));
         using var reader = command.ExecuteReader();
         var entries = new List<VersionEntry>();
         observation.ActualCount = 0;
