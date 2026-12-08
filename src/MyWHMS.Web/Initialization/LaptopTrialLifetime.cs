@@ -1,9 +1,7 @@
 using Microsoft.Extensions.Hosting;
-using System.Runtime.Versioning;
 
 namespace MyWHMS;
 
-[SupportedOSPlatform("windows")]
 internal sealed class LaptopTrialLifetime(string token, IHostApplicationLifetime lifetime) : IHostedService, IDisposable
 {
     private EventWaitHandle stopEvent;
@@ -11,6 +9,8 @@ internal sealed class LaptopTrialLifetime(string token, IHostApplicationLifetime
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
         stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, "Local\\MyWhmsTrial-" + token,
             out var created);
         if (!created)

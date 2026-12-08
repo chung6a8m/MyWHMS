@@ -157,8 +157,9 @@ function Get-LocalRegistration([string]$Instance) {
     Assert-Name $Instance
     # LocalDB stores private instance registrations under the current account.
     $path = 'HKCU:\Software\Microsoft\Microsoft SQL Server\UserInstances'
+    $directory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Microsoft/Microsoft SQL Server Local DB/Instances/$Instance"
     $registrations = @(Get-ChildItem -LiteralPath $path -ErrorAction SilentlyContinue | Where-Object {
-        $_.GetValue('InstanceName') -eq $Instance
+        $_.GetValue('DataDirectory') -eq $directory -and $_.GetValue('InstanceName') -match '^LOCALDB#[0-9A-F]+$'
     })
     if ($registrations.Count -ne 1) { throw "Cannot verify private LocalDB registration for '$Instance'." }
     $registrations[0].PSChildName

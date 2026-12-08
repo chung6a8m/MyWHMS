@@ -6,9 +6,9 @@ function Invoke-TrialHttp($Session, [string]$Url, [string]$Path, $Body, [string]
     $reply = Invoke-WebRequest -Uri $target -Method Post -WebSession $Session -NoProxy -SkipHttpErrorCheck -TimeoutSec 15 -Headers @{ 'X-CSRF-TOKEN' = [uri]::UnescapeDataString($csrf.Value) } -ContentType 'application/json; charset=utf-8' -Body $data
     $response = $reply.Content | ConvertFrom-Json -AsHashtable
     if ($ExpectedError) {
-        if (!$response.Error -or $response.Error.Code -ne $ExpectedError) { throw "$Path did not return $ExpectedError." }
-    } elseif ($reply.StatusCode -ne 200 -or $response.Error) {
-        $code = if ($response.Error) { $response.Error.Code }
+        if (!$response['Error'] -or $response['Error']['Code'] -ne $ExpectedError) { throw "$Path did not return $ExpectedError." }
+    } elseif ($reply.StatusCode -ne 200 -or $response['Error']) {
+        $code = if ($response['Error']) { $response['Error']['Code'] }
         throw "$Path failed with HTTP $($reply.StatusCode), code '$code'. See the private trial logs."
     }
     $response
