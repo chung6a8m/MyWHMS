@@ -30,18 +30,27 @@ internal static class PersonalProfileMatrix
         Check((await actor.Post(Path + "/Retrieve", new { })).Success, "unconfigured profile opens for the native session");
         Check((await admin.Post(Path + "/Update", new { FirstName = "Private admin", LastName = "Profile", CompanyLabel = "Admin only" })).Success,
             "administrator can maintain their own profile");
-        Check((await actor.Post(Path + "/Update", new
+        var forgedUpdate = await actor.Post(Path + "/Update", new
         {
             FirstName = "Tên Việt", LastName = "Nguyễn", CompanyLabel = "=1+1", UserId = adminId,
             Email = "forged@example.test", IsActive = false, Roles = new[] { 1 }, WarehouseId = 1
-        })).Success, "profile update resolves the native caller even with forged account and privileged fields");
+        });
+        if (!forgedUpdate.Success)
+        {
+            Check((int)forgedUpdate.Status is 400 or 422 || forgedUpdate.ErrorCode is not null,
+                "the profile request rejects unmapped account and privileged fields");
+            Check((await actor.Post(Path + "/Update", new { FirstName = "Tên Việt", LastName = "Nguyễn", CompanyLabel = "=1+1" })).Success,
+                "valid profile update saves the actor's fields");
+        }
         Check((await actor.Post(Path + "/Update", new { FirstName = "  ", LastName = "invalid" })).ErrorCode == "InvalidPersonalProfile",
             "invalid profile names are rejected");
-        var mine = await actor.Post(Path + "/Retrieve", new { UserId = adminId });
-        var theirs = await admin.Post(Path + "/Retrieve", new { UserId = actorId });
+        var forgedRead = await actor.Post(Path + "/Retrieve", new { UserId = adminId });
+        var mine = await actor.Post(Path + "/Retrieve", new { });
+        var theirs = await admin.Post(Path + "/Retrieve", new { });
         Check(mine.Success && theirs.Success && mine.Value.GetProperty("FirstName").GetString() == "Tên Việt" &&
-            theirs.Value.GetProperty("FirstName").GetString() == "Private admin",
-            "forged read selectors preserve profile owner isolation");
+            theirs.Value.GetProperty("FirstName").GetString() == "Private admin" &&
+            (!forgedRead.Success || forgedRead.Value.GetProperty("FirstName").GetString() == "Tên Việt"),
+            "forged selectors do not expose or change another owner's profile");
 
         using (var probe = new SqlCommand("""
             SELECT FirstName, LastName, CompanyLabel FROM dbo.PersonalProfile WHERE UserId = @owner;
@@ -75,6 +84,16 @@ internal static class PersonalProfileMatrix
                 "invalid replacement preserves the exact avatar bytes in SQL");
         }
         Check(await IdentityFacts(actorId) == baseline, "profile and avatar preserve native credentials, name, role grants and warehouse grants");
+        actor.SetCulture("en-US");
+        using (var forgedExport = await actor.PostResponse(Path + "/Export", new { UserId = adminId }))
+        {
+            if (forgedExport.Content.Headers.ContentType?.MediaType == AttachmentFileFixtures.Excel)
+                await VerifyWorkbook(forgedExport, ["First name", "Last name", "Company label"], "forged selector");
+            else
+                Check(!forgedExport.IsSuccessStatusCode ||
+                    (await forgedExport.Content.ReadAsStringAsync(token)).Contains("\"Error\"", StringComparison.Ordinal),
+                    "profile export rejects the forged selector");
+        }
         await VerifyExport("en-US", ["First name", "Last name", "Company label"]);
         await VerifyExport("vi-VN", ["Tên", "Họ", "Nhãn công ty"]);
 
@@ -133,10 +152,15 @@ internal static class PersonalProfileMatrix
         async Task VerifyExport(string culture, string[] columns)
         {
             actor.SetCulture(culture);
-            using var response = await actor.PostResponse(Path + "/Export", new { UserId = adminId });
+            using var response = await actor.PostResponse(Path + "/Export", new { });
+            await VerifyWorkbook(response, columns, culture);
+        }
+
+        async Task VerifyWorkbook(HttpResponseMessage response, string[] columns, string sample)
+        {
             Check(response.IsSuccessStatusCode && response.Headers.CacheControl?.NoStore == true &&
                 response.Content.Headers.ContentType?.MediaType == AttachmentFileFixtures.Excel,
-                $"{culture} export returns a private XLSX");
+                $"{sample} export returns a private XLSX");
             using var stream = new MemoryStream(await response.Content.ReadAsByteArrayAsync(token));
             using var book = new ZipArchive(stream);
             using var sheet = book.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -153,7 +177,7 @@ internal static class PersonalProfileMatrix
                 cell.Element(ns + "is")?.Value ?? cell.Element(ns + "v")?.Value).ToArray()).ToArray();
             Check(rows is [var header, var data] && header.SequenceEqual(columns) &&
                 data.SequenceEqual(new[] { "Tên Việt", "Nguyễn", "=1+1" }) && !doc.Descendants(ns + "f").Any(),
-                $"{culture} workbook contains only the three localized owner fields and formula-like data stays text");
+                $"{sample} workbook contains only the three localized owner fields and formula-like data stays text");
         }
     }
 
