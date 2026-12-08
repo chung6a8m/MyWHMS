@@ -33,11 +33,13 @@ internal static class AttachmentFileFixtures
         {
             var main = workbook ? "xl/workbook.xml" : "word/document.xml";
             var media = workbook ? Excel : Word;
+            bool secondSheet = workbook && invalid is ("duplicate-sheet-id" or "duplicate-sheet-name" or "distinct-sheets");
             Write("[Content_Types].xml", $"""
                 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
                   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
                   <Override PartName="/{main}" ContentType="{media}.main+xml"/>
                   {(workbook ? $"""<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{Excel[..^6]}.worksheet+xml"/>""" : "")}
+                  {(secondSheet ? $"""<Override PartName="/xl/worksheets/sheet2.xml" ContentType="{Excel[..^6]}.worksheet+xml"/>""" : "")}
                   {(invalid == "embedded" ? """<Override PartName="/word/embeddings/attachment.bin" ContentType="application/vnd.openxmlformats-officedocument.oleObject"/>""" : "")}
                   {(invalid == "expanded" ? """<Default Extension="bin" ContentType="application/octet-stream"/>""" : "")}
                 </Types>
@@ -51,17 +53,46 @@ internal static class AttachmentFileFixtures
             });
             if (workbook)
             {
+                string name = invalid switch
+                {
+                    "missing-sheet-name" => "",
+                    "empty-sheet-name" => "name=\"\"",
+                    "invalid-sheet-name" => "name=\"Warehouse:Store\"",
+                    _ => "name=\"Warehouse\""
+                };
+                string sheetId = invalid switch
+                {
+                    "missing-sheet-id" => "",
+                    "invalid-sheet-id" => "sheetId=\"1.5\"",
+                    "zero-sheet-id" => "sheetId=\"0\"",
+                    "oversized-sheet-id" => "sheetId=\"65535\"",
+                    "overflow-sheet-id" => "sheetId=\"4294967296\"",
+                    _ => "sheetId=\"1\""
+                };
+                var secondName = invalid == "duplicate-sheet-name" ? "WAREHOUSE" : "Kho Hà Nội";
+                var secondId = invalid == "duplicate-sheet-id" ? "01" : "65534";
                 Write(main, $"""
                     <workbook xmlns="{ExcelXml}" xmlns:r="{Office}">
-                      <sheets><sheet name="Warehouse" sheetId="1" r:id="rId1"/></sheets>
+                      <sheets>
+                        <sheet {name} {sheetId} r:id="rId1"/>
+                        {(secondSheet ? $"""<sheet name="{secondName}" sheetId="{secondId}" r:id="rId2"/>""" : "")}
+                      </sheets>
                     </workbook>
                     """);
-                Write("xl/_rels/workbook.xml.rels", Relationship("rId1", "worksheet", "worksheets/sheet1.xml"));
-                Write("xl/worksheets/sheet1.xml", invalid == "invalid-sheet" ? $"""<workbook xmlns="{ExcelXml}"/>""" : $"""
+                Write("xl/_rels/workbook.xml.rels", $"""
+                    <Relationships xmlns="{Relationships}">
+                      {RelationshipElement("rId1", "worksheet", "worksheets/sheet1.xml")}
+                      {(secondSheet ? RelationshipElement("rId2", "worksheet", "worksheets/sheet2.xml") : "")}
+                    </Relationships>
+                    """);
+                var sheet = $"""
                     <worksheet xmlns="{ExcelXml}">
                       <sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Fixture</t></is></c></row></sheetData>
                     </worksheet>
-                    """);
+                    """;
+                Write("xl/worksheets/sheet1.xml", invalid == "invalid-sheet" ? $"""<workbook xmlns="{ExcelXml}"/>""" : sheet);
+                if (secondSheet)
+                    Write("xl/worksheets/sheet2.xml", sheet);
             }
             else
             {
@@ -151,7 +182,10 @@ internal static class AttachmentFileFixtures
 
     private static string Relationship(string id, string type, string target, string? mode = null) => $"""
         <Relationships xmlns="{Relationships}">
-          <Relationship Id="{id}" Type="{Office}/{type}" Target="{target}" {(mode is null ? "" : $"""TargetMode="{mode}" """)}/>
+          {RelationshipElement(id, type, target, mode)}
         </Relationships>
         """;
+
+    private static string RelationshipElement(string id, string type, string target, string? mode = null) =>
+        $"""<Relationship Id="{id}" Type="{Office}/{type}" Target="{target}" {(mode is null ? "" : $"""TargetMode="{mode}" """)}/>""";
 }

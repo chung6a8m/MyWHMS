@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.IO.Packaging;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace MyWHMS.Attachments;
@@ -16,6 +18,8 @@ internal static class AttachmentOfficePackage
     private const int MaxExpandedBytes = 64 * 1024 * 1024;
     private const int MaxMetadataBytes = 1024 * 1024;
     private const int MaxXmlDepth = 128;
+    private const int MaxSheetNameLength = 31;
+    private const uint MaxSheetId = 65_534;
     private static readonly Uri PackageRoot = new("/", UriKind.Relative);
 
     internal static bool IsValid(byte[] bytes, bool workbook)
@@ -210,7 +214,9 @@ internal static class AttachmentOfficePackage
         if (!Vocabulary(ns, "spreadsheetml") || !xml.IsStartElement("workbook", ns))
             return false;
 
-        var sheetIds = new HashSet<string>(StringComparer.Ordinal);
+        var relationshipIds = new HashSet<string>(StringComparer.Ordinal);
+        var sheetIds = new HashSet<uint>();
+        var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var targetUris = new HashSet<Uri>();
         bool inSheets = false;
         int collections = 0;
@@ -225,8 +231,13 @@ internal static class AttachmentOfficePackage
             if (!inSheets || xml.Depth != 2 || !xml.IsStartElement("sheet", ns))
                 continue;
 
+            var name = ReadSheetName(xml);
+            if (name is null || !sheetNames.Add(name) ||
+                !uint.TryParse(xml.GetAttribute("sheetId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint sheetId) ||
+                sheetId is < 1 or > MaxSheetId || !sheetIds.Add(sheetId))
+                return false;
             var id = xml.GetAttribute("id", Relationships) ?? xml.GetAttribute("id", StrictRelationships);
-            if (string.IsNullOrEmpty(id) || !sheetIds.Add(id) || !workbook.RelationshipExists(id))
+            if (string.IsNullOrEmpty(id) || !relationshipIds.Add(id) || !workbook.RelationshipExists(id))
                 return false;
             var relationship = workbook.GetRelationship(id);
             if (relationship.TargetMode != TargetMode.Internal)
@@ -247,6 +258,22 @@ internal static class AttachmentOfficePackage
                 return false;
         }
         return collections == 1 && sheetIds.Count > 0;
+    }
+
+    private static string? ReadSheetName(XmlReader xml)
+    {
+        var value = xml.GetAttribute("name");
+        if (value is null || value.Length is 0 or > MaxSheetNameLength * 7)
+            return null;
+
+        // SpreadsheetML strings can escape one UTF-16 code unit with seven characters.
+        var name = Regex.Replace(value, "_x([0-9a-fA-F]{4})_", static match =>
+            ((char)ushort.Parse(match.Groups[1].ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)).ToString(),
+            RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+        if (name.Length > MaxSheetNameLength || string.IsNullOrWhiteSpace(name) || name[0] == '\'' || name[^1] == '\'' ||
+            name.IndexOfAny(['/', '\\', '?', '*', ':', '[', ']']) >= 0 || name.Any(char.IsControl))
+            return null;
+        return XmlConvert.VerifyXmlChars(name);
     }
 
     private static bool Vocabulary(string ns, string name) =>

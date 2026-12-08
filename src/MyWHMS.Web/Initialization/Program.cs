@@ -12,6 +12,9 @@ public class Program
 {
     public static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == Attachments.AttachmentPdfProcess.Command)
+            return Attachments.AttachmentPdfProcess.Run(args);
+
         if (new AppServices.DynamicDataGenerator().RunIf(args) is int dynamicDataExit)
             return dynamicDataExit;
 

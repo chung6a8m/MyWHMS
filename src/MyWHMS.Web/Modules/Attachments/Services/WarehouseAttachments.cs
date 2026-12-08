@@ -2,6 +2,8 @@ using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MyWHMS.Common;
 using MyWHMS.WarehouseSecurity;
 
@@ -62,13 +64,39 @@ public sealed class WarehouseAttachments(IRequestContext context)
         return new() { OwnerNumber = ownerNumber, Files = [.. files.Select(View)] };
     }
 
-    public WarehouseAttachmentView Upload(IUnitOfWork unitOfWork, string? ownerKind, string? ownerId, string? fileName, byte[] content)
+    internal async Task<WarehouseAttachmentView> UploadAsync(IUnitOfWork unitOfWork, string? ownerKind, string? ownerId,
+        string? fileName, byte[] content, IConfiguration configuration, ILogger logger, CancellationToken cancellationToken)
     {
         var connection = Connection(unitOfWork, WarehousePermissionKeys.Update);
         var definition = Definition(ownerKind);
         var parsedOwnerId = ParseOwnerId(ownerId);
-        _ = AuthorizeOwner(unitOfWork, connection, definition, parsedOwnerId, WarehousePermissionKeys.Update);
-        var mediaType = ValidateFile(fileName, content);
+        string mediaType;
+        if (string.Equals(Path.GetExtension(fileName), ".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            // The preliminary read preserves the scoped error response. Acquire the owner and grant locks after parsing.
+            var userId = scope.ReadQueryUserId(WarehousePermissionKeys.Update);
+            var readable = connection.Query<int>($"""
+                WITH GrantedWarehouses AS ({WarehouseScope.ReadableWarehousesSql})
+                SELECT 1 FROM ({OwnerRows(definition, lockRows: false)}) AS owner
+                LEFT JOIN GrantedWarehouses AS granted ON granted.Id = owner.WarehouseId
+                WHERE owner.Id = @parsedOwnerId
+                HAVING COUNT_BIG(*) > 0 AND COUNT_BIG(*) = COUNT_BIG(granted.Id);
+                """, new { parsedOwnerId, ScopeUserId = userId }).Any();
+            if (!readable)
+                throw Unavailable();
+            ValidateFileNameAndSize(fileName, content);
+            if (!await AttachmentPdfProcess.ValidateAsync(content, AttachmentPdfLimits.FromConfiguration(configuration), logger, cancellationToken))
+                throw Invalid();
+            cancellationToken.ThrowIfCancellationRequested();
+            _ = AuthorizeOwner(unitOfWork, connection, definition, parsedOwnerId, WarehousePermissionKeys.Update);
+            mediaType = "application/pdf";
+        }
+        else
+        {
+            _ = AuthorizeOwner(unitOfWork, connection, definition, parsedOwnerId, WarehousePermissionKeys.Update);
+            ValidateFileNameAndSize(fileName, content);
+            mediaType = AttachmentFileContent.GetMediaType(Path.GetExtension(fileName), content) ?? throw Invalid();
+        }
 
         var saved = connection.Query<AttachmentMetadata>($"""
             INSERT dbo.WarehouseAttachment ({definition.AttachmentColumn}, Name, MediaType, Content)
@@ -182,13 +210,11 @@ public sealed class WarehouseAttachments(IRequestContext context)
 
     private Guid ParseFileId(string? value) => Guid.TryParseExact(value, "D", out var id) && id != Guid.Empty ? id : throw Unavailable();
 
-    private string ValidateFile(string? name, byte[] content)
+    private void ValidateFileNameAndSize(string? name, byte[] content)
     {
         if (name is not { Length: > 0 and <= 180 } || name != name.Trim() || name[0] == '.' ||
             IsUnsafeName(name) || content is not { Length: > 0 and <= MaxFileBytes })
             throw Invalid();
-
-        return AttachmentFileContent.GetMediaType(Path.GetExtension(name), content) ?? throw Invalid();
     }
 
     private static bool IsUnsafeName(string name)

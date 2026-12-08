@@ -12,17 +12,16 @@ namespace MyWHMS.Attachments;
 internal static class AttachmentPdf
 {
     private const int MaxExpandedBytes = 16 * 1024 * 1024;
-    private const int MaxPages = 5000;
-    private const int MaxCrossReferenceEntries = 100_000;
-    private const int MaxCrossReferenceSections = 256;
 
-    internal static bool IsValid(byte[] content)
+    internal enum Outcome { Accepted, InvalidStructure, CrossReferenceEntries, CrossReferenceSections, Pages }
+
+    internal static Outcome Validate(byte[] content, AttachmentPdfLimits limits)
     {
         if (!TryGetXref(content, out int xref))
-            return false;
+            return Outcome.InvalidStructure;
         try
         {
-            var filters = new StructuralFilters(new BoundedFlate());
+            var filters = new StructuralFilters(new BoundedFlate(), limits);
             using var document = PdfDocument.Open(content, new ParsingOptions
             {
                 UseLenientParsing = false,
@@ -31,15 +30,21 @@ internal static class AttachmentPdf
                 FilterProvider = filters
             });
             var table = document.Structure.CrossReferenceTable;
-            return filters.Valid && !document.IsEncrypted && document.NumberOfPages is > 0 and <= MaxPages &&
-                document.Structure.XrefOffset == xref && table.Parts.Count <= MaxCrossReferenceSections &&
-                table.ObjectOffsets.Count is > 0 and <= MaxCrossReferenceEntries;
+            // PdfPig retains parts in lookup order, from the declared startxref through /Prev.
+            if (!filters.Valid || document.IsEncrypted || table.Parts.Count == 0 || table.Parts[0].Offset != xref ||
+                table.ObjectOffsets.Count == 0 || document.NumberOfPages == 0)
+                return Outcome.InvalidStructure;
+            if (table.Parts.Count > limits.CrossReferenceSections)
+                return Outcome.CrossReferenceSections;
+            if (table.Parts.Sum(part => (long)part.ObjectOffsets.Count) > limits.CrossReferenceEntries)
+                return Outcome.CrossReferenceEntries;
+            return document.NumberOfPages > limits.Pages ? Outcome.Pages : Outcome.Accepted;
         }
         catch (Exception error) when (error is PdfDocumentFormatException or PdfDocumentEncryptedException or
             IOException or InvalidDataException or ArgumentException or InvalidOperationException or
             InvalidCastException or OverflowException or IndexOutOfRangeException or KeyNotFoundException or NotSupportedException)
         {
-            return false;
+            return Outcome.InvalidStructure;
         }
     }
 
@@ -103,14 +108,14 @@ internal static class AttachmentPdf
         throw new InvalidDataException("Invalid PDF structural stream parameters.");
     }
 
-    private sealed class StructuralFilters(BoundedFlate flate) : BaseFilterProvider(new Dictionary<string, IFilter>
+    private sealed class StructuralFilters(BoundedFlate flate, AttachmentPdfLimits limits) : BaseFilterProvider(new Dictionary<string, IFilter>
     {
         ["FlateDecode"] = flate,
         ["Fl"] = flate
     }), IFilterProvider
     {
-        private int remainingXrefEntries = MaxCrossReferenceEntries;
-        private int remainingXrefSections = MaxCrossReferenceSections;
+        private int remainingXrefEntries = limits.CrossReferenceEntries;
+        private int remainingXrefSections = limits.CrossReferenceSections;
         internal bool Valid { get; private set; } = true;
 
         IReadOnlyList<IFilter> IFilterProvider.GetFilters(DictionaryToken dictionary)
@@ -121,7 +126,7 @@ internal static class AttachmentPdf
                     CheckXref(dictionary);
                 if (type == NameToken.ObjStm)
                 {
-                    _ = CheckedInt(dictionary.Data["N"], 1, MaxCrossReferenceEntries);
+                    _ = CheckedInt(dictionary.Data["N"], 1, limits.CrossReferenceEntries);
                     _ = CheckedInt(dictionary.Data["First"], 1, MaxExpandedBytes);
                 }
                 return base.GetFilters(dictionary);
@@ -140,19 +145,19 @@ internal static class AttachmentPdf
                 !dictionary.TryGet(NameToken.Size, out var sizeToken))
                 throw new InvalidDataException("Invalid PDF cross-reference stream.");
 
-            int size = CheckedInt(sizeToken, 1, MaxCrossReferenceEntries);
+            int size = CheckedInt(sizeToken, 1, limits.CrossReferenceEntries);
             int entries = size;
             if (dictionary.TryGet(NameToken.Index, out var indexToken))
             {
                 if (indexToken is not ArrayToken index || index.Length == 0 || index.Length % 2 != 0 ||
-                    index.Length > MaxCrossReferenceEntries)
+                    index.Length > limits.CrossReferenceEntries)
                     throw new InvalidDataException("Invalid PDF cross-reference stream index.");
                 entries = 0;
                 for (int item = 0; item < index.Length; item += 2)
                 {
                     int first = CheckedInt(index.Data[item], 0, size - 1);
                     int count = CheckedInt(index.Data[item + 1], 1, size - first);
-                    if (count > MaxCrossReferenceEntries - entries)
+                    if (count > limits.CrossReferenceEntries - entries)
                         throw new InvalidDataException("PDF cross-reference entry count exceeds the limit.");
                     entries += count;
                 }

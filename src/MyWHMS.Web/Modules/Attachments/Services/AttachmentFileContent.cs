@@ -13,7 +13,6 @@ internal static class AttachmentFileContent
 
     internal static string? GetMediaType(string extension, byte[] data) => extension.ToLowerInvariant() switch
     {
-        ".pdf" when AttachmentPdf.IsValid(data) => "application/pdf",
         ".png" when HasPngChunks(data) && DecodesImage(data, MagickFormat.Png) => "image/png",
         ".jpg" or ".jpeg" when HasJpegFrame(data) && DecodesImage(data, MagickFormat.Jpeg) => "image/jpeg",
         ".docx" when AttachmentOfficePackage.IsValid(data, workbook: false) => AttachmentOfficePackage.WordMediaType,

@@ -1,5 +1,7 @@
 using System.IO;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MyWHMS.Common;
 using MyWHMS.WarehouseSecurity;
 
@@ -8,7 +10,8 @@ namespace MyWHMS.Attachments.Endpoints;
 [Route("Services/Attachments/WarehouseAttachment/[action]")]
 [ConnectionKey("Default"), ServiceAuthorize(WarehousePermissionKeys.View)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class WarehouseAttachmentEndpoint(IRequestContext context) : BusinessServiceEndpoint
+public sealed class WarehouseAttachmentEndpoint(IRequestContext context, IConfiguration configuration,
+    ILogger<WarehouseAttachmentEndpoint> logger) : BusinessServiceEndpoint
 {
     private const int MaximumRequestBytes = WarehouseAttachments.MaxFileBytes + 64 * 1024;
     private readonly WarehouseAttachments attachments = new(context);
@@ -42,7 +45,8 @@ public sealed class WarehouseAttachmentEndpoint(IRequestContext context) : Busin
             throw InvalidUpload();
         }
 
-        return attachments.Upload(uow, form!.OwnerKind, form.OwnerId, file.FileName, content);
+        return await attachments.UploadAsync(uow, form!.OwnerKind, form.OwnerId, file.FileName, content,
+            configuration, logger, cancellationToken);
     }
 
     [HttpGet]

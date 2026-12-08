@@ -112,12 +112,18 @@ internal static class WarehouseAttachmentMatrix
             (tooBig.Status == HttpStatusCode.RequestEntityTooLarge || tooBig.ErrorCode == "InvalidAttachment"), tooBig);
         await Deny(Upload(actor, other, "private.png", "image/png", Png), "AttachmentUnavailable", "reject upload onto an out-of-scope order");
         await Deny(Upload(actor, transfer, "not-both.png", "image/png", Png), "AttachmentUnavailable", "reject upload onto a one-sided transfer");
+        await Deny(Upload(actor, other, "private.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n"u8.ToArray()),
+            "AttachmentUnavailable", "scope denial precedes PDF validation for an inaccessible order");
         QualificationCheck("previously denied uploads preserve all attachment metadata and BLOB fingerprints",
             beforeRejections == await AttachmentFingerprint());
         await RejectMalformed("header-only.pdf", "application/pdf", "%PDF-1.4\n%%EOF\n"u8.ToArray());
         await RejectMalformed("invalid-xref.pdf", "application/pdf", Encoding.ASCII.GetBytes(
             Encoding.ASCII.GetString(Pdf).Replace("startxref\n" + PdfStartXref(), "startxref\n0", StringComparison.Ordinal)));
         await RejectMalformed("missing-page-tree.pdf", "application/pdf", CreatePdf(missingPage: true));
+        // Small valid PDF structures exercise independently lowered server budgets.
+        await RejectMalformed("classic-entry-budget.pdf", "application/pdf", CreatePdf(extraObjects: 9));
+        await RejectMalformed("incremental-section-budget.pdf", "application/pdf", CreatePdf(revisions: 3));
+        await RejectMalformed("page-tree-budget.pdf", "application/pdf", CreatePdf(pageCount: 3));
         await RejectMalformed("bad-crc.png", "image/png", Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM2kAAAAASUVORK5CYII="));
         await RejectMalformed("truncated.png", "image/png", [.. Png[..45], .. Png[^12..]]);
@@ -129,6 +135,9 @@ internal static class WarehouseAttachmentMatrix
         foreach (var test in new[] { "malformed-document", "wrong-root", "malformed-relationships", "wrong-target", "external-document", "embedded", "crc", "expanded" })
             await RejectMalformed(test + ".docx", AttachmentFileFixtures.Word, AttachmentFileFixtures.OfficeFile(workbook: false, test));
         await RejectMalformed("invalid-sheet.xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: true, "invalid-sheet"));
+        foreach (var test in new[] { "missing-sheet-name", "missing-sheet-id", "empty-sheet-name", "invalid-sheet-name", "invalid-sheet-id",
+            "zero-sheet-id", "oversized-sheet-id", "overflow-sheet-id", "duplicate-sheet-id", "duplicate-sheet-name" })
+            await RejectMalformed(test + ".xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: true, test));
         var workbookBytes = AttachmentFileFixtures.OfficeFile(workbook: true);
         await RejectMalformed("truncated-archive.xlsx", AttachmentFileFixtures.Excel, workbookBytes[..^10]);
         await RejectMalformed("renamed-docx.xlsx", AttachmentFileFixtures.Excel, AttachmentFileFixtures.OfficeFile(workbook: false));
@@ -150,6 +159,7 @@ internal static class WarehouseAttachmentMatrix
         }
 
         await Permissions("View", "Update", "Delete");
+        await RoundTrip(purchase, "pdf-after-budget-rejection.pdf", "application/pdf", CreatePdf(pageCount: 2, revisions: 2));
         int secondGrant = await AddGrant(actorId, routeWarehouse);
         Check("adding the second warehouse makes the same transfer owner selectable", (await Owners(TransferKind, transfer.Number)) is [var joined] &&
             joined.GetProperty("Id").GetString() == transfer.Id);
@@ -186,6 +196,8 @@ internal static class WarehouseAttachmentMatrix
         await RoundTrip(receipt, "receipt.jpg", "image/jpeg", AttachmentFileFixtures.Jpeg);
         await RoundTrip(sale, "sale.docx", AttachmentFileFixtures.Word, AttachmentFileFixtures.OfficeFile(workbook: false));
         await RoundTrip(delivery, "delivery.xlsx", AttachmentFileFixtures.Excel, workbookBytes);
+        await RoundTrip(delivery, "distinct-sheets.xlsx", AttachmentFileFixtures.Excel,
+            AttachmentFileFixtures.OfficeFile(workbook: true, "distinct-sheets"));
         await RoundTrip(returnOwner, "return.pdf", "application/pdf", CreatePdf(xrefStream: true));
         await RoundTrip(transfer, "two-warehouse-transfer.jpeg", "image/jpeg", AttachmentFileFixtures.Jpeg);
         await RoundTrip(adjustment, "two-warehouse-adjustment.png", "image/png", Png);
@@ -293,9 +305,13 @@ internal static class WarehouseAttachmentMatrix
         async Task RejectMalformed(string name, string media, byte[] bytes)
         {
             var original = await AttachmentFingerprint();
+            var start = System.Diagnostics.Stopwatch.StartNew();
             var response = await Upload(actor, purchase, name, media, bytes);
+            start.Stop();
             QualificationCheck("reject " + name + " as InvalidAttachment", response.ErrorCode == "InvalidAttachment", response);
             QualificationCheck(name + " creates no durable metadata or BLOB", original == await AttachmentFingerprint());
+            if (name.EndsWith("-budget.pdf", StringComparison.Ordinal))
+                Console.WriteLine($"F24-PDF-BUDGET {name} rejected in {start.ElapsedMilliseconds} ms with {bytes.Length} input bytes.");
         }
         async Task<string> AttachmentFingerprint()
         {
@@ -382,7 +398,7 @@ internal static class WarehouseAttachmentMatrix
 
     private static string PdfStartXref() => Encoding.ASCII.GetString(Pdf).Split("startxref\n")[1].Split('\n')[0];
 
-    private static byte[] CreatePdf(bool xrefStream = false, bool missingPage = false)
+    private static byte[] CreatePdf(bool xrefStream = false, bool missingPage = false, int extraObjects = 0, int revisions = 1, int pageCount = 1)
     {
         using var output = new MemoryStream();
         void Write(string text) => output.Write(Encoding.ASCII.GetBytes(text));
@@ -394,10 +410,14 @@ internal static class WarehouseAttachmentMatrix
         }
         Write(xrefStream ? "%PDF-1.5\n" : "%PDF-1.4\n");
         WriteObject("<< /Type /Catalog /Pages 2 0 R >>");
-        WriteObject(missingPage ? "<< /Type /Pages /Kids [] /Count 1 >>" : "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-        WriteObject("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> /Contents 4 0 R >>");
+        string children = missingPage ? "" : string.Join(' ', Enumerable.Range(3, pageCount).Select(i => FormattableString.Invariant($"{i} 0 R")));
+        WriteObject(FormattableString.Invariant($"<< /Type /Pages /Kids [{children}] /Count {pageCount} >>"));
+        for (int page = 0; page < pageCount; page++)
+            WriteObject(FormattableString.Invariant($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> /Contents {pageCount + 3} 0 R >>"));
         var contents = string.Concat(Enumerable.Repeat("% 05C PDF round-trip padding before the page drawing commands\n", 165)) + "q\nQ\n";
         WriteObject(FormattableString.Invariant($"<< /Length {contents.Length} >>\nstream\n{contents}endstream"));
+        for (int i = 0; i < extraObjects; i++)
+            WriteObject("<< /Title (Fixture information) >>");
         long xref = output.Position;
         if (xrefStream)
         {
@@ -426,6 +446,13 @@ internal static class WarehouseAttachmentMatrix
             Write(FormattableString.Invariant($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\n"));
         }
         Write(FormattableString.Invariant($"startxref\n{xref}\n%%EOF\n"));
+        for (int revision = 1; revision < revisions; revision++)
+        {
+            WriteObject("<< /Title (Updated fixture information) >>");
+            long previous = xref;
+            xref = output.Position;
+            Write(FormattableString.Invariant($"xref\n{offsets.Count} 1\n{offsets[^1]:0000000000} 00000 n \ntrailer\n<< /Size {offsets.Count + 1} /Root 1 0 R /Info {offsets.Count} 0 R /Prev {previous} >>\nstartxref\n{xref}\n%%EOF\n"));
+        }
         return output.ToArray();
     }
 

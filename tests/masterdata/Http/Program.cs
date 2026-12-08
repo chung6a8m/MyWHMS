@@ -385,10 +385,26 @@ static Process StartApp(string connection, Uri address)
     start.Environment["DataProtection__FolderPath"] = "master-data-test-keys";
     start.Environment["Logging__LogLevel__Default"] = "None";
     start.Environment["BackgroundJobs__Enabled"] = "false";
+    bool attachmentBudget = Environment.GetEnvironmentVariable("MYWHMS_ATTACHMENTS") == "1";
+    if (attachmentBudget)
+    {
+        start.Environment["WarehouseAttachments__Pdf__Pages"] = "2";
+        start.Environment["WarehouseAttachments__Pdf__CrossReferenceEntries"] = "12";
+        start.Environment["WarehouseAttachments__Pdf__CrossReferenceSections"] = "2";
+        start.Environment["Logging__LogLevel__MyWHMS.Attachments.Endpoints.WarehouseAttachmentEndpoint"] = "Debug";
+    }
     var process = Process.Start(start) ?? throw new FixtureFailure("Could not launch the isolated web application.");
-    _ = process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
+    _ = attachmentBudget ? ReadPdfEvidence(process.StandardOutput) : process.StandardOutput.BaseStream.CopyToAsync(Stream.Null);
     _ = process.StandardError.BaseStream.CopyToAsync(Stream.Null);
     return process;
+}
+
+static async Task ReadPdfEvidence(StreamReader output)
+{
+    string? line;
+    while ((line = await output.ReadLineAsync()) is not null)
+        if (line.TrimStart().StartsWith("PDF validation", StringComparison.Ordinal))
+            Console.WriteLine("F24-PDF-BUDGET worker " + line.Trim());
 }
 
 static async Task WaitForLogin(Process app, Session session)
