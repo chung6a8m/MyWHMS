@@ -104,3 +104,35 @@ The full integrated local run exited 0 at `d6045161451975e23b377a350b53efd7f7584
 | `sha256-manifest.tsv` inside the ZIP | `9F363354928CFFB880558AEB4034013AC1DCD8FD3ADF5CE3C489CFD90A880978` |
 
 The draft PR records the exact comparison from the tested revision to the evidence-only update. Hosted CI is outside the scope of this round.
+
+## Independent review round 2
+
+The reviewer supported F24-PDF-BUDGET and F24-XLSX-IDENTITY in the second static review and raised F24-PDF-ADMISSION (P2). The proposed disposition for the new finding is remediated, pending independent re-review and Owner acceptance. [Review submission](https://github.com/chung6a8m/MyWHMS/pull/24#pullrequestreview-6232196350)
+
+### F24-PDF-ADMISSION (P2)
+
+At reviewed HEAD `ac7685cc43b5a67c24077c0269ca9e517f75e72f`, the upload action received an ambient `BusinessUnitOfWork` that opened a pooled SQL connection and started a transaction before the action ran. The preliminary owner read used that connection. Both the semaphore wait and parser execution took place inside the transaction lifetime. The semaphore bounded the two active workers, accepted waiters without a queue limit, and returned a generic timeout when the wait expired. This was verified by source inspection of the exact reviewed revision. [Reviewer finding](https://github.com/chung6a8m/MyWHMS/pull/24#discussion_r4834233110)
+
+The upload now closes its standalone owner-scope read before PDF admission. Each application instance permits two active workers and two FIFO waiters. A full queue or expiration of the five-second admission deadline returns HTTP 503 with `AttachmentValidationBusy` and `Retry-After: 1`. The worker has its own five-second budget and is reaped before its permit is returned. After validation the upload starts a fresh business transaction, locks and rechecks the owner and qualifying warehouse grants, then inserts the metadata and bytes in that same transaction.
+
+The HTTP regression runs the native endpoint and worker supervisor with the same limiter settings and a test-controlled child barrier. A normal PDF occupies the worker slots. The fixture uses a disposable LocalDB database and a distinct SQL pool capped at two connections. With both workers and both waiting positions occupied, a separate database-backed warehouse request succeeded. SQL Server reported zero open transactions across the fixture host's one to two sessions. The fixture verified both 503 paths, queued and active request cancellation, worker timeout, unchanged attachment metadata and BLOB hashes after busy, aborted and timed-out requests and again after grant denial, and same-session denial after grant revocation during validation. A later authorized upload and download matched the original bytes and SQL metadata. The inherited signed-in matrix also passed the inaccessible-owner and invalid-file precedence checks.
+
+The runtime evidence is limited to controlled local execution with a normal PDF, test deadlines, and a two-connection LocalDB pool. The reviewed baseline finding is a static connection-lifetime observation.
+
+### Round-2 rerun and archive
+
+All 22 integrated local qualification checks passed at `62d7c72c77e6a23a4fbda539bed7ffac7c659dd9`. The candidate publish contains 543 verified files. LocalDB migration history has 27 entries and ends at `20261207220000`. The populated 2000 → 2200 path preserved 36 fingerprint groups. The populated 05C → candidate path and its historical replay preserved 40 groups. The Inventory, HTTP and Foundation runners verified LocalDB cleanup. The process check found zero remaining PDF workers.
+
+The integrated HTTP log contains 17 PDF admission assertions, within 1,244 HTTP/SQL assertion lines. Chrome recorded 151 grouped checks. The local archive stores the static reviewed-source trace, build manifests, raw SQL and browser logs, and the fixture receipts. All 1,000 entries in `%LOCALAPPDATA%/MyWHMS/Evidence/05R-review2/WHMS-05R-REVIEW2-62d7c72-raw-evidence.zip` were independently reread and matched `sha256-manifest.tsv`.
+
+| Round-2 receipt or artifact | SHA-256 |
+|---|---|
+| `MyWHMS.Web.dll` | `74291C9AF7DF889BB0483126CABA6CD003FCDE97978579120D0CF79189165468` |
+| `publish-provenance.json` | `4B44B6EB565F5908B0E8FD975DA036EF4B3880B54CD79700061C85BDBF5E1E01` |
+| `qualification.json` | `EDA527FD1C840DC881BA6B049C2F5AA511B096ACADB9E5AB67AFBF67BF40C7D4` |
+| `inventory-acceptance.json` | `16ECC824385CF9FB40955745F98C86C7C745A1CD809FE8F0CB42C4A192D18DA1` |
+| `master-data-acceptance.json` | `400AA2344BE029C6785BF33749E037A716F39E79DBD5C3220CB1C6758E69556E` |
+| Raw ZIP | `87A62402D058423C1E7A1FB8F8688A2E74FC6F97E69CCC0429A27EB87D05D845` |
+| `sha256-manifest.tsv` inside the ZIP | `1A53DE88D71C8DF2BB4E2F70FB87226BCE6D17F97FCED6CCBFF2BFABB06C701F` |
+
+The draft PR records the exact comparison from the tested revision to the evidence-only update. Hosted CI is outside the scope of this round.
