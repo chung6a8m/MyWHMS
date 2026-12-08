@@ -34,12 +34,12 @@ Baseline NUnit coverage includes CRUD UI for customer, vendor, product and wareh
 
 <a id="whms-06a-open-parity-cases"></a>
 
-All seven F25-02 cases passed locally. The [laptop receipt](../acceptance/WHMS-06A.md#f25-02-parity-closeout) binds each result and the 22-group qualification to the tested candidate. [Pinned trace and qualification cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases)
+**CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-08.** All seven F25-02 cases passed locally at `8c9f6f69`; [F25-03 affected-suite regression](../acceptance/WHMS-06A.md#f25-03-transfer-workbook) at `07437021` qualified the transfer XLSX concurrency correction. G-PARITY is accepted on the full local qualification plus affected-suite regression and independent static review basis. [Laptop receipt](../acceptance/WHMS-06A.md#f25-02-parity-closeout) · [Pinned trace and qualification cases](../acceptance/WHMS-06A-PARITY.md#implementation-and-qualification-cases) · [Owner-accepted closeout](../acceptance/evidence/WHMS-06A-CLOSEOUT.md)
 
 | Use case and related register row | Source to target disposition | Acceptance cases and status |
 |---|---|---|
 | Recent line feeds · 05B-REPORT-01 | The dashboard presents separate recent confirmed purchase and sales lines after applying warehouse scope. Both feeds retain entered units, exact quantities and prices, and source order links. | 06A-RECENT-LINES-01 · **PASS** |
-| Workflow list and line XLSX · 03A, 03B, 04A–C, 05A, 05B | The native workflow list and saved dialog export twelve source document variants, including historical receipt revisions and counts with zero movement. Each export checks View, Export and all applicable warehouse grants. | 06A-DOCUMENT-XLSX-01 and 06A-DOCUMENT-XLSX-02 · **PASS** |
+| Workflow list and line XLSX · 03A, 03B, 04A–C, 05A, 05B | The native workflow list and saved dialog export twelve source document variants, including historical receipt revisions and counts with zero movement. Each export checks View, Export and all applicable warehouse grants. Transfer list export revalidates selected revisions after materializing receipt history and rejects mixed revisions with a retryable conflict (F25-03). | 06A-DOCUMENT-XLSX-01 and 06A-DOCUMENT-XLSX-02 · **PASS** |
 | Master grid XLSX · 01B-SETTINGS-01, 01B-UOM-01, 01B-MASTER-01, 01B-NUMBER-01 and 01C-SEC-01 | Native Excel toolbars export the mapped master and settings grids with filters, exact decimals and current permissions. Product Unit Conversion follows the same native action. | 06A-MASTER-XLSX-01 · **PASS** |
 | Self-service profile · 05C-UTIL-01 | The native account menu opens the actor's private profile, with separate first and last names, a company label, avatar and three-field workbook. | 06A-PROFILE-01, 06A-PROFILE-02 and 06A-PROFILE-03 · **PASS** |
 

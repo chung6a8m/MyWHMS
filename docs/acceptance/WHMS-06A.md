@@ -1,6 +1,6 @@
 # WHMS-06A cross-module assurance
 
-**LOCAL VERIFIED — 2026-12-08.** All seven F25-02 cases and full G-PARITY passed on the laptop. The [F25-02 closeout](#f25-02-parity-closeout) records the full qualification. The [F25-03 follow-up](#f25-03-transfer-workbook) qualifies the subsequent transfer workbook correction.
+**CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-08.** The Owner authorized [PR #25](https://github.com/chung6a8m/MyWHMS/pull/25) merge at reviewed HEAD `70489471ba345e4f7873d7a4cd306c3f9eca2e19` on the reported full local qualification, affected-suite regression and independent static review round 3, excluding hosted CI. All seven F25-02 cases and G-PARITY passed on the laptop. The [F25-02 closeout](#f25-02-parity-closeout) records full qualification at `8c9f6f69`; the [F25-03 follow-up](#f25-03-transfer-workbook) records affected-suite qualification at `07437021`, not another 22-group run. See the [Owner-accepted closeout and merge provenance](evidence/WHMS-06A-CLOSEOUT.md). G-DEPLOY remains NOT_VERIFIED.
 
 The initial cross-module qualification covered the golden scenario and the first parity outputs. The original qualification tested application and fixtures at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The original closeout commit `25e9f5bdd2055f313a5750051490936ba163dfd1` changes only documentation relative to that tested revision. Hosted CI is outside this laptop closeout.
 
