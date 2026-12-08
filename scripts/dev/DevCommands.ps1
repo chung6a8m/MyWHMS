@@ -1,0 +1,241 @@
+function Assert-Initialized($Dev) {
+    if (!$Dev.State.Database -or !$Dev.State.Release) { throw 'Run Initialize-Dev.ps1 before using this workspace.' }
+}
+
+function Assert-NoPending($Dev) {
+    if ($Dev.State.Pending) { throw "Recovery required for $($Dev.State.Pending.Action). Run Get-DevStatus.ps1 and consult the recovery guide." }
+}
+
+function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '') {
+    $Dev.State.Pending = @{
+        Action = $Action; Candidate = $Candidate; Release = $Release.Id
+        SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; StartedUtc = [DateTime]::UtcNow.ToString('o')
+    }
+    Save-DevWorkspace $Dev
+}
+
+function Complete-DevTransition($Dev, $Database, $Release) {
+    if ($Database.Id -notin @($Dev.State.Databases | ForEach-Object { $_.Id })) { $Dev.State.Databases += $Database }
+    $receipt = @{ AtUtc = [DateTime]::UtcNow.ToString('o'); PreviousDatabase = $Dev.State.Database
+        PreviousRelease = $Dev.State.Release; Operation = $Dev.State.Pending; Database = $Database
+        Release = $Release.Id; Commit = $Release.Commit; Migrations = $Release.Migrations }
+    $Dev.State.Database = $Database
+    $Dev.State.Release = $Release.Id
+    $Dev.State.Last = 'STOPPED'
+    $Dev.State.Transition = $receipt
+    $Dev.State.Pending = $null
+    Save-DevWorkspace $Dev
+    Write-DevJson (Get-DevFolder $Dev 'state/last-transition.json') $receipt
+}
+
+function Initialize-Workspace($Dev, $Options) {
+    if (!$Dev.State) {
+        Assert-Name $Options.Instance
+        Assert-Name $Options.Database
+        Assert-PortFree $Options.Port
+        if ($Options.Instance -in (Get-LocalInstances)) { throw 'LocalDB name already in use. Set a different -Instance.' }
+        $Dev.State = [ordered]@{
+            Version = $script:WorkspaceVersion; Root = $Dev.Root; Repository = $script:Repository
+            Owner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            Id = [guid]::NewGuid().ToString('N'); Instance = $Options.Instance; DatabaseBase = $Options.Database
+            Port = $Options.Port; Registration = $null; Release = $null; Database = $null
+            Databases = @(); Last = 'NOT_INITIALIZED'; Process = $null; Pending = $null; Transition = $null; LastActionUtc = $null
+        }
+        Save-DevWorkspace $Dev
+    }
+    foreach ($key in 'Instance','Database','Port') {
+        $existing = if ($key -eq 'Database') { $Dev.State.DatabaseBase } else { $Dev.State[$key] }
+        if ($Options.Specified.ContainsKey($key) -and $Options[$key] -ne $existing) {
+            throw "Workspace already has a different $key. Choose another workspace."
+        }
+    }
+    Assert-NoPending $Dev
+    if ($Dev.State.Release -and !$Options.Update) { return Get-WorkspaceStatus $Dev }
+    if (Get-ManagedProcess $Dev) { throw 'Run Stop-Dev.ps1 before updating.' }
+    Assert-PortFree $Dev.State.Port
+    $node = $Options.NodeDirectory
+    if (!$node -and $Dev.State.Release) { $node = (Get-Release $Dev $Dev.State.Release).Toolchain.NodeDirectory }
+    $release = New-DevRelease $Dev $node
+    if ($Dev.State.Database) {
+        Start-LocalOwner $Dev
+        Assert-Database $Dev $Dev.State.Database
+        Assert-Schema $Dev $Dev.State.Database $release -AllowSubset
+        $backup = New-DevBackup $Dev 'BeforeUpdate'
+        $database = $Dev.State.Database
+        Set-DevPending $Dev 'Update' $database $release $backup.Id
+    } else {
+        $database = New-DatabaseIdentity $Dev -Initial
+        Set-DevPending $Dev 'Initialize' $database $release
+        New-LocalOwner $Dev
+        New-DevDatabase $Dev $database
+    }
+    Invoke-DevMigration $Dev $database $release
+    Test-DevCandidate $Dev $database $release
+    Stop-LocalOwner $Dev
+    Complete-DevTransition $Dev $database $release
+    Get-WorkspaceStatus $Dev
+}
+
+function Start-Workspace($Dev, [switch]$NoBrowser) {
+    Assert-NoPending $Dev
+    Assert-Initialized $Dev
+    $release = Get-Release $Dev $Dev.State.Release -Verify
+    $app = Get-ManagedProcess $Dev
+    if (!$app) { Assert-PortFree $Dev.State.Port }
+    Start-LocalOwner $Dev
+    try {
+        if ($app) {
+            Assert-Database $Dev $Dev.State.Database
+            Assert-Schema $Dev $Dev.State.Database $release
+            if (!(Test-DevHttp $Dev $app $Dev.State.Port)) { throw 'Existing application is not ready. Inspect logs and Stop before retrying.' }
+        } else { Start-TrialProcess $Dev $Dev.State.Database $release $Dev.State.Port }
+        $Dev.State.Last = 'READY'
+        $Dev.State.LastActionUtc = [DateTime]::UtcNow.ToString('o')
+        Save-DevWorkspace $Dev
+    } catch {
+        $cause = $_
+        if (!$app) {
+            try { Stop-TrialProcess $Dev; Stop-LocalOwner $Dev }
+            catch { Write-Warning "Could not stop failed trial start: $($_.Exception.Message)" }
+        }
+        $Dev.State.Last = 'FAILED'
+        Save-DevWorkspace $Dev
+        throw $cause
+    }
+    if (!$NoBrowser) { Start-Process (Get-TrialUrl $Dev) }
+    Get-WorkspaceStatus $Dev
+}
+
+function Get-WorkspaceStatus($Dev) {
+    if (!$Dev) { return [pscustomobject]@{ Status = 'NOT_INITIALIZED' } }
+    $state = $Dev.State
+    $app = Get-ManagedProcess $Dev
+    $sql = Get-LocalRunning $Dev
+    $status = 'NOT_INITIALIZED'
+    $release = $null
+    $schema = $null
+    $connectivity = if ($sql) { 'UNKNOWN' } else { 'STOPPED' }
+    $size = $null
+    $problem = $null
+    if ($state.Release) {
+        $status = 'STOPPED'
+        try { $release = Get-Release $Dev $state.Release }
+        catch { $status = 'FAILED'; $problem = $_.Exception.Message }
+    }
+    if ($state.Database) {
+        try {
+            $paths = Get-DatabasePaths $Dev $state.Database
+            $size = [long]((Get-Item -LiteralPath @($paths.Mdf,$paths.Ldf) | Measure-Object Length -Sum).Sum)
+            if ($sql) {
+                Assert-Database $Dev $state.Database
+                $connectivity = 'CONNECTED'
+                if ($release) { Assert-Schema $Dev $state.Database $release; $schema = 'CURRENT' }
+            }
+        } catch {
+            $problem = $_.Exception.Message
+            $status = 'DEGRADED'
+        }
+    }
+    if ($app) {
+        if ($schema -eq 'CURRENT' -and (Test-DevHttp $Dev $app $state.Port)) { $status = 'READY' }
+        elseif ($state.Last -eq 'STARTING') { $status = 'STARTING' }
+        else { $status = 'DEGRADED' }
+    } elseif ($state.Last -in @('READY', 'STARTING', 'FAILED')) {
+        $status = 'FAILED'
+        if (!$problem) { $problem = 'Last start failed or its recorded process has exited. Inspect logs.' }
+    }
+    if ($state.Pending) { $status = 'RECOVERY_REQUIRED' }
+    $backup = Get-DevBackups $Dev | Sort-Object Utc -Descending | Select-Object -First 1
+    [pscustomobject]@{
+        Status = $status; Workspace = $Dev.Root; WorkspaceId = $state.Id
+        Url = Get-TrialUrl $Dev; Release = $state.Release; RuntimeCommit = if ($release) { $release.Commit }
+        RepositoryHead = Get-DevHead; RuntimeVersion = if ($release) { $release.Toolchain.Runtime }
+        Pid = if ($app) { $app.Id }; StartedUtc = if ($app) { $app.StartTime.ToUniversalTime().ToString('o') }
+        Instance = $state.Instance; LocalDbRunning = $sql; Database = if ($state.Database) { $state.Database.Name }
+        DatabaseId = if ($state.Database) { $state.Database.Id }; SqlConnectivity = $connectivity; Schema = $schema
+        DatabaseBytes = $size; RuntimeBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'runtime')
+        LogBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'logs'); BackupBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'backups')
+        LatestBackup = if ($backup) { $backup.Id }; LatestBackupUtc = if ($backup) { $backup.Utc }
+        Pending = $state.Pending; LastActionUtc = $state.LastActionUtc; Problem = $problem; Logs = Get-DevFolder $Dev 'logs'
+    }
+}
+
+function Stop-Workspace($Dev, [switch]$Force) {
+    Stop-TrialProcess $Dev -Force:$Force
+    if ($Dev.State.Registration) { Stop-LocalOwner $Dev }
+    $Dev.State.Last = 'STOPPED'
+    $Dev.State.LastActionUtc = [DateTime]::UtcNow.ToString('o')
+    Save-DevWorkspace $Dev
+    Get-WorkspaceStatus $Dev
+}
+
+function Invoke-WorkspaceRestore($Dev, $Options) {
+    Assert-Initialized $Dev
+    $release = Get-Release $Dev $Dev.State.Release -Verify
+    Start-LocalOwner $Dev
+    $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
+    if ($Dev.State.Pending -and !$Options.Recover) { Assert-NoPending $Dev }
+    Stop-TrialProcess $Dev
+    $safety = New-DevBackup $Dev 'BeforeRestore'
+    $database = New-DatabaseIdentity $Dev
+    Set-DevPending $Dev 'Restore' $database $release $safety.Id $backup.Id
+    Restore-DevCandidate $Dev $backup $database $release
+    Test-DevCandidate $Dev $database $release
+    Stop-LocalOwner $Dev
+    Complete-DevTransition $Dev $database $release
+    if ($Options.Start) { Start-Workspace $Dev -NoBrowser }
+    else { Get-WorkspaceStatus $Dev }
+}
+
+function Invoke-WorkspaceReset($Dev, $Options) {
+    Assert-NoPending $Dev
+    Assert-Initialized $Dev
+    $database = $Dev.State.Database
+    $description = "Prepare an empty migrated database; preserve '$($database.Name)', its uploads and all backups in '$($Dev.Root)'."
+    if ($Options.DryRun) { return $description }
+    Write-Host $description
+    $confirm = $Options.ConfirmDatabase
+    if (!$confirm) { $confirm = Read-Host "Type $($database.Name) to continue" }
+    if ($confirm -cne $database.Name) { throw 'Reset cancelled: database name did not match.' }
+    $release = Get-Release $Dev $Dev.State.Release -Verify
+    Start-LocalOwner $Dev
+    Stop-TrialProcess $Dev
+    $backup = New-DevBackup $Dev 'BeforeReset'
+    $candidate = New-DatabaseIdentity $Dev
+    Set-DevPending $Dev 'Reset' $candidate $release $backup.Id
+    Assert-FreeSpace $Dev 256MB
+    New-DevDatabase $Dev $candidate
+    Invoke-DevMigration $Dev $candidate $release
+    Test-DevCandidate $Dev $candidate $release
+    Stop-LocalOwner $Dev
+    Complete-DevTransition $Dev $candidate $release
+    Get-WorkspaceStatus $Dev
+}
+
+function Invoke-DevCommand {
+    param([string]$Command, [string]$Workspace, [hashtable]$Options = @{})
+    $dev = Enter-DevWorkspace $Workspace -Create:($Command -eq 'Initialize')
+    if (!$dev) {
+        if ($Command -in @('Status','Stop')) { return Get-WorkspaceStatus }
+        throw 'Workspace is not initialized. Run Initialize-Dev.ps1.'
+    }
+    try {
+        switch ($Command) {
+            'Initialize' { Initialize-Workspace $dev $Options }
+            'Start' { Start-Workspace $dev -NoBrowser:$Options.NoBrowser }
+            'Stop' { Stop-Workspace $dev -Force:$Options.Force }
+            'Status' { Get-WorkspaceStatus $dev }
+            'Backup' {
+                Assert-NoPending $dev
+                Assert-Initialized $dev
+                if (Get-ManagedProcess $dev) { throw 'Run Stop-Dev.ps1 before Backup-Dev.ps1 to quiesce database and uploads.' }
+                Start-LocalOwner $dev
+                try { New-DevBackup $dev 'Manual' } finally { Stop-LocalOwner $dev }
+            }
+            'Restore' { Invoke-WorkspaceRestore $dev $Options }
+            'Reset' { Invoke-WorkspaceReset $dev $Options }
+            'Seed' { Invoke-WorkspaceSeed $dev $Options }
+            default { throw 'Unknown trial command.' }
+        }
+    } finally { $dev.Lock.Dispose() }
+}

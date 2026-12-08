@@ -1,0 +1,260 @@
+function Get-DevToolchain([string]$NodeDirectory) {
+    foreach ($command in 'git', 'dotnet', 'node', 'npm.cmd', 'SqlLocalDB', 'sqlcmd') {
+        if (!(Get-Command $command -ErrorAction SilentlyContinue)) { throw "Required tool '$command' is missing from PATH." }
+    }
+    $sdk = (Read-DevJson (Join-Path $script:Repository 'global.json')).sdk.version
+    $node = (Get-Content -Raw -LiteralPath (Join-Path $script:Repository '.node-version')).Trim()
+    $project = Join-Path $script:Repository 'src/MyWHMS.Web'
+    $projectXml = [xml](Get-Content -Raw -LiteralPath (Join-Path $project 'MyWHMS.Web.csproj'))
+    $runtime = $projectXml.SelectSingleNode('//RuntimeFrameworkVersion').InnerText
+    $npm = (Read-DevJson (Join-Path $project 'package.json')).engines.npm
+    $actualSdk = Invoke-DevNative dotnet @('--version')
+    $actualNode = Invoke-DevNative node @('--version')
+    $actualNpm = Invoke-DevNative npm.cmd @('--version')
+    if ($actualSdk -ne $sdk -or $actualNode -ne "v$node" -or $actualNpm -ne $npm) {
+        throw "Required SDK/Node/npm: $sdk / $node / $npm. Found $actualSdk / $actualNode / $actualNpm. Use -NodeDirectory for a pinned Node/npm installation."
+    }
+    $null = Assert-DotNetRuntime $runtime
+    $local = Invoke-DevNative SqlLocalDB @('versions')
+    if (!$local) { throw 'Install SQL Server Express LocalDB.' }
+    [ordered]@{ Sdk = $sdk; Runtime = $runtime; Node = $node; Npm = $npm; NodeDirectory = $NodeDirectory
+        PowerShell = $PSVersionTable.PSVersion.ToString(); LocalDb = @($local | Where-Object { $_ }) }
+}
+
+function Assert-DotNetRuntime([string]$Version) {
+    $dotnet = (Get-Command dotnet -CommandType Application).Source
+    $runtimes = Invoke-DevNative $dotnet @('--list-runtimes')
+    foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.AspNetCore.App') {
+        if (!($runtimes -match "^$([regex]::Escape($framework)) $([regex]::Escape($Version)) \[")) {
+            throw "Install exact $framework runtime $Version."
+        }
+    }
+    $dotnet
+}
+
+function New-DevRelease($Dev, [string]$NodeDirectory) {
+    Push-Location -LiteralPath $script:Repository
+    $originalPath = $env:PATH
+    try {
+        if ($NodeDirectory) {
+            $NodeDirectory = [IO.Path]::GetFullPath($NodeDirectory)
+            if (!(Test-Path -LiteralPath (Join-Path $NodeDirectory 'node.exe')) -or
+                !(Test-Path -LiteralPath (Join-Path $NodeDirectory 'npm.cmd'))) { throw 'NodeDirectory must contain node.exe and npm.cmd.' }
+            $env:PATH = "$NodeDirectory;$originalPath"
+        }
+        $toolchain = Get-DevToolchain $NodeDirectory
+        $head = Get-DevHead
+        if (Invoke-DevNative git @('status', '--porcelain', '--untracked-files=normal')) {
+            throw 'Commit source changes and put aside untracked files before building a SHA-bound trial release.'
+        }
+        Assert-FreeSpace $Dev 2GB
+        $id = [guid]::NewGuid().ToString('N')
+        $folder = Get-DevFolder $Dev "runtime/$id" -Create
+        $publish = Join-Path $folder 'published'
+        $project = Join-Path $script:Repository 'src/MyWHMS.Web/MyWHMS.Web.csproj'
+        $log = Join-Path $folder 'build.log'
+        Write-Host "Building $head. Build log: $log"
+        dotnet restore MyWHMS.slnx --locked-mode --tl:off *> $log
+        if ($LASTEXITCODE -ne 0) { throw "Locked NuGet restore failed. See $log." }
+        dotnet build MyWHMS.slnx -c Release --no-restore --tl:off *>> $log
+        if ($LASTEXITCODE -ne 0) { throw "Release build (including npm ci and Serenity generation) failed. See $log." }
+        & (Join-Path $script:Repository 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
+        dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish *>> $log
+        if ($LASTEXITCODE -ne 0) { throw "Release publish failed. See $log." }
+        if ((Get-DevHead) -ne $head -or (Invoke-DevNative git @('status', '--porcelain', '--untracked-files=normal'))) {
+            throw "Source or generated tracked artifacts changed while building. See $log and git status."
+        }
+        foreach ($item in 'MyWHMS.Web.dll', 'appsettings.Development.json', 'wwwroot/esm/Modules/Membership/Account/Login/LoginPage.js') {
+            if (!(Test-Path -LiteralPath (Join-Path $publish $item) -PathType Leaf)) { throw "Publish output is missing $item." }
+        }
+        $migrations = @(Get-ChildItem -LiteralPath (Join-Path $script:Repository 'src/MyWHMS.Web/Migrations/DefaultDB') -Filter '*.cs' |
+            Select-String -Pattern '\bMigrationKey\((\d{8}_\d{4})' -AllMatches |
+            ForEach-Object { foreach ($match in $_.Matches) { $match.Groups[1].Value.Replace('_', '') + '00' } } |
+            Sort-Object)
+        if (!$migrations.Count -or @($migrations | Sort-Object -Unique).Count -ne $migrations.Count) {
+            throw 'Could not derive a unique migration contract from the checked-in source.'
+        }
+        $release = [ordered]@{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head; BuiltUtc = [DateTime]::UtcNow.ToString('o')
+            Toolchain = $toolchain; Migrations = $migrations; Files = @(Get-DevInventory $publish) }
+        Write-DevJson (Join-Path $folder 'release.json') $release
+        $release
+    } finally {
+        $env:PATH = $originalPath
+        Pop-Location
+    }
+}
+
+function Get-TrialUrl($Dev, [int]$Port = $Dev.State.Port) { "http://localhost:$Port" }
+
+function Get-TrialEnvironment($Dev, $Database) {
+    $paths = Get-DatabasePaths $Dev $Database
+    $overrides = @{}
+    foreach ($name in [Environment]::GetEnvironmentVariables().Keys) {
+        if ($name -match '^(ASPNETCORE_|DOTNET_|COREHOST_|CORECLR_|Data[:_]|ConnectionStrings[:_]|Kestrel[:_]|URLs$|HTTP_PORTS$|HTTPS_PORTS$|LaptopTrial[:_]|StartNodeScripts$|ClamAV[:_]|SmtpSettings[:_]|UploadSettings[:_]|DataProtection[:_]|UseForwardedHeaders$|Logging[:_]|EnvironmentSettings[:_]|BackgroundJobs[:_])') {
+            $overrides[$name] = $null
+        }
+    }
+    $overrides['DOTNET_ENVIRONMENT'] = 'Development'
+    $overrides['ASPNETCORE_ENVIRONMENT'] = 'Development'
+    $overrides['Data__Default__ConnectionString'] = "Server=(localdb)\$($Dev.State.Instance);Initial Catalog=$($Database.Name);Integrated Security=true;Encrypt=false;TrustServerCertificate=true;Connect Timeout=5"
+    $overrides['Data__Default__ProviderName'] = 'Microsoft.Data.SqlClient'
+    $overrides['StartNodeScripts'] = ''
+    $overrides['ClamAV__Enabled'] = 'false'
+    $overrides['Logging__LogLevel__Default'] = 'Warning'
+    $overrides['Logging__LogLevel__Serenity.Data'] = 'Warning'
+    $overrides['UploadSettings__Path'] = $paths.Upload
+    $overrides['SmtpSettings__PickupPath'] = Get-DevFolder $Dev "data/$($Database.Id)/mail" -Create
+    $overrides['DataProtection__FolderPath'] = Get-DevFolder $Dev 'state/keys' -Create
+    $overrides
+}
+
+function Get-ManagedProcess($Dev) {
+    $record = $Dev.State.Process
+    if (!$record) { return }
+    Assert-Id $record.Token
+    $criterion = if ($record.Pid) { "ProcessId = $([int]$record.Pid)" } else { "Name = 'dotnet.exe'" }
+    $processes = @(Get-CimInstance Win32_Process -Filter $criterion | Where-Object {
+        $_.ExecutablePath -eq $record.Executable -and $_.CommandLine -and
+        $_.CommandLine.EndsWith("--LaptopTrial:LifetimeToken=$($record.Token)", [StringComparison]::Ordinal)
+    })
+    if ($processes.Count -gt 1) { throw 'Ambiguous trial process identity. Inspect the workspace.' }
+    if (!$processes.Count) { return }
+    $process = Get-Process -Id $processes[0].ProcessId -ErrorAction SilentlyContinue
+    if ($process -and (!$record.StartTicks -or $process.StartTime.ToUniversalTime().Ticks -eq $record.StartTicks)) {
+        $null = $process.Handle
+        if (!$process.HasExited -and
+            [Math]::Abs(($process.StartTime - $processes[0].CreationDate).TotalMilliseconds) -lt 20) { $process }
+    }
+}
+
+function Assert-PortFree([int]$Port) {
+    if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $Port) {
+        throw "Port $Port is occupied. Stop its owner separately or initialize with another -Port."
+    }
+}
+
+function Get-ProbePort {
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    try {
+        $listener.Start()
+        $listener.LocalEndpoint.Port
+    } finally { $listener.Stop() }
+}
+
+function Test-DevHttp($Dev, $Process, [int]$Port) {
+    if (!$Process -or $Process.HasExited) { return $false }
+    $client = [Net.Http.HttpClientHandler]::new()
+    $client.AllowAutoRedirect = $false
+    $client.UseProxy = $false
+    $http = [Net.Http.HttpClient]::new($client)
+    $http.Timeout = [TimeSpan]::FromSeconds(2)
+    $http.BaseAddress = [uri](Get-TrialUrl $Dev $Port)
+    try {
+        $login = $http.GetAsync('/Account/Login/').GetAwaiter().GetResult()
+        $asset = $http.GetAsync('/esm/Modules/Membership/Account/Login/LoginPage.js').GetAwaiter().GetResult()
+        $dashboard = $http.GetAsync('/').GetAwaiter().GetResult()
+        if ($Process.HasExited -or [int]$login.StatusCode -ne 200 -or [int]$asset.StatusCode -ne 200 -or
+            $asset.Content.Headers.ContentType.MediaType -notin @('text/javascript', 'application/javascript') -or
+            [int]$dashboard.StatusCode -ne 302 -or "$($dashboard.Headers.Location)" -notmatch '/Account/Login/') { return $false }
+        $listeners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+        $listeners.Count -gt 0 -and !@($listeners | Where-Object {
+            $_.OwningProcess -ne $Process.Id -or $_.LocalAddress -notin '127.0.0.1','::1'
+        }).Count
+    } catch [System.Net.Http.HttpRequestException], [System.Threading.Tasks.TaskCanceledException] { $false }
+    finally { $http.Dispose() }
+}
+
+function Get-TrialLaunch($Dev, $Database, $Release) {
+    @{
+        FilePath = Assert-DotNetRuntime $Release.Toolchain.Runtime
+        WorkingDirectory = Get-ReleaseFolder $Dev $Release
+        PassThru = $true
+        WindowStyle = 'Hidden'
+        Environment = Get-TrialEnvironment $Dev $Database
+    }
+}
+
+function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
+    Assert-PortFree $Port
+    Assert-Database $Dev $Database
+    Assert-Schema $Dev $Database $Release
+    $launch = Get-TrialLaunch $Dev $Database $Release
+    $log = Get-DevFolder $Dev 'logs' -Create
+    $token = [guid]::NewGuid().ToString('N')
+    $Dev.State.Process = @{ Token = $token; Pid = $null; StartTicks = $null; Executable = $launch.FilePath; Port = $Port }
+    $Dev.State.Last = 'STARTING'
+    Save-DevWorkspace $Dev
+    $process = Start-Process @launch -RedirectStandardOutput (Join-Path $log 'application.log') -RedirectStandardError (Join-Path $log 'application-error.log') -ArgumentList @('MyWHMS.Web.dll', '--urls', (Get-TrialUrl $Dev $Port), "--LaptopTrial:LifetimeToken=$token")
+    try {
+        $Dev.State.Process.Pid = $process.Id
+        $Dev.State.Process.StartTicks = $process.StartTime.ToUniversalTime().Ticks
+        Save-DevWorkspace $Dev
+        $deadline = [Diagnostics.Stopwatch]::StartNew()
+        while ($deadline.Elapsed.TotalSeconds -lt 40 -and !$process.HasExited) {
+            if (Test-DevHttp $Dev $process $Port) {
+                $Dev.State.Last = 'READY'
+                Save-DevWorkspace $Dev
+                return
+            }
+            Start-Sleep -Milliseconds 300
+        }
+        throw "Application exited or failed the HTTP readiness checks. Inspect $log."
+    } catch {
+        $Dev.State.Last = 'FAILED'
+        Save-DevWorkspace $Dev
+        throw
+    }
+}
+
+function Stop-TrialProcess($Dev, [switch]$Force) {
+    $process = Get-ManagedProcess $Dev
+    if ($process) {
+        if ($Force) {
+            Write-Warning 'Force-stopping the verified trial process can interrupt transactions.'
+            $process.Kill()
+        } else {
+            try {
+                $event = [Threading.EventWaitHandle]::OpenExisting("Local\MyWhmsTrial-$($Dev.State.Process.Token)")
+                try { $null = $event.Set() } finally { $event.Dispose() }
+            } catch [Threading.WaitHandleCannotBeOpenedException] {
+                if (!$process.HasExited) { throw 'Shutdown signal is unavailable. Retry or explicitly use Stop-Dev.ps1 -Force.' }
+            }
+        }
+        if (!$process.WaitForExit(12000)) { throw 'Trial process did not stop. Retry or explicitly use Stop-Dev.ps1 -Force.' }
+    }
+    $Dev.State.Process = $null
+    Save-DevWorkspace $Dev
+}
+
+function Stop-LocalOwner($Dev) {
+    if (!(Get-LocalRunning $Dev)) { return }
+    Start-LocalOwner $Dev
+    $registered = @($Dev.State.Databases | ForEach-Object { $_.Name })
+    if ($Dev.State.Pending -and $Dev.State.Pending.Candidate) { $registered += $Dev.State.Pending.Candidate.Name }
+    $foreign = @(Invoke-DevSql $Dev master 'SELECT name FROM sys.databases WHERE database_id > 4;' |
+        Where-Object { $_ -notin $registered })
+    if ($foreign.Count) { throw "Leaving LocalDB running because it contains unregistered databases: $($foreign -join ', ')." }
+    $null = Invoke-DevNative SqlLocalDB @('stop', $Dev.State.Instance, '-i')
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while ((Get-LocalRunning $Dev) -and $timer.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 200 }
+    if (Get-LocalRunning $Dev) { throw 'LocalDB still exposes a pipe after Stop. Check for active connections.' }
+}
+
+function Invoke-DevMigration($Dev, $Database, $Release) {
+    Assert-Database $Dev $Database
+    $launch = Get-TrialLaunch $Dev $Database $Release
+    $log = Get-DevFolder $Dev 'logs' -Create
+    $operation = Start-Process @launch -ArgumentList @('MyWHMS.Web.dll', 'migrate') -RedirectStandardOutput (Join-Path $log 'migration.log') -RedirectStandardError (Join-Path $log 'migration-error.log')
+    if (!$operation.WaitForExit(180000)) {
+        $operation.Kill()
+        $null = $operation.WaitForExit(5000)
+        throw "Migration exceeded its time limit. Inspect $log and the pending operation."
+    }
+    if ($operation.ExitCode -ne 0) { throw "Native migrations failed; inspect $log and the pending operation." }
+    Assert-Schema $Dev $Database $Release
+}
+
+function Test-DevCandidate($Dev, $Database, $Release) {
+    Start-TrialProcess $Dev $Database $Release (Get-ProbePort)
+    Stop-TrialProcess $Dev
+}

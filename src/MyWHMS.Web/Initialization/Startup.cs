@@ -43,6 +43,12 @@ public partial class Startup
         });
 
         var dpBuilder = services.AddDataProtection();
+        if (LaptopTrialToken() is { } trialToken && OperatingSystem.IsWindows())
+        {
+            services.AddHostedService(sp => new LaptopTrialLifetime(trialToken,
+                sp.GetRequiredService<IHostApplicationLifetime>()));
+            dpBuilder.ProtectKeysWithDpapi().SetApplicationName("MyWHMS.LaptopTrial");
+        }
         if (Configuration["DataProtection:FolderPath"] is string { Length: > 0 } dpFolder)
         {
             var dpDirInfo = new System.IO.DirectoryInfo(System.IO.Path.Combine(HostEnvironment.ContentRootPath, dpFolder));
@@ -163,7 +169,16 @@ public partial class Startup
             endpoints.MapControllers();
         });
 
-        app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
+        if (LaptopTrialToken() is null)
+            app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
+    }
+
+    private string LaptopTrialToken()
+    {
+        if (!HostEnvironment.IsDevelopment() || !OperatingSystem.IsWindows())
+            return null;
+        var token = Configuration["LaptopTrial:LifetimeToken"];
+        return Guid.TryParseExact(token, "N", out _) ? token : null;
     }
 
     public static void RegisterDataProviders()
