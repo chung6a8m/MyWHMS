@@ -47,7 +47,12 @@ try {
     const classifications = page.getByRole("table", { name: "Số lượng đặt hàng theo phân loại đối tác" });
     const caseOrder = classifications.getByRole("row").filter({ hasText: "Nhóm nhà cung cấp" }).filter({ hasText: "06A reporting case" });
     await caseOrder.getByRole("cell", { name: "0,250001", exact: true }).waitFor();
-    assert.equal(await classifications.getByRole("rowheader", { name: "05B Customer category", exact: true }).count(), 1);
+    const customerCategory = classifications.getByRole("row")
+        .filter({ has: page.getByRole("rowheader", { name: "05B Customer category", exact: true }) })
+        .filter({ has: page.getByRole("cell", { name: "Đã xác nhận", exact: true }) })
+        .filter({ has: page.getByRole("cell", { name: "05B reporting each", exact: true }) });
+    assert.equal(await customerCategory.count(), 1);
+    await customerCategory.getByRole("cell", { name: "6,543182", exact: true }).waitFor();
     pass("06A browser dashboard localizes the classification table and preserves the exact order-unit quantity");
     await verifyRecentOrderLinks("vi-VN", [
         "Các dòng đơn mua đã xác nhận gần đây", "Các dòng đơn bán đã xác nhận gần đây"
