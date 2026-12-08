@@ -35,7 +35,13 @@ function Assert-DotNetRuntime([string]$Version) {
 function New-DevRelease($Dev, [string]$NodeDirectory) {
     Push-Location -LiteralPath $script:Repository
     $originalPath = $env:PATH
+    $buildLock = $null
     try {
+        $gitDirectory = Invoke-DevNative git @('rev-parse', '--absolute-git-dir')
+        $buildLockPath = Join-Path $gitDirectory 'mywhms-trial-build.lock'
+        Assert-PlainPath $buildLockPath
+        try { $buildLock = [IO.File]::Open($buildLockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
+        catch [IO.IOException] { throw 'Another trial workspace is building this checkout. Retry when its build finishes.' }
         if ($NodeDirectory) {
             $NodeDirectory = [IO.Path]::GetFullPath($NodeDirectory)
             if (!(Test-Path -LiteralPath (Join-Path $NodeDirectory 'node.exe')) -or
@@ -50,6 +56,7 @@ function New-DevRelease($Dev, [string]$NodeDirectory) {
         Assert-FreeSpace $Dev 2GB
         $id = [guid]::NewGuid().ToString('N')
         $folder = Get-DevFolder $Dev "runtime/$id" -Create
+        Write-DevJson (Join-Path $folder 'build.json') @{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head }
         $publish = Join-Path $folder 'published'
         $project = Join-Path $script:Repository 'src/MyWHMS.Web/MyWHMS.Web.csproj'
         $log = Join-Path $folder 'build.log'
@@ -79,6 +86,7 @@ function New-DevRelease($Dev, [string]$NodeDirectory) {
         Write-DevJson (Join-Path $folder 'release.json') $release
         $release
     } finally {
+        if ($buildLock) { $buildLock.Dispose() }
         $env:PATH = $originalPath
         Pop-Location
     }
@@ -187,26 +195,27 @@ function Start-TrialProcess($Dev, $Database, $Release, [int]$Port) {
     Save-DevWorkspace $Dev
     $start = [Diagnostics.ProcessStartInfo]::new($launch.FilePath)
     $start.WorkingDirectory = $launch.WorkingDirectory
-    $start.UseShellExecute = $false
-    $start.CreateNoWindow = $true
-    $start.RedirectStandardInput = $true
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    foreach ($entry in $launch.Environment.GetEnumerator()) {
-        if ($null -eq $entry.Value) { $null = $start.Environment.Remove($entry.Key) }
-        else { $start.Environment[$entry.Key] = $entry.Value }
-    }
-    $start.Environment['LaptopTrial__LogDirectory'] = $log
+    $start.UseShellExecute = $true
+    $start.WindowStyle = 'Hidden'
     foreach ($argument in @('MyWHMS.Web.dll', '--urls', (Get-TrialUrl $Dev $Port), "--LaptopTrial:LifetimeToken=$token")) {
         $start.ArgumentList.Add($argument)
     }
-    $process = [Diagnostics.Process]::Start($start)
+    $launch.Environment['LaptopTrial__LogDirectory'] = $log
+    $original = @{}
     try {
-        # The app owns its log files. Dedicated pipes prevent it from keeping the caller's
-        # console or pipeline open when that PowerShell exits.
-        $process.StandardInput.Close()
-        $process.StandardOutput.Close()
-        $process.StandardError.Close()
+        # ShellExecute detaches the app from a caller whose PowerShell streams are piped.
+        # Apply this launch's environment only while creating the Windows process.
+        foreach ($entry in $launch.Environment.GetEnumerator()) {
+            $original[$entry.Key] = [Environment]::GetEnvironmentVariable($entry.Key)
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value)
+        }
+        $process = [Diagnostics.Process]::Start($start)
+    } finally {
+        foreach ($entry in $original.GetEnumerator()) {
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value)
+        }
+    }
+    try {
         $Dev.State.Process.Pid = $process.Id
         $Dev.State.Process.StartTicks = $process.StartTime.ToUniversalTime().Ticks
         Save-DevWorkspace $Dev
@@ -249,6 +258,7 @@ function Stop-TrialProcess($Dev, [switch]$Force) {
 
 function Stop-LocalOwner($Dev) {
     if (!(Get-LocalRunning $Dev)) { return }
+    Assert-NoMigrationProcess $Dev
     Start-LocalOwner $Dev
     $knownFiles = @{}
     foreach ($database in ($Dev.State.Databases + @($Dev.State['Candidates'] | Where-Object { $_ }))) {
@@ -277,7 +287,8 @@ function Invoke-DevMigration($Dev, $Database, $Release) {
     Assert-Database $Dev $Database
     $launch = Get-TrialLaunch $Dev $Database $Release
     $log = Get-DevFolder $Dev 'logs' -Create
-    $operation = Start-Process @launch -ArgumentList @('MyWHMS.Web.dll', 'migrate') -RedirectStandardOutput (Join-Path $log 'migration.log') -RedirectStandardError (Join-Path $log 'migration-error.log')
+    $assembly = Join-Path $launch.WorkingDirectory 'MyWHMS.Web.dll'
+    $operation = Start-Process @launch -ArgumentList @('"' + $assembly + '"', 'migrate') -RedirectStandardOutput (Join-Path $log 'migration.log') -RedirectStandardError (Join-Path $log 'migration-error.log')
     if (!$operation.WaitForExit(180000)) {
         $operation.Kill()
         $null = $operation.WaitForExit(5000)
@@ -285,6 +296,17 @@ function Invoke-DevMigration($Dev, $Database, $Release) {
     }
     if ($operation.ExitCode -ne 0) { throw "Native migrations failed; inspect $log and the pending operation." }
     Assert-Schema $Dev $Database $Release
+}
+
+function Assert-NoMigrationProcess($Dev) {
+    if (!$Dev.State.Pending) { return }
+    $id = $Dev.State.Pending.Release
+    Assert-Id $id
+    $assembly = Get-DevFolder $Dev "runtime/$id/published/MyWHMS.Web.dll"
+    $suffix = '"' + $assembly + '" migrate'
+    if (Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe'" | Where-Object {
+        $_.CommandLine -and $_.CommandLine.EndsWith($suffix, [StringComparison]::OrdinalIgnoreCase)
+    }) { throw 'A native migration for this release is still running. Wait before stopping or recovering.' }
 }
 
 function Test-DevCandidate($Dev, $Database, $Release) {

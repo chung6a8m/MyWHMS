@@ -287,8 +287,9 @@ function Get-Release($Dev, [string]$Id, [switch]$Verify) {
 
 function Get-DevDiskBytes([string]$Path) {
     if (!(Test-Path -LiteralPath $Path)) { return 0L }
-    $files = Get-ChildItem -LiteralPath $Path -File -Recurse -Force
-    [long](($files | Measure-Object Length -Sum).Sum ?? 0)
+    $files = @(Get-ChildItem -LiteralPath $Path -File -Recurse -Force)
+    if (!$files.Count) { return 0L }
+    [long]($files | Measure-Object Length -Sum).Sum
 }
 
 # Private implementation includes process transitions and data recovery.

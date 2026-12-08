@@ -176,6 +176,7 @@ function Stop-Workspace($Dev, [switch]$Force) {
 
 function Invoke-WorkspaceRestore($Dev, $Options) {
     Assert-Initialized $Dev
+    Assert-NoMigrationProcess $Dev
     $release = Get-Release $Dev $Dev.State.Release -Verify
     Start-LocalOwner $Dev
     $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
@@ -226,8 +227,13 @@ function Clear-WorkspaceArtifacts($Dev, $Options) {
         if ($Options.Id -eq $Dev.State.Release -or $Options.Id -in @($inventory | ForEach-Object { $_.Release })) {
             throw 'The release is active or referenced by a retained backup.'
         }
-        $null = Get-Release $Dev $Options.Id
         $folder = Get-DevFolder $Dev "runtime/$($Options.Id)"
+        $releaseFile = Join-Path $folder 'release.json'
+        if (Test-Path -LiteralPath $releaseFile) { $null = Get-Release $Dev $Options.Id }
+        else {
+            $stage = Read-DevJson (Join-Path $folder 'build.json')
+            if ($stage.Id -cne $Options.Id -or $stage.WorkspaceId -cne $Dev.State.Id) { throw 'Unregistered build stage.' }
+        }
     } else {
         $target = @($inventory | Where-Object Id -ceq $Options.Id)
         if ($target.Count -ne 1 -or $inventory.Count -lt 2) { throw 'Cannot remove an unregistered or sole backup.' }

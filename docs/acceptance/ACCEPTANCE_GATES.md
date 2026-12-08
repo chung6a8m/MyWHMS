@@ -19,6 +19,7 @@
 | G-I18N | vi/en, currency, invariant transport, UTC/business date |
 | G-REC | Restart, rollback, safe retry and independent reconciliation |
 | G-PARITY | Each mapped use case has observed source behavior, approved deviation, passing tests |
+| G-DEV-TRIAL | Windows laptop trial workflow, state preservation, verified backup and actual restore, controlled reset and update, business and resource checks. [WHMS-DEV-01 cases](WHMS-DEV-01.md). |
 | G-DEPLOY | Versioned native Linux deploy, production config/security, actual target host, 2 GiB app/support budget, offsite-only timed recovery/restore and rollback against approved Q-11 objectives; [WHMS-06B cases](WHMS-06B-ENTRY.md). NOT_VERIFIED until actual evidence and Owner acceptance; no go-live by implication. |
 
 A gate PASS needs actual evidence anchored to final HEAD and environment; NOT_VERIFIED, BLOCKED and NOT_APPLICABLE are distinct; explain each. Preserve failures. Never infer from a planned test.

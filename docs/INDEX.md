@@ -30,6 +30,7 @@
 - [WHMS-05C local verification and closeout](acceptance/WHMS-05C.md) and [attachments and Todo source mapping and entry cases](acceptance/WHMS-05C-ENTRY.md)
 - [WHMS-05R local qualification](acceptance/WHMS-05R.md), [finding dispositions and evidence](acceptance/evidence/WHMS-05R-REVIEW.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-05R-CLOSEOUT.md)
 - [WHMS-06A laptop qualification](acceptance/WHMS-06A.md), [entry cases](acceptance/WHMS-06A-ENTRY.md) [source parity trace](acceptance/WHMS-06A-PARITY.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-06A-CLOSEOUT.md)
+- [WHMS-DEV-01 laptop guide](guides/LAPTOP-TRIAL-GUIDE.md), [engineering contract](engineering/WHMS-DEV-01.md) and [G-DEV-TRIAL acceptance](acceptance/WHMS-DEV-01.md)
 
 ## WHMS-06B — production readiness design
 

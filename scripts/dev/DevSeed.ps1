@@ -4,6 +4,9 @@ function Invoke-TrialHttp($Session, [string]$Url, [string]$Path, $Body, [string]
     if (!$csrf) { throw 'Sign-in page did not issue a trial antiforgery cookie.' }
     $data = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 12 -Compress))
     $reply = Invoke-WebRequest -Uri $target -Method Post -WebSession $Session -NoProxy -SkipHttpErrorCheck -TimeoutSec 15 -Headers @{ 'X-CSRF-TOKEN' = [uri]::UnescapeDataString($csrf.Value) } -ContentType 'application/json; charset=utf-8' -Body $data
+    if (!$reply.Content -or $reply.Headers['Content-Type'] -notmatch 'application/json') {
+        throw "$Path returned HTTP $($reply.StatusCode) without a JSON service response."
+    }
     $response = $reply.Content | ConvertFrom-Json -AsHashtable
     if ($ExpectedError) {
         if (!$response['Error'] -or $response['Error']['Code'] -ne $ExpectedError) { throw "$Path did not return $ExpectedError." }
@@ -21,6 +24,8 @@ function Connect-TrialUser([string]$Url, [pscredential]$Credential) {
         Username = $Credential.UserName; Password = $Credential.GetNetworkCredential().Password
     }
     if (!$session.Cookies.GetCookies([uri]$Url)['.AspNetAuth']) { throw 'Trial authentication cookie was not returned.' }
+    # Serenity refreshes the antiforgery token when a view renders for the signed-in identity.
+    $null = Invoke-WebRequest "$Url/" -WebSession $session -NoProxy -TimeoutSec 15
     $session
 }
 
@@ -53,7 +58,7 @@ SELECT (SELECT COUNT(*) FROM dbo.Warehouse) + (SELECT COUNT(*) FROM dbo.Product)
     (SELECT COUNT(*) FROM dbo.PurchaseOrder) + (SELECT COUNT(*) FROM dbo.SalesOrder) +
     (SELECT COUNT(*) FROM dbo.WarehouseTransfer) + (SELECT COUNT(*) FROM dbo.StockCount) +
     (SELECT COUNT(*) FROM dbo.InventoryDocument) + (SELECT COUNT(*) FROM dbo.InventoryOperation) +
-    (SELECT COUNT(*) FROM dbo.Roles) + (SELECT COUNT(*) FROM dbo.UserWarehouseGrant);
+    (SELECT COUNT(*) FROM dbo.Roles);
 '@
         if ($empty -ne '0') { throw 'Demo seed requires empty business tables. Initialize a separate workspace or use controlled reset.' }
         $credentials = $Options.Credential
@@ -78,6 +83,19 @@ CREATE TABLE dbo.MyWhmsTrialSeed (Profile varchar(24) PRIMARY KEY, SeedVersion i
     Completed bit NOT NULL, Manifest nvarchar(max) NULL);
 INSERT dbo.MyWhmsTrialSeed (Profile, SeedVersion, Completed) VALUES ($(Quote-Sql $Options.Profile), 1, 0);
 "@
+        $operator = Invoke-DevSql $Dev $database.Name @"
+SELECT CONCAT(u.UserId, '|', CONVERT(int, CASE WHEN EXISTS (
+    SELECT 1 FROM dbo.UserWarehouseGrant g WHERE g.UserId = u.UserId AND g.AllWarehouses = 1
+) THEN 1 ELSE 0 END))
+FROM dbo.Users u WHERE u.Username = $(Quote-Sql $credentials.UserName.Trim()) AND u.IsActive = 1;
+"@
+        if ($operator -cnotmatch '^\d+\|[01]$') { throw 'Could not identify the authenticated trial administrator.' }
+        $actorId, $hasAll = $operator.Split('|')
+        if ($hasAll -eq '0') {
+            $null = Invoke-TrialHttp $session $url 'Services/WarehouseSecurity/UserWarehouseGrant/Create' @{
+                Entity = @{ UserId = [int]$actorId; AllWarehouses = $true }
+            }
+        }
         $manifest = Add-DemoData $Options.Profile $session $url $scopedCredentials
         Stop-TrialProcess $Dev
         $manifest.Facts = Get-DevBusinessFacts $Dev $database
