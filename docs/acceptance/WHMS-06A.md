@@ -1,6 +1,6 @@
 # WHMS-06A cross-module assurance
 
-**LOCAL VERIFIED — 2026-12-08.** All seven F25-02 cases and full G-PARITY passed on the laptop. See the [current closeout](#f25-02-parity-closeout) for the final candidate and evidence.
+**LOCAL VERIFIED — 2026-12-08.** All seven F25-02 cases and full G-PARITY passed on the laptop. The [F25-02 closeout](#f25-02-parity-closeout) records the full qualification. The [F25-03 follow-up](#f25-03-transfer-workbook) qualifies the subsequent transfer workbook correction.
 
 The initial cross-module qualification covered the golden scenario and the first parity outputs. The original qualification tested application and fixtures at `f73e0d9e56e36ef669a5eba4f3ab09e9aebf8c8c`, based on `main` at `5dc2a067a3ca1519dbbef50a38ecc0d0d2b70965`. The original closeout commit `25e9f5bdd2055f313a5750051490936ba163dfd1` changes only documentation relative to that tested revision. Hosted CI is outside this laptop closeout.
 
@@ -88,6 +88,29 @@ The locked candidate contained 563 publish files. The inventory suite recorded 1
 | ZIP checksum manifest | `B0C28F13F9EBAF8C92B8EF80D2C6B5470C1BF830C2875271AF0BD5B157E3F738` |
 
 All 1,055 entries were rehashed from the archive at `%LOCALAPPDATA%/MyWHMS/Evidence/06A-parity/WHMS-06A-G-PARITY-8c9f6f693a39-raw.zip`. The archive includes the candidate and baseline manifests, migration and runtime receipts, Chrome downloads and workbook inspection. The closeout commit changes documentation only relative to the tested candidate.
+
+## F25-03 transfer workbook
+
+**LOCAL VERIFIED — 2026-12-08** at 07437021cf0d9729dbf308b6480f4ed4eedc4817. The reviewed revision prepared a filtered workbook with dispatch state **In transit** at r3 and an effective **Posted** receipt at r4 after Receive committed between the header and history queries.
+
+The export rechecks every selected transfer revision and both warehouse IDs after reading receipt history. A changed selection returns the localized `InventoryDocumentRevisionConflict`, so the operator can reload and export again. The check uses ordinary reads and the existing grant validation while preserving the native list filters, sort order, row limit and transfer workflow lock order. [F25-03 finding](https://github.com/chung6a8m/MyWHMS/pull/25#discussion_r4835619846)
+
+| Deterministic LocalDB interleaving | Result |
+|---|---|
+| Read Dispatched r3, then commit Receive r4 before reading receipts | The first export requested retry. A fresh HTTP XLSX had a Received r4 dispatch row and a Posted r4 receipt row. |
+| Read Received r4, then commit ReverseReceipt r5 before reading receipts | The first export requested retry. A fresh HTTP XLSX had an In transit r5 dispatch row and the original r4 receipt marked Reversed. |
+
+The locked Release publish had 563 files. The full HTTP, SQL and Chrome acceptance passed 2,001 assertion lines, including 11 for F25-03. Chrome receipts recorded 198 grouped checks across 12 suites, including 8 transfer checks. The separate master-data and warehouse-scope contracts passed 57 and 42 assertions. The follow-up reran the application and browser qualification. The original 22-group qualification remains recorded at its F25-02 revision.
+
+| Evidence | SHA-256 |
+|---|---|
+| Candidate assembly | `4631F60E2CD7325D599015323268A15D0566986F75B7B1986234A073DFF19C51` |
+| Publish provenance | `FC07CEA58C0D09DA1E4C3421E3D73EECE94F380C30D8C297BBEF27478023641A` |
+| Application acceptance receipt | `35B16301DEC1D11A563AE73545A01062B9A26D72F10C183309900D97B52DC106` |
+| Raw laptop ZIP | `D2CB0DA819556B90C357833E6D2CE5A0518EEB349D900F8EA98599779EA48212` |
+| ZIP checksum manifest | `32DEE3ED7891AABDA6F73F77219AC2EDD5C837AC5EC2E63EE2CD632042977A02` |
+
+All 145 entries were rehashed from `%LOCALAPPDATA%/MyWHMS/Evidence/06A-review/WHMS-06A-F25-03-07437021cf0d-raw.zip`. The archive includes the reported workbook mismatch on the reviewed revision, both interleavings on the fixed candidate and the Chrome receipts.
 
 ## Reproduce the laptop run
 
