@@ -116,7 +116,7 @@ Scoped G-VENDOR, G-BOOT, G-MIG, G-SEC, G-QTY, G-VAL, G-RES, G-NEG, G-IDEMP, G-TX
 
 ## WHMS-UX-01 — Authentication and unsaved drafts
 
-**G-SESSION-UX NOT_VERIFIED** pending the complete Windows qualification and independent review. See [SES-01 through SES-12](WHMS-UX-01.md).
+**WHMS-UX-01: CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-09. G-SESSION-UX: PASS (LOCAL VERIFIED / OWNER ACCEPTED).** [SES-01 through SES-12](WHMS-UX-01.md) accepted on the reported local qualification basis. Candidate `86a9fe4fbcc3189f37b9620efb51726be8035bdb`; merge `4f5e2e31dc8eedb1b2a50f8567c441bc838e746f`; identical Git trees verified. 19 Chrome/HTTP/LocalDB checks (including four scope cases), eight provenance controls, five session unit checks and inherited WHMS-06A qualification reported PASS; all three findings FIXED in independent static review round 2. PR CI 4/4 PASS; Main CI PASS — 4/4 hosted jobs. Raw local archive not independently inspected/rehashed and complete session suite not independently rerun. [Owner acceptance and closeout receipt](evidence/WHMS-UX-01-CLOSEOUT.md). Prior gates and G-DEPLOY status unchanged.
 
 ## WHMS-06B — Linux production readiness and restore drill
 

@@ -1,6 +1,6 @@
 # WHMS-UX-01 session and draft acceptance
 
-**G-SESSION-UX** remains **NOT_VERIFIED** until all twelve cases, mandatory regressions and SHA-bound evidence are complete. This application gate is independent of the security, transaction, recovery and production gates.
+**G-SESSION-UX: PASS (LOCAL VERIFIED / OWNER ACCEPTED). WHMS-UX-01: CLOSED (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-09.** The Owner accepted reported local qualification and independent static review at `86a9fe4fbcc3189f37b9620efb51726be8035bdb`; PR #28 merged at `4f5e2e31dc8eedb1b2a50f8567c441bc838e746f` with identical Git tree. Main CI: PASS — 4/4 hosted jobs. See [Owner-accepted closeout and evidence boundaries](evidence/WHMS-UX-01-CLOSEOUT.md). This application gate is independent of the security, transaction, recovery and production gates; all twelve case contracts below and applicable regressions remain required for future changes.
 
 | ID | Required observation |
 |---|---|
