@@ -65,7 +65,10 @@ function New-QualificationScratch($Root) {
     @{ path = (New-Item -ItemType Directory -Path (Join-Path $Root 'owned')).FullName }
 }
 function Remove-QualificationScratch($Scratch) {
-    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'cleanup-failure') { throw 'Simulated locked scratch.' }
+    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'cleanup-failure') {
+        Set-Content -LiteralPath (Join-Path $Scratch.path 'retained.txt') -Value 'Simulated locked scratch.'
+        throw 'Simulated locked scratch.'
+    }
     [IO.Directory]::Delete($Scratch.path)
 }
 function Get-QualificationBuildIdentity($Request) {
@@ -256,7 +259,8 @@ try {
 
     $locked = Invoke-Case 'cleanup-failure' 'failed or unverified'
     Assert-Test (Test-Path -LiteralPath (Join-Path $scratchRoot 'owned')) 'Simulated locked scratch was not retained.'
-    Assert-Test (Test-Path -LiteralPath "$($locked.directory)/selected-run.json") 'Scratch cleanup failure report was lost.'
+    $cleanup = Get-Content -LiteralPath "$($locked.directory)/selected-run.json" -Raw | ConvertFrom-Json
+    Assert-Test ($cleanup.cleanup.observedLogicalBytes -gt 0 -and $cleanup.cleanupError) 'Scratch cleanup failure or retained bytes were lost.'
 
     $plan.suites[0].id = 'unknown-fixture-suite'
     $unknown = Invoke-Case 'unknown-suite' 'Unsupported suite'

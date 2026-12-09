@@ -153,7 +153,9 @@ try {
     if ($scope) {
         $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8
         Invoke-QualificationCheck scratch-cleanup { Remove-QualificationScratch $scope }
-        $receipt.scratchAfterCleanup = Get-QualificationDirectoryStorage 'scratch' $scope.path $false
+        Invoke-QualificationCheck scratch-inventory {
+            $receipt.scratchAfterCleanup = Get-QualificationDirectoryStorage 'scratch' $scope.path $false
+        }
     }
     if ($runComplete -and @($receipt.checks.Values | Where-Object status -NE 'PASS').Count -eq 0) { $receipt.status = 'PASS' }
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8

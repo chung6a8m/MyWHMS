@@ -254,7 +254,11 @@ try {
             $operationalFailures.Add(@{ evidenceId = 'scratch-cleanup'; status = 'FAIL'; reason = $_.Exception.Message })
             $run.cleanupError = $_.Exception.Message
         }
-        $run.cleanup = Get-QualificationDirectoryStorage 'scratch' $scope.path $false
+        try { $run.cleanup = Get-QualificationDirectoryStorage 'scratch' $scope.path $false }
+        catch {
+            $operationalFailures.Add(@{ evidenceId = 'scratch-inventory'; status = 'FAIL'; reason = $_.Exception.Message })
+            $run.cleanup = @{ status = 'NOT_VERIFIED'; error = $_.Exception.Message }
+        }
     }
     $run.operationalFailures = $operationalFailures.ToArray()
     $run | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $runPath
