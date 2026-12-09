@@ -96,8 +96,8 @@ export function initializeSessionManager() {
         dialog.update(reason, operationBlocked, isolated);
     }
 
-    function failure(code: string, status: number): Response {
-        return new Response(JSON.stringify({ Error: { Code: code, Message: sessionText(code) } }), {
+    function failure(code: string, status: number, reason?: string): Response {
+        return new Response(JSON.stringify({ Error: { Code: code, Message: sessionText(code), Arguments: reason } }), {
             status, headers: { "Content-Type": "application/json", "X-MyWHMS-Session-Error": code }
         });
     }
@@ -300,7 +300,8 @@ export function initializeSessionManager() {
             return Promise.resolve(false);
         // Stock dialogs already show an unresolved outcome with a durable operation ID.
         const action = new URL(options.url, document.baseURI).pathname.toLowerCase().split("/").at(-1);
-        if (error.Code === "OperationOutcomeUnknown" && options.request?.OperationId && stockActions.has(action))
+        if (error.Code === "OperationOutcomeUnknown" && error.Arguments === "ConnectionLost" &&
+            options.request?.OperationId && stockActions.has(action))
             return Promise.resolve(false);
         if (error.Code === "AccessDenied" || error.Code === "AntiforgeryRejected")
             void verify(true);
@@ -392,7 +393,8 @@ export function initializeSessionManager() {
                 notifyError(sessionText("ConnectionUnavailable"));
                 throw canceledLookup();
             }
-            return failure(mutation ? "OperationOutcomeUnknown" : "ConnectionUnavailable", 503);
+            return mutation ? failure("OperationOutcomeUnknown", 503, "ConnectionLost") :
+                failure("ConnectionUnavailable", 503);
         }
     };
 
