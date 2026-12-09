@@ -12,13 +12,17 @@
 | SES-06 | Header, detail, line identity, exact values, editing focus and dirty state survive. Explicit save persists the intended figures. |
 | SES-07 | Wrong password and deferral preserve the form. Check native rate limiting and eventual recovery. |
 | SES-08 | A different account locks the original page and cannot execute requests or persist data from it. |
-| SES-09 | Current permissions and warehouse grants take effect after recovery. Cover account deactivation and revision conflicts. |
+| SES-09 | Current permissions and warehouse grants take effect after recovery. Cover account deactivation, revision conflicts, grant addition and restoration, and a source change or clearance in each return kind. |
 | SES-10 | Lose the network acknowledgement after a real Post commit. Expire the ticket, recover and reconcile. SQL shows the original posting once. |
 | SES-11 | Two Chrome tabs preserve separate drafts through same-account recovery and isolate on signout and account change. |
 | SES-12 | Verify the default 30-minute ticket, active sliding renewal, idle expiration and non-renewing passive checks. |
 
 ## Windows verification
 
-Publish an immutable source export with `scripts/build/Invoke-BuildSmoke.ps1 -Qualification` using the pinned tools. Run `tests/session/Invoke-SessionHttp.ps1 -ApplicationDirectory <published> -ReportDirectory <evidence> -Browser`. Run the candidate again with a fresh report directory and omit `-Browser` to exercise the runtime's default login limiter. Run the base publish with `-Baseline` for characterization. The disposable LocalDB and test-only cookie clock allow real ticket expiry while preserving the 30-minute default. The Chrome profile permits 32 login requests per rate window in its fixture process to fit the compressed test sequence. Keep sanitized HTTP, Chrome, SQL and publish receipts outside this repository.
+Publish an immutable source export with `scripts/build/Invoke-BuildSmoke.ps1 -Qualification` using the pinned tools. Run `tests/session/Invoke-SessionHttp.ps1 -ExpectedHead <candidate SHA> -ApplicationDirectory <published> -ReportDirectory <new evidence directory> -Browser`. Omit `-Browser` in a separate run to exercise the default login limiter. Run with `-Baseline` and a publish of `f5d4e8a55e888a1eee55fad20a582a969c022942` for characterization. `-ExpectedHead` still identifies the candidate commit that supplies the test fixtures.
+
+The runner checks the checkout and binds the runtime copy to the provenance manifest before creating LocalDB. It builds the HTTP fixture and runs Chrome scripts from the committed source export. `session-qualification.json` records the source commit, publish commit, manifest and runtime hashes, and success or failure. Use `tests/session/Invoke-SessionProvenanceTests.ps1 -ReportDirectory <new evidence directory>` to verify preflight rejection of invalid inputs.
+
+The disposable LocalDB and test-only cookie clock allow real ticket expiry while preserving the 30-minute default. The Chrome profile raises the limit only in the fixture process to fit the compressed test sequence. Keep sanitized HTTP, Chrome, SQL and publish receipts outside this repository.
 
 Use the [test policy](../engineering/TESTING_CI_POLICY.md) for runtime smoke, master data, Warehouse Scope, commercial documents, inventory, operation recovery and the Golden Business Scenario. Verify source SHA, publish fingerprint, toolchain, SQL, Chrome, configuration and executed commands in the evidence manifest. Record each unexecuted requirement as NOT_VERIFIED.

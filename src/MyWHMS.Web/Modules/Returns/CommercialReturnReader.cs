@@ -40,6 +40,7 @@ public sealed class CommercialReturnSourceView
 {
     public string Id { get; set; } = "";
     public string Number { get; set; } = "";
+    public int WarehouseId { get; set; }
     public string WarehouseName { get; set; } = "";
 }
 
@@ -140,11 +141,17 @@ internal sealed class CommercialReturnReader(IRequestContext context)
         if (request.Kind == CommercialReturns.PurchaseReturn)
         {
             var response = await new PurchaseReceiptListHandler(context, scope).ListAsync(connection, list, cancellationToken);
-            return SourcePage(response, row => new() { Id = row.Id!, Number = row.Number!, WarehouseName = row.WarehouseName! });
+            return SourcePage(response, row => new()
+            {
+                Id = row.Id!, Number = row.Number!, WarehouseId = row.WarehouseId!.Value, WarehouseName = row.WarehouseName!
+            });
         }
 
         var deliveries = await new SalesDeliveryListHandler(context, scope).ListAsync(connection, list, cancellationToken);
-        return SourcePage(deliveries, row => new() { Id = row.Id!, Number = row.Number!, WarehouseName = row.WarehouseName! });
+        return SourcePage(deliveries, row => new()
+        {
+            Id = row.Id!, Number = row.Number!, WarehouseId = row.WarehouseId!.Value, WarehouseName = row.WarehouseName!
+        });
     }
 
     private static ListResponse<CommercialReturnSourceView> SourcePage<T>(ListResponse<T> response,

@@ -159,7 +159,9 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const productId = String(line?.ProductId ?? "");
         const choices = line && !productOptions.some(option => option.value === productId)
             ? [...productOptions, { value: productId, label: line.ProductName }] : productOptions;
-        const lineWarehouse = select(text.Warehouse, warehouseOptions, String(line?.WarehouseId ?? ""), text.SelectValue);
+        const currentWarehouses = Array.from(warehouse.options)
+            .filter(option => option.value).map(option => ({ value: option.value, label: option.text }));
+        const lineWarehouse = select(text.Warehouse, currentWarehouses, String(line?.WarehouseId ?? ""), text.SelectValue);
         lineWarehouse.dataset.sessionWarehouse = "";
         const product = select(text.Product, choices, productId, text.SelectValue);
         const unit = select(text.Unit, unitOptions, String(line?.UnitMeasureId ?? ""), text.SelectValue);

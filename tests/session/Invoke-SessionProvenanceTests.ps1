@@ -55,6 +55,7 @@ Assert-RejectedBeforeSql 'stale-manifest' 'Publish provenance HEAD mismatch'
 Write-PublishProvenance $manifest $head $app
 Assert-RejectedBeforeSql 'baseline-uses-pinned-base' 'Publish provenance HEAD mismatch' -Baseline
 Assert-RejectedBeforeSql 'stale-checkout' 'Qualification HEAD changed' ('0' * 40)
+Assert-RejectedBeforeSql 'malformed-fixture-sha' 'full lowercase commit SHA' 'invalid'
 
 Set-Content -LiteralPath $runtimeFile -Value 'Synthetic runtime B'
 Assert-RejectedBeforeSql 'mixed-runtime-file' 'Publish fingerprint mismatch'

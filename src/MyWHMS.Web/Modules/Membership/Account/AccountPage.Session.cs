@@ -14,6 +14,8 @@ internal sealed class PassiveSessionCheckAttribute : Attribute
 
 public partial class AccountPage
 {
+    private sealed record SessionWarehouse(int Id, string Name);
+
     [HttpGet, PassiveSessionCheck, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<JsonResult> SessionStatus(bool refreshToken, bool refreshAuthorization, bool refreshWarehouseScope,
         [FromServices] IAntiforgery antiforgery, [FromServices] Administration.UserDataScript userData,
@@ -34,14 +36,16 @@ public partial class AccountPage
         var userId = ticket.Succeeded ? User.GetIdentifier() : "";
         var sameAccount = !string.IsNullOrEmpty(userId) &&
             string.Equals(Common.SessionRequestFilter.ExpectedAccount(Request), userId, StringComparison.Ordinal);
-        int[]? warehouseIds = null;
+        SessionWarehouse[]? warehouses = null;
         if (refreshWarehouseScope && sameAccount)
         {
-            warehouseIds = [];
+            warehouses = [];
             if (permissions.HasPermission(WarehousePermissionKeys.View) && int.TryParse(userId, out var actor))
             {
                 using var connection = connections.NewByKey("Default");
-                warehouseIds = [.. connection.Query<int>(WarehouseScope.ReadableWarehousesSql, new { ScopeUserId = actor })];
+                warehouses = [.. connection.Query<SessionWarehouse>(
+                    WarehouseScope.ReadableWarehousesSql + "\nORDER BY scopeWarehouse.Name, scopeWarehouse.Id;",
+                    new { ScopeUserId = actor })];
             }
         }
         return Json(new
@@ -53,7 +57,7 @@ public partial class AccountPage
             UserData = refreshAuthorization && sameAccount ? userData.GetCurrentUserData() : null,
             DeniedServiceActions = refreshAuthorization && sameAccount
                 ? Common.SessionRequestFilter.DeniedServiceActions(actions, permissions) : null,
-            WarehouseIds = warehouseIds
+            Warehouses = warehouses
         });
     }
 }

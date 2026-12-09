@@ -17,6 +17,7 @@ const string status = "/Account/SessionStatus";
 const string list = "/Services/MasterData/UnitMeasure/List";
 const string create = "/Services/MasterData/UnitMeasure/Create";
 const string fixtureUnit = "Session HTTP oracle";
+const int browserPermitLimit = 64;
 bool baseline = args.Contains("--baseline", StringComparer.Ordinal);
 var connection = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("MYWHMS_SESSION_SQL") ?? "");
 if (!Regex.IsMatch(connection.DataSource, @"\A\(localdb\)\\MyWhmsUx_[0-9a-f]{32}\z") ||
@@ -52,7 +53,7 @@ var fixtureArguments = new List<string> { "--urls", address.ToString(),
 // Chrome deliberately compresses long idle periods and many sign-ins into one real rate window.
 // The HTTP-only profile separately exercises the unmodified default limiter.
 if (browserEnabled)
-    fixtureArguments.AddRange(["--AccountRateLimit:PermitLimit", "32"]);
+    fixtureArguments.AddRange(["--AccountRateLimit:PermitLimit", browserPermitLimit.ToString()]);
 using var host = MyWHMS.Program.CreateHostBuilder([.. fixtureArguments])
     .ConfigureWebHost(web => web.ConfigureServices(services =>
         services.PostConfigure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme,
@@ -61,7 +62,7 @@ using var host = MyWHMS.Program.CreateHostBuilder([.. fixtureArguments])
 var policy = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
     .Get(CookieAuthenticationDefaults.AuthenticationScheme);
 Require(policy.ExpireTimeSpan == TimeSpan.FromMinutes(30) && policy.SlidingExpiration, "default ticket policy");
-Console.WriteLine(browserEnabled ? "Rate-limit profile: Chrome fixture, 32 requests per window." : "Rate-limit profile: runtime default.");
+Console.WriteLine(browserEnabled ? $"Rate-limit profile: Chrome fixture, {browserPermitLimit} requests per window." : "Rate-limit profile: runtime default.");
 await host.StartAsync();
 try
 {
@@ -106,6 +107,10 @@ try
             inspect: result => Require(result.GetProperty("UserData").GetProperty("UserId").GetInt32() == account,
                 "fresh Serenity definition belongs to the same stable account")),
             "passive authorization refresh did not issue an authentication cookie");
+        await Send("warehouse choices require the matching account", HttpMethod.Get,
+            status + "?refreshWarehouseScope=true", expectedAccount: (account + 1).ToString(),
+            inspect: result => Require(!result.TryGetProperty("Warehouses", out var choices) ||
+                choices.ValueKind == JsonValueKind.Null, "another account did not receive warehouse choices"));
     }
     Require(await Send("active service after renewal threshold", HttpMethod.Post, list, new { }, 200),
         "genuine activity issued a renewed authentication cookie");
@@ -342,7 +347,7 @@ try
     async Task CheckNativeRateLimiter()
     {
         await Send("native login token for rate-limit control", HttpMethod.Get, login);
-        for (int attempt = 1; attempt <= (browserEnabled ? 36 : 25); attempt++)
+        for (int attempt = 1; attempt <= (browserEnabled ? browserPermitLimit + 1 : 25); attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, login)
             {

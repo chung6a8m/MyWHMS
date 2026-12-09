@@ -10,7 +10,6 @@ export async function warehouseScopeSession({
     const returnPath = "Returns/CommercialReturn";
     const business = () => page.locator(".modal.show").last();
     const field = name => business().getByLabel(name, { exact: true });
-    const button = name => business().getByRole("button", { name, exact: true });
     const lock = () => modal(page).getByRole("heading", { name: "Bạn không còn quyền truy cập kho được yêu cầu." });
     const warehousePicker = field("Kho");
     const returnKind = field("Loại trả hàng");
@@ -29,7 +28,6 @@ export async function warehouseScopeSession({
         await openDraft(salesPath);
         await warehousePicker.selectOption(String(warehouse));
         await field("Khách hàng").selectOption(String(customer));
-        await button("Thêm dòng").click();
         await field("Sản phẩm").selectOption(String(product));
         await field("Đơn vị tính").selectOption(String(unit));
         await field("Số lượng").fill("1,234567");

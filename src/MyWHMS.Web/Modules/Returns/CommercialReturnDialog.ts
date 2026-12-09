@@ -109,7 +109,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     refresh: (id: string) => Promise<void>) {
     let currentKind = data.Kind ?? "";
     let selected: CommercialReturnSourceView | undefined = data.SourceId
-        ? { Id: data.SourceId, Number: data.SourceNumber, WarehouseName: data.WarehouseName } : undefined;
+        ? { Id: data.SourceId, Number: data.SourceNumber, WarehouseId: data.WarehouseId, WarehouseName: data.WarehouseName } : undefined;
     let retired = false;
     let sourceGeneration = 0;
     let lineGeneration = 0;
@@ -262,6 +262,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const apply = () => {
             replace();
             warehouse.textContent = selected?.WarehouseName ?? "";
+            content.dataset.sessionWarehouseIds = String(selected?.WarehouseId ?? "");
             lines.clear();
             table.body.replaceChildren();
             lineOptions.clear();

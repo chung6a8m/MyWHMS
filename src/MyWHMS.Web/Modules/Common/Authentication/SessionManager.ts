@@ -27,7 +27,7 @@ interface SessionStatus {
     ExpiresUtc: string | null;
     AccountInactive: boolean;
     UserData?: ScriptUserDefinition;
-    WarehouseIds?: number[];
+    Warehouses?: { Id: number; Name: string }[];
     DeniedServiceActions?: string[];
 }
 
@@ -138,8 +138,8 @@ export function initializeSessionManager() {
             lock("AccessRevoked");
             return false;
         }
-        if (result.WarehouseIds) {
-            const allowed = new Set(result.WarehouseIds.map(String));
+        if (result.Warehouses) {
+            const allowed = new Set(result.Warehouses.map(warehouse => String(warehouse.Id)));
             const selections = document.querySelectorAll<HTMLSelectElement>("select[data-session-warehouse]");
             const documents = document.querySelectorAll<HTMLElement>("[data-session-warehouse-ids]");
             if ([...selections].some(select => select.value && !allowed.has(select.value)) ||
@@ -148,10 +148,13 @@ export function initializeSessionManager() {
                 lock("WarehouseScopeDenied");
                 return false;
             }
-            for (const select of selections)
-                for (const option of Array.from(select.options))
-                    if (option.value && !allowed.has(option.value))
-                        option.remove();
+            for (const select of selections) {
+                const selected = select.value;
+                const placeholder = select.querySelector<HTMLOptionElement>('option[value=""]');
+                select.replaceChildren(...(placeholder ? [placeholder] : []), ...result.Warehouses.map(warehouse =>
+                    new Option(warehouse.Name, String(warehouse.Id))));
+                select.value = selected;
+            }
         }
         return true;
     }

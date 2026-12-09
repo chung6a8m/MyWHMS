@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$ApplicationDirectory,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-f]{40}\z')][string]$ExpectedHead,
+    [Parameter(Mandatory)][string]$ExpectedHead,
     [switch]$Baseline,
     [switch]$Browser
 )
@@ -65,6 +65,7 @@ function Remove-SessionFixture {
 }
 
 try {
+    if ($ExpectedHead -cnotmatch '\A[0-9a-f]{40}\z') { throw 'ExpectedHead must be a full lowercase commit SHA.' }
     if ($Browser -and $Baseline) { throw 'Chrome journeys require the session implementation.' }
     $receipt.head = Assert-QualificationHead $root $ExpectedHead
     $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
