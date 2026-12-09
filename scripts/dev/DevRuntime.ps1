@@ -22,7 +22,7 @@ function Get-DevToolchain([string]$NodeDirectory, [string]$Source) {
 }
 
 function Assert-DotNetRuntime([string]$Version) {
-    $dotnet = (Get-Command dotnet -CommandType Application).Source
+    $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
     $runtimes = Invoke-DevNative $dotnet @('--list-runtimes')
     foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.AspNetCore.App') {
         if (!($runtimes -match "^$([regex]::Escape($framework)) $([regex]::Escape($Version)) \[")) {
@@ -34,7 +34,7 @@ function Assert-DotNetRuntime([string]$Version) {
 
 function Assert-DevBuildInputs([string]$Source, [string]$AuditDirectory) {
     $assets = Read-DevJson (Join-Path $Source 'src/MyWHMS.Web/obj/project.assets.json')
-    $dotnet = Split-Path -Parent (Get-Command dotnet -CommandType Application).Source
+    $dotnet = Split-Path -Parent (Get-Command dotnet -CommandType Application -TotalCount 1).Source
     $roots = @($Source, (Join-Path $dotnet 'sdk'), (Join-Path $dotnet 'packs')) + @($assets.packageFolders.Keys)
     $rootPatterns = @(foreach ($root in $roots) {
         [regex]::Escape([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($root)) + '\')
