@@ -48,7 +48,11 @@ Tên menu dưới đây theo giao diện tiếng Anh. Có thể chuyển ngôn n
 
 ## Backup, restore và cập nhật
 
-Với WHMS-MAINT-01, cài SDK 10.0.405 và cả hai runtime 10.0.16 trước khi Update. Giữ SDK 10.0.404 và runtime 10.0.15 (cả hai shared frameworks) nếu còn dùng bản publish/backup cũ hoặc chạy regression baseline. Kiểm tra `dotnet --list-sdks`, `dotnet --list-runtimes`; tải từ [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Không Reset, Seed lại hay xóa workspace khi nâng cấp; dừng app, tạo và giữ backup đã kiểm chứng, rồi dùng Update trên commit đã được Owner chấp nhận. Không đổi runtimeconfig của release cũ.
+Toolchain hiện hành là SDK 10.0.405 và cả hai runtime 10.0.16; kiểm tra `dotnet --list-sdks`, `dotnet --list-runtimes` trước Update, tải từ [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Theo [quyết định DEV-02 ngày 2026-12-09](../decisions/DEV-02-SINGLE-TOOLCHAIN.md), giai đoạn trước WHMS-06B dùng một toolchain hiện hành đã chốt; không còn yêu cầu lâu dài phải giữ SDK/runtime riêng của từng source lịch sử.
+
+**Cơ chế mới chưa được triển khai.** Script hiện tại vẫn đọc pin từ source được chọn và metadata của release khi Start/Restore. Vì vậy, một publish cũ khai báo 10.0.15 chưa tự chạy được bằng 10.0.16; `-UseBackupRelease` cũng không tự chuyển runtime. DEV-02B sẽ chuẩn bị release mới từ source tương ứng và kiểm chứng khôi phục với toolchain hiện hành. Nếu bản recovery còn phụ thuộc runtime thiếu, ghi nhận blocker và giữ nguyên dữ liệu/backup để xử lý theo [roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md); không sửa runtimeconfig hoặc manifest cũ để vượt kiểm tra. Việc gỡ SDK/runtime cũ không thuộc thay đổi tài liệu này.
+
+Không Reset, Seed lại hay xóa workspace khi nâng cấp; dừng app, tạo và giữ backup đã kiểm chứng, rồi dùng Update trên commit đã được Owner chấp nhận. Hồ sơ MAINT-01 giữ nguyên những phiên bản đã thực sự chạy trong đợt nghiệm thu đó.
 
 Dừng ứng dụng trước khi backup. Ghi lại BackupId. Nếu cần bản sao ngoài laptop, sao chép cả thư mục backup đã hoàn tất sang thiết bị được bảo vệ. Đưa thư mục đó về workspace đã tạo nó để khôi phục. Lệnh Restore kiểm tra danh tính và đường dẫn workspace ban đầu.
 

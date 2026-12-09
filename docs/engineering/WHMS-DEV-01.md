@@ -23,3 +23,7 @@ The Owner runs a framework-dependent Release publish in ASP.NET Core Development
 - Seed submits native authenticated HTTP requests and uses fixed operation GUIDs for demo posts. Database seed metadata binds the profile, version and returned identities to its SQL backup. A seed checks freshness and takes a safety backup before writing demo data. Completed profile replay only returns its status. Interrupted seeding requires explicit recovery. Purchasing and Sales share the app's warehouse action permission keys. The synthetic roles reflect that constraint.
 
 See [the command reference](../../scripts/dev/README.md) and [laptop guide](../guides/LAPTOP-TRIAL-GUIDE.md). Production readiness remains under [WHMS-06B](WHMS-06B-IMPLEMENTATION.md).
+
+## DEV-02 policy and implementation boundary — 2026-12-09
+
+[OWN-WHMS-DEV02-01](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) approves one current exact .NET 10 toolchain for the preproduction workflow, including selected historical-source rebuilds. The lifecycle above describes the existing implementation; its selected-source pin checks and retained-release recovery behavior have not changed in this documentation update. [DEV-02](WHMS-DEV-02.md) plans effective-build provenance, immutable artifact reuse and an explicit, verified recovery mapping for rebuilt releases. Preserve original release/backup manifests, source identities, actual restore checks and existing ownership/schema/data guards. Current-toolchain recovery evidence must not be presented as execution on the historical runtime or as WHMS-06B acceptance.

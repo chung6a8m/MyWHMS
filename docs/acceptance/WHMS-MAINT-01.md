@@ -2,6 +2,10 @@
 
 Owner authorization: 2026-12-09, independent PR from main `4dfd1d1f0932cdaaf45a4965bfc5cf0ff893708e`, no automatic merge. Microsoft released SDK 10.0.405 and shared runtimes 10.0.16 on 2026-12-08 ([official .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)). This is a servicing-only change within net10.0. **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-09.** See [closeout](evidence/WHMS-MAINT-01-CLOSEOUT.md) and [evidence index](evidence/WHMS-MAINT-01-EVIDENCE.md). No deployment PASS is claimed.
 
+## Subsequent development policy — 2026-12-09
+
+After this closeout, the Owner approved [OWN-WHMS-DEV02-01](../decisions/DEV-02-SINGLE-TOOLCHAIN.md): DEV-02 uses one current exact .NET 10 toolchain for preproduction builds and need not preserve every historical source's SDK/runtime. The selected-source pin rules and side-by-side installation steps below describe the **historical MAINT-01 qualification**, not a standing requirement for future DEV-02 cache design. Existing scripts still implement those earlier checks until DEV-02B adapts them. Original tested SHAs, versions, archive hashes, cross-runtime results and acceptance remain unchanged. General evidence reuse follows [Impact-based Incremental Requalification](../engineering/INCREMENTAL_REQUALIFICATION.md); future current-toolchain rebuilds need their own provenance and affected checks.
+
 ## Scope and source mapping
 
 | Contract | Implementation |
@@ -30,6 +34,8 @@ The six rows below define the qualification contract. The Owner-accepted result 
 | MAINT-06 | Linux published artifact and native smoke; no production activation | Linux CI raw receipts; production native systemd/Caddy and actual target qualification remain NOT_VERIFIED |
 
 ## Requalification runbook
+
+**Historical MAINT-01 procedure.** For future DEV-02 work apply the subsequent-policy notice above and its implementation boundary.
 
 Install SDK 10.0.405 with both shared runtimes 10.0.16 **alongside** SDK 10.0.404 and shared runtimes 10.0.15 for historical baseline builds and retained trial releases. Check `dotnet --list-sdks`, `dotnet --list-runtimes`, then `dotnet --version` in the candidate root. No preview or roll-forward override. Keep the existing Node/npm, Serenity and SQL pins. Use clean committed sources and fresh external evidence directories. Do not run destructive or failure-injection scenarios against the Owner's real trial workspace.
 

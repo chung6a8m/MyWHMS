@@ -5,7 +5,7 @@
 - [Application](architecture/APPLICATION_ARCHITECTURE.md), [database](architecture/DATABASE_ARCHITECTURE.md), [security](architecture/SECURITY_ARCHITECTURE.md), [deployment](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [Domain overview](domain/DOMAIN_OVERVIEW.md), [ledger](domain/STOCK_LEDGER.md), [reservation](domain/STOCK_RESERVATION.md), [negative stock](domain/NEGATIVE_STOCK.md), [costing](domain/INVENTORY_COSTING.md), [lifecycle](domain/DOCUMENT_LIFECYCLE.md), [UOM and localization](domain/UOM_CURRENCY_LOCALIZATION.md)
 - [Porting strategy](porting/PORTING_STRATEGY.md), [feature parity matrix](porting/FEATURE_PARITY_MATRIX.md)
-- [Serenity conventions](engineering/SERENITY_CONVENTIONS.md), [vendor policy](engineering/VENDOR_POLICY.md), [skills policy](engineering/CODEX_SKILLS_POLICY.md), [workflow](engineering/DEVELOPMENT_WORKFLOW.md), [testing/CI](engineering/TESTING_CI_POLICY.md)
+- [Serenity conventions](engineering/SERENITY_CONVENTIONS.md), [vendor policy](engineering/VENDOR_POLICY.md), [skills policy](engineering/CODEX_SKILLS_POLICY.md), [workflow](engineering/DEVELOPMENT_WORKFLOW.md), [testing/CI](engineering/TESTING_CI_POLICY.md), [impact-based incremental requalification](engineering/INCREMENTAL_REQUALIFICATION.md)
 - [Roadmap](roadmap/ROADMAP.md), [increment contracts](roadmap/INCREMENTS.md)
 - [Acceptance gates](acceptance/ACCEPTANCE_GATES.md), [matrix](acceptance/ACCEPTANCE_MATRIX.md), [golden scenario](acceptance/GOLDEN_BUSINESS_SCENARIO.md)
 - [WHMS-00C foundation skill evidence](acceptance/WHMS-00C.md)
@@ -34,6 +34,14 @@
 - [WHMS-UX-01 session contract](engineering/WHMS-UX-01-SESSION.md), [acceptance](acceptance/WHMS-UX-01.md), [operator guide](guides/SESSION-RECOVERY-GUIDE.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-UX-01-CLOSEOUT.md)
 
 - [WHMS-MAINT-01 .NET servicing update and regression qualification](acceptance/WHMS-MAINT-01.md) — CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED); [closeout](acceptance/evidence/WHMS-MAINT-01-CLOSEOUT.md) · [evidence index](acceptance/evidence/WHMS-MAINT-01-EVIDENCE.md)
+
+## WHMS-DEV-02 — local build and incremental requalification
+
+- [Single current .NET 10 toolchain Owner decision](decisions/DEV-02-SINGLE-TOOLCHAIN.md)
+- [Engineering contract](engineering/WHMS-DEV-02.md) · [Acceptance cases](acceptance/WHMS-DEV-02.md)
+- [DEV-02A/B/C roadmap](roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](superpowers/plans/2026-12-09-whms-dev-02.md)
+
+Owner policy approved and shared guidance synchronized; implementation PLANNED; G-DEV-EFFICIENCY NOT_VERIFIED. Current runners still enforce their existing source/release pins until adapted. Historical evidence and G-DEPLOY status remain unchanged.
 
 ## WHMS-06B — production readiness design
 
