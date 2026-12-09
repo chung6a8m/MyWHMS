@@ -256,6 +256,12 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
     $metadata = Get-BackupMetadata $Dev $Options.BackupId
     $releaseId = if ($Options.UseBackupRelease) { $metadata.Release } else { $Dev.State.Release }
     $mapping = if ($rebuilt) { Get-DevRecoveryMapping $Dev $metadata.Id $rebuilt }
+    if ($pendingMapping -and $mapping -and $pendingMapping.BackupId -ceq $mapping.BackupId -and
+        ($pendingMapping.OriginalRelease -cne $mapping.OriginalRelease -or
+        $pendingMapping.SourceCommit -cne $mapping.SourceCommit -or
+        $pendingMapping.ProofReceiptSha256 -cne $mapping.Proof.ReceiptSha256)) {
+        throw 'The rebuilt recovery mapping provenance differs from the pending operation.'
+    }
     $release = if ($rebuilt) { Resolve-DevRecoveryRelease $Dev $metadata.Id $rebuilt } else { Get-Release $Dev $releaseId -Verify }
     if ($Options.UseBackupRelease -and $release.Commit -cne $metadata.Commit) { throw 'Backup release provenance does not match.' }
     $null = Assert-DotNetRuntime $release.Toolchain.Runtime

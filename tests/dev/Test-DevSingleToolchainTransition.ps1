@@ -132,6 +132,15 @@ INSERT dbo.Dev02BFixture VALUES ($(Quote-Sql $fixture.Marker));
     $same = & $prepare @options -BackupId $backup.Id
     Assert-Case ($same.ReplacementRelease -ceq $mapping.ReplacementRelease -and
         $same.Proof.ReceiptSha256 -ceq $mapping.Proof.ReceiptSha256) 'Repeated preparation returns the existing verified proof'
+    $sqlBackupFile = Join-Path $backupRoot 'database.bak'
+    $backupLength = (Get-Item -LiteralPath $sqlBackupFile).Length
+    try {
+        [IO.File]::AppendAllText($sqlBackupFile, 'synthetic mutation')
+        Assert-Refusal { & $prepare @options -BackupId $backup.Id } 'SHA-256' 'Preparation rechecks physical backup bytes before returning an existing proof'
+    } finally {
+        $stream = [IO.File]::OpenWrite($sqlBackupFile)
+        try { $stream.SetLength($backupLength) } finally { $stream.Dispose() }
+    }
 
     $start = [Diagnostics.ProcessStartInfo]::new((Get-Command pwsh).Source)
     $start.UseShellExecute = $true
@@ -159,6 +168,12 @@ INSERT dbo.Dev02BFixture VALUES ($(Quote-Sql $fixture.Marker));
     Assert-Case ($interrupted.Database.Id -ceq $initial.DatabaseId -and $interrupted.Release -ceq $original.Id) 'Interrupted restore preserved the active release and generation'
     Assert-Refusal { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $backup.Id -RebuiltReleaseId $mapping.ReplacementRelease } 'Recovery required' 'A normal restore cannot supersede an interrupted restore'
     Assert-Refusal { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $backup.Id -Recover } 'same|mapping|replacement' 'A retry cannot silently change the selected replacement'
+    $interruptedBytes = [IO.File]::ReadAllBytes($stateFile)
+    try {
+        $interrupted.Pending.RecoveryMapping.ProofReceiptSha256 = '0' * 64
+        $interrupted | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $stateFile
+        Assert-Refusal { & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $backup.Id -RebuiltReleaseId $mapping.ReplacementRelease -Recover } 'differs from the pending operation' 'Retry validates the proof fingerprint already in the journal'
+    } finally { [IO.File]::WriteAllBytes($stateFile, $interruptedBytes) }
     $restored = & "$dev/Restore-Dev.ps1" -Workspace $Workspace -BackupId $backup.Id -RebuiltReleaseId $mapping.ReplacementRelease -Recover
     Assert-Case ($restored.Release -ceq $mapping.ReplacementRelease -and $restored.DatabaseId -cne $initial.DatabaseId -and
         !$restored.Pending -and $restored.RuntimeCommit -ceq $oldHead) 'Retry activates a fresh restored generation with the rebuilt release'

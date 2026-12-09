@@ -124,6 +124,7 @@ function Prepare-WorkspaceRecoveryRelease($Dev, $Options) {
     if (Get-ManagedProcess $Dev) { throw 'Stop the trial application before preparing a recovery replacement.' }
     $inventory = Get-WorkspaceArtifactInventory $Dev
     $backup = Get-BackupMetadata $Dev $Options.BackupId
+    $null = Assert-DevBackupFileInventory $Dev $backup
     $original = Get-Release $Dev $backup.Release
     $migrations = @(Get-DevSourceMigrations $backup.Commit)
     if ($original.Commit -cne $backup.Commit -or ($original.Migrations -join ',') -cne ($backup.Schema -join ',') -or

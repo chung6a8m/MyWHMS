@@ -171,19 +171,24 @@ function Get-BackupMetadata($Dev, [string]$BackupId) {
     $manifest
 }
 
+function Assert-DevBackupFileInventory($Dev, $Manifest) {
+    $folder = Get-BackupFolder $Dev $Manifest.Id
+    $file = Join-Path $folder 'database.bak'
+    Assert-PlainPath $file
+    if (!(Test-Path -LiteralPath $file -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $Manifest.BackupSha256) {
+        throw 'SQL backup is missing or its SHA-256 does not match.'
+    }
+    Assert-Inventory (Join-Path $folder 'upload') $Manifest.Uploads
+    $file
+}
+
 function Read-VerifiedBackup($Dev, [string]$BackupId, $Release, $SqlWorkspace = $Dev) {
     $manifest = Get-BackupMetadata $Dev $BackupId
     if (($manifest.Schema -join ',') -cne ($Release.Migrations -join ',')) {
         throw 'Backup migration set is incompatible with this release.'
     }
-    $folder = Get-BackupFolder $Dev $BackupId
-    $file = Join-Path $folder 'database.bak'
-    Assert-PlainPath $file
-    if (!(Test-Path -LiteralPath $file -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $manifest.BackupSha256) {
-        throw 'SQL backup is missing or its SHA-256 does not match.'
-    }
-    Assert-Inventory (Join-Path $folder 'upload') $manifest.Uploads
+    $file = Assert-DevBackupFileInventory $Dev $manifest
     Assert-BackupSql $SqlWorkspace $manifest $file
     $manifest
 }
