@@ -134,6 +134,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
             ContainsText = request.ContainsText,
             Skip = request.Skip,
             Take = request.Take == 0 ? 30 : request.Take,
+            IncludeColumns = [nameof(CommercialReturnSourceView.WarehouseId), nameof(CommercialReturnSourceView.WarehouseName)],
             Sort = [new SortBy("Number", descending: true)],
             Criteria = new Criteria("State") == (int)InventoryDocumentState.Posted
         };

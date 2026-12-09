@@ -80,7 +80,9 @@ export async function warehouseScopeSession({
 
         for (const { kind, first, second } of sources) {
             await openDraft(returnPath);
-            await returnKind.selectOption(kind);
+            const available = await pickReturnKind(kind);
+            assert.deepEqual(available.map(row => [row.Id, row.WarehouseId]).sort(),
+                [[first, warehouse], [second, secondWarehouse]].sort(), `${kind} sources and warehouses`);
             await selectSource(second);
             await selectSource(first);
             const line = await sourceLine.locator("option").nth(1).getAttribute("value");
@@ -91,8 +93,7 @@ export async function warehouseScopeSession({
             // Losing access to the previous source must not lock the new source.
             await expireOn(returnPath);
             await grant(String(warehouse));
-            const refreshedSources = page.waitForResponse(response => new URL(response.url()).pathname ===
-                `/Services/${returnPath}/SourceList`);
+            const refreshedSources = waitForReturnSources();
             await recover();
             const refreshed = await refreshedSources;
             assert.equal(refreshed.status(), 200);
@@ -123,7 +124,7 @@ export async function warehouseScopeSession({
             // Both explicit clearing and changing the kind remove the selected warehouse.
             for (const clear of [() => returnSource.selectOption(""), () => returnKind.selectOption("")]) {
                 await openDraft(returnPath);
-                await returnKind.selectOption(kind);
+                await pickReturnKind(kind);
                 await selectSource(first);
                 await clear();
                 assert.equal(await returnSource.inputValue(), "");
@@ -168,8 +169,21 @@ export async function warehouseScopeSession({
     }
 
     async function selectSource(id) {
-        await returnSource.selectOption(id);
+        await returnSource.selectOption(String(id));
         await sourceLine.locator("option").nth(1).waitFor({ state: "attached" });
+    }
+
+    function waitForReturnSources() {
+        return page.waitForResponse(response => new URL(response.url()).pathname === `/Services/${returnPath}/SourceList`);
+    }
+
+    async function pickReturnKind(kind) {
+        const response = waitForReturnSources();
+        await returnKind.selectOption(kind);
+        const reply = await response;
+        const result = await reply.json();
+        assert.equal(reply.status(), 200, `${kind} source list: ${result.Error?.Code ?? reply.status()}`);
+        return result.Entities;
     }
 
     function formState() {
