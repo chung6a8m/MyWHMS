@@ -4,6 +4,8 @@
 
 ## Local qualification
 
+The command and versions below describe the recorded 05R revision. For a new full run from the DEV-02B checkout, use the active checkout's exact toolchain, an owned version-2 cache in `-BuildsDirectory` and a separate short `-ScratchRoot`. The full runner prepares the same historical sources through the active-toolchain overlay and records new publish provenance. [Current qualification workflow](../engineering/WHMS-DEV-02.md#dev-02b--selected-execution-and-shared-artifacts)
+
 Use a clean, committed checkout with .NET SDK 10.0.404, PowerShell 7, Node 24.23.0, npm 11.21.3, SQLCMD, SQL Server Express LocalDB 2019 or later, and Chrome. Run from the repository root. The pinned local Indotalent and Serenity Docs references are used under the existing source and vendor gates. Use a fresh report directory, and optionally point `-BuildsDirectory` at previously qualified builds. The runner rechecks all publish files before use.
 
 ```powershell

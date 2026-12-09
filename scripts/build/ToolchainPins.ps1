@@ -1,15 +1,27 @@
-# Source-relative pin checks: historical qualification builds keep their own exact pins.
+# Pin parsing is shared by the checked-out build and committed-source overlays.
 function Get-WhmsToolchainPins([string]$Source) {
-    $sdk = (Get-Content -LiteralPath (Join-Path $Source 'global.json') -Raw | ConvertFrom-Json -AsHashtable)['sdk']
-    $project = [xml](Get-Content -LiteralPath (Join-Path $Source 'src/MyWHMS.Web/MyWHMS.Web.csproj') -Raw)
-    $runtime = $project.SelectSingleNode('//RuntimeFrameworkVersion').InnerText
+    Read-WhmsToolchainPins ([IO.File]::ReadAllText((Join-Path $Source 'global.json'))) `
+        ([IO.File]::ReadAllText((Join-Path $Source 'src/MyWHMS.Web/MyWHMS.Web.csproj')))
+}
+
+function Read-WhmsToolchainPins([string]$GlobalJson, [string]$ProjectText) {
+    $sdk = ($GlobalJson.TrimStart([char]0xFEFF) | ConvertFrom-Json -AsHashtable)['sdk']
+    $project = [xml]$ProjectText.TrimStart([char]0xFEFF)
+    $runtime = $project.SelectSingleNode('/Project/PropertyGroup/RuntimeFrameworkVersion')
+    $framework = $project.SelectSingleNode('/Project/PropertyGroup/TargetFramework')
+    $rollForward = $project.SelectSingleNode('/Project/PropertyGroup/RollForward')
     if ($sdk['version'] -cnotmatch '^10\.0\.\d+$' -or $sdk['rollForward'] -cne 'disable' -or
-        $sdk['allowPrerelease'] -ne $false -or $runtime -cnotmatch '^10\.0\.\d+$' -or
-        $project.SelectSingleNode('//TargetFramework').InnerText -cne 'net10.0' -or
-        $project.SelectSingleNode('//RollForward').InnerText -cne 'Disable') {
+        $sdk['allowPrerelease'] -isnot [bool] -or $sdk['allowPrerelease'] -or $sdk.Contains('paths') -or
+        $runtime.InnerText -cnotmatch '^10\.0\.\d+$' -or $framework.InnerText -cne 'net10.0' -or
+        $rollForward.InnerText -cne 'Disable' -or
+        $project.SelectNodes('//RuntimeFrameworkVersion|//TargetFramework|//RollForward').Count -ne 3 -or
+        $project.SelectSingleNode('//TargetFrameworks|//RuntimeIdentifier|//RuntimeIdentifiers|//SelfContained|//PublishSelfContained')) {
         throw 'Expected exact non-preview .NET 10 SDK and runtime pins with roll-forward disabled.'
     }
-    [ordered]@{ sdk = [string]$sdk['version']; runtime = [string]$runtime; tfm = 'net10.0' }
+    foreach ($node in $runtime, $framework, $rollForward) {
+        if ($node.Attributes.Count -or $node.ParentNode.Attributes.Count) { throw 'Conditional .NET pins are unsupported.' }
+    }
+    [ordered]@{ sdk = [string]$sdk['version']; runtime = [string]$runtime.InnerText; tfm = 'net10.0' }
 }
 
 function Assert-WhmsRuntimeOptions([System.Collections.IDictionary]$Options, [System.Collections.IDictionary]$Pins) {
@@ -52,4 +64,26 @@ function Read-WhmsPinnedRuntimeConfig([string]$Directory, [System.Collections.ID
         ConvertFrom-Json -AsHashtable)['runtimeOptions']
     Assert-WhmsRuntimeOptions $options $Pins
     $options
+}
+
+function Assert-QualificationInstalledToolchain([System.Collections.IDictionary]$Pins) {
+    $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
+    $sdks = @(& $dotnet --list-sdks)
+    if ($LASTEXITCODE -ne 0 -or !($sdks -cmatch "^$([regex]::Escape($Pins.sdk)) \[")) {
+        throw "Install exact .NET SDK $($Pins.sdk) for $dotnet."
+    }
+    $runtimes = @(& $dotnet --list-runtimes)
+    if ($LASTEXITCODE -ne 0) { throw "Could not list installed shared frameworks for $dotnet." }
+    foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.AspNetCore.App') {
+        if (!($runtimes -cmatch "^$([regex]::Escape($framework)) $([regex]::Escape($Pins.runtime)) \[")) {
+            throw "Install exact $framework runtime $($Pins.runtime) for $dotnet."
+        }
+    }
+}
+
+function Assert-QualificationToolchainEnvironment {
+    $overrides = @(Get-ChildItem Env: | Where-Object {
+        $_.Value -and $_.Name -match '^(DOTNET_ROLL_FORWARD(?:_.*)?|DOTNET_ADDITIONAL_DEPS|DOTNET_SHARED_STORE|DOTNET_HOST_PATH|MSBUILD_EXE_PATH|MSBuildSDKsPath|DOTNET_MSBUILD_SDK_RESOLVER_.*)$'
+    })
+    if ($overrides.Count) { throw "Qualification rejects environment overrides for toolchain resolution: $($overrides.Name -join ', ')." }
 }

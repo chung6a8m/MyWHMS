@@ -286,14 +286,25 @@ function Get-Release($Dev, [string]$Id, [switch]$Verify) {
         throw 'Published release identity mismatch.'
     }
     if ($Verify) {
+        $published = Get-ReleaseFolder $Dev $release
         if ($release['Source']) {
             $manifest = Get-DevFolder $Dev "runtime/$Id/publish-provenance.json"
             if (!(Test-Path -LiteralPath $manifest -PathType Leaf) -or
                 (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -cne $release.Source.PublishManifestSha256) {
                 throw 'Published release provenance manifest is missing or changed.'
             }
+            if ($release['Version'] -eq 2 -and (!$release['BuildContext'] -or
+                $release.BuildContext.inputs.sourceTree -cne $release.Source.Tree -or
+                $release.BuildContext.inputs.pins.runtime -cne $release.Toolchain.Runtime -or
+                $release.BuildContext.inputs.pins.sdk -cne $release.Toolchain.Sdk)) {
+                throw 'Trial release effective toolchain context is missing or inconsistent.'
+            }
+            $null = Read-QualifiedPublish $published $release.Commit $release['BuildContext']
+        } elseif ($release['Version'] -or $release['BuildContext']) {
+            throw 'Versioned trial releases require publish provenance.'
         }
-        Assert-Inventory (Get-ReleaseFolder $Dev $release) $release.Files
+        if (!$release.Files.Count) { throw 'Published release inventory is empty.' }
+        Assert-Inventory $published $release.Files
     }
     $release
 }
@@ -306,9 +317,10 @@ function Get-DevDiskBytes([string]$Path) {
 }
 
 # Private implementation includes process transitions and data recovery.
-. (Join-Path $PSScriptRoot '../build/QualificationProvenance.ps1')
+. (Join-Path $PSScriptRoot '../build/QualificationCache.ps1')
 . (Join-Path $PSScriptRoot 'DevRuntime.ps1')
 . (Join-Path $PSScriptRoot 'DevRecovery.ps1')
+. (Join-Path $PSScriptRoot 'DevRecoveryTransition.ps1')
 . (Join-Path $PSScriptRoot 'DevSeed.ps1')
 . (Join-Path $PSScriptRoot 'DevCommands.ps1')
 Export-ModuleMember -Function Invoke-DevCommand

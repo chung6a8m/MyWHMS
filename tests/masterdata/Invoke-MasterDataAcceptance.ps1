@@ -18,6 +18,11 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
+    [Parameter(ParameterSetName = 'Full')][System.Collections.IDictionary]$ExpectedBuildContext,
+    [string]$BaselineApplicationDirectory,
+    [System.Collections.IDictionary]$ExpectedBaselineBuildContext,
+    [string]$CacheRoot,
+    [string]$ScratchRoot,
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
@@ -67,7 +72,7 @@ $receipt = [ordered]@{
 }
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
-. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
+. (Join-Path $root 'scripts/build/AcceptancePublish.ps1')
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -179,8 +184,35 @@ try {
             else { $receipt.head }
         $receipt.commercialHardeningBaseline = [bool]$CommercialHardeningBaseline
         $receipt.commercialReviewBaseline = [bool]$CommercialReviewBaseline
-        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $publishHead
+        $receipt.publishProvenance = Copy-AcceptancePublish $root $receipt.head $candidate $app $publishHead $ExpectedBuildContext
         $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
+    }
+
+    $baselineApp = Join-Path $scratch 'baseline'
+    $baselineArtifact = $null
+    try {
+        if (!$BaselineApplicationDirectory) {
+            if ($ExpectedBaselineBuildContext) { throw 'ExpectedBaselineBuildContext requires BaselineApplicationDirectory.' }
+            . (Join-Path $root 'scripts/build/QualificationCache.ps1')
+            if (!$CacheRoot) { $CacheRoot = "$report.build-cache" }
+            if (!$ScratchRoot) { $ScratchRoot = Join-Path $temp 'wq' }
+            $request = @{ Repository = $root; SourceRef = $baseline; ToolchainSourceRef = $receipt.head; Configuration = 'Release' }
+            $baselineArtifact = Get-VerifiedQualificationPublish $request $CacheRoot $ScratchRoot -ReportDirectory (Join-Path $report 'baseline-preparation')
+            $BaselineApplicationDirectory = $baselineArtifact.publishPath
+            $ExpectedBaselineBuildContext = $baselineArtifact.identity
+            $receipt.baselineCacheDisposition = $baselineArtifact.disposition
+        }
+        $baselineInput = (Resolve-Path -LiteralPath $BaselineApplicationDirectory).Path
+        $receipt.baselinePublishProvenance = Copy-AcceptancePublish $root $receipt.head $baselineInput $baselineApp $baseline $ExpectedBaselineBuildContext
+        $manifestCopy = Join-Path $report 'baseline-publish-provenance.json'
+        [IO.File]::Copy($receipt.baselinePublishProvenance.manifestPath, $manifestCopy)
+        if ((Get-FileHash -LiteralPath $manifestCopy).Hash -cne $receipt.baselinePublishProvenance.manifestSha256) {
+            throw 'Baseline publish manifest changed during evidence capture.'
+        }
+        $receipt.baselinePublishProvenance.reportManifest = 'baseline-publish-provenance.json'
+        $receipt.baselineAssemblySha256 = (Get-FileHash -LiteralPath (Join-Path $baselineApp 'MyWHMS.Web.dll')).Hash
+    } finally {
+        if ($baselineArtifact) { $baselineArtifact.lease.Dispose() }
     }
 
     $inputRoot = Join-Path $scratch 'source'
@@ -198,25 +230,12 @@ try {
     $receipt.oracleSha256 = (Get-FileHash -LiteralPath $oracle).Hash
     if ($WarehouseSecurity) { $receipt.warehouseOracleSha256 = (Get-FileHash -LiteralPath $warehouseOracle).Hash }
 
-    $baselineRoot = Join-Path $scratch 'baseline'
-    $null = New-Item -ItemType Directory -Path $baselineRoot
-    $archive = Join-Path $scratch 'baseline.tar'
-    Invoke-Checked git @('-C', $root, 'archive', '--format=tar', "--output=$archive", $baseline,
-        'global.json', 'NuGet.Config', 'MyWHMS.slnx', 'src/MyWHMS.Web')
-    Invoke-Checked tar @('-xf', $archive, '-C', $baselineRoot)
-    Push-Location $baselineRoot
-    try {
-        Invoke-Checked dotnet @('build', 'MyWHMS.slnx', '-c', 'Release', '-p:SkipTSBuild=true',
-            '-p:RestoreLockedMode=true', '--nologo', '--tl:off') | Out-Host
-    } finally { Pop-Location }
-
     Invoke-Checked SqlLocalDB @('create', $instance) | Out-Host
     $registered = $true
     Invoke-Checked SqlLocalDB @('start', $instance) | Out-Host
     $started = $true
     $receipt.sqlVersion = Read-Database 'master' "SELECT CONVERT(varchar(32), SERVERPROPERTY('ProductVersion'));"
 
-    $baselineApp = Join-Path $baselineRoot 'src/MyWHMS.Web/bin/Release/net10.0'
     Invoke-Migration $baselineApp $upgradeDb baseline
     $baselineVersions = @(Read-Database $upgradeDb 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
     if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid baseline migration history.' }

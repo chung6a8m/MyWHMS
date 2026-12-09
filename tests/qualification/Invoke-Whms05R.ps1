@@ -3,22 +3,27 @@
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
     [string]$BuildsDirectory,
+    [string]$ScratchRoot = (Join-Path ([IO.Path]::GetTempPath()) 'wq'),
     [ValidateSet('WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-05R'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
+. (Join-Path $root 'scripts/build/QualificationCache.ps1')
 $head = Assert-QualificationHead $root
-$report = [IO.Path]::GetFullPath($ReportDirectory)
-if (!$BuildsDirectory) { $BuildsDirectory = Join-Path $report 'builds' }
-$builds = [IO.Path]::GetFullPath($BuildsDirectory)
-if (Test-Path -LiteralPath (Join-Path $report 'qualification.json')) {
+$report = Get-QualificationPlainDirectory $ReportDirectory
+if (!$BuildsDirectory) { $BuildsDirectory = "$report.build-cache" }
+$builds = Get-QualificationPlainDirectory $BuildsDirectory
+$scratch = Get-QualificationPlainDirectory $ScratchRoot
+Assert-QualificationDisjointDirectories @($root, $report, $builds, $scratch)
+if ((Test-Path -LiteralPath $report) -and (Get-ChildItem -LiteralPath $report -Force | Select-Object -First 1)) {
     throw 'Use a new report directory so previous qualification evidence is retained.'
 }
 $null = New-Item -ItemType Directory -Path $report -Force
 $receipt = [ordered]@{ increment = $Increment; head = $head; status = 'FAILED'; checks = [ordered]@{} }
+$qualifiedPublishes = @{}
+$effectiveContexts = @{}
 
 function Invoke-QualificationCheck([string]$Name, [scriptblock]$Action) {
     $log = Join-Path $report "$Name.log"
@@ -33,24 +38,23 @@ function Invoke-QualificationCheck([string]$Name, [scriptblock]$Action) {
     Write-Host "$Name $($receipt.checks[$Name].status)"
 }
 
-function Get-QualifiedBuild([string]$Name, [string]$ExpectedHead, [switch]$Baseline) {
-    $directory = Join-Path $builds $Name
-    $published = Join-Path $directory 'published'
-    $manifestPath = Join-Path $directory 'publish-provenance.json'
-    if (!(Test-Path -LiteralPath $manifestPath)) {
-        $arguments = @{ Qualification = $true; ReportDirectory = $directory }
-        if ($Baseline) { $arguments.BaselineRef = $ExpectedHead }
-        & ./scripts/build/Invoke-BuildSmoke.ps1 @arguments
-    }
-    $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
-    if ($manifest.schemaVersion -ne 1 -or $manifest.head -cne $ExpectedHead -or !$manifest.files.Count) {
-        throw "Invalid publish manifest for $Name."
-    }
-    Assert-PublishInventory $published $manifest.files
+function Get-QualifiedBuild([string]$Name, [string]$ExpectedHead) {
+    $request = @{ Repository = $root; SourceRef = $ExpectedHead; ToolchainSourceRef = $head; Configuration = 'Release' }
+    $artifact = Get-VerifiedQualificationPublish $request $builds $scratch -ReportDirectory (Join-Path $report "preparation/$Name")
+    $qualifiedPublishes[$Name] = $artifact
+    $effectiveContexts[$ExpectedHead] = $artifact.identity
+    $verified = Read-QualifiedPublish $artifact.publishPath $ExpectedHead $artifact.identity
+    $manifestPath = Join-Path $report "manifests/$Name.json"
+    Copy-Item -LiteralPath $verified.manifestPath -Destination $manifestPath
+    if ((Get-FileHash -LiteralPath $manifestPath).Hash -cne $artifact.manifestSha256) { throw "Publish manifest changed for '$Name'." }
     $receipt.checks["build-$Name"] = @{
-        status = 'PASS'; head = $ExpectedHead; files = $manifest.files.Count
-        provenanceSha256 = (Get-FileHash -LiteralPath $manifestPath).Hash
-        assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $published 'MyWHMS.Web.dll')).Hash
+        status = 'PASS'; head = $ExpectedHead; files = $verified.fileCount
+        buildKey = $artifact.identity.key; cacheDisposition = $artifact.disposition
+        provenancePath = "manifests/$Name.json"; provenanceSha256 = $artifact.manifestSha256
+        assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $artifact.publishPath 'MyWHMS.Web.dll')).Hash
+    }
+    if ($artifact.diagnosticsDirectory) {
+        $receipt.checks["build-$Name"].diagnostics = [IO.Path]::GetRelativePath($report, $artifact.diagnosticsDirectory)
     }
 }
 
@@ -70,40 +74,52 @@ $baselineHeads = [ordered]@{
     'whms-05c' = '4785f8ca2d2fb6867b29680bb3688e3b7273b831'
 }
 
+$originalTemp = $env:TEMP
+$originalTmp = $env:TMP
+$scope = $null
+$runComplete = $false
 Push-Location -LiteralPath $root
 try {
+    $scope = New-QualificationScratch $scratch
+    $env:TEMP = $env:TMP = $scope.path
+    $null = New-Item -ItemType Directory -Path (Join-Path $report 'manifests')
     $candidate = "candidate-$($head.Substring(0, 12))"
     $qualification = [ordered]@{}
     $qualification[$candidate] = $head
     foreach ($entry in $baselineHeads.GetEnumerator()) { $qualification[$entry.Key] = $entry.Value }
+    $inventoryArtifactNames = @($qualification.Keys)
+    $warehouseBaselineName = 'warehouse-sql-baseline'
+    $warehouseBaselineHead = '05896fed439755dc45aa844f7d13783eb97f2d9d'
+    $qualification[$warehouseBaselineName] = $warehouseBaselineHead
     foreach ($entry in $qualification.GetEnumerator()) {
-        Invoke-QualificationCheck "build-$($entry.Key)" { Get-QualifiedBuild $entry.Key $entry.Value -Baseline:($entry.Key -ne $candidate) }
+        Invoke-QualificationCheck "build-$($entry.Key)" { Get-QualifiedBuild $entry.Key $entry.Value }
     }
 
-    $candidateApplication = Join-Path $builds "$candidate/published"
+    $candidateApplication = $qualifiedPublishes[$candidate].publishPath
     $inventoryInputs = @{
         ApplicationDirectory = $candidateApplication
+        ExpectedBuildContexts = $effectiveContexts
         PreviousHead = $baselineHeads['baseline-02c']
-        PreviousApplicationDirectory = Join-Path $builds 'baseline-02c/published'
-        DocumentBaselineDirectory = Join-Path $builds 'baseline-02d/published'
-        BindingBaselineDirectory = Join-Path $builds 'baseline-0700/published'
-        PurchasingBaselineDirectory = Join-Path $builds 'baseline-0800/published'
-        SalesBaselineDirectory = Join-Path $builds 'baseline-03a/published'
-        CommercialBaselineDirectory = Join-Path $builds 'baseline-1100/published'
-        TransferBaselineDirectory = Join-Path $builds 'baseline-1200/published'
-        AdjustmentBaselineDirectory = Join-Path $builds 'baseline-1400/published'
-        CountBaselineDirectory = Join-Path $builds 'baseline-1600/published'
-        WarehouseBaselineDirectory = Join-Path $builds 'baseline-1800/published'
-        ReturnBaselineDirectory = Join-Path $builds 'baseline-1900/published'
-        ReturnHistoryBaselineDirectory = Join-Path $builds 'whms-05b/published'
-        CollaborationBaselineDirectory = Join-Path $builds 'whms-05c/published'
+        PreviousApplicationDirectory = $qualifiedPublishes['baseline-02c'].publishPath
+        DocumentBaselineDirectory = $qualifiedPublishes['baseline-02d'].publishPath
+        BindingBaselineDirectory = $qualifiedPublishes['baseline-0700'].publishPath
+        PurchasingBaselineDirectory = $qualifiedPublishes['baseline-0800'].publishPath
+        SalesBaselineDirectory = $qualifiedPublishes['baseline-03a'].publishPath
+        CommercialBaselineDirectory = $qualifiedPublishes['baseline-1100'].publishPath
+        TransferBaselineDirectory = $qualifiedPublishes['baseline-1200'].publishPath
+        AdjustmentBaselineDirectory = $qualifiedPublishes['baseline-1400'].publishPath
+        CountBaselineDirectory = $qualifiedPublishes['baseline-1600'].publishPath
+        WarehouseBaselineDirectory = $qualifiedPublishes['baseline-1800'].publishPath
+        ReturnBaselineDirectory = $qualifiedPublishes['baseline-1900'].publishPath
+        ReturnHistoryBaselineDirectory = $qualifiedPublishes['whms-05b'].publishPath
+        CollaborationBaselineDirectory = $qualifiedPublishes['whms-05c'].publishPath
         ReportDirectory = Join-Path $report 'inventory'
     }
-    if (@($qualification.Keys | Where-Object { $receipt.checks["build-$_"].status -ne 'PASS' }).Count -eq 0) {
+    if (@($inventoryArtifactNames | Where-Object { $receipt.checks["build-$_"].status -ne 'PASS' }).Count -eq 0) {
         Invoke-QualificationCheck inventory { & ./tests/inventory-core/Invoke-InventoryAcceptance.ps1 -Increment $Increment @inventoryInputs }
     } else { $receipt.checks.inventory = @{ status = 'NOT_VERIFIED'; reason = 'A required qualified build failed.' } }
 
-    if ($receipt.checks["build-$candidate"].status -eq 'PASS') {
+    if ($receipt.checks["build-$candidate"].status -eq 'PASS' -and $receipt.checks["build-$warehouseBaselineName"].status -eq 'PASS') {
         $completeParity = $Increment -eq 'WHMS-06A'
         $lastMigration = if ($completeParity) { 23 } else { 22 }
         $migrations = @(3..$lastMigration | ForEach-Object { [long](20261207000000 + $_ * 10000) })
@@ -111,9 +127,11 @@ try {
             & ./tests/masterdata/Invoke-MasterDataAcceptance.ps1 -WarehouseSecurity -Browser -Purchasing -Sales -Transfers `
                 -Adjustments -Counts -Returns -Reports -Attachments -Todo -AdditionalMigration $migrations `
                 -ParityCompletion:$completeParity `
-                -ApplicationDirectory $candidateApplication -ReportDirectory (Join-Path $report 'http-browser')
+                -ApplicationDirectory $candidateApplication -ExpectedBuildContext $effectiveContexts[$head] `
+                -BaselineApplicationDirectory $qualifiedPublishes[$warehouseBaselineName].publishPath `
+                -ExpectedBaselineBuildContext $effectiveContexts[$warehouseBaselineHead] -ReportDirectory (Join-Path $report 'http-browser')
         }
-    } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate qualified build failed.' } }
+    } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate or warehouse SQL baseline build failed.' } }
 
     Invoke-QualificationCheck foundation { & ./tests/foundation/Invoke-FoundationPractice.ps1 -ReportDirectory (Join-Path $report 'foundation') }
     Invoke-QualificationCheck foundation-cleanup { & ./tests/foundation/Test-FoundationCleanup.ps1 }
@@ -131,9 +149,20 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Vendor tests exited $LASTEXITCODE." }
     }
     $null = Assert-QualificationHead $root $head
-    if (@($receipt.checks.Values | Where-Object status -NE 'PASS').Count -eq 0) { $receipt.status = 'PASS' }
+    $runComplete = $true
 } finally {
     Pop-Location
-    $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8
+    $env:TEMP = $originalTemp
+    $env:TMP = $originalTmp
+    foreach ($artifact in $qualifiedPublishes.Values) { $artifact.lease.Dispose() }
+    if ($scope) {
+        $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8
+        Invoke-QualificationCheck scratch-cleanup { Remove-QualificationScratch $scope }
+        Invoke-QualificationCheck scratch-inventory {
+            $receipt.scratchAfterCleanup = Get-QualificationDirectoryStorage 'scratch' $scope.path $false
+        }
+    }
+    if ($runComplete -and @($receipt.checks.Values | Where-Object status -NE 'PASS').Count -eq 0) { $receipt.status = 'PASS' }
+    $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $report 'qualification.json') -Encoding utf8
 }
 if ($receipt.status -ne 'PASS') { throw "$Increment qualification has failed or unverified checks. Inspect qualification.json and raw logs." }

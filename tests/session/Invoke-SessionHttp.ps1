@@ -3,13 +3,14 @@ param(
     [Parameter(Mandatory)][string]$ApplicationDirectory,
     [Parameter(Mandatory)][string]$ReportDirectory,
     [Parameter(Mandatory)][string]$ExpectedHead,
+    [System.Collections.IDictionary]$ExpectedBuildContext,
     [switch]$Baseline,
     [switch]$Browser
 )
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
+. (Join-Path $root 'scripts/build/AcceptancePublish.ps1')
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $null = New-Item -ItemType Directory -Path $report
 $instance = 'MyWhmsUx_' + [guid]::NewGuid().ToString('N')
@@ -70,7 +71,7 @@ try {
     $receipt.head = Assert-QualificationHead $root $ExpectedHead
     $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
     $null = New-Item -ItemType Directory -Path $scratch
-    $receipt.publishProvenance = Copy-QualifiedPublish $candidate $runtime $receipt.publishHead
+    $receipt.publishProvenance = Copy-AcceptancePublish $root $receipt.head $candidate $runtime $receipt.publishHead $ExpectedBuildContext
     $receipt.assemblySha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.dll").Hash
     $receipt.depsSha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.deps.json").Hash
     $receipt.runtimeConfigSha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.runtimeconfig.json").Hash

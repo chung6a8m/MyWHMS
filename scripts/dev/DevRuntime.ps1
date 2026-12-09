@@ -1,26 +1,3 @@
-function Get-DevToolchain([string]$NodeDirectory, [string]$Source) {
-    foreach ($command in 'git', 'dotnet', 'node', 'npm.cmd', 'SqlLocalDB', 'sqlcmd') {
-        if (!(Get-Command $command -ErrorAction SilentlyContinue)) { throw "Required tool '$command' is missing from PATH." }
-    }
-    $sdk = (Read-DevJson (Join-Path $Source 'global.json')).sdk.version
-    $node = (Get-Content -Raw -LiteralPath (Join-Path $Source '.node-version')).Trim()
-    $project = Join-Path $Source 'src/MyWHMS.Web'
-    $projectXml = [xml](Get-Content -Raw -LiteralPath (Join-Path $project 'MyWHMS.Web.csproj'))
-    $runtime = $projectXml.SelectSingleNode('//RuntimeFrameworkVersion').InnerText
-    $npm = (Read-DevJson (Join-Path $project 'package.json')).engines.npm
-    $actualSdk = Invoke-DevNative dotnet @('--version')
-    $actualNode = Invoke-DevNative node @('--version')
-    $actualNpm = Invoke-DevNative npm.cmd @('--version')
-    if ($actualSdk -ne $sdk -or $actualNode -ne "v$node" -or $actualNpm -ne $npm) {
-        throw "Required SDK/Node/npm: $sdk / $node / $npm. Found $actualSdk / $actualNode / $actualNpm. Use -NodeDirectory for a pinned Node/npm installation."
-    }
-    $null = Assert-DotNetRuntime $runtime
-    $local = Invoke-DevNative SqlLocalDB @('versions')
-    if (!$local) { throw 'Install SQL Server Express LocalDB.' }
-    [ordered]@{ Sdk = $sdk; Runtime = $runtime; Node = $node; Npm = $npm; NodeDirectory = $NodeDirectory
-        PowerShell = $PSVersionTable.PSVersion.ToString(); LocalDb = @($local | Where-Object { $_ }) }
-}
-
 function Assert-DotNetRuntime([string]$Version) {
     $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
     $runtimes = Invoke-DevNative $dotnet @('--list-runtimes')
@@ -32,108 +9,87 @@ function Assert-DotNetRuntime([string]$Version) {
     $dotnet
 }
 
-function Assert-DevBuildInputs([string]$Source, [string]$AuditDirectory) {
-    $assets = Read-DevJson (Join-Path $Source 'src/MyWHMS.Web/obj/project.assets.json')
-    $dotnet = Split-Path -Parent (Get-Command dotnet -CommandType Application -TotalCount 1).Source
-    $roots = @($Source, (Join-Path $dotnet 'sdk'), (Join-Path $dotnet 'packs')) + @($assets.packageFolders.Keys)
-    $rootPatterns = @(foreach ($root in $roots) {
-        [regex]::Escape([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($root)) + '\')
-    })
-    $allowed = '^(?:' + ($rootPatterns -join '|') + ')'
-    foreach ($name in 'compiler.txt', 'typescript.txt', 'publish.txt') {
-        $lines = @(Get-Content -LiteralPath (Join-Path $AuditDirectory $name))
-        if (!$lines.Count) { throw "Build input audit is empty: $name." }
-        foreach ($line in $lines) {
-            $inputPath = $line.Split('|', 2)[0]
-            if (![IO.Path]::IsPathFullyQualified($inputPath) -or [IO.Path]::GetFullPath($inputPath) -notmatch $allowed) {
-                throw "Build input is outside the source snapshot, SDK and NuGet caches: $inputPath."
-            }
+function Get-DevSourceMigrations([string]$Head) {
+    $lines = @(Invoke-DevNative git @('-C', $script:Repository, 'grep', '-h', '-E', 'MigrationKey\(', $Head, '--',
+        'src/MyWHMS.Web/Migrations/DefaultDB/*.cs'))
+    $migrations = @(foreach ($line in $lines) {
+        foreach ($match in [regex]::Matches($line, '\bMigrationKey\((\d{8})_(\d{4})')) {
+            $match.Groups[1].Value + $match.Groups[2].Value + '00'
         }
+    })
+    if (!$migrations.Count -or @($migrations | Sort-Object -Unique).Count -ne $migrations.Count) {
+        throw 'Could not derive a unique migration contract from the checked-in source.'
     }
+    $migrations | Sort-Object
 }
 
-function New-DevRelease($Dev, [string]$NodeDirectory) {
-    Push-Location -LiteralPath $script:Repository
+function New-DevRelease($Dev, [string]$NodeDirectory, [string]$SourceRef, [string]$CacheRoot, [string]$ScratchRoot) {
     $originalPath = $env:PATH
-    $source = $null
+    $artifact = $null
     try {
         if ($NodeDirectory) {
             $NodeDirectory = [IO.Path]::GetFullPath($NodeDirectory)
             if (!(Test-Path -LiteralPath (Join-Path $NodeDirectory 'node.exe')) -or
-                !(Test-Path -LiteralPath (Join-Path $NodeDirectory 'npm.cmd'))) { throw 'NodeDirectory must contain node.exe and npm.cmd.' }
+                !(Test-Path -LiteralPath (Join-Path $NodeDirectory 'npm.cmd'))) {
+                throw 'NodeDirectory must contain node.exe and npm.cmd.'
+            }
             $env:PATH = "$NodeDirectory;$originalPath"
         }
-        $head = Get-DevHead
-        if (Invoke-DevNative git @('status', '--porcelain', '--untracked-files=normal')) {
+        $active = Get-DevHead
+        if (Invoke-DevNative git @('-C', $script:Repository, 'status', '--porcelain', '--untracked-files=normal')) {
             throw 'Commit source changes and put aside untracked files before building a SHA-bound trial release.'
         }
+        if (!$SourceRef) { $SourceRef = $active }
+        $head = Invoke-DevNative git @('-C', $script:Repository, 'rev-parse', '--verify', '--end-of-options', "$SourceRef^{commit}")
+        $migrations = @(Get-DevSourceMigrations $head)
         Assert-FreeSpace $Dev 2GB
+        $localData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'MyWHMS'
+        if (!$CacheRoot) { $CacheRoot = Join-Path $localData 'QualificationCache' }
+        if (!$ScratchRoot) { $ScratchRoot = Join-Path $localData 'Scratch' }
+        foreach ($root in @($CacheRoot, $ScratchRoot)) {
+            $path = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($root))
+            Assert-PlainPath $path
+            if ($path -eq $Dev.Root -or $path.StartsWith("$($Dev.Root)\", [StringComparison]::OrdinalIgnoreCase) -or
+                $Dev.Root.StartsWith("$path\", [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'Build cache and scratch must be separate from the trial workspace.'
+            }
+        }
+        $request = @{
+            Repository = $script:Repository; SourceRef = $head; ToolchainSourceRef = $active; Configuration = 'Release'
+        }
         $id = [guid]::NewGuid().ToString('N')
         $folder = Get-DevFolder $Dev "runtime/$id" -Create
         Write-DevJson (Join-Path $folder 'build.json') @{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head }
-        $source = Join-Path $folder 'source'
-        Export-QualificationSource $script:Repository $head $source
-        $inputs = @(Get-DevInventory $source)
-        $archiveHash = (Get-FileHash -LiteralPath "$source.tar" -Algorithm SHA256).Hash
-        $tree = Invoke-DevNative git @('rev-parse', "$head^{tree}")
-        Set-Location -LiteralPath $source
-        $toolchain = Get-DevToolchain $NodeDirectory $source
+        Write-Host "Building $head through the verified publish cache at $CacheRoot."
+        $artifact = Get-VerifiedQualificationPublish $request $CacheRoot $ScratchRoot
+        if ((Get-DevHead) -cne $active) { throw 'Active toolchain source changed during the trial build.' }
 
-        # End upward MSBuild configuration discovery at the archived repository root.
-        foreach ($name in 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props') {
-            $boundary = Join-Path $source $name
-            if (!(Test-Path -LiteralPath $boundary)) { [IO.File]::WriteAllText($boundary, '<Project />') }
-        }
         $publish = Join-Path $folder 'published'
-        $project = Join-Path $source 'src/MyWHMS.Web/MyWHMS.Web.csproj'
-        $audit = @("-p:CustomAfterMicrosoftCommonTargets=$(Join-Path $source 'scripts/build/VendorIsolation.targets')",
-            "-p:MyWhmsVendorAuditPath=$folder", '-p:SkipTSBuild=false')
-        $log = Join-Path $folder 'build.log'
-        Write-Host "Building $head. Build log: $log"
-        dotnet restore MyWHMS.slnx --locked-mode --configfile (Join-Path $source 'NuGet.Config') --tl:off @audit *> $log
-        if ($LASTEXITCODE -ne 0) { throw "Locked NuGet restore failed. See $log." }
-        dotnet build MyWHMS.slnx -c Release --no-restore --tl:off @audit *>> $log
-        if ($LASTEXITCODE -ne 0) { throw "Release build (including npm ci and Serenity generation) failed. See $log." }
-        & (Join-Path $source 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
-        dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @audit *>> $log
-        if ($LASTEXITCODE -ne 0) { throw "Release publish failed. See $log." }
-        . (Join-Path $source 'scripts/build/ToolchainPins.ps1')
-        $null = Read-WhmsPinnedRuntimeConfig $publish (Get-WhmsToolchainPins $source)
-        Assert-DevBuildInputs $source $folder
-        foreach ($inputFile in $inputs) {
-            $path = Join-Path $source $inputFile.Path
-            if (!(Test-Path -LiteralPath $path -PathType Leaf) -or
-                (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $inputFile.Sha256) {
-                throw "Archived source or checked-in generator output changed: $($inputFile.Path). See $log."
-            }
-        }
+        $manifest = Join-Path $folder 'publish-provenance.json'
+        $null = Copy-QualifiedPublish $artifact.publishPath $publish $head $artifact.identity
+        [IO.File]::Copy($artifact.manifestPath, $manifest)
+        $manifestHash = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash
+        if ($manifestHash -ne $artifact.manifestSha256) { throw 'Copied trial publish manifest fingerprint changed.' }
+        $pins = $artifact.identity.inputs.pins
+        $null = Read-WhmsPinnedRuntimeConfig $publish $pins
         foreach ($item in 'MyWHMS.Web.dll', 'appsettings.Development.json', 'wwwroot/esm/Modules/Membership/Account/Login/LoginPage.js') {
             if (!(Test-Path -LiteralPath (Join-Path $publish $item) -PathType Leaf)) { throw "Publish output is missing $item." }
         }
-        $migrations = @(Get-ChildItem -LiteralPath (Join-Path $source 'src/MyWHMS.Web/Migrations/DefaultDB') -Filter '*.cs' |
-            Select-String -Pattern '\bMigrationKey\((\d{8}_\d{4})' -AllMatches |
-            ForEach-Object { foreach ($match in $_.Matches) { $match.Groups[1].Value.Replace('_', '') + '00' } } |
-            Sort-Object)
-        if (!$migrations.Count -or @($migrations | Sort-Object -Unique).Count -ne $migrations.Count) {
-            throw 'Could not derive a unique migration contract from the checked-in source.'
+        $release = [ordered]@{
+            Version = 2; Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head; BuiltUtc = [DateTime]::UtcNow.ToString('o')
+            Source = @{ Tree = $artifact.identity.inputs.sourceTree
+                PublishManifestSha256 = $manifestHash; CacheDisposition = $artifact.disposition }
+            BuildContext = @{ key = $artifact.identity.key; inputs = $artifact.identity.inputs }
+            Toolchain = @{ Sdk = $pins.sdk; Runtime = $pins.runtime; NodeDirectory = $NodeDirectory
+                Node = $artifact.identity.inputs.toolVersions.node; Npm = $artifact.identity.inputs.toolVersions.npm
+                PowerShell = $PSVersionTable.PSVersion.ToString(); LocalDb = @(Invoke-DevNative SqlLocalDB @('versions')) }
+            Migrations = $migrations; Files = @(Get-DevInventory $publish)
         }
-        $manifest = Join-Path $folder 'publish-provenance.json'
-        Write-PublishProvenance $manifest $head $publish
-        $release = [ordered]@{ Id = $id; WorkspaceId = $Dev.State.Id; Commit = $head; BuiltUtc = [DateTime]::UtcNow.ToString('o')
-            Source = @{ Tree = $tree; ArchiveSha256 = $archiveHash; Files = $inputs.Count
-                PublishManifestSha256 = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash }
-            Toolchain = $toolchain; Migrations = $migrations; Files = @(Get-DevInventory $publish) }
         Write-DevJson (Join-Path $folder 'release.json') $release
         $release
     } finally {
-        $env:PATH = $originalPath
-        Pop-Location
-        if ($source) {
-            Assert-PlainPath $source
-            Assert-PlainPath "$source.tar"
-            if (Test-Path -LiteralPath $source) { Remove-Item -LiteralPath $source -Recurse -Force }
-            [IO.File]::Delete("$source.tar")
-        }
+        try { if ($artifact) { $artifact.lease.Dispose() } }
+        finally { $env:PATH = $originalPath }
     }
 }
 

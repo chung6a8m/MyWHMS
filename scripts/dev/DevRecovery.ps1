@@ -3,7 +3,7 @@ function Get-BackupFolder($Dev, [string]$BackupId) {
     Get-DevFolder $Dev "backups/$BackupId"
 }
 
-function Get-DevBackups($Dev) {
+function Get-DevBackups($Dev, [switch]$Strict) {
     $root = Get-DevFolder $Dev 'backups'
     if (!(Test-Path -LiteralPath $root)) { return }
     foreach ($folder in Get-ChildItem -LiteralPath $root -Directory -Force) {
@@ -11,7 +11,10 @@ function Get-DevBackups($Dev) {
             try {
                 $file = Join-Path (Get-BackupFolder $Dev $folder.Name) 'backup.json'
                 if (Test-Path -LiteralPath $file) { Get-BackupMetadata $Dev $folder.Name }
-            } catch { Write-Warning "Backup $($folder.Name) has unreadable or invalid metadata." }
+            } catch {
+                if ($Strict) { throw }
+                Write-Warning "Backup $($folder.Name) has unreadable or invalid metadata."
+            }
         }
     }
 }
@@ -168,25 +171,31 @@ function Get-BackupMetadata($Dev, [string]$BackupId) {
     $manifest
 }
 
-function Read-VerifiedBackup($Dev, [string]$BackupId, $Release) {
+function Assert-DevBackupFileInventory($Dev, $Manifest) {
+    $folder = Get-BackupFolder $Dev $Manifest.Id
+    $file = Join-Path $folder 'database.bak'
+    Assert-PlainPath $file
+    if (!(Test-Path -LiteralPath $file -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $Manifest.BackupSha256) {
+        throw 'SQL backup is missing or its SHA-256 does not match.'
+    }
+    Assert-Inventory (Join-Path $folder 'upload') $Manifest.Uploads
+    $file
+}
+
+function Read-VerifiedBackup($Dev, [string]$BackupId, $Release, $SqlWorkspace = $Dev) {
     $manifest = Get-BackupMetadata $Dev $BackupId
     if (($manifest.Schema -join ',') -cne ($Release.Migrations -join ',')) {
         throw 'Backup migration set is incompatible with this release.'
     }
-    $folder = Get-BackupFolder $Dev $BackupId
-    $file = Join-Path $folder 'database.bak'
-    Assert-PlainPath $file
-    if (!(Test-Path -LiteralPath $file -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $manifest.BackupSha256) {
-        throw 'SQL backup is missing or its SHA-256 does not match.'
-    }
-    Assert-Inventory (Join-Path $folder 'upload') $manifest.Uploads
-    Assert-BackupSql $Dev $manifest $file
+    $file = Assert-DevBackupFileInventory $Dev $manifest
+    Assert-BackupSql $SqlWorkspace $manifest $file
     $manifest
 }
 
-function Restore-DevCandidate($Dev, $Manifest, $Database, $Release) {
-    $folder = Get-BackupFolder $Dev $Manifest.Id
+function Restore-DevCandidate($Dev, $Manifest, $Database, $Release, $BackupWorkspace = $Dev) {
+    if ($BackupWorkspace.State.Id -cne $Manifest.WorkspaceId) { throw 'Backup workspace identity mismatch.' }
+    $folder = Get-BackupFolder $BackupWorkspace $Manifest.Id
     $paths = Get-DatabasePaths $Dev $Database -Create
     $file = Join-Path $folder 'database.bak'
     Assert-FreeSpace $Dev ([long]$Manifest.DatabaseBytes + (Get-DevDiskBytes (Join-Path $folder 'upload')) + 128MB)
@@ -200,8 +209,8 @@ RESTORE DATABASE [$($Database.Name)] FROM DISK = $(Quote-Sql $file)
 DBCC CHECKDB ([$($Database.Name)]) WITH NO_INFOMSGS, ALL_ERRORMSGS;
 "@ 180
     $null = Invoke-DevSql $Dev $Database.Name @"
-UPDATE dbo.MyWhmsTrialDatabase SET DatabaseIdentity = $(Quote-Sql $Database.Id)
-    WHERE WorkspaceId = $(Quote-Sql $Dev.State.Id) AND DatabaseIdentity = $(Quote-Sql $Manifest.Database.Id);
+UPDATE dbo.MyWhmsTrialDatabase SET DatabaseIdentity = $(Quote-Sql $Database.Id), WorkspaceId = $(Quote-Sql $Dev.State.Id)
+    WHERE WorkspaceId = $(Quote-Sql $Manifest.WorkspaceId) AND DatabaseIdentity = $(Quote-Sql $Manifest.Database.Id);
 IF @@ROWCOUNT <> 1 THROW 51005, 'Restored database ownership does not match the backup.', 1;
 "@
     Assert-Database $Dev $Database

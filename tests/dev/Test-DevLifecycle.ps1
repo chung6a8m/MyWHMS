@@ -2,6 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$Workspace,
     [string]$NodeDirectory,
+    [string]$CacheRoot,
+    [string]$ScratchRoot,
     [ValidateRange(1024,65535)][int]$Port = 5027,
     [ValidateRange(1,20)][int]$Cycles = 10
 )
@@ -15,7 +17,8 @@ function Assert($condition, $message) {
 function Status { & "$dev/Get-DevStatus.ps1" -Workspace $Workspace }
 Assert ((Status).Status -eq 'NOT_INITIALIZED') 'Fresh workspace must report NOT_INITIALIZED.'
 $initialize = Measure-Command {
-    & "$dev/Initialize-Dev.ps1" -Workspace $Workspace -Instance $instance -NodeDirectory $NodeDirectory -Port $Port
+    & "$dev/Initialize-Dev.ps1" -Workspace $Workspace -Instance $instance -NodeDirectory $NodeDirectory `
+        -CacheRoot $CacheRoot -ScratchRoot $ScratchRoot -Port $Port
 }
 $initial = Status
 Assert ($initial.Status -eq 'STOPPED') 'Initialization must finish stopped.'

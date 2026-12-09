@@ -2,6 +2,8 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $root 'tests/foundation/Remove-FoundationPractice.ps1')
+. (Join-Path $root 'tests/qualification/QualificationProvenanceFixture.ps1')
+. (Join-Path $root 'tests/qualification/QualificationPublishFixture.ps1')
 $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $prefix = 'mywhms-provenance-test-' + [guid]::NewGuid().ToString('N')
 $scratch = Join-Path $temp $prefix
@@ -10,6 +12,7 @@ $sample = Join-Path $scratch 'sample/published'
 $manifest = Join-Path $scratch 'sample/publish-provenance.json'
 $buildScript = Join-Path $repo 'scripts/build/Invoke-BuildSmoke.ps1'
 $acceptance = Join-Path $repo 'tests/masterdata/Invoke-MasterDataAcceptance.ps1'
+$inventory = Join-Path $repo 'tests/inventory-core/Invoke-InventoryAcceptance.ps1'
 
 function Invoke-TestGit([string[]]$Arguments) {
     git -C $repo @Arguments
@@ -25,10 +28,10 @@ function Assert-Rejected([string]$Name, [string]$Expected, [scriptblock]$Action)
     throw "$Name unexpectedly succeeded."
 }
 
-function Assert-AcceptanceRejected([string]$Name, [string]$Expected) {
+function Assert-AcceptanceRejected([string]$Name, [string]$Expected, $Context = $fixtureContext) {
     $report = Join-Path $scratch "rejected-$Name"
     Assert-Rejected $Name $Expected {
-        & $acceptance -ApplicationDirectory $sample -ReportDirectory $report
+        & $acceptance -ApplicationDirectory $sample -ReportDirectory $report -ExpectedBuildContext $Context
     }
     $receipt = Get-Content -LiteralPath (Join-Path $report 'master-data-acceptance.json') -Raw | ConvertFrom-Json
     if ($receipt.status -cne 'failed' -or $receipt.sdk -or $receipt.sqlVersion -or $receipt.checks.PSObject.Properties.Name) {
@@ -39,7 +42,10 @@ function Assert-AcceptanceRejected([string]$Name, [string]$Expected) {
 $null = New-Item -ItemType Directory -Path $scratch
 try {
     $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/QualificationProvenance.ps1', 'scripts/build/ToolchainPins.ps1',
-        'tests/masterdata/Invoke-MasterDataAcceptance.ps1', 'tests/foundation/Remove-FoundationPractice.ps1')
+        'scripts/build/AcceptancePublish.ps1', 'scripts/build/QualificationCache.ps1', 'scripts/build/QualificationBuildIdentity.ps1',
+        'scripts/build/QualificationStorage.ps1', 'scripts/build/QualificationMetrics.ps1', 'global.json', 'src/MyWHMS.Web/MyWHMS.Web.csproj',
+        'tests/masterdata/Invoke-MasterDataAcceptance.ps1', 'tests/inventory-core/Invoke-InventoryAcceptance.ps1',
+        'tests/foundation/Remove-FoundationPractice.ps1')
     foreach ($input in $inputs) {
         $source = Join-Path $root $input
         $destination = Join-Path $repo $input
@@ -55,6 +61,9 @@ try {
     Invoke-TestGit @('config', 'core.autocrlf', 'false')
     Invoke-TestGit @('add', '--all')
     Invoke-TestGit @('-c', 'user.name=Provenance Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'Fixture inputs')
+    $fixtureBaseline = Invoke-TestGit @('rev-parse', 'HEAD')
+    Invoke-TestGit @('-c', 'user.name=Provenance Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '--allow-empty', '-m', 'Fixture candidate')
+    $fixtureContext = $null
 
     Add-Content -LiteralPath $testInput -Value '// dirty test input'
     Assert-AcceptanceRejected 'dirty-test-input' 'Qualification inputs differ from HEAD'
@@ -70,7 +79,10 @@ try {
     [IO.File]::Delete($untrackedInput)
 
     . (Join-Path $repo 'scripts/build/QualificationProvenance.ps1')
+    . (Join-Path $repo 'scripts/build/ToolchainPins.ps1')
     $head = Invoke-TestGit @('rev-parse', 'HEAD')
+    $pins = Get-WhmsToolchainPins $repo
+    $fixtureContext = New-TestQualificationContext $head $pins
     $null = [IO.Directory]::CreateDirectory((Join-Path $sample 'wwwroot/esm'))
     $null = [IO.Directory]::CreateDirectory((Join-Path $sample 'wwwroot/Content'))
     $module = Join-Path $sample 'wwwroot/esm/feature.js'
@@ -78,6 +90,7 @@ try {
     foreach ($path in 'MyWHMS.Web.dll', 'MyWHMS.Web.deps.json', 'MyWHMS.Web.runtimeconfig.json', 'appsettings.json') {
         Set-Content -LiteralPath (Join-Path $sample $path) -Value $path
     }
+    Write-TestQualificationRuntimeConfig $sample $pins
     Set-Content -LiteralPath $module -Value 'export const id = "original";'
     Set-Content -LiteralPath $resource -Value '{"test":"localized"}'
     Assert-Rejected 'existing-publish-location' 'Qualification requires a fresh publish location' {
@@ -85,14 +98,48 @@ try {
     }
     Assert-AcceptanceRejected 'missing-manifest' 'Qualification publish manifest is missing'
     Write-PublishProvenance $manifest $head $sample
+    Assert-AcceptanceRejected 'legacy-publish' 'version-1 historical publish cannot satisfy'
+    [IO.File]::Delete($manifest)
+    Add-QualificationFixtureBuildObservation $fixtureContext $sample
+    Write-PublishProvenance $manifest $head $sample $fixtureContext
+
+    $wrongContext = New-TestQualificationContext $head $pins 'different-build-input'
+    Assert-AcceptanceRejected 'wrong-effective-inputs' 'effective inputs differ' $wrongContext
+    $inventoryReport = Join-Path $scratch 'inventory-rejected-context'
+    Assert-Rejected 'inventory-wrong-effective-inputs' 'effective inputs differ' {
+        & $inventory -Increment WHMS-02C -ApplicationDirectory $sample -PreviousApplicationDirectory $sample -PreviousHead $fixtureBaseline `
+            -ExpectedBuildContexts @{ $head = $wrongContext } -ReportDirectory $inventoryReport
+    }
+    $inventoryReceipt = Get-Content -LiteralPath (Join-Path $inventoryReport 'inventory-acceptance.json') -Raw | ConvertFrom-Json
+    if ($inventoryReceipt.status -cne 'failed' -or (Test-Path -LiteralPath (Join-Path $inventoryReport 'localdb-create.log'))) {
+        throw 'Inventory effective-input mismatch did not fail before SQL setup.'
+    }
 
     $verifiedCopy = Join-Path $scratch 'verified'
-    $result = Copy-QualifiedPublish $sample $verifiedCopy $head
+    $result = Copy-QualifiedPublish $sample $verifiedCopy $head $fixtureContext
     if ($result.fileCount -ne 6 -or $result.manifestSha256 -cne (Get-FileHash -LiteralPath $manifest).Hash -or
         (Get-Content -LiteralPath (Join-Path $verifiedCopy 'wwwroot/esm/feature.js') -Raw) -notmatch 'original') {
         throw 'The clean publish receipt did not bind the copied files to the manifest.'
     }
     Write-Host 'Clean publish verified and copied.'
+
+    $warehouseContext = New-TestQualificationContext '05896fed439755dc45aa844f7d13783eb97f2d9d' $pins
+    $wrongBaselineReport = Join-Path $scratch 'rejected-warehouse-baseline'
+    Assert-Rejected 'wrong-warehouse-baseline-source' 'Publish provenance HEAD mismatch' {
+        & $acceptance -WarehouseSecurity -ApplicationDirectory $sample -ExpectedBuildContext $fixtureContext `
+            -BaselineApplicationDirectory $sample -ExpectedBaselineBuildContext $warehouseContext -ReportDirectory $wrongBaselineReport
+    }
+    $ordinaryBaselineReport = Join-Path $scratch 'rejected-ordinary-baseline'
+    Assert-Rejected 'wrong-ordinary-baseline-source' 'Expected 33a68093f378f78f305023c89fa421d115cd26ac' {
+        & $acceptance -BaselineOnly -BaselineApplicationDirectory $sample -ExpectedBaselineBuildContext $fixtureContext `
+            -ReportDirectory $ordinaryBaselineReport
+    }
+    foreach ($reportDirectory in $wrongBaselineReport, $ordinaryBaselineReport) {
+        $baselineReceipt = Get-Content -LiteralPath (Join-Path $reportDirectory 'master-data-acceptance.json') -Raw | ConvertFrom-Json
+        if ($baselineReceipt.status -cne 'failed' -or $baselineReceipt.sdk -or $baselineReceipt.sqlVersion -or $baselineReceipt.checks.PSObject.Properties.Name) {
+            throw 'Invalid SQL baseline publish did not fail before SQL setup.'
+        }
+    }
 
     Set-Content -LiteralPath $module -Value 'export const id = "different";'
     Assert-AcceptanceRejected 'mixed-esm' 'Publish fingerprint mismatch'

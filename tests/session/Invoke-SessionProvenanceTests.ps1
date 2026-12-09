@@ -9,8 +9,16 @@ $gitFixture = Join-Path $report 'source'
 $app = Join-Path $report 'runtime/published'
 $null = New-Item -ItemType Directory -Path "$gitFixture/tests/session", "$gitFixture/scripts/build", $app
 Copy-Item -LiteralPath "$root/tests/session/Invoke-SessionHttp.ps1" -Destination "$gitFixture/tests/session/"
-Copy-Item -LiteralPath "$root/scripts/build/QualificationProvenance.ps1" -Destination "$gitFixture/scripts/build/"
+foreach ($file in 'scripts/build/QualificationProvenance.ps1', 'scripts/build/AcceptancePublish.ps1', 'scripts/build/ToolchainPins.ps1',
+    'global.json', 'src/MyWHMS.Web/MyWHMS.Web.csproj') {
+    $destination = Join-Path $gitFixture $file
+    $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
+    Copy-Item -LiteralPath (Join-Path $root $file) -Destination $destination
+}
 . "$gitFixture/scripts/build/QualificationProvenance.ps1"
+. "$gitFixture/scripts/build/ToolchainPins.ps1"
+. "$root/tests/qualification/QualificationProvenanceFixture.ps1"
+. "$root/tests/qualification/QualificationPublishFixture.ps1"
 
 function Invoke-Git([string[]]$Arguments) {
     & git -C $gitFixture @Arguments
@@ -25,14 +33,17 @@ $head = Invoke-Git @('rev-parse', 'HEAD')
 $manifest = Join-Path (Split-Path -Parent $app) 'publish-provenance.json'
 $runtimeFile = Join-Path $app 'MyWHMS.Web.dll'
 Set-Content -LiteralPath $runtimeFile -Value 'Synthetic runtime A'
+$pins = Get-WhmsToolchainPins $gitFixture
+Write-TestQualificationRuntimeConfig $app $pins
+$context = New-TestQualificationContext $head $pins
 
 function Assert-RejectedBeforeSql([string]$Case, [string]$ExpectedError,
-    [string]$ExpectedHead = $head, [switch]$Baseline) {
+    [string]$ExpectedHead = $head, [switch]$Baseline, $ExpectedContext = $context) {
     $caseReport = Join-Path $report $Case
     $caught = $false
     try {
         & "$gitFixture/tests/session/Invoke-SessionHttp.ps1" -ApplicationDirectory $app `
-            -ReportDirectory $caseReport -ExpectedHead $ExpectedHead -Baseline:$Baseline
+            -ReportDirectory $caseReport -ExpectedHead $ExpectedHead -Baseline:$Baseline -ExpectedBuildContext $ExpectedContext
     } catch {
         $caught = $true
     }
@@ -53,6 +64,11 @@ Write-PublishProvenance $manifest ('0' * 40) $app
 Assert-RejectedBeforeSql 'stale-manifest' 'Publish provenance HEAD mismatch'
 [IO.File]::Delete($manifest)
 Write-PublishProvenance $manifest $head $app
+Assert-RejectedBeforeSql 'legacy-runtime' 'version-1 historical publish cannot satisfy'
+[IO.File]::Delete($manifest)
+Add-QualificationFixtureBuildObservation $context $app
+Write-PublishProvenance $manifest $head $app $context
+Assert-RejectedBeforeSql 'wrong-effective-inputs' 'effective inputs differ' -ExpectedContext (New-TestQualificationContext $head $pins 'different-build-input')
 Assert-RejectedBeforeSql 'baseline-uses-pinned-base' 'Publish provenance HEAD mismatch' -Baseline
 Assert-RejectedBeforeSql 'stale-checkout' 'Qualification HEAD changed' ('0' * 40)
 Assert-RejectedBeforeSql 'malformed-fixture-sha' 'full lowercase commit SHA' 'invalid'
