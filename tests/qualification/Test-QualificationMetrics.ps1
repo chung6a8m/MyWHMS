@@ -136,6 +136,68 @@ try {
         $sampling.gaps[0].durationSeconds -eq 5 -and $sampling.samples[2].timestampUtc -eq $start.AddSeconds(7)) 'sampled maximum records timestamps, nominal interval and missing interval'
     Assert-MetricsRejected { Get-QualificationSampling -Samples @($samples[1], $samples[0]) -IntervalSeconds 2 } 'increasing' 'nonchronological samples'
     Assert-MetricsRejected { Get-QualificationSampling -Samples $samples } 'interval' 'samples without nominal interval'
+    $comparisonRoots = @{
+        durableReport = Join-Path $scratch 'durable-report'
+        publishCache = Join-Path $scratch 'publish-cache'
+        releaseSourceAndBuild = Join-Path $scratch 'release-source-and-build'
+        scratch = Join-Path $scratch 'comparison-scratch'
+    }
+    $null = New-Item -ItemType Directory -Path @($comparisonRoots.Values)
+    [IO.File]::WriteAllBytes((Join-Path $comparisonRoots.scratch 'transient'), [byte[]]::new(7))
+    $observation = @{
+        status = 'PASS'; error = $null; cleanupError = $null
+        phases = @(@{ name = 'release-build'; status = 'PASS' }, @{ name = 'cleanup'; status = 'PASS' })
+        storageBeforeCleanup = Get-QualificationStorage $comparisonRoots
+        sampling = Get-QualificationSampling
+    }
+    Remove-MetricsFixtureDirectory $comparisonRoots.scratch
+    $observation.storageAfterCleanup = Get-QualificationStorage $comparisonRoots
+    $valid = Get-QualificationBaselineAssessment $observation
+    Assert-Metrics ($valid.functionalStatus -eq 'PASS' -and $valid.measurementStatus -eq 'COMPLETE' -and
+        $valid.baselineStatus -eq 'ELIGIBLE') 'expected absent scratch after recorded successful cleanup is eligible'
+    Assert-Metrics ($observation.sampling.status -eq 'NOT_SAMPLED' -and
+        $observation.storageAfterCleanup.diskIo.status -eq 'UNAVAILABLE' -and
+        $observation.storageAfterCleanup.allocatedBytes.status -eq 'UNAVAILABLE' -and $valid.baselineStatus -eq 'ELIGIBLE') 'optional uncollected metrics preserve eligibility'
+
+    $incomplete = $observation | ConvertTo-Json -Depth 15 | ConvertFrom-Json -AsHashtable
+    $publishStorage = $incomplete.storageBeforeCleanup.categories | Where-Object name -eq 'publishCache'
+    $publishStorage.status = 'INCOMPLETE'
+    $publishStorage.disappearedEntryCount = 1
+    $publishStorage.logicalBytes = $null
+    $publishStorage.observedLogicalBytes = 11
+    $incomplete.storageBeforeCleanup.status = 'INCOMPLETE'
+    $incomplete.storageBeforeCleanup.logicalBytes = $null
+    $incomplete.storageBeforeCleanup.observedLogicalBytes = 18
+    $assessment = Get-QualificationBaselineAssessment $incomplete
+    Assert-Metrics ($assessment.functionalStatus -eq 'PASS' -and $assessment.measurementStatus -eq 'INCOMPLETE' -and
+        $assessment.baselineStatus -eq 'NOT_VERIFIED' -and ($assessment.measurementIssues -join ' ') -match 'publishCache.*INCOMPLETE') 'incomplete mandatory storage prevents baseline PASS while preserving functional PASS'
+    Assert-Metrics ($null -eq $publishStorage.logicalBytes -and $publishStorage.observedLogicalBytes -eq 11) 'partial observed bytes remain distinct from complete logical bytes'
+
+    $unexpected = $observation | ConvertTo-Json -Depth 15 | ConvertFrom-Json -AsHashtable
+    ($unexpected.storageAfterCleanup.categories | Where-Object name -eq 'publishCache').status = 'ABSENT'
+    $assessment = Get-QualificationBaselineAssessment $unexpected
+    Assert-Metrics ($assessment.baselineStatus -eq 'NOT_VERIFIED' -and
+        ($assessment.measurementIssues -join ' ') -match 'publishCache.*ABSENT') 'unexpected absent mandatory root prevents baseline eligibility'
+
+    $failedCleanup = $observation | ConvertTo-Json -Depth 15 | ConvertFrom-Json -AsHashtable
+    $failedCleanup.cleanupError = 'fixture cleanup failed'
+    $failedCleanup.phases[1].status = 'FAIL'
+    $failedCleanup.storageAfterCleanup = $observation.storageBeforeCleanup
+    $assessment = Get-QualificationBaselineAssessment $failedCleanup
+    Assert-Metrics ($assessment.functionalStatus -eq 'PASS' -and $assessment.cleanupStatus -eq 'NOT_VERIFIED' -and
+        $assessment.baselineStatus -eq 'NOT_VERIFIED' -and $failedCleanup.storageAfterCleanup.logicalBytes -eq 7) 'failed cleanup retains measured bytes and cannot be hidden by functional success'
+
+    $missingScan = $observation.Clone()
+    $missingScan.storageBeforeCleanup = $null
+    $assessment = Get-QualificationBaselineAssessment $missingScan
+    Assert-Metrics ($assessment.baselineStatus -eq 'NOT_VERIFIED' -and
+        ($assessment.measurementIssues -join ' ') -match 'storageBeforeCleanup.*unavailable') 'unreadable mandatory scan prevents baseline eligibility'
+
+    $absentScratch = $observation.Clone()
+    $absentScratch.phases = @($observation.phases[0])
+    $assessment = Get-QualificationBaselineAssessment $absentScratch
+    Assert-Metrics ($assessment.baselineStatus -eq 'NOT_VERIFIED' -and
+        ($assessment.measurementIssues -join ' ') -match 'scratch.*ABSENT') 'absent scratch without cleanup proof is unexpected'
     $report.status = 'PASS'
     Write-Host "PASS: $($report.assertions.Count) qualification metrics assertions."
 } catch {

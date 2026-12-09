@@ -195,6 +195,58 @@ function Measure-QualificationCleanup([hashtable]$Roots, [scriptblock]$Action) {
     [ordered]@{ before = $before; after = $after; phase = $phase }
 }
 
+function Get-QualificationBaselineAssessment($Observation) {
+    $functionalStatus = $Observation.functionalStatus
+    $legacyReport = !$functionalStatus
+    if ($legacyReport) {
+        # The original reports recorded aggregate status; derive functional success from the captured phases.
+        $functionalPhases = @($Observation.phases | Where-Object name -CNE 'cleanup')
+        $functionalStatus = if (!$Observation.error -and $functionalPhases.Count -and
+            !@($functionalPhases | Where-Object status -CNE 'PASS').Count) { 'PASS' } else { 'FAILED' }
+    }
+    $cleanup = @($Observation.phases | Where-Object name -CEQ 'cleanup')
+    $cleanupConfirmed = !$Observation.cleanupError -and $cleanup.Count -eq 1 -and $cleanup[0].status -ceq 'PASS'
+    $issues = [Collections.Generic.List[string]]::new()
+    if ($legacyReport -and $Observation.status -cne 'PASS') { $issues.Add('The original aggregate measurement did not pass.') }
+    foreach ($snapshot in 'storageBeforeCleanup', 'storageAfterCleanup') {
+        $storage = $Observation[$snapshot]
+        if (!$storage) {
+            $issues.Add("$snapshot is unavailable.")
+            continue
+        }
+        if ($storage.status -cne 'MEASURED' -or $storage.byteKind -cne 'logicalFileLength' -or $null -eq $storage.logicalBytes) {
+            $issues.Add("$snapshot is not a complete logical-byte observation.")
+        }
+        foreach ($name in 'durableReport', 'publishCache', 'releaseSourceAndBuild', 'scratch') {
+            $categories = @($storage.categories | Where-Object name -CEQ $name)
+            if ($categories.Count -ne 1) {
+                $issues.Add("$snapshot/$name requires exactly one mandatory category.")
+                continue
+            }
+            $category = $categories[0]
+            $expectedAbsent = $snapshot -ceq 'storageAfterCleanup' -and $name -ceq 'scratch' -and $cleanupConfirmed
+            if ($expectedAbsent -and $category.status -ceq 'ABSENT' -and $null -ne $category.logicalBytes -and
+                $category.logicalBytes -eq 0 -and $null -ne $category.observedLogicalBytes -and $category.observedLogicalBytes -eq 0) {
+                continue
+            }
+            if ($category.status -cne 'MEASURED' -or $null -eq $category.logicalBytes -or $category.logicalBytes -lt 0 -or
+                $category.logicalBytes -ne $category.observedLogicalBytes -or
+                $category.inaccessibleEntryCount -or $category.disappearedEntryCount -or $category.excludedLinkCount) {
+                $issues.Add("$snapshot/$name has status '$($category.status)' or incomplete logical bytes.")
+            } elseif ($snapshot -ceq 'storageAfterCleanup' -and $name -ceq 'scratch') {
+                $issues.Add("$snapshot/$name still exists after cleanup.")
+            }
+        }
+    }
+    [ordered]@{
+        functionalStatus = $functionalStatus
+        cleanupStatus = if ($cleanupConfirmed) { 'PASS' } else { 'NOT_VERIFIED' }
+        measurementStatus = if ($issues.Count) { 'INCOMPLETE' } else { 'COMPLETE' }
+        baselineStatus = if ($functionalStatus -ceq 'PASS' -and $cleanupConfirmed -and !$issues.Count) { 'ELIGIBLE' } else { 'NOT_VERIFIED' }
+        measurementIssues = $issues.ToArray()
+    }
+}
+
 function Get-QualificationSampling([object[]]$Samples = @(), [double]$IntervalSeconds) {
     if (!$Samples.Count) {
         return [ordered]@{

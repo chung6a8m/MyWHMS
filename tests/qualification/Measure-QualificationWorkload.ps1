@@ -105,7 +105,8 @@ $result = [ordered]@{
     startedUtc = [DateTimeOffset]::UtcNow.ToString('o'); endedUtc = $null
     phases = [Collections.Generic.List[object]]::new(); artifacts = [ordered]@{}; preparedArtifacts = 0
     storageBeforeCleanup = $null; storageAfterCleanup = $null; sampling = $null
-    error = $null; cleanupError = $null
+    error = $null; cleanupError = $null; functionalStatus = 'FAILED'; assessment = $null
+    measurementErrors = [ordered]@{}
     storageLimitations = @(
         'Storage observations exclude metrics.json and the cold-success marker, which are written after the final scan.',
         'The publish cache category includes its immutable publishes, manifests and retained preparation diagnostics.',
@@ -259,6 +260,7 @@ try {
         $null = Assert-QualificationHead $repository $head
     }
     [IO.File]::Delete($releasePending)
+    $result.functionalStatus = 'PASS'
 } catch {
     $failure = $_
     $result.error = $_.Exception.Message
@@ -268,6 +270,11 @@ try {
     $env:TMP = $oldTmp
     try {
         $result.storageBeforeCleanup = Get-QualificationStorage -Roots $roots -AllowOwnedJunctions releaseSourceAndBuild
+    } catch {
+        $result.measurementErrors.storageBeforeCleanup = $_.Exception.Message
+    }
+    try {
+        if ($result.measurementErrors.storageBeforeCleanup) { throw 'Cleanup withheld because its owned storage roots could not be verified.' }
         $scratchStorage = $result.storageBeforeCleanup.categories | Where-Object name -CEQ 'scratch'
         Invoke-WorkloadPhase 'cleanup' 'Delete the verified task-owned scratch directory; keep failed or incompletely measured leftovers.' {
             $item = Get-Item -LiteralPath $scratch -Force
@@ -281,19 +288,22 @@ try {
         if (!$failure) { $failure = $_ }
     } finally {
         try { $result.storageAfterCleanup = Get-QualificationStorage -Roots $roots -AllowOwnedJunctions releaseSourceAndBuild }
-        catch {
-            $result.cleanupError = (@($result.cleanupError, $_.Exception.Message) -ne $null) -join ' | '
-            if (!$failure) { $failure = $_ }
-        }
+        catch { $result.measurementErrors.storageAfterCleanup = $_.Exception.Message }
         $result.sampling = Get-QualificationSampling -Samples @() -IntervalSeconds 0
         $result.endedUtc = [DateTimeOffset]::UtcNow.ToString('o')
-        if (!$failure) { $result.status = 'PASS' }
+        $result.assessment = Get-QualificationBaselineAssessment $result
+        $result.status = if ($result.assessment.baselineStatus -ceq 'ELIGIBLE') { 'PASS' }
+            elseif ($result.functionalStatus -ceq 'PASS') { 'NOT_VERIFIED' }
+            else { 'FAILED' }
         try {
             $result | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $report 'metrics.json') -Encoding utf8
         } finally { if ($reservation) { $reservation.Dispose() } }
     }
 }
 if ($failure) { throw $failure }
+if ($result.assessment.baselineStatus -cne 'ELIGIBLE') {
+    throw "Mandatory qualification observations are incomplete. See '$report/metrics.json'."
+}
 if ($Condition -eq 'Cold') {
     $identity.manifests = @{}
     foreach ($role in $result.artifacts.Keys) { $identity.manifests[$role] = $result.artifacts[$role].manifestSha256 }

@@ -47,6 +47,15 @@ function Copy-TestPlan {
     $plan | ConvertTo-Json -Depth 40 | ConvertFrom-Json -AsHashtable
 }
 
+function Set-FixtureUnaffectedIds([hashtable]$Plan) {
+    $applicable = @($Plan.evidence | Where-Object disposition -CNE 'NOT_APPLICABLE' | ForEach-Object id)
+    foreach ($delta in $Plan.changes) {
+        foreach ($change in $delta.paths) {
+            $change.unaffectedEvidenceIds = @($applicable | Where-Object { $_ -cnotin $change.affectedEvidenceIds })
+        }
+    }
+}
+
 function Write-FixtureJson([string]$Path, [System.Collections.IDictionary]$Value) {
     $Value | ConvertTo-Json -Depth 40 | Set-Content -LiteralPath $Path
     (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
@@ -65,6 +74,8 @@ try {
         schemaVersion = 1
         suites = @{
             guard = @{ runner = 'tests/guard.ps1'; arguments = @{ mode = @('Exact') }; artifactIds = @('candidate', 'previous') }
+            'historical-business' = @{ runner = 'tests/business.ps1'; arguments = @{}; artifactIds = @('candidate'); publishManifestIds = @('candidate') }
+            'historical-guard' = @{ runner = 'tests/historical-guard.ps1'; arguments = @{}; artifactIds = @() }
             docs = @{ runner = 'tests/docs.ps1'; arguments = @{}; artifactIds = @() }
         }
         artifacts = @{
@@ -82,12 +93,25 @@ try {
         archiveSha256 = $archiveHash; limitations = @('Synthetic fixture, no laptop archive inspection.')
         failures = @(@{ id = 'first'; status = 'FAIL'; resolution = 'Synthetic retry resolved the failure.' })
     }
+    $businessLog = Join-Path $report.FullName 'business.log'
+    Set-Content -LiteralPath $businessLog 'synthetic historical business assertions'
+    Set-Content -LiteralPath (Join-Path $report.FullName 'historical-guard.log') 'synthetic historical guard assertions'
+    $inherited.execution = @{ arguments = @{}; artifacts = @{ candidate = $original }
+        commands = @('tests/business.ps1'); startedUtc = '2026-12-09T00:01:01Z'; endedUtc = '2026-12-09T00:01:02Z'
+        logs = @(@{ path = 'business.log'; sha256 = (Get-FileHash -LiteralPath $businessLog).Hash }) }
+    $fixtureManifest = @{ schemaVersion = 1; head = $original; files = @(@{ path = 'fixture.dll'; sha256 = 'b' * 64 }) }
+    $manifestHash = Write-FixtureJson (Join-Path $report.FullName 'business-manifest.json') $fixtureManifest
+    $inherited.execution.logs += @{ path = 'business-manifest.json'; sha256 = $manifestHash }
     $priorHash = Write-FixtureJson (Join-Path $report.FullName 'before.json') $inherited
-    $priorDocsHash = Write-FixtureJson (Join-Path $report.FullName 'guard.json') @{
+    $priorDocs = @{
         schemaVersion = 1; testedSha = $tested; evidenceId = 'older-provenance'; suiteId = 'historical-guard'; status = 'PASS'
         counts = @{ passed = 1; failed = 0; skipped = 0 }; environment = $environment
         limitations = @('Only the documented provenance assertions.'); failures = @()
+        execution = @{ arguments = @{}; artifacts = @{}; commands = @('tests/historical-guard.ps1')
+            startedUtc = '2026-12-09T00:02:01Z'; endedUtc = '2026-12-09T00:02:02Z'
+            logs = @(@{ path = 'historical-guard.log'; sha256 = (Get-FileHash -LiteralPath (Join-Path $report.FullName 'historical-guard.log')).Hash }) }
     }
+    $priorDocsHash = Write-FixtureJson (Join-Path $report.FullName 'guard.json') $priorDocs
     $plan = @{
         schemaVersion = 1; increment = 'DEV02-A-FIXTURE'; candidateSha = $candidate; reviewedBaseSha = $base
         environment = $environment; review = @{ reviewer = 'fixture reviewer'; rationale = 'Synthetic review decisions' }
@@ -97,9 +121,12 @@ try {
                 suiteId = 'guard'; receiptPath = 'current-guard.json' }
             @{ id = 'business'; gateIds = @('G-FIXTURE'); disposition = 'REUSE_EVIDENCE'; rationale = 'Fixture does not share the changed parser.'
                 testedSha = $original; deltaFrom = $original; deltaTo = $candidate; environment = $environment
+                suiteId = 'historical-business'; originalExecution = @{ arguments = @{}; artifacts = @{ candidate = $original } }
+                publishManifests = @{ candidate = @{ path = 'business-manifest.json'; sha256 = $manifestHash } }
                 receiptPath = 'before.json'; receiptSha256 = $priorHash; archivePath = 'old-archive.bin'; archiveSha256 = $archiveHash }
             @{ id = 'older-provenance'; gateIds = @('G-FIXTURE'); disposition = 'REUSE_EVIDENCE'; rationale = 'Documentation leaves the receipt inputs unchanged.'
                 testedSha = $tested; deltaFrom = $tested; deltaTo = $candidate; environment = $environment
+                suiteId = 'historical-guard'; originalExecution = @{ arguments = @{}; artifacts = @{} }
                 receiptPath = 'guard.json'; receiptSha256 = $priorDocsHash }
             @{ id = 'doc-review'; gateIds = @('G-FIXTURE'); disposition = 'EXECUTE'; rationale = 'Verify closeout documentation.'
                 suiteId = 'docs'; receiptPath = 'current-docs.json' }
@@ -128,6 +155,7 @@ try {
             ) }
         )
     }
+    Set-FixtureUnaffectedIds $plan
     . (Join-Path $root 'scripts/build/RequalificationPlan.ps1')
 
     function Resolve-FixturePlan([hashtable]$Value) {
@@ -169,6 +197,56 @@ try {
         $bad.changes[0].paths = $bad.changes[0].paths | Where-Object path -ne 'tests/SharedFixture.ps1'
         Resolve-FixturePlan $bad
     } 'omits.*tests/SharedFixture.ps1'
+    Test-Case 'identical toolchain change cannot have conflicting impact' {
+        $bad = Copy-TestPlan
+        $bad.changes[1].paths[0].affectedEvidenceIds = @()
+        Set-FixtureUnaffectedIds $bad
+        Resolve-FixturePlan $bad
+    } 'Inconsistent.*impact.*global.json'
+    Test-Case 'a reused obligation cannot disappear from the same change disposition' {
+        $bad = Copy-TestPlan
+        $bad.changes[1].paths[0].affectedEvidenceIds += 'business'
+        Set-FixtureUnaffectedIds $bad
+        Resolve-FixturePlan $bad
+    } 'Inconsistent.*impact.*global.json'
+    Test-Case 'identical change cannot have conflicting categories' {
+        $bad = Copy-TestPlan
+        $bad.changes[1].paths[0].category = 'build'
+        Resolve-FixturePlan $bad
+    } 'Inconsistent.*impact.*global.json'
+    Test-Case 'a shared input must explicitly disposition each applicable obligation' {
+        $bad = Copy-TestPlan
+        $bad.changes[1].paths[0].affectedEvidenceIds = @()
+        Resolve-FixturePlan $bad
+    } 'Incomplete.*impact.*global.json'
+    $next = Commit-Fixture 'docs/notes.md' 'second documentation revision'
+    $different = Copy-TestPlan
+    $different.Remove('mergeSha')
+    $different.candidateSha = $next
+    $different.artifacts[0].sourceSha = $next
+    $different.reviewedBaseSha = $candidate
+    $different.changes = @($different.changes[0], $different.changes[2], @{
+        fromSha = $candidate; paths = @(@{ path = 'docs/notes.md'; status = 'M'; category = 'documentation'
+            rationale = 'The second edit fixes typography without changing the audited provenance.'
+            affectedEvidenceIds = @(); overlapRationale = 'The first provenance text is present at this starting blob. The end blob changes typography only.' })
+    })
+    foreach ($delta in $different.changes) {
+        $delta.toSha = $next
+        if ($delta.fromSha -cne $candidate) {
+            ($delta.paths | Where-Object path -CEQ 'docs/notes.md').overlapRationale =
+                'The starting blob is absent. This net addition includes the provenance text that the doc review covers.'
+        }
+    }
+    foreach ($item in $different.evidence | Where-Object disposition -CEQ 'REUSE_EVIDENCE') { $item.deltaTo = $next }
+    Set-FixtureUnaffectedIds $different
+    Test-Case 'same path with different blob changes may have different reviewed impacts' {
+        Assert-Test (Resolve-FixturePlan $different).executionEligible 'A reviewed different Git transition failed.'
+    }
+    Test-Case 'different overlapping endpoints with divergent impact need review' {
+        $ambiguous = $different | ConvertTo-Json -Depth 40 | ConvertFrom-Json -AsHashtable
+        $ambiguous.changes[-1].paths[0].Remove('overlapRationale')
+        Resolve-FixturePlan $ambiguous
+    } 'overlap rationale.*docs/notes.md'
     Test-Case 'unknown change category' {
         $bad = Copy-TestPlan
         $bad.changes[0].paths[0].category = 'unknown'
@@ -177,6 +255,7 @@ try {
     Test-Case 'reuse affected by shared harness' {
         $bad = Copy-TestPlan
         $bad.changes[0].paths[0].affectedEvidenceIds = @('business')
+        Set-FixtureUnaffectedIds $bad
         Resolve-FixturePlan $bad
     } 'affects reused evidence'
     Test-Case 'post-test code change requires re-execution' {
@@ -184,7 +263,9 @@ try {
         $bad.evidence[2].testedSha = $base
         $bad.evidence[2].deltaFrom = $base
         $bad.changes = @($bad.changes[0], $bad.changes[1])
+        $bad.changes[0].paths[1].affectedEvidenceIds += 'older-provenance'
         $bad.changes[1].paths[0].affectedEvidenceIds += 'older-provenance'
+        Set-FixtureUnaffectedIds $bad
         Resolve-FixturePlan $bad
     } 'affects reused evidence'
     Test-Case 'unknown suite ID' {
@@ -297,6 +378,135 @@ try {
             Set-Content -LiteralPath $guardLogPath $observedGuardInput
         }
     }
+    function Assert-EvidenceUnverified($Result, [string]$Reason) {
+        $observed = @($Result.unmetRequirements | ForEach-Object reason) -join ' | '
+        Assert-Test ($Result.localStatus -eq 'NOT_VERIFIED' -and $observed -match $Reason) "Expected NOT_VERIFIED for '$Reason'. Observed $($Result.localStatus): $observed"
+    }
+
+    Test-Case 'inherited raw bytes are checked with an intact receipt' {
+        $bytes = [IO.File]::ReadAllBytes($businessLog)
+        try {
+            Set-Content -LiteralPath $businessLog 'altered business assertions'
+            Assert-EvidenceUnverified (Compose-Fixture $plan 'altered-inherited-raw' $executions) 'log hash mismatch'
+        } finally { [IO.File]::WriteAllBytes($businessLog, $bytes) }
+    }
+    Test-Case 'mandatory inherited raw log missing' {
+        $bytes = [IO.File]::ReadAllBytes($businessLog)
+        try {
+            [IO.File]::Delete($businessLog)
+            Assert-EvidenceUnverified (Compose-Fixture $plan 'missing-inherited-raw' $executions) 'log missing'
+        } finally { [IO.File]::WriteAllBytes($businessLog, $bytes) }
+    }
+    Test-Case 'inherited receipt cannot use another suite' {
+        $bad = Copy-TestPlan
+        $wrong = $inherited.Clone()
+        $wrong.suiteId = 'historical-guard'
+        $bad.evidence[1].receiptPath = 'wrong-suite.json'
+        $bad.evidence[1].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'wrong-suite.json') $wrong
+        Assert-EvidenceUnverified (Compose-Fixture $bad 'wrong-inherited-suite' $executions) 'suite identity'
+    }
+    Test-Case 'inherited artifact must use original source identity' {
+        $bad = Copy-TestPlan
+        $wrong = $inherited.Clone()
+        $wrong.execution = $inherited.execution.Clone()
+        $wrong.execution.artifacts = @{ candidate = $candidate }
+        $bad.evidence[1].receiptPath = 'wrong-artifacts.json'
+        $bad.evidence[1].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'wrong-artifacts.json') $wrong
+        Assert-EvidenceUnverified (Compose-Fixture $bad 'wrong-inherited-artifacts' $executions) 'artifact source'
+    }
+    Test-Case 'an archive hash cannot fill missing mandatory execution metadata' {
+        $bad = Copy-TestPlan
+        $legacy = $inherited.Clone()
+        $legacy.Remove('execution')
+        $bad.evidence[1].receiptPath = 'archive-only.json'
+        $bad.evidence[1].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'archive-only.json') $legacy
+        $result = Compose-Fixture $bad 'archive-only' $executions
+        Assert-EvidenceUnverified $result 'execution metadata'
+        Assert-Test ($result.reusedEvidence[0].archiveRehashed -and !$result.reusedEvidence[0].rawEvidenceRehashed) 'Archive and raw proof were conflated.'
+    }
+    Test-Case 'one archive contains independently sourced assertions' {
+        $variant = Copy-TestPlan
+        $prior = $priorDocs.Clone()
+        $prior.archiveSha256 = $archiveHash
+        $variant.evidence[2].receiptPath = 'shared-archive.json'
+        $variant.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'shared-archive.json') $prior
+        $variant.evidence[2].archivePath = 'old-archive.bin'
+        $variant.evidence[2].archiveSha256 = $archiveHash
+        $result = Compose-Fixture $variant 'shared-archive' $executions
+        Assert-Test ($result.localStatus -eq 'PASS' -and @($result.reusedEvidence | Where-Object archiveRehashed).Count -eq 2) 'Independent obligations sharing an archive were not accepted.'
+    }
+    Test-Case 'two inherited envelopes cannot count the same assertions' {
+        $bad = Copy-TestPlan
+        $duplicate = $priorDocs.Clone()
+        $duplicate.execution = $priorDocs.execution.Clone()
+        $duplicate.execution.logs = $inherited.execution.logs
+        $bad.evidence[2].receiptPath = 'duplicate-inherited.json'
+        $bad.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'duplicate-inherited.json') $duplicate
+        Assert-EvidenceUnverified (Compose-Fixture $bad 'duplicate-inherited' $executions) 'Duplicate raw execution evidence'
+    }
+    Test-Case 'new and inherited envelopes cannot count the same assertions' {
+        $bad = Copy-TestPlan
+        $duplicate = $priorDocs.Clone()
+        $duplicate.execution = $priorDocs.execution.Clone()
+        $duplicate.execution.logs = $docReceipt.execution.logs
+        $bad.evidence[2].receiptPath = 'duplicate-cross.json'
+        $bad.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'duplicate-cross.json') $duplicate
+        Assert-EvidenceUnverified (Compose-Fixture $bad 'duplicate-cross' $executions) 'Duplicate raw execution evidence'
+    }
+    Test-Case 'new envelopes cannot count the same assertions' {
+        $duplicate = $docReceipt.Clone()
+        $duplicate.execution = $docReceipt.execution.Clone()
+        $duplicate.execution.logs = $guardReceipt.execution.logs
+        try {
+            $hash = Write-FixtureJson (Join-Path $report.FullName 'current-docs.json') $duplicate
+            Assert-EvidenceUnverified (Compose-Fixture $plan 'duplicate-new' @($executions[0], @{ evidenceId = 'doc-review'; receiptSha256 = $hash })) 'Duplicate raw execution evidence'
+        } finally { $null = Write-FixtureJson (Join-Path $report.FullName 'current-docs.json') $docReceipt }
+    }
+    Test-Case 'a shared raw log can support disjoint reviewed assertion scopes' {
+        $variant = Copy-TestPlan
+        $prior = $priorDocs.Clone()
+        $prior.execution = $priorDocs.execution.Clone()
+        $prior.execution.logs = @($inherited.execution.logs[0])
+        $variant.evidence[2].receiptPath = 'shared-proof.json'
+        $variant.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'shared-proof.json') $prior
+        $variant.evidence[1].rawEvidenceCoverage = @{ 'business.log' = @{ assertionIds = @('stock-ledger'); rationale = 'Shared output lines covering stock.' } }
+        $variant.evidence[2].rawEvidenceCoverage = @{ 'business.log' = @{ assertionIds = @('session-provenance'); rationale = 'Shared output lines covering session origin.' } }
+        $result = Compose-Fixture $variant 'shared-proof' $executions
+        Assert-Test ($result.localStatus -eq 'PASS') 'Reviewed disjoint coverage in one raw log was not accepted.'
+        $variant.evidence[2].rawEvidenceCoverage['business.log'].assertionIds = @('stock-ledger')
+        Assert-EvidenceUnverified (Compose-Fixture $variant 'overlapping-shared-proof' $executions) 'Duplicate raw execution evidence'
+    }
+    Test-Case 'independent runs may produce identical raw bytes' {
+        $variant = Copy-TestPlan
+        $prior = $priorDocs.Clone()
+        $prior.execution = $priorDocs.execution.Clone()
+        Copy-Item -LiteralPath $businessLog -Destination (Join-Path $report.FullName 'copied-independent.log')
+        $prior.execution.logs = @(@{ path = 'copied-independent.log'; sha256 = $inherited.execution.logs[0].sha256 })
+        $variant.evidence[2].receiptPath = 'independent-matching-bytes.json'
+        $variant.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'independent-matching-bytes.json') $prior
+        Assert-Test ((Compose-Fixture $variant 'independent-matching-bytes' $executions).localStatus -eq 'PASS') 'Separate recorded runs were mistaken for a duplicate.'
+    }
+    Test-Case 'same logical invocation cannot be counted with a different log' {
+        $variant = Copy-TestPlan
+        $prior = $priorDocs.Clone()
+        $prior.execution = $priorDocs.execution.Clone()
+        $prior.execution.startedUtc = $inherited.execution.startedUtc
+        $prior.execution.endedUtc = $inherited.execution.endedUtc
+        $prior.execution.commands = $inherited.execution.commands
+        $variant.evidence[2].receiptPath = 'logical-duplicate.json'
+        $variant.evidence[2].receiptSha256 = Write-FixtureJson (Join-Path $report.FullName 'logical-duplicate.json') $prior
+        Assert-EvidenceUnverified (Compose-Fixture $variant 'logical-duplicate' $executions) 'Duplicate logical execution'
+    }
+    Test-Case 'runtime manifest proof is distinct from published payload verification' {
+        $result = Compose-Fixture $plan 'manifest-levels' $executions
+        $prior = $result.reusedEvidence[0]
+        Assert-Test ($result.localStatus -eq 'PASS' -and $prior.receiptRehashed -and $prior.rawEvidenceRehashed -and
+            $prior.publishManifests.Count -eq 1 -and $prior.publishManifests[0].manifestRehashed -and
+            !$prior.publishedPayloadRehashed) 'Manifest verification obscured published payload limits.'
+        $missing = Copy-TestPlan
+        $missing.evidence[1].Remove('publishManifests')
+        Assert-EvidenceUnverified (Compose-Fixture $missing 'missing-required-manifest' $executions) 'publish manifest references'
+    }
     Test-Case 'unknown revision or altered merge tree' {
         $bad = Copy-TestPlan
         $bad.mergeSha = $tested
@@ -331,6 +541,7 @@ try {
             evidence = $maintEvidence; artifacts = @(); suites = @(@{ id = 'maint-fixture-scope'; arguments = @{}
                     evidenceIds = $precedent.finalAffectedChecks; artifactIds = @() })
         }
+        Set-FixtureUnaffectedIds $maintPlan
         $result = Write-RequalificationReceipt $maintPlan @() (Join-Path $report.FullName 'maint-validation') -Repository $root `
             -RegistryPath $maintRegistry -EvidenceRoot $report.FullName -ValidateOnly
         Assert-Test ($result.git.candidateTree -eq $precedent.tree -and $result.git.mergeTree -eq $precedent.tree) 'Historical Git tree relation differs.'

@@ -4,12 +4,15 @@
     "runtime-smoke-pair": {
       "runner": "scripts/build/runtime/Invoke-RuntimeSmoke.ps1",
       "arguments": {},
-      "artifactIds": ["candidate", "runtime-baseline"]
+      "artifactIds": ["candidate", "runtime-baseline"],
+      "publishManifestIds": ["candidate", "runtime-baseline"],
+      "comparisonWorkload": "runtime-pair"
     },
     "release-noop": {
       "runner": "dotnet build",
       "arguments": {},
-      "artifactIds": ["candidate"]
+      "artifactIds": ["candidate"],
+      "comparisonWorkload": "release-noop"
     },
     "requalification-plan": {
       "runner": "tests/qualification/Test-RequalificationPlan.ps1",

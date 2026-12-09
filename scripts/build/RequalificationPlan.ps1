@@ -21,16 +21,22 @@ function Get-RequalificationGitTree([string]$Repository, [string]$Sha) {
     Invoke-RequalificationGit $Repository @('rev-parse', '--verify', "$Sha^{tree}")
 }
 
-function Get-RequalificationGitDelta([string]$Repository, [string]$From, [string]$To) {
+function Get-RequalificationGitDelta([string]$Repository, [string]$From, [string]$To, [switch]$IncludeIdentity) {
     $null = Get-RequalificationGitTree $Repository $From
     $null = Get-RequalificationGitTree $Repository $To
-    $raw = (Invoke-RequalificationGit $Repository @('diff', '--no-ext-diff', '--name-status', '--no-renames', '-z', $From, $To, '--')) -join "`n"
-    $paths = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    $raw = (Invoke-RequalificationGit $Repository @('diff', '--no-ext-diff', '--raw', '--abbrev=40', '--no-renames', '-z', $From, $To, '--')) -join "`n"
+    $paths = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     if ($raw.Length) {
         $entries = $raw.Split([char]0)
         if ($entries[-1] -cne '' -or $entries.Count % 2 -ne 1) { throw 'Git change output is incomplete.' }
         for ($index = 0; $index -lt $entries.Count - 1; $index += 2) {
-            $paths.Add($entries[$index + 1], $entries[$index])
+            $identity = $entries[$index]
+            if ($identity -cnotmatch '^:[0-7]{6} [0-7]{6} [0-9a-f]{40} [0-9a-f]{40} ([ADMT])$') {
+                throw "Unexpected Git change identity '$identity'."
+            }
+            $status = $Matches[1]
+            $value = if ($IncludeIdentity) { @{ identity = $identity; status = $status } } else { $status }
+            $paths.Add($entries[$index + 1], $value)
         }
     }
     return ,$paths
@@ -116,6 +122,42 @@ function Assert-RequalificationEvidence([hashtable]$Receipt, [string]$Id, [strin
     }
 }
 
+function Assert-RequalificationSuiteArguments([hashtable]$Definition, $Arguments, [string]$SuiteId) {
+    Assert-RequalificationField $Arguments ([hashtable]) 'suite arguments'
+    Assert-RequalificationField $Definition.arguments ([hashtable]) 'registry arguments'
+    foreach ($argument in $Arguments.Keys) {
+        if (!$Definition.arguments.Contains($argument) -or $Arguments[$argument] -cnotin $Definition.arguments[$argument]) {
+            throw "Unsupported argument '$argument' for suite '$SuiteId'."
+        }
+    }
+    foreach ($argument in $Definition.arguments.Keys) {
+        if (!$Arguments.Contains($argument)) { throw "Required argument '$argument' is absent for suite '$SuiteId'." }
+    }
+}
+
+function Get-RequalificationOriginalInputs($Item, [hashtable]$Registry, [string]$Repository) {
+    Assert-RequalificationText $Item.suiteId 'original suite ID'
+    $definition = $Registry.suites[$Item.suiteId]
+    if (!$definition) { throw "No registered original suite for '$($Item.id)'." }
+    $inputs = $Item.originalExecution
+    Assert-RequalificationField $inputs ([hashtable]) 'reviewed original execution inputs'
+    Assert-RequalificationSuiteArguments $definition $inputs.arguments $Item.suiteId
+    Assert-RequalificationField $inputs.artifacts ([hashtable]) 'reviewed original artifact source SHAs'
+    if ($inputs.artifacts.Count -ne $definition.artifactIds.Count) {
+        throw 'Original artifact source IDs differ from the suite requirements.'
+    }
+    foreach ($id in $definition.artifactIds) {
+        $artifact = $Registry.artifacts[$id]
+        $sha = $inputs.artifacts[$id]
+        $expected = if ($artifact.role -ceq 'candidate') { $Item.testedSha } else { $artifact.sourceSha }
+        if (!$artifact -or !$sha -or ($expected -and $sha -cne $expected)) {
+            throw "Original artifact source for '$id' differs from suite requirements."
+        }
+        $null = Get-RequalificationGitTree $Repository $sha
+    }
+    return $inputs
+}
+
 function Assert-RequalificationPlan {
     param([hashtable]$Plan, [string]$Repository, [string]$RegistryPath, [string]$EvidenceRoot = $Repository)
 
@@ -159,16 +201,7 @@ function Assert-RequalificationPlan {
         $definition = $registry.suites[$suite.id]
         if (!$definition) { throw "Unsupported suite '$($suite.id)'." }
         Assert-RequalificationText $definition.runner 'registered suite runner'
-        Assert-RequalificationField $suite.arguments ([hashtable]) 'suite arguments'
-        Assert-RequalificationField $definition.arguments ([hashtable]) 'registry arguments'
-        foreach ($argument in $suite.arguments.Keys) {
-            if (!$definition.arguments.Contains($argument) -or $suite.arguments[$argument] -cnotin $definition.arguments[$argument]) {
-                throw "Unsupported argument '$argument' for suite '$($suite.id)'."
-            }
-        }
-        foreach ($argument in $definition.arguments.Keys) {
-            if (!$suite.arguments.Contains($argument)) { throw "Required argument '$argument' is absent for suite '$($suite.id)'." }
-        }
+        Assert-RequalificationSuiteArguments $definition $suite.arguments $suite.id
         Assert-RequalificationIds $suite.evidenceIds 'suite evidence ID'
         if (!$suite.evidenceIds.Count) { throw "Suite '$($suite.id)' has no evidence obligation." }
         foreach ($id in $suite.evidenceIds) {
@@ -186,7 +219,8 @@ function Assert-RequalificationPlan {
             $null = $requiredArtifacts.Add($id)
         }
         $resolvedSuites[$suite.id] = @{ id = $suite.id; runner = $definition.runner; arguments = $suite.arguments
-            artifactIds = $suite.artifactIds; evidenceIds = $suite.evidenceIds }
+            artifactIds = $suite.artifactIds; evidenceIds = $suite.evidenceIds
+            publishManifestIds = @($definition.publishManifestIds ?? @()); comparisonWorkload = $definition.comparisonWorkload }
     }
     foreach ($artifact in $Plan.artifacts) {
         if (!$requiredArtifacts.Contains($artifact.id)) { throw "Unexpected artifact '$($artifact.id)' outside the selected suites." }
@@ -234,16 +268,19 @@ function Assert-RequalificationPlan {
         }
     }
 
+    $applicableIds = @($Plan.evidence | Where-Object disposition -CNE 'NOT_APPLICABLE' | ForEach-Object id)
+    $reviewedChanges = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     $coveredDeltas = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($delta in $Plan.changes) {
         if (!$deltaSources.Contains($delta.fromSha) -or $delta.toSha -cne $Plan.candidateSha -or !$coveredDeltas.Add($delta.fromSha)) {
             throw "Unexpected, stale or duplicate delta '$($delta.fromSha)' to '$($delta.toSha)'."
         }
         Assert-RequalificationField $delta.paths ([array]) 'reviewed changed paths'
-        $unreviewed = Get-RequalificationGitDelta $Repository $delta.fromSha $delta.toSha
+        $unreviewed = Get-RequalificationGitDelta $Repository $delta.fromSha $delta.toSha -IncludeIdentity
         foreach ($change in $delta.paths) {
             Assert-RequalificationText $change.path 'changed path'
-            if (!$unreviewed.ContainsKey($change.path) -or $unreviewed[$change.path] -cne $change.status) { throw "Unexpected, duplicate or incorrect change '$($change.path)'." }
+            $gitChange = if ($unreviewed.ContainsKey($change.path)) { $unreviewed[$change.path] }
+            if (!$gitChange -or $gitChange.status -cne $change.status) { throw "Unexpected, duplicate or incorrect change '$($change.path)'." }
             $null = $unreviewed.Remove($change.path)
             if ($change.category -cnotin 'documentation', 'application', 'migration', 'dependency', 'toolchain', 'generated', 'build', 'harness', 'environment', 'vendor', 'ci') {
                 throw "Unknown change category for '$($change.path)'."
@@ -253,18 +290,43 @@ function Assert-RequalificationPlan {
             }
             Assert-RequalificationText $change.rationale "impact rationale for '$($change.path)'"
             Assert-RequalificationIds $change.affectedEvidenceIds 'affected evidence ID'
-            foreach ($id in $change.affectedEvidenceIds) {
-                $item = $evidence[$id]
-                if (!$item -or $item.disposition -ceq 'NOT_APPLICABLE') { throw "Change '$($change.path)' affects unknown or excluded evidence '$id'." }
-                if ($item.disposition -ceq 'REUSE_EVIDENCE' -and $item.testedSha -ceq $delta.fromSha) {
-                    throw "Change '$($change.path)' affects reused evidence '$id'."
-                }
+            Assert-RequalificationIds $change.unaffectedEvidenceIds 'unaffected evidence ID'
+            $declaredIds = $change.affectedEvidenceIds + $change.unaffectedEvidenceIds
+            if ($declaredIds.Count -ne $applicableIds.Count -or @($applicableIds | Where-Object { $_ -cnotin $declaredIds }).Count) {
+                throw "Incomplete or overlapping impact dispositions for '$($change.path)'."
             }
+            if (!$reviewedChanges.ContainsKey($change.path)) {
+                $reviewedChanges[$change.path] = [Collections.Generic.List[object]]::new()
+            }
+            foreach ($previous in $reviewedChanges[$change.path]) {
+                $sameDisposition = $change.category -ceq $previous.change.category -and
+                    $change.affectedEvidenceIds.Count -eq $previous.change.affectedEvidenceIds.Count -and
+                    !@($change.affectedEvidenceIds | Where-Object { $_ -cnotin $previous.change.affectedEvidenceIds }).Count
+                if ($sameDisposition) { continue }
+                if ($gitChange.identity -ceq $previous.identity) {
+                    throw "Inconsistent impact dispositions for identical Git change '$($change.path)' from '$($previous.fromSha)' and '$($delta.fromSha)'."
+                }
+                Assert-RequalificationText $previous.change.overlapRationale "reviewed overlap rationale for '$($change.path)' from '$($previous.fromSha)'"
+                Assert-RequalificationText $change.overlapRationale "reviewed overlap rationale for '$($change.path)' from '$($delta.fromSha)'"
+            }
+            $reviewedChanges[$change.path].Add(@{ identity = $gitChange.identity; change = $change; fromSha = $delta.fromSha })
         }
         if ($unreviewed.Count) { throw "Delta from '$($delta.fromSha)' omits $($unreviewed.Keys -join ', ')." }
     }
     if (!$coveredDeltas.SetEquals($deltaSources)) { throw 'At least one complete reviewed-base or evidence-tested-SHA delta is missing.' }
 
+    foreach ($delta in $Plan.changes) {
+        foreach ($change in $delta.paths) {
+            foreach ($id in $change.affectedEvidenceIds) {
+                $item = $evidence[$id]
+                if ($item.disposition -ceq 'REUSE_EVIDENCE' -and $item.testedSha -ceq $delta.fromSha) {
+                    throw "Change '$($change.path)' affects reused evidence '$id'."
+                }
+            }
+        }
+    }
+
+    $acceptedExecutions = [Collections.Generic.List[object]]::new()
     $reused = [Collections.Generic.List[object]]::new()
     $unmet = [Collections.Generic.List[object]]::new()
     foreach ($item in $Plan.evidence) {
@@ -274,6 +336,8 @@ function Assert-RequalificationPlan {
         if ($item.disposition -cne 'REUSE_EVIDENCE') { continue }
         $reference = @{ evidenceId = $item.id; status = 'NOT_VERIFIED'; originalTestedSha = $item.testedSha
             receiptPath = $item.receiptPath; receiptSha256 = $item.receiptSha256; receiptRehashed = $false
+            originalEvidenceRoot = $item.originalEvidenceRoot; rawEvidenceRehashed = $false
+            publishManifests = @(); publishedPayloadRehashed = $false; observationAssessments = @()
             archivePath = $item.archivePath; archiveSha256 = $item.archiveSha256; archiveRehashed = $false
             deltaFrom = $item.deltaFrom; deltaTo = $item.deltaTo; rationale = $item.rationale }
         $reused.Add($reference)
@@ -293,6 +357,18 @@ function Assert-RequalificationPlan {
                 if ((Get-FileHash -LiteralPath $archive -ErrorAction Stop).Hash -ne $item.archiveSha256) { throw 'Archive hash mismatch.' }
                 $reference.archiveRehashed = $true
             }
+            if (!$item.suiteId -or $original.suiteId -cne $item.suiteId) { throw 'Original suite identity mismatch.' }
+            $inputs = Get-RequalificationOriginalInputs $item $registry $Repository
+            $originalRoot = if ($item.Contains('originalEvidenceRoot')) {
+                Get-RequalificationEvidencePath $EvidenceRoot $item.originalEvidenceRoot
+            } else { $EvidenceRoot }
+            $verified = Assert-RequalificationExecution $original.execution $inputs.arguments $inputs.artifacts $originalRoot $item.rawEvidenceCoverage
+            $reference.rawEvidenceRehashed = $true
+            $manifestIds = $registry.suites[$item.suiteId].publishManifestIds
+            $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot)
+            $comparison = $registry.suites[$item.suiteId].comparisonWorkload
+            $reference.observationAssessments = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $original $comparison $verified.logs $reference.publishManifests $EvidenceRoot)
+            Add-RequalificationEvidenceCoverage $item.id $verified $acceptedExecutions
             $reference.status = 'REUSE_EVIDENCE'
         } catch {
             $reference.inspectionLimitation = $_.Exception.Message
@@ -300,7 +376,7 @@ function Assert-RequalificationPlan {
         }
     }
     return @{ git = $git; suites = $resolvedSuites; artifacts = $artifacts; executionEligible = !$unmet.Count
-        registrySha256 = $registryHash; reusedEvidence = $reused.ToArray(); unmetRequirements = $unmet.ToArray() }
+        registrySha256 = $registryHash; acceptedExecutions = $acceptedExecutions; reusedEvidence = $reused.ToArray(); unmetRequirements = $unmet.ToArray() }
 }
 
 function Get-RequalificationCiStatus([hashtable]$Plan, [object[]]$CiResults) {
@@ -332,13 +408,14 @@ function Convert-RequalificationTimestamp($Value, [string]$Field) {
     throw "Missing or invalid execution timestamp '$Field'."
 }
 
-function Assert-RequalificationExecution($Execution, [hashtable]$Suite, [hashtable]$Artifacts, [string]$EvidenceRoot,
-    [Collections.Generic.HashSet[string]]$UsedLogHashes) {
+function Test-RequalificationIndependentCoverage($Left, $Right) {
+    return ($Left -and $Right -and !@($Left.assertionIds | Where-Object { $_ -in $Right.assertionIds }).Count)
+}
+
+function Assert-RequalificationExecution($Execution, [hashtable]$Arguments, [hashtable]$Artifacts, [string]$EvidenceRoot, $Coverage) {
     Assert-RequalificationField $Execution ([hashtable]) 'execution metadata'
-    if (!(Test-RequalificationValue $Suite.arguments $Execution.arguments)) { throw 'Execution arguments differ from the reviewed suite.' }
-    $expectedArtifacts = @{}
-    foreach ($id in $Suite.artifactIds) { $expectedArtifacts[$id] = $Artifacts[$id].sourceSha }
-    if (!(Test-RequalificationValue $expectedArtifacts $Execution.artifacts)) { throw 'Execution artifact source SHAs differ from the reviewed suite.' }
+    if (!(Test-RequalificationValue $Arguments $Execution.arguments)) { throw 'Execution arguments differ from the reviewed suite.' }
+    if (!(Test-RequalificationValue $Artifacts $Execution.artifacts)) { throw 'Execution artifact source SHAs differ from the reviewed suite.' }
     Assert-RequalificationField $Execution.commands ([array]) 'execution commands'
     if (!$Execution.commands.Count) { throw 'Execution commands are missing.' }
     foreach ($command in $Execution.commands) { Assert-RequalificationText $command 'execution command' }
@@ -348,17 +425,192 @@ function Assert-RequalificationExecution($Execution, [hashtable]$Suite, [hashtab
 
     Assert-RequalificationField $Execution.logs ([array]) 'execution logs'
     if (!$Execution.logs.Count) { throw 'Execution logs are missing.' }
-    $verified = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($log in $Execution.logs) {
+    if ($null -ne $Coverage) { Assert-RequalificationField $Coverage ([hashtable]) 'raw evidence coverage map' }
+    $pathComparer = if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }
+    $paths = [Collections.Generic.HashSet[string]]::new($pathComparer)
+    $coverageKeys = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $logsByHash = @{}
+    $logs = @(foreach ($log in $Execution.logs) {
         Assert-RequalificationField $log ([hashtable]) 'execution log reference'
         $path = Get-RequalificationEvidencePath $EvidenceRoot $log.path
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Execution log missing at '$path'." }
         if ($log.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -LiteralPath $path -ErrorAction Stop).Hash -ne $log.sha256) {
             throw "Execution log hash mismatch at '$path'."
         }
-        if ($UsedLogHashes.Contains($log.sha256) -or !$verified.Add($log.sha256)) { throw "Duplicate raw execution evidence at '$path'." }
+        if (!$paths.Add($path)) { throw "Duplicate raw execution evidence at '$path'." }
+        $mapping = $null
+        if ($Coverage -and $Coverage.Contains($log.path)) {
+            $mapping = $Coverage[$log.path]
+            Assert-RequalificationField $mapping ([hashtable]) 'raw evidence log coverage'
+            Assert-RequalificationIds $mapping.assertionIds 'raw evidence assertion ID'
+            Assert-RequalificationText $mapping.rationale 'raw evidence coverage rationale'
+            $null = $coverageKeys.Add($log.path)
+        }
+        foreach ($prior in $logsByHash[$log.sha256]) {
+            if (!(Test-RequalificationIndependentCoverage $prior.coverage $mapping)) { throw "Duplicate raw execution evidence at '$path'." }
+        }
+        $verified = @{ path = $path; sha256 = $log.sha256; coverage = $mapping }
+        $logsByHash[$log.sha256] = @($logsByHash[$log.sha256] ?? @()) + $verified
+        $verified
+    })
+    if ($Coverage.Count -ne $coverageKeys.Count) { throw 'Raw evidence coverage references an unknown log.' }
+    if (!@($logs | Where-Object { !$_.coverage -or $_.coverage.assertionIds.Count }).Count) { throw 'No raw assertion evidence was supplied.' }
+    return @{ startedUtc = $start; endedUtc = $end; commands = $Execution.commands; logs = $logs }
+}
+
+function Add-RequalificationEvidenceCoverage([string]$Id, [hashtable]$Execution, [Collections.Generic.List[object]]$Accepted) {
+    $pathComparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    foreach ($prior in $Accepted) {
+        $sameInterval = $Execution.startedUtc -eq $prior.startedUtc -and $Execution.endedUtc -eq $prior.endedUtc
+        $separateIntervals = !$sameInterval -and ($Execution.startedUtc -ge $prior.endedUtc -or $prior.startedUtc -ge $Execution.endedUtc)
+        $reviewedSharedProof = $false
+        foreach ($log in $Execution.logs) {
+            foreach ($priorLog in $prior.logs) {
+                if (!$log.path.Equals($priorLog.path, $pathComparison) -and ($separateIntervals -or $log.sha256 -ne $priorLog.sha256)) {
+                    continue
+                }
+                if (!(Test-RequalificationIndependentCoverage $log.coverage $priorLog.coverage)) {
+                    throw "Duplicate raw execution evidence for '$Id' and '$($prior.id)' at '$($log.path)'."
+                }
+                $reviewedSharedProof = $true
+            }
+        }
+        if ($sameInterval -and (Test-RequalificationValue $Execution.commands $prior.commands) -and !$reviewedSharedProof) {
+            throw "Duplicate logical execution for '$Id' and '$($prior.id)'."
+        }
     }
-    $UsedLogHashes.UnionWith($verified)
+    $Execution.id = $Id
+    $Accepted.Add($Execution)
+}
+
+function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredIds, [hashtable]$Artifacts, [array]$Logs, [string]$EvidenceRoot) {
+    if ($null -eq $Manifests -and !$RequiredIds.Count) { return }
+    Assert-RequalificationField $Manifests ([hashtable]) 'publish manifest references'
+    foreach ($id in $RequiredIds) {
+        if (!$Manifests.Contains($id)) { throw "Required publish manifest for '$id' is missing." }
+    }
+    foreach ($id in $Manifests.Keys) {
+        if (!$Artifacts.Contains($id)) { throw "Unexpected publish manifest artifact '$id'." }
+        $reference = $Manifests[$id]
+        $path = Get-RequalificationEvidencePath $EvidenceRoot $reference.path
+        if (!@($Logs | Where-Object { $_.path -ceq $path -and $_.sha256 -eq $reference.sha256 }).Count) {
+            throw "Publish manifest '$id' is not bound to the original raw evidence."
+        }
+        $manifest = Read-RequalificationEvidence $path $reference.sha256
+        if ($manifest.schemaVersion -cne 1 -or $manifest.head -cne $Artifacts[$id] -or
+            $manifest.files -isnot [array] -or !$manifest.files.Count) {
+            throw "Publish manifest '$id' has incorrect artifact source or inventory."
+        }
+        $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($file in $manifest.files) {
+            if ($file.path -isnot [string] -or $file.path -match '^\s*$|^[\\/]|:|(^|[\\/])\.{1,2}([\\/]|$)' -or
+                $file.sha256 -notmatch '^[0-9a-f]{64}$' -or !$files.Add($file.path.Replace('\', '/'))) {
+                throw "Publish manifest '$id' has an invalid or duplicate file entry."
+            }
+        }
+        @{ artifactId = $id; path = $reference.path; sha256 = $reference.sha256; sourceSha = $manifest.head; files = $files.Count
+            manifestRehashed = $true; publishedPayloadRehashed = $false }
+    }
+}
+
+function Get-RequalificationExternalCacheContext([hashtable]$Report) {
+    Assert-RequalificationField $Report.externalCaches ([hashtable]) 'comparison external caches'
+    $external = $Report.externalCaches.Clone()
+    $scratch = @($Report.storageBeforeCleanup.categories | Where-Object name -CEQ 'scratch')
+    if ($scratch.Count -eq 1 -and $scratch[0].path -is [string]) {
+        $ownedNuGetTemp = $scratch[0].path.Replace('\', '/').TrimEnd('/') + '/NuGetScratch'
+        $external.nuget = @(foreach ($location in $external.nuget) {
+            if ($location -match '^temp: (.+)$' -and $Matches[1].Replace('\', '/').TrimEnd('/') -eq $ownedNuGetTemp) {
+                'temp: <observation scratch>/NuGetScratch'
+            } else { $location }
+        })
+    }
+    return $external
+}
+
+function Assert-RequalificationWorkloadMeasurements($Workload, [hashtable]$Receipt, [string]$Comparison,
+    [array]$Logs, [array]$Manifests, [string]$EvidenceRoot) {
+    if (!$Comparison) { return }
+    . (Join-Path $PSScriptRoot 'QualificationMetrics.ps1')
+    $references = if ($Workload.baselineMeasurements) { ,$Workload.baselineMeasurements[$Receipt.testedSha] }
+    Assert-RequalificationField $references ([array]) 'recorded comparison measurements'
+    if ($references.Count -ne 4) { throw 'Comparison requires one Cold and three Warm measurements.' }
+    $paths = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $hashes = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $previousEnd = $null
+    $identity = $null
+    $environment = $null
+    $externalCaches = $null
+    for ($index = 0; $index -lt $references.Count; $index++) {
+        $reference = $references[$index]
+        $path = Get-RequalificationEvidencePath $EvidenceRoot $reference.path
+        $report = Read-RequalificationEvidence $path $reference.sha256
+        if (!$paths.Add($path) -or !$hashes.Add($reference.sha256)) { throw 'Duplicate comparison measurement.' }
+        $cold = $index -eq 0
+        $condition = if ($cold) { 'Cold' } else { 'Warm' }
+        $preparations = if ($cold) { 2 } else { 0 }
+        if ($report.schemaVersion -cne 1 -or $report.condition -cne $condition -or
+            $report.identity.candidateSha -cne $Receipt.testedSha -or $report.preparedArtifacts -ne $preparations) {
+            throw "Incorrect comparison protocol or original source identity at '$path'."
+        }
+        $assessment = Get-QualificationBaselineAssessment $report
+        if ($assessment.baselineStatus -cne 'ELIGIBLE') {
+            throw "Mandatory comparison measurement '$path' is NOT_VERIFIED. Functional $($assessment.functionalStatus), cleanup $($assessment.cleanupStatus). $($assessment.measurementIssues -join ' ')"
+        }
+        $cacheContext = Get-RequalificationExternalCacheContext $report
+        if ($cold) {
+            $identity = $report.identity
+            $environment = $report.environment
+            $externalCaches = $cacheContext
+            $recordedToolchain = @{
+                dotnetSdk = $environment.sdk; dotnetRuntime = $environment.pins.runtime; aspNetCoreRuntime = $environment.pins.runtime
+                os = $environment.os; architecture = $environment.architecture; powerShell = $environment.powerShell
+                node = $environment.node; npm = $environment.npm
+            }
+            foreach ($key in $recordedToolchain.Keys) {
+                if ($Receipt.environment.Contains($key) -and $Receipt.environment[$key] -cne $recordedToolchain[$key]) {
+                    throw "Comparison environment differs from the original receipt at '$key'."
+                }
+            }
+        } elseif (!(Test-RequalificationValue $identity $report.identity) -or
+            !(Test-RequalificationValue $environment $report.environment) -or !(Test-RequalificationValue $externalCaches $cacheContext)) {
+            throw "Comparison inputs or effective environment changed at '$path'."
+        }
+        $start = Convert-RequalificationTimestamp $report.startedUtc 'measurement start'
+        $end = Convert-RequalificationTimestamp $report.endedUtc 'measurement end'
+        if ($end -lt $start -or ($previousEnd -and $start -lt $previousEnd)) { throw "Comparison measurements overlap at '$path'." }
+        $previousEnd = $end
+
+        $requiredPhases = @('environment', 'verify-candidate', 'runtime-candidate', 'verify-runtime-baseline', 'runtime-runtime-baseline',
+            'release-inputs-before', 'release-build', 'release-output-checks', 'cleanup')
+        if ($cold) { $requiredPhases += @('prepare-candidate', 'prepare-runtime-baseline', 'release-source-export', 'release-locked-restore') }
+        foreach ($name in $requiredPhases) {
+            $phase = @($report.phases | Where-Object name -CEQ $name)
+            if ($phase.Count -ne 1 -or $phase[0].status -cne 'PASS' -or
+                $null -eq $phase[0].elapsedMilliseconds -or ![double]::IsFinite($phase[0].elapsedMilliseconds) -or $phase[0].elapsedMilliseconds -lt 0) {
+                throw "Mandatory timing '$name' is missing or invalid in '$path'."
+            }
+        }
+        if ($Comparison -ceq 'runtime-pair') {
+            if ($report.identity.baselineSha -cne $Receipt.execution.artifacts['runtime-baseline']) { throw 'Comparison historical source differs from the runtime receipt.' }
+            foreach ($manifest in $Manifests) {
+                $artifact = $report.artifacts[$manifest.artifactId]
+                $rawPath = Join-Path (Split-Path -Parent $path) "runtime-$($manifest.artifactId)/runtime-smoke.json"
+                $rawPath = [IO.Path]::GetFullPath($rawPath)
+                if ($artifact.sourceSha -cne $manifest.sourceSha -or $artifact.manifestSha256 -ne $manifest.sha256 -or
+                    $artifact.files -ne $manifest.files -or !$artifact.runtimeAssertions -or
+                    !@($Logs | Where-Object { $_.path -ceq $rawPath -and $_.sha256 -eq $artifact.runtimeReceiptSha256 }).Count) {
+                    throw "Comparison artifact or runtime receipt fingerprints disagree at '$path'."
+                }
+            }
+        } elseif ($Comparison -ceq 'release-noop') {
+            $rawPath = Join-Path (Split-Path -Parent $path) 'release-build.log'
+            if (!@($Logs | Where-Object path -CEQ $rawPath).Count) { throw "Release build log is not bound to '$path'." }
+        } else { throw "Unsupported comparison workload '$Comparison'." }
+
+        @{ path = $reference.path; originalSha256 = $reference.sha256; originalTestedSha = $Receipt.testedSha; condition = $condition
+            preparedArtifacts = $report.preparedArtifacts; assessment = $assessment; storageLimitations = $report.storageLimitations }
+    }
 }
 
 function Write-RequalificationReceipt {
@@ -381,7 +633,6 @@ function Write-RequalificationReceipt {
         $resultsById[$result.evidenceId] = $result
     }
     $usedHashes = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    $usedLogHashes = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($item in $resolved.reusedEvidence) { $null = $usedHashes.Add($item.receiptSha256) }
     $executed = [Collections.Generic.List[object]]::new()
     $unmet = [Collections.Generic.List[object]]::new()
@@ -394,8 +645,15 @@ function Write-RequalificationReceipt {
             $actual = Read-RequalificationEvidence (Get-RequalificationEvidencePath $EvidenceRoot $item.receiptPath) $result.receiptSha256
             Assert-RequalificationEvidence $actual $item.id $Plan.candidateSha $Plan.environment
             if ($actual.suiteId -cne $item.suiteId) { throw 'Execution suite identity mismatch.' }
-            Assert-RequalificationExecution $actual.execution $resolved.suites[$item.suiteId] $resolved.artifacts $EvidenceRoot $usedLogHashes
-            $executed.Add(@{ evidenceId = $item.id; receiptPath = $item.receiptPath; receiptSha256 = $result.receiptSha256; receipt = $actual })
+            $suite = $resolved.suites[$item.suiteId]
+            $sources = @{}
+            foreach ($id in $suite.artifactIds) { $sources[$id] = $resolved.artifacts[$id].sourceSha }
+            $verified = Assert-RequalificationExecution $actual.execution $suite.arguments $sources $EvidenceRoot $item.rawEvidenceCoverage
+            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $suite.publishManifestIds $sources $verified.logs $EvidenceRoot)
+            $observations = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $actual $suite.comparisonWorkload $verified.logs $manifests $EvidenceRoot)
+            Add-RequalificationEvidenceCoverage $item.id $verified $resolved.acceptedExecutions
+            $executed.Add(@{ evidenceId = $item.id; receiptPath = $item.receiptPath; receiptSha256 = $result.receiptSha256; receipt = $actual
+                receiptRehashed = $true; rawEvidenceRehashed = $true; publishManifests = $manifests; publishedPayloadRehashed = $false; observationAssessments = $observations })
             if ($actual.status -cne 'PASS') { $unmet.Add(@{ evidenceId = $item.id; status = $actual.status; reason = 'Required execution did not pass.' }) }
         } catch {
             $unmet.Add(@{ evidenceId = $item.id; status = 'NOT_VERIFIED'; reason = $_.Exception.Message })
