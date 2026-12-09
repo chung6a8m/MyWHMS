@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Core.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MyWHMS.Common;
@@ -57,15 +58,27 @@ internal sealed class SessionRequestFilter : IAuthorizationFilter, IAlwaysRunRes
             !string.Equals(expected, http.User.GetIdentifier(), StringComparison.Ordinal) ? "AccountChanged" : null;
     }
 
-    private static bool IsProtectedService(FilterContext context)
-    {
-        if (context.ActionDescriptor is not ControllerActionDescriptor)
-            return false;
+    private static bool IsProtectedService(FilterContext context) =>
+        context.ActionDescriptor is ControllerActionDescriptor action &&
+        EffectiveAuthorizers(action).Any(x => x.Permission != SpecialPermissionKeys.Public);
 
-        var filters = context.ActionDescriptor.FilterDescriptors
+    private static IEnumerable<ServiceAuthorizeAttribute> EffectiveAuthorizers(ControllerActionDescriptor action)
+    {
+        var filters = action.FilterDescriptors
             .Select(x => x.Filter).OfType<ServiceAuthorizeAttribute>().ToArray();
         int effectiveStart = Array.FindLastIndex(filters, x => x.Override);
-        return filters.Skip(Math.Max(0, effectiveStart)).Any(x => x.Permission != SpecialPermissionKeys.Public);
+        return filters.Skip(Math.Max(0, effectiveStart));
+    }
+
+    internal static string[] DeniedServiceActions(IActionDescriptorCollectionProvider actions, IPermissionService permissions)
+    {
+        return [.. actions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
+            .Where(x => x.AttributeRouteInfo?.Template is { } path &&
+                path.StartsWith("Services/", StringComparison.OrdinalIgnoreCase) && !path.Contains('{') &&
+                EffectiveAuthorizers(x).Any(filter => filter is not AuthorizeListAttribute &&
+                    filter.Permission is not (SpecialPermissionKeys.Public or SpecialPermissionKeys.LoggedIn) &&
+                    !permissions.HasPermission(filter.Permission)))
+            .Select(x => x.AttributeRouteInfo!.Template!).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     internal static ServiceResponse MakeError(HttpContext http, string code)

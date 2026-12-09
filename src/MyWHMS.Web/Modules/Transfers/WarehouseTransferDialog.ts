@@ -120,7 +120,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
                 const result = await save({ Id: transfer.Id, Revision: transfer.Revision, SourceWarehouseId: Number(source.value),
                     DestinationWarehouseId: Number(destination.value), DocumentDate: date.value, Lines: draftLines });
                 await refresh(result.Id);
-            }, text.InvalidRequest), true));
+            }, text.InvalidRequest), true, transfer.Id ? "Update" : "Create"));
             content.replaceChildren(header, summary, table.wrapper, actions);
         } else {
             setDraftCheck(content, () => false);
@@ -154,18 +154,18 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
             content.append(history);
         }
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await invoke({ Id: transfer.Id, Revision: transfer.Revision });
                 await refresh(result.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (transfer.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (transfer.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const operations = [
             { action: "Dispatch", eligible: state === State.Confirmed, label: text.Dispatch, retryLabel: text.RetryDispatch,

@@ -5,7 +5,8 @@ export function sessionText(key: string) {
     return localText("Site.Session." + key);
 }
 
-export function openSessionDialog(username: string, initialReason: SessionLock, authenticate: (password: string) => Promise<string | undefined>) {
+export function openSessionDialog(username: string, initialReason: SessionLock, isolated: boolean,
+    authenticate: (password: string) => Promise<string | undefined>, verify: () => Promise<boolean>) {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const modal = document.createElement("dialog");
     modal.className = "whms-session-dialog rounded border shadow p-4";
@@ -51,17 +52,20 @@ export function openSessionDialog(username: string, initialReason: SessionLock, 
     leave.className = "btn btn-secondary";
     leave.href = resolveUrl("~/");
     leave.textContent = sessionText("Leave");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn btn-primary";
+    retry.textContent = sessionText("VerifySession");
     const submit = document.createElement("button");
     submit.type = "submit";
     submit.className = "btn btn-primary";
-    actions.append(later, leave, submit);
+    actions.append(later, leave, retry, submit);
     form.append(title, detail, accountField, passwordField, message, actions);
     modal.append(form);
     let reason = initialReason;
     let busy = false;
     const canSignIn = () => reason === "NotLoggedIn" || reason === "AccountChanged";
     const render = () => {
-        const isolated = reason !== "NotLoggedIn";
         modal.classList.toggle("whms-session-isolated", isolated);
         title.textContent = sessionText(reason === "NotLoggedIn" ? "Expired" : reason);
         detail.textContent = sessionText(reason === "NotLoggedIn" ? "DataPreserved" :
@@ -72,14 +76,28 @@ export function openSessionDialog(username: string, initialReason: SessionLock, 
         password.disabled = !canSignIn() || busy;
         later.hidden = isolated;
         leave.hidden = !isolated;
+        retry.hidden = reason !== "PageUnverified";
+        retry.disabled = busy;
         submit.disabled = busy;
         later.disabled = busy;
         submit.textContent = sessionText(busy ? "SigningIn" : "ReAuthenticate");
         form.setAttribute("aria-busy", String(busy));
     };
     later.onclick = () => modal.close();
+    retry.onclick = async () => {
+        busy = true;
+        render();
+        try {
+            if (!await verify() && modal.open && reason === "PageUnverified")
+                message.textContent = sessionText("ConnectionUnavailable");
+        } finally {
+            busy = false;
+            if (modal.open)
+                render();
+        }
+    };
     modal.addEventListener("cancel", event => {
-        if (busy || reason !== "NotLoggedIn")
+        if (busy || isolated)
             event.preventDefault();
     });
     modal.addEventListener("close", () => {
@@ -117,9 +135,10 @@ export function openSessionDialog(username: string, initialReason: SessionLock, 
     return {
         get open() { return modal.open; },
         close() { modal.close(); },
-        update(value: SessionLock, operationBlocked: boolean) {
-            if (reason !== value) {
+        update(value: SessionLock, operationBlocked: boolean, privacy: boolean) {
+            if (reason !== value || isolated !== privacy) {
                 reason = value;
+                isolated = privacy;
                 render();
             }
             if (operationBlocked && !busy)

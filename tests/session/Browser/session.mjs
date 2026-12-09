@@ -99,6 +99,26 @@ try {
     assert.equal(requests.saves, 1);
     assert.equal(await control("unit-count"), "1");
     pass("SES-11 same-account recovery updates both tabs without reload or replay");
+    const probe = await context.newPage();
+    await probe.goto(new URL("MasterData/UnitMeasure", root).href);
+    await probe.locator(".add-button:visible").click();
+    await nameField(probe).fill("Session ambiguous acknowledgement");
+    assert.equal(await control("ambiguous-save-count"), "0");
+    let acknowledgements = 0;
+    await probe.route(`**${nativeCreate}`, async route => {
+        const committed = await route.fetch();
+        assert.equal(committed.status(), 200);
+        acknowledgements++;
+        await route.fulfill({ status: 200, contentType: "application/json", body: '{"truncated":' });
+    });
+    await save(probe);
+    await probe.getByText("Chưa xác định được kết quả thao tác. Hãy kiểm tra kết quả đã ghi nhận trước khi thử lại.").waitFor();
+    assert.equal(await nameField(probe).inputValue(), "Session ambiguous acknowledgement");
+    assert.equal(await control("ambiguous-save-count"), "1");
+    assert.equal(acknowledgements, 1);
+    await probe.close();
+    pass("A native save with a malformed acknowledgement keeps the form and tells the user to reconcile");
+
     await commercialSession({ page: first, context, root, report, control, expire, password, reauthenticate, modal, pass });
 
     const beforeScopeDenial = await control("inventory-snapshot");
@@ -113,15 +133,30 @@ try {
 
     const viewer = await context.newPage();
     viewer.setDefaultTimeout(12_000);
-    await viewer.goto(new URL("Account/Signout", root).href);
-    await modal(second).getByRole("heading", { name: "Phiên đăng nhập đã hết hạn" }).waitFor();
-    assert.equal(await nameField(second).inputValue(), names[1]);
-    await login(viewer, "sessionviewer", viewerPassword);
+    const oldAccount = await second.locator('meta[name="whms-account"]').getAttribute("content");
+    let releaseStatus;
+    let capturedResponse;
+    const heldStatus = new Promise(resolve => { releaseStatus = resolve; });
+    const capturedStatus = new Promise(resolve => { capturedResponse = resolve; });
+    await second.route("**/Account/SessionStatus", async route => {
+        const oldReply = await route.fetch();
+        capturedResponse((await oldReply.json()).UserId);
+        await heldStatus;
+        await route.fulfill({ response: oldReply });
+    }, { times: 1 });
+    await second.bringToFront();
+    await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expectWithin(capturedStatus, oldAccount);
+    try {
+        await viewer.goto(new URL("Account/Signout", root).href);
+        await login(viewer, "sessionviewer", viewerPassword);
+    } finally {
+        releaseStatus();
+    }
     await modal(second).getByRole("heading", { name: "Trình duyệt đang đăng nhập bằng tài khoản khác." }).waitFor();
     assert.equal(await modal(second).getByRole("button", { name: "Để sau" }).count(), 0);
     assert.equal(await second.evaluate(() => getComputedStyle(document.querySelector("dialog"), "::backdrop").backgroundColor),
         await second.evaluate(() => getComputedStyle(document.querySelector("dialog")).backgroundColor));
-    const oldAccount = await second.locator('meta[name="whms-account"]').getAttribute("content");
     const newCsrf = (await context.cookies(root.href)).find(cookie => cookie.name === "CSRF-TOKEN");
     const staleWrite = await second.request.post(new URL(nativeCreate, root).href, {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(newCsrf.value), "X-MyWHMS-Account": oldAccount },
@@ -131,7 +166,44 @@ try {
     assert.equal((await staleWrite.json()).Error.Code, "AccountChanged");
     assert.equal(await control("unit-count"), "1");
     await second.screenshot({ path: join(report, "05-account-changed.png") });
-    pass("SES-08 a different account locks old tabs and their data");
+    pass("SES-08 a different account locks old tabs even when an older successful status response is delayed");
+
+    await viewer.goto(new URL("Account/Signout", root).href);
+    await modal(second).getByRole("heading", { name: "Phiên đăng nhập đã hết hạn" }).waitFor();
+    assert.equal(await modal(second).getByRole("button", { name: "Để sau" }).count(), 0);
+    assert(await modal(second).evaluate(node => node.classList.contains("whms-session-isolated")));
+    pass("SES-11 signing out the second account keeps the first account's tab isolated");
+    await login(viewer, "sessionviewer", viewerPassword);
+
+    await viewer.goto(new URL("Sales/SalesOrder", root).href);
+    await viewer.locator(".add-button:visible").click();
+    const draftDialog = viewer.locator(".modal.show").last();
+    const saveDraft = draftDialog.getByRole("button", { name: "Lưu nháp" });
+    await draftDialog.getByLabel("Số lượng", { exact: true }).fill("1,234567");
+    assert.equal(await saveDraft.isEnabled(), true);
+    await expire(viewer);
+    assert.equal(await triggerExpiry(viewer, "/Services/Sales/SalesOrder/List"), 401);
+    await modal(viewer).waitFor();
+    assert.equal(await control("revoke-viewer-write"), "revoked");
+    await reauthenticate(viewer, viewerPassword);
+    await modal(viewer).waitFor({ state: "hidden" });
+    assert.equal(await saveDraft.isDisabled(), true);
+    assert.equal(await draftDialog.getByLabel("Số lượng", { exact: true }).inputValue(), "1,234567");
+    let dispatched = 0;
+    viewer.on("request", request => {
+        if (new URL(request.url()).pathname === "/Services/Sales/SalesOrder/Create")
+            dispatched++;
+    });
+    const guarded = await viewer.evaluate(async () => (await (await fetch("/Services/Sales/SalesOrder/Create", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+    })).json()).Error.Code);
+    assert.equal(guarded, "ActionAccessRevoked");
+    assert.equal(dispatched, 0);
+    assert.equal(await control("inventory-snapshot"), beforeScopeDenial);
+    pass("SES-09 write access is withdrawn with View retained, draft visible, and mutation undispatched");
+    await draftDialog.getByRole("button", { name: /close|đóng/i }).first().click();
+    const discard = viewer.locator(".modal.show").last().locator(".modal-footer .btn-primary");
+    await discard.click();
 
     await viewer.goto(new URL("MasterData/UnitMeasure", root).href);
     await viewer.locator(".slick-header-column").first().waitFor();
@@ -205,4 +277,14 @@ function triggerExpiry(page, path) {
     return page.evaluate(async url => (await fetch(url, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
     })).status, path);
+}
+
+async function expectWithin(result, expected) {
+    let timer;
+    try {
+        const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Status request was not captured")), 10_000); });
+        assert.equal(await Promise.race([result, timeout]), expected);
+    } finally {
+        clearTimeout(timer);
+    }
 }

@@ -155,7 +155,11 @@ try
         viewer.Parameters.AddWithValue("@admin", account);
         int viewerId = (int)(await viewer.ExecuteScalarAsync())!;
         await Send("grant viewer master-data read", HttpMethod.Post, "/Services/Administration/UserPermission/Update",
-            new { UserID = viewerId, Permissions = new[] { new { PermissionKey = "MasterData:Read", Granted = true } } });
+            new { UserID = viewerId, Permissions = new[] { "MasterData:Read", "Warehouse:View", "Warehouse:Create", "Warehouse:Update" }
+                .Select(key => new { PermissionKey = key, Granted = true }).ToArray() });
+        await Send("grant viewer warehouse scope", HttpMethod.Post,
+            "/Services/WarehouseSecurity/UserWarehouseGrant/Create",
+            new { Entity = new { UserId = viewerId, AllWarehouses = true } });
         var start = new ProcessStartInfo("node")
         {
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true
@@ -181,6 +185,15 @@ try
                         """, sql);
                     var count = (int)(await snapshot.ExecuteScalarAsync(deadline.Token))!;
                     Console.WriteLine($"SQL Chrome draft snapshot | UnitMeasure | count={count}");
+                    await browser.StandardInput.WriteLineAsync(count.ToString());
+                }
+                else if (command == "ambiguous-save-count")
+                {
+                    using var snapshot = new SqlCommand("""
+                        SELECT COUNT(*) FROM dbo.UnitMeasure WHERE Name = N'Session ambiguous acknowledgement';
+                        """, sql);
+                    var count = (int)(await snapshot.ExecuteScalarAsync(deadline.Token))!;
+                    Console.WriteLine($"SQL Chrome ambiguous save snapshot | UnitMeasure | count={count}");
                     await browser.StandardInput.WriteLineAsync(count.ToString());
                 }
                 else if (command == "inventory-snapshot")
@@ -245,6 +258,15 @@ try
                     await Send("revoke viewer permission through native endpoint", HttpMethod.Post,
                         "/Services/Administration/UserPermission/Update",
                         new { UserID = viewerId, Permissions = Array.Empty<object>() });
+                    await browser.StandardInput.WriteLineAsync("revoked");
+                }
+                else if (command == "revoke-viewer-write")
+                {
+                    await SignIn();
+                    await Send("revoke write while keeping view through native endpoint", HttpMethod.Post,
+                        "/Services/Administration/UserPermission/Update",
+                        new { UserID = viewerId, Permissions = new[] { "MasterData:Read", "Warehouse:View" }
+                            .Select(key => new { PermissionKey = key, Granted = true }).ToArray() });
                     await browser.StandardInput.WriteLineAsync("revoked");
                 }
                 else if (command == "deactivate-viewer")

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using MyWHMS.WarehouseSecurity;
 
 namespace MyWHMS.Membership.Pages;
@@ -16,7 +17,8 @@ public partial class AccountPage
     [HttpGet, PassiveSessionCheck, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<JsonResult> SessionStatus(bool refreshToken, bool refreshAuthorization, bool refreshWarehouseScope,
         [FromServices] IAntiforgery antiforgery, [FromServices] Administration.UserDataScript userData,
-        [FromServices] IPermissionService permissions, [FromServices] ISqlConnections connections)
+        [FromServices] IPermissionService permissions, [FromServices] ISqlConnections connections,
+        [FromServices] IActionDescriptorCollectionProvider actions)
     {
         var ticket = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         if (refreshToken)
@@ -49,6 +51,8 @@ public partial class AccountPage
             ExpiresUtc = ticket.Properties?.ExpiresUtc,
             AccountInactive = HttpContext.Items.ContainsKey(Common.SessionRequestFilter.InactiveAccount),
             UserData = refreshAuthorization && sameAccount ? userData.GetCurrentUserData() : null,
+            DeniedServiceActions = refreshAuthorization && sameAccount
+                ? Common.SessionRequestFilter.DeniedServiceActions(actions, permissions) : null,
             WarehouseIds = warehouseIds
         });
     }

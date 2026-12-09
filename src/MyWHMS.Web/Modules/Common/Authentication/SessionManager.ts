@@ -1,8 +1,8 @@
 import { addServiceErrorRecovery, Authorization, Config, getCookie, getScriptDataHash, handleScriptDataError, notifyError, notifyInfo,
-    resolveUrl, scriptDataHooks, setScriptData } from "@serenity-is/corelib";
+    resolveUrl, scriptDataHooks, setScriptData, Toolbar, tryGetWidget } from "@serenity-is/corelib";
 import type { ScriptUserDefinition } from "../../ServerTypes/ScriptUserDefinition";
 import { openSessionDialog, sessionText } from "./SessionDialog";
-import { accountLock, isSessionLock, statusIsFresh } from "./SessionState";
+import { accountLock, isSessionLock, statusIsFresh, validAcknowledgement } from "./SessionState";
 import type { SessionLock, SessionState } from "./SessionState";
 
 const accountHeader = "X-MyWHMS-Account";
@@ -21,6 +21,7 @@ interface SessionStatus {
     AccountInactive: boolean;
     UserData?: ScriptUserDefinition;
     WarehouseIds?: number[];
+    DeniedServiceActions?: string[];
 }
 
 export function announceSessionChange() {
@@ -73,13 +74,19 @@ export function initializeSessionManager() {
     let checking: Promise<boolean> | undefined;
     let dialog: ReturnType<typeof openSessionDialog> | undefined;
     let sessionGeneration = 0;
+    let noticeGeneration = 0;
+    let needsVerification = false;
+    let signingIn = false;
+    let isolated = false;
+    let deniedActions = new Set<string>();
     const fresh = () => statusIsFresh(performance.now() - checkedAt, expiresAt, Date.now());
 
     function lock(reason: SessionLock, operationBlocked = false) {
+        isolated ||= reason !== "NotLoggedIn";
         state = reason;
         if (!dialog?.open)
-            dialog = openSessionDialog(username, reason, reauthenticate);
-        dialog.update(reason, operationBlocked);
+            dialog = openSessionDialog(username, reason, isolated, reauthenticate, () => verify(true));
+        dialog.update(reason, operationBlocked, isolated);
     }
 
     function failure(code: string, status: number): Response {
@@ -115,6 +122,11 @@ export function initializeSessionManager() {
             return false;
         }
         setScriptData(userDataKey, user);
+        deniedActions = new Set((result.DeniedServiceActions ?? []).map(path => appPath("~/" + path).toLowerCase()));
+        for (const node of document.querySelectorAll(".s-Toolbar"))
+            tryGetWidget(node, Toolbar)?.updateInterface();
+        for (const button of document.querySelectorAll<HTMLButtonElement>("[data-session-permission]"))
+            button.setAttribute("aria-disabled", String(!Authorization.hasPermission(button.dataset.sessionPermission)));
         if (pagePermission && pagePermission !== "?" && !Authorization.hasPermission(pagePermission)) {
             lock("AccessRevoked");
             return false;
@@ -145,19 +157,30 @@ export function initializeSessionManager() {
         issuedAt = issueTime;
         expiresAt = Date.parse(result.ExpiresUtc ?? "");
         state = "ready";
+        isolated = false;
         dialog?.close();
+    }
+
+    function verifyNotifiedChange() {
+        if (!needsVerification || checking || signingIn)
+            return;
+        needsVerification = false;
+        void verify(true);
     }
 
     function verify(forceRefresh = false): Promise<boolean> {
         if (checking)
             return checking;
-        if (state === "reauthenticating")
+        if (signingIn)
             return Promise.resolve(false);
         const previous = state;
+        const generation = noticeGeneration;
         state = "checking";
         checking = (async () => {
             try {
                 const result = await status(false);
+                if (generation !== noticeGeneration)
+                    return false;
                 const failure = accountLock(account, result.UserId, result.AccountInactive || previous === "AccountInactive");
                 if (failure) {
                     lock(failure);
@@ -167,6 +190,8 @@ export function initializeSessionManager() {
                     (Number.isFinite(issuedAt) && issuedAt !== Date.parse(result.IssuedUtc ?? ""))) {
                     state = "refreshing";
                     const refreshed = await status(true, true);
+                    if (generation !== noticeGeneration)
+                        return false;
                     const refreshFailure = accountLock(account, refreshed.UserId, refreshed.AccountInactive);
                     if (refreshFailure) {
                         lock(refreshFailure);
@@ -185,15 +210,17 @@ export function initializeSessionManager() {
                 return false;
             } finally {
                 checking = undefined;
+                verifyNotifiedChange();
             }
         })();
         return checking;
     }
 
     async function reauthenticate(password: string) {
-        if (checking)
+        while (checking)
             await checking;
         const previous = state;
+        signingIn = true;
         state = "reauthenticating";
         try {
             await status(true);
@@ -220,7 +247,10 @@ export function initializeSessionManager() {
                 return payload.Error?.Code === "AuthenticationError" ? "InvalidCredentials" :
                     payload.Error?.Code === "AccountChanged" ? "AccountChanged" : "ConnectionUnavailable";
             state = "refreshing";
+            const generation = noticeGeneration;
             const result = await status(true, true);
+            if (generation !== noticeGeneration)
+                return;
             const failure = accountLock(account, result.UserId, result.AccountInactive);
             if (failure) {
                 lock(failure);
@@ -236,6 +266,8 @@ export function initializeSessionManager() {
         } finally {
             if (state === "reauthenticating" || state === "refreshing")
                 state = previous;
+            signingIn = false;
+            verifyNotifiedChange();
         }
     }
 
@@ -274,7 +306,8 @@ export function initializeSessionManager() {
         if (!service && !dynamic)
             return originalFetch(input, init);
         const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-        const action = new URL(url, document.baseURI).pathname.split("/").at(-1)?.toLowerCase() ?? "";
+        const path = new URL(url, document.baseURI).pathname.toLowerCase();
+        const action = path.split("/").at(-1) ?? "";
         const mutation = service && !["GET", "HEAD", "OPTIONS"].includes(method) && !readActions.has(action);
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         const originalToken = headers.has("X-CSRF-TOKEN") ? getCookie("CSRF-TOKEN") : undefined;
@@ -288,6 +321,8 @@ export function initializeSessionManager() {
                 return state === "unavailable" ? failure("ConnectionUnavailable", 503) : failure("SessionBlocked", 409);
             }
         }
+        if (mutation && deniedActions.has(path))
+            return failure("ActionAccessRevoked", 403);
         const generation = sessionGeneration;
         headers.set(accountHeader, account);
         if (originalToken && headers.get("X-CSRF-TOKEN") === originalToken) {
@@ -315,11 +350,23 @@ export function initializeSessionManager() {
             }
             if (dynamic && sessionError)
                 throw canceledLookup();
+            if (response.status === 503 && service && mutation && action === "upload" &&
+                response.headers.get("Retry-After")) {
+                const error = await response.clone().json().catch(() => undefined);
+                if (error?.Error?.Code === "AttachmentValidationBusy")
+                    return response;
+            }
             if (service && (response.status >= 500 ||
                 (response.headers.get("Content-Type")?.includes("text/html") && !response.ok)))
                 return failure(mutation ? "OperationOutcomeUnknown" : "ConnectionUnavailable", 502);
+            if (mutation && response.ok) {
+                const contentType = response.headers.get("Content-Type") ?? "";
+                const acknowledgement = contentType.includes("json") ? await response.clone().json().catch(() => undefined) : undefined;
+                if (!validAcknowledgement(action, acknowledgement))
+                    return failure("OperationOutcomeUnknown", 502);
+            }
             if (service && response.ok && response.headers.get("Content-Type")?.includes("text/html"))
-                return failure(mutation ? "OperationOutcomeUnknown" : "UnexpectedResponse", 502);
+                return failure("UnexpectedResponse", 502);
             return response;
         } catch (error) {
             if (error?.name === "AbortError" && !mutation)
@@ -358,7 +405,13 @@ export function initializeSessionManager() {
     };
 
     if (channel)
-        channel.onmessage = event => { if (event.data === "changed") void verify(true); };
+        channel.onmessage = event => {
+            if (event.data !== "changed")
+                return;
+            noticeGeneration++;
+            needsVerification = true;
+            verifyNotifiedChange();
+        };
     operationAllowed = async () => {
         if (state === "ready" && fresh())
             return true;
@@ -398,7 +451,11 @@ export function initializeSessionManager() {
     });
     window.addEventListener("pageshow", event => {
         if (event.persisted)
-            void verify(true).finally(() => document.documentElement.classList.remove("whms-session-suspended"));
+            void verify(true).then(valid => {
+                if (!valid && !dialog?.open)
+                    lock("PageUnverified");
+                document.documentElement.classList.remove("whms-session-suspended");
+            });
     });
 }
 

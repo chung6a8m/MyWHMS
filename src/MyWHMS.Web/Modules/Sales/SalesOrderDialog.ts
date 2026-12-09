@@ -40,13 +40,13 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
             await render(await SalesOrderService.Retrieve({ Id: newId }));
         };
         const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
-        const transition = (label: string, service: typeof SalesOrderService.Confirm, confirm: boolean) => {
+        const transition = (permission: string, label: string, service: typeof SalesOrderService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await service({ Id: order.Id, Revision: order.Revision });
                 await refresh(result.Id);
             });
-            actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke()));
+            actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke(), false, permission));
         };
 
         if (editable) {
@@ -112,7 +112,7 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
                 const response = await save({ Id: order.Id, Revision: order.Revision, WarehouseId: Number(warehouse.value),
                     CustomerId: Number(customer.value), OrderDate: date.value, TaxId: tax.value ? Number(tax.value) : undefined, Lines: lines });
                 await refresh(response.Id);
-            }), true));
+            }), true, order.Id ? "Update" : "Create"));
             content.replaceChildren(header, summary, table.wrapper, actions);
         } else {
             setDraftCheck(content, () => false);
@@ -132,7 +132,7 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
             content.replaceChildren(header, summary, table.wrapper, actions);
         }
 
-        if (order.Id && isDraft && warehousePermission("Confirm")) transition(text.Confirm, SalesOrderService.Confirm, false);
+        if (order.Id && isDraft && warehousePermission("Confirm")) transition("Confirm", text.Confirm, SalesOrderService.Confirm, false);
         if (order.State === OrderState.Confirmed && hasRemainder && warehousePermission("Create")) {
             const deliver = el("a", "btn btn-outline-primary", text.Delivery);
             deliver.href = resolveUrl(`~/Sales/SalesDelivery?order=${encodeURIComponent(order.Id)}`);
@@ -141,9 +141,9 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
         if (order.State === OrderState.Confirmed && data.HasOpenDeliveries)
             content.append(el("p", "text-body-secondary mb-0", text.UnresolvedDeliveries));
         if (order.Id && (isDraft || order.State === OrderState.Confirmed) && !data.HasOpenDeliveries && warehousePermission("Cancel"))
-            transition(text.Cancel, SalesOrderService.Cancel, true);
+            transition("Cancel", text.Cancel, SalesOrderService.Cancel, true);
         if (order.State === OrderState.Confirmed && !data.HasOpenDeliveries && warehousePermission("Close"))
-            transition(text.Close, SalesOrderService.Close, true);
+            transition("Close", text.Close, SalesOrderService.Close, true);
     };
 
     await render(details);

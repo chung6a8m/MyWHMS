@@ -56,6 +56,7 @@ export default function warehouseAttachmentPage() {
         current = undefined;
         rows.replaceChildren();
         details.hidden = true;
+        delete details.dataset.sessionWarehouseIds;
         if (input) input.value = "";
     }
 
@@ -91,6 +92,7 @@ export default function warehouseAttachmentPage() {
         const generation = ++listGeneration;
         rows.replaceChildren();
         details.hidden = true;
+        delete details.dataset.sessionWarehouseIds;
         current = undefined;
         announce("Loading");
         try {
@@ -108,6 +110,7 @@ export default function warehouseAttachmentPage() {
             owner.value = id;
             owner.disabled = false;
             selected.textContent = result.OwnerNumber;
+            details.dataset.sessionWarehouseIds = (result.WarehouseIds ?? []).join(",");
             for (const item of files) appendRow(item);
             details.hidden = false;
             status.textContent = files.length ? "" : text("NothingAttached");

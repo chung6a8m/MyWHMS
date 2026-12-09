@@ -8,6 +8,7 @@ export const SessionTexts: {
     readonly Account: string;
     readonly AccountChanged: string;
     readonly AccountInactive: string;
+    readonly ActionAccessRevoked: string;
     readonly AntiforgeryRejected: string;
     readonly ConnectionUnavailable: string;
     readonly DataPreserved: string;
@@ -18,6 +19,7 @@ export const SessionTexts: {
     readonly Leave: string;
     readonly OperationNotExecuted: string;
     readonly OperationOutcomeUnknown: string;
+    readonly PageUnverified: string;
     readonly Password: string;
     readonly ReAuthenticate: string;
     readonly Restored: string;
@@ -26,5 +28,6 @@ export const SessionTexts: {
     readonly SigningIn: string;
     readonly TooManyAttempts: string;
     readonly UnexpectedResponse: string;
+    readonly VerifySession: string;
     readonly WarehouseScopeDenied: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Site.Session.', {}) as any;

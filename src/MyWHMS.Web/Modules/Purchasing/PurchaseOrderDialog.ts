@@ -40,13 +40,13 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
             await render(await PurchaseOrderService.Retrieve({ Id: newId }));
         };
         const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
-        const transition = (label: string, service: typeof PurchaseOrderService.Confirm, confirm: boolean) => {
+        const transition = (permission: string, label: string, service: typeof PurchaseOrderService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await service({ Id: order.Id, Revision: order.Revision });
                 await refresh(result.Id);
             });
-            actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke()));
+            actions.append(actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke(), false, permission));
         };
 
         if (editable) {
@@ -112,7 +112,7 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
                 const response = await save({ Id: order.Id, Revision: order.Revision, WarehouseId: Number(warehouse.value),
                     VendorId: Number(vendor.value), OrderDate: date.value, TaxId: tax.value ? Number(tax.value) : undefined, Lines: lines });
                 await refresh(response.Id);
-            }), true));
+            }), true, order.Id ? "Update" : "Create"));
             content.replaceChildren(header, summary, table.wrapper, actions);
         } else {
             setDraftCheck(content, () => false);
@@ -132,7 +132,7 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
             content.replaceChildren(header, summary, table.wrapper, actions);
         }
 
-        if (order.Id && isDraft && warehousePermission("Confirm")) transition(text.Confirm, PurchaseOrderService.Confirm, false);
+        if (order.Id && isDraft && warehousePermission("Confirm")) transition("Confirm", text.Confirm, PurchaseOrderService.Confirm, false);
         if (order.State === OrderState.Confirmed && hasRemainder && warehousePermission("Create")) {
             const receive = el("a", "btn btn-outline-primary", text.GoodsReceipt);
             receive.href = resolveUrl(`~/Purchasing/PurchaseReceipt?order=${encodeURIComponent(order.Id)}`);
@@ -141,9 +141,9 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
         if (order.State === OrderState.Confirmed && data.HasOpenReceipts)
             content.append(el("p", "text-body-secondary mb-0", text.UnresolvedReceipts));
         if (order.Id && (isDraft || order.State === OrderState.Confirmed) && !hasStock && !data.HasOpenReceipts && warehousePermission("Cancel"))
-            transition(text.Cancel, PurchaseOrderService.Cancel, true);
+            transition("Cancel", text.Cancel, PurchaseOrderService.Cancel, true);
         if (order.State === OrderState.Confirmed && hasStock && !data.HasOpenReceipts && warehousePermission("Close"))
-            transition(text.Close, PurchaseOrderService.Close, true);
+            transition("Close", text.Close, PurchaseOrderService.Close, true);
     };
 
     await render(details);

@@ -30,3 +30,7 @@
 .whms-session-suspended body {
   visibility: hidden;
 }
+
+button[data-session-permission][aria-disabled="true"] {
+  opacity: 0.55;
+}

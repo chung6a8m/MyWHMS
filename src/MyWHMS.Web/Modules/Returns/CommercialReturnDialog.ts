@@ -70,18 +70,18 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
             content.replaceChildren(header, summary, showLines(data), actions);
         }
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const response = await invoke({ Id: data.Id, Revision: data.Revision });
                 await refresh(response.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (data.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (data.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const operations = [
             { action: "Post", eligible: state === State.Confirmed, label: text.Post, retryLabel: text.RetryPost,
@@ -323,7 +323,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const result = await submit({ Id: data.Id, Revision: data.Revision, Kind: currentKind, SourceId: selected.Id,
             DocumentDate: date.value, Lines: entries });
         await refresh(result.Id);
-    }, text.InvalidRequest), true);
+    }, text.InvalidRequest), true, data.Id ? "Update" : "Create");
     actions.append(add, save);
     setDraftCheck(content, () => currentKind !== originalKind || selected?.Id !== originalSource || date.value !== originalDate ||
         readLines() !== originalLines);

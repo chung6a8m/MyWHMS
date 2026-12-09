@@ -56,7 +56,12 @@ try {
         $env:MYWHMS_SESSION_BROWSER_REPORT = Join-Path $report 'browser'
         $env:MYWHMS_SESSION_PLAYWRIGHT = Join-Path $dependencies 'node_modules/playwright/index.mjs'
     }
-    Push-Location -LiteralPath $application
+    $runtime = Join-Path $scratch 'runtime'
+    $null = [IO.Directory]::CreateDirectory($runtime)
+    foreach ($item in Get-ChildItem -LiteralPath $application -Force) {
+        Copy-Item -LiteralPath $item.FullName -Destination $runtime -Recurse -Force
+    }
+    Push-Location -LiteralPath $runtime
     try {
         $arguments = @('exec', '--depsfile', './MyWHMS.Web.deps.json',
             '--runtimeconfig', './MyWHMS.Web.runtimeconfig.json', $assembly)

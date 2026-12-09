@@ -92,18 +92,18 @@ export async function openStockAdjustment(id: string | undefined, changed: () =>
         content.replaceChildren(header, summary, entries, actions);
         if (audit.length) content.append(showAudit(audit));
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await invoke({ Id: document.Id, Revision: document.Revision });
                 await refresh(result.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (document.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (document.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const commands = [
             { action: "Post", eligible: state === State.Confirmed, label: text.Post, retryLabel: text.RetryPost,
@@ -215,7 +215,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
             ScrapWarehouseId: selectedKind === Kind.Scrap ? Number(warehouse.value) : undefined,
             Reason: reason.value.trim() || undefined, Lines: draftLines });
         await refresh(result.Id);
-    }, text.InvalidRequest), true));
+    }, text.InvalidRequest), true, document.Id ? "Update" : "Create"));
     return table.wrapper;
 }
 

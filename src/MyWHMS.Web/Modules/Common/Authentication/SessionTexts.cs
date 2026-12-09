@@ -27,4 +27,7 @@ internal static class SessionTexts
     public static readonly LocalText SessionBlocked = "The session blocked this request.";
     public static readonly LocalText Restored = "Signed in again. You can continue working on this page.";
     public static readonly LocalText DownloadReady = "Your session was verified. Select the link again to continue.";
+    public static readonly LocalText PageUnverified = "Verify your session to reopen this page.";
+    public static readonly LocalText VerifySession = "Verify session";
+    public static readonly LocalText ActionAccessRevoked = "You no longer have permission to perform this operation.";
 }
