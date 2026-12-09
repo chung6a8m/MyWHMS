@@ -5,20 +5,35 @@ $driver = Join-Path $repository 'scripts/build/Invoke-BuildSmoke.ps1'
 $head = git -C $repository rev-parse --verify HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Could not resolve HEAD for the build smoke timing fixture.' }
 
-# This fails after the source export and before restore or compilation.
-function dotnet { '0.0.0' }
-
 $fixture = [IO.Directory]::CreateTempSubdirectory('mywhms-build-timing-')
+$original = @{ PATH = $env:PATH; TEMP = $env:TEMP; TMP = $env:TMP }
 try {
+    # Use an application on PATH so the driver's exact executable selection is exercised.
+    $pinFailure = Join-Path $fixture.FullName $(if ($IsWindows) { 'dotnet.cmd' } else { 'dotnet' })
+    if ($IsWindows) { [IO.File]::WriteAllText($pinFailure, "@echo off`r`necho 0.0.0`r`n") }
+    else {
+        [IO.File]::WriteAllText($pinFailure, "#!/bin/sh`nprintf '0.0.0\n'`n")
+        chmod +x $pinFailure
+        if ($LASTEXITCODE) { throw 'Could not make the dotnet timing fixture executable.' }
+    }
+    $env:PATH = "$($fixture.FullName)$([IO.Path]::PathSeparator)$($original.PATH)"
+    $env:TEMP = Join-Path $fixture.FullName ('prior-temp-' + ('a' * 80))
+    $env:TMP = Join-Path $fixture.FullName ('prior-tmp-' + ('b' * 80))
+    $priorTemp = $env:TEMP
+    $priorTmp = $env:TMP
+    $scratch = Join-Path $fixture.FullName 's'
     $timed = Join-Path $fixture.FullName 'timed'
     $untimed = Join-Path $fixture.FullName 'untimed'
     foreach ($entry in @(@{ ReportDirectory = $timed; RecordPhaseTimings = $true }, @{ ReportDirectory = $untimed })) {
         $failure = try {
-            & $driver -Qualification -BaselineRef $head @entry
+            & $driver -Qualification -BaselineRef $head -ScratchRoot $scratch @entry
             $null
         } catch { $_ }
         if ($failure.Exception.Message -notmatch '^Use exact SDK ') {
             throw "The original SDK pin failure did not propagate: $failure"
+        }
+        if ($env:TEMP -cne $priorTemp -or $env:TMP -cne $priorTmp -or (Get-ChildItem -LiteralPath $scratch -Force)) {
+            throw 'The failed build did not restore process TEMP/TMP or clean its owned scratch child.'
         }
     }
 
@@ -35,7 +50,7 @@ try {
         throw 'Build scratch measurements did not distinguish retained source before and after cleanup.'
     }
     $timingsHash = (Get-FileHash -LiteralPath $timingsFile).Hash
-    $failure = try { & $driver -Qualification -BaselineRef $head -ReportDirectory $timed -RecordPhaseTimings } catch { $_ }
+    $failure = try { & $driver -Qualification -BaselineRef $head -ReportDirectory $timed -ScratchRoot $scratch -RecordPhaseTimings } catch { $_ }
     if ($failure.Exception.Message -cne 'Choose a new report directory for build phase timings.' -or
         (Get-FileHash -LiteralPath $timingsFile).Hash -cne $timingsHash) {
         throw 'A retry attempted to overwrite the existing failed build timing receipt.'
@@ -43,5 +58,6 @@ try {
     if (Test-Path -LiteralPath (Join-Path $untimed 'build-phases.json')) { throw 'Untimed builds unexpectedly wrote a timing receipt.' }
     'Build smoke timing regression passed.'
 } finally {
+    foreach ($name in $original.Keys) { [Environment]::SetEnvironmentVariable($name, $original[$name]) }
     $fixture.Delete($true)
 }
