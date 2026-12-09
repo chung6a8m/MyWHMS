@@ -1,0 +1,269 @@
+#Requires -Version 7.0
+param([string]$ReportDirectory = (Join-Path ([IO.Path]::GetTempPath()) "whms-selected-$([guid]::NewGuid().ToString('N'))"))
+
+$ErrorActionPreference = 'Stop'
+$report = (New-Item -ItemType Directory -Path $ReportDirectory).FullName
+$repository = Join-Path $report 'fixture'
+$scratchRoot = Join-Path $report 'scratch'
+$planPath = Join-Path $report 'plan.json'
+$driverPath = 'tests/qualification/Invoke-Requalification.ps1'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+
+function Write-FixtureFile([string]$RelativePath, [string]$Contents) {
+    $path = Join-Path $repository $RelativePath
+    $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+    Set-Content -LiteralPath $path -Value $Contents
+}
+
+function Invoke-FixtureGit([string[]]$Arguments) {
+    git -C $repository @Arguments
+    if ($LASTEXITCODE) { throw 'Fixture Git failed.' }
+}
+
+function Assert-Test($Condition, [string]$Message) {
+    if (!$Condition) { throw $Message }
+}
+
+Write-FixtureFile 'app.txt' 'Historical source'
+Invoke-FixtureGit @('init', '--quiet')
+Invoke-FixtureGit @('add', '--all')
+$commit = @('-c', 'user.name=Qualification Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m')
+Invoke-FixtureGit ($commit + 'Baseline')
+$baseline = Invoke-FixtureGit @('rev-parse', 'HEAD')
+
+Write-FixtureFile $driverPath (Get-Content -LiteralPath (Join-Path $root $driverPath) -Raw)
+Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
+Write-FixtureFile 'scripts/build/RequalificationPlan.ps1' (Get-Content -LiteralPath "$root/scripts/build/RequalificationPlan.ps1" -Raw)
+Write-FixtureFile 'scripts/build/QualificationMetrics.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationMetrics.ps1" -Raw)
+Write-FixtureFile 'scripts/build/QualificationStorage.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationStorage.ps1" -Raw)
+Write-FixtureFile 'scripts/build/ToolchainPins.ps1' (Get-Content -LiteralPath "$root/scripts/build/ToolchainPins.ps1" -Raw)
+Write-FixtureFile 'scripts/build/QualificationProvenance.ps1' @'
+function Assert-QualificationHead($Repository, $ExpectedHead) {
+    $head = git -C $Repository rev-parse HEAD
+    if ($LASTEXITCODE -or ($ExpectedHead -and $head -cne $ExpectedHead)) { throw 'Unexpected HEAD.' }
+    $head
+}
+function Assert-QualificationBuildContext($Actual, $Expected) {
+    if ($Actual.key -notmatch '^[0-9A-F]{64}$' -or ($Expected -and $Actual.key -cne $Expected.key)) { throw 'Wrong fixture context.' }
+}
+function Assert-QualificationBuildObservation($Actual) {
+    if ($Actual.inputs.sourceSha -notmatch '^[0-9a-f]{40}$') { throw 'Missing fixture source identity.' }
+}
+function Read-QualifiedPublish($Candidate, $Head, $Context) {
+    $manifest = Join-Path (Split-Path -Parent $Candidate) 'publish-provenance.json'
+    $body = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -AsHashtable
+    if ($body.head -cne $Head) { throw 'Unexpected fixture publish head.' }
+    Assert-QualificationBuildContext $body.buildContext $Context
+    @{ manifestPath = $manifest; fileCount = $body.files.Count }
+}
+'@
+Write-FixtureFile 'scripts/build/QualificationCache.ps1' @'
+. (Join-Path $PSScriptRoot 'QualificationStorage.ps1')
+function Get-QualificationPlainDirectory([string]$Path) { [IO.Path]::GetFullPath($Path) }
+function New-QualificationScratch($Root) {
+    @{ path = (New-Item -ItemType Directory -Path (Join-Path $Root 'owned')).FullName }
+}
+function Remove-QualificationScratch($Scratch) {
+    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'cleanup-failure') { throw 'Simulated locked scratch.' }
+    [IO.Directory]::Delete($Scratch.path)
+}
+function Get-QualificationBuildIdentity($Request) {
+    @{ key = $Request.SourceRef.ToUpperInvariant().PadRight(64, '0'); inputs = @{ sourceSha = $Request.SourceRef } }
+}
+function Get-VerifiedQualificationPublish($Request, $CacheRoot, $ScratchRoot, $ReportDirectory) {
+    $null = [IO.Directory]::CreateDirectory($CacheRoot)
+    Add-Content -LiteralPath (Join-Path $CacheRoot 'calls.log') -Value $Request.SourceRef
+    if ($Request.ToolchainSourceRef -cne (git -C $Request.Repository rev-parse HEAD)) { throw 'Wrong active toolchain source.' }
+    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'prepare-failure' -and $Request.SourceRef -cne $Request.ToolchainSourceRef) {
+        throw 'Simulated required historical build failure.'
+    }
+    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'full-failure' -and $Request.SourceRef -ceq '1a1a6abf9dd3337051e23cce75d09415ea19b478') {
+        throw 'Simulated full-run required historical build failure.'
+    }
+    $identity = Get-QualificationBuildIdentity $Request
+    $entry = Join-Path $CacheRoot $identity.key
+    $publish = Join-Path $entry 'published'
+    $null = [IO.Directory]::CreateDirectory($publish)
+    $dll = Join-Path $publish 'MyWHMS.Web.dll'
+    Set-Content -LiteralPath $dll -Value $Request.SourceRef
+    $path = Join-Path $entry 'publish-provenance.json'
+    @{ schemaVersion = 2; head = $Request.SourceRef; buildContext = $identity; files = @(
+        @{ path = 'MyWHMS.Web.dll'; sha256 = (Get-FileHash -LiteralPath $dll).Hash }) } |
+        ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
+    @{ identity = $identity; entryDirectory = $entry; publishPath = $publish; manifestPath = $path
+        manifestSha256 = (Get-FileHash -LiteralPath $path).Hash; disposition = 'MISS'; lease = [IO.MemoryStream]::new() }
+}
+'@
+Write-FixtureFile 'scripts/build/runtime/Invoke-RuntimeSmoke.ps1' @'
+param($PublishDirectory, $ReportDirectory, $ExpectedPublishHead, $ExpectedBuildContext)
+if ($env:TEMP -notlike '*scratch*owned' -or !$ExpectedBuildContext -or !$ExpectedPublishHead) { throw 'Missing scoped environment or context.' }
+if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'missing-raw') { return }
+$null = [IO.Directory]::CreateDirectory($ReportDirectory)
+@{ status = 'passed'; head = (git -C (Join-Path $PSScriptRoot '../../..') rev-parse HEAD)
+    artifactSourceSha = $ExpectedPublishHead; coreRuntime = '10.0.16'; aspNetCoreRuntime = '10.0.16'; sqlVersion = 'fixture'
+    publishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $PublishDirectory) 'publish-provenance.json')).Hash }
+    publishAssemblySha256 = (Get-FileHash -LiteralPath (Join-Path $PublishDirectory 'MyWHMS.Web.dll')).Hash
+    assertions = @(1..37 | ForEach-Object { @{ name = "fixture-$_"; passed = $true } }) } | ConvertTo-Json -Depth 10 |
+    Set-Content -LiteralPath (Join-Path $ReportDirectory 'runtime-smoke.json')
+'@
+Write-FixtureFile 'tests/masterdata/Invoke-MasterDataAcceptance.ps1' @'
+param($ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, [switch]$WarehouseSecurity, [switch]$Browser,
+    [switch]$ParityCompletion, [long[]]$AdditionalMigration, [switch]$Purchasing, [switch]$Sales, [switch]$Transfers,
+    [switch]$Adjustments, [switch]$Counts, [switch]$Returns, [switch]$Reports, [switch]$Attachments, [switch]$Todo)
+if (!$WarehouseSecurity -or !$Browser -or !$ParityCompletion -or $AdditionalMigration.Count -ne 21 -or !$ExpectedBuildContext) {
+    throw 'The existing master-data adapter switches are missing.'
+}
+if ($env:WHMS_SELECTED_FIXTURE_MODE -like 'full-*' -and
+    !($Purchasing -and $Sales -and $Transfers -and $Adjustments -and $Counts -and $Returns -and $Reports -and $Attachments -and $Todo)) {
+    throw 'The full runner omitted feature coverage.'
+}
+$null = [IO.Directory]::CreateDirectory($ReportDirectory)
+$checks = @{}
+foreach ($name in 'baseline', 'fresh', 'upgrade', 'repeat') { $checks[$name] = @{ status = 'passed' } }
+foreach ($name in 'http', 'browser', 'contracts', 'warehouseContracts') { $checks[$name] = 'passed' }
+@{ status = 'passed'; cleanup = 'passed'; inputsMatchHead = $true; head = (git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD)
+    browser = $true; checks = $checks; sqlVersion = 'fixture'
+    publishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $ApplicationDirectory) 'publish-provenance.json')).Hash }
+} | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ReportDirectory 'master-data-acceptance.json')
+foreach ($file in 'fresh-sql.log', 'fresh-warehouse-sql.log', 'master-data-http.log') {
+    Set-Content -LiteralPath (Join-Path $ReportDirectory $file) -Value $file
+}
+foreach ($file in 'exact-decimal-browser.json', 'master-grid-excel/browser.json', 'profile/browser.json') {
+    $path = Join-Path $ReportDirectory "browser/$file"
+    $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+    @{ status = 'passed'; chrome = 'fixture'; checks = @($file) } | ConvertTo-Json | Set-Content -LiteralPath $path
+}
+'@
+Write-FixtureFile 'tests/inventory-core/Invoke-InventoryAcceptance.ps1' @'
+[CmdletBinding()]
+param($Increment, $ApplicationDirectory, $PreviousHead, $PreviousApplicationDirectory, $DocumentBaselineDirectory,
+    $BindingBaselineDirectory, $PurchasingBaselineDirectory, $SalesBaselineDirectory, $CommercialBaselineDirectory,
+    $TransferBaselineDirectory, $AdjustmentBaselineDirectory, $CountBaselineDirectory, $WarehouseBaselineDirectory,
+    $ReturnBaselineDirectory, $ReturnHistoryBaselineDirectory, $CollaborationBaselineDirectory, $ReportDirectory, $ExpectedBuildContexts)
+$publishes = @($ApplicationDirectory, $PreviousApplicationDirectory, $DocumentBaselineDirectory, $BindingBaselineDirectory,
+    $PurchasingBaselineDirectory, $SalesBaselineDirectory, $CommercialBaselineDirectory, $TransferBaselineDirectory,
+    $AdjustmentBaselineDirectory, $CountBaselineDirectory, $WarehouseBaselineDirectory, $ReturnBaselineDirectory,
+    $ReturnHistoryBaselineDirectory, $CollaborationBaselineDirectory)
+if ($Increment -cne 'WHMS-06A' -or $ExpectedBuildContexts.Count -ne 14 -or
+    @($publishes | Sort-Object -Unique).Count -ne 14 -or @($publishes | Where-Object { ![IO.Directory]::Exists($_) }).Count) {
+    throw 'The inventory adapter omitted full-run prerequisites.'
+}
+foreach ($publish in $publishes) {
+    $manifest = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $publish) 'publish-provenance.json') -Raw | ConvertFrom-Json
+    if ($ExpectedBuildContexts[$manifest.head].key -cne $manifest.buildContext.key) { throw 'Wrong routed inventory context.' }
+}
+'@
+Write-FixtureFile 'tests/foundation/Invoke-FoundationPractice.ps1' 'param($ReportDirectory)'
+Write-FixtureFile 'tests/foundation/Test-FoundationCleanup.ps1' '# Routed foundation cleanup fixture'
+Write-FixtureFile 'tests/masterdata/Test-AcceptanceProvenance.ps1' '# Routed acceptance provenance fixture'
+Write-FixtureFile 'tests/porting/Test-SourceInventory.py' 'print("source inventory fixture")'
+Write-FixtureFile 'scripts/vendor/vendor.py' 'print("vendor fixture")'
+Write-FixtureFile 'scripts/vendor/test_vendor.py' @'
+import unittest
+class RoutingFixture(unittest.TestCase):
+    def test_route(self):
+        self.assertTrue(True)
+'@
+
+$registry = Get-Content -LiteralPath "$PSScriptRoot/suite-registry.json" -Raw | ConvertFrom-Json -AsHashtable
+$registry.artifacts['runtime-baseline'].sourceSha = $baseline
+Write-FixtureFile 'tests/qualification/suite-registry.json' (ConvertTo-Json $registry -Depth 15)
+Invoke-FixtureGit @('add', '--all')
+Invoke-FixtureGit ($commit + 'Candidate')
+$head = Invoke-FixtureGit @('rev-parse', 'HEAD')
+$plan = @{
+    schemaVersion = 1; increment = 'DEV02-B-FIXTURE'; candidateSha = $head; reviewedBaseSha = $head
+    environment = @{ powerShell = $PSVersionTable.PSVersion.ToString() }; workload = @{}
+    review = @{ reviewer = 'Fixture'; rationale = 'Synthetic orchestration regression' }; changes = @(@{ fromSha = $head; toSha = $head; paths = @() })
+    requiredCiJobs = @(); evidence = @(@{ id = 'pair'; disposition = 'EXECUTE'; gateIds = @('DEV02-B01'); suiteId = 'selected-runtime-pair'
+        receiptPath = 'pair.json'; rationale = 'Whole synthetic adapter.' })
+    suites = @(@{ id = 'selected-runtime-pair'; evidenceIds = @('pair'); arguments = @{}; artifactIds = @('candidate', 'runtime-baseline') })
+    artifacts = @(@{ id = 'candidate'; role = 'candidate'; configuration = 'Release'; sourceSha = $head },
+        @{ id = 'runtime-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $baseline })
+}
+
+function Invoke-Case([string]$Name, [string]$ExpectedError) {
+    $env:WHMS_SELECTED_FIXTURE_MODE = $Name
+    $caseReport = Join-Path $report $Name
+    $cache = Join-Path $report "$Name-cache"
+    $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $planPath
+    $errorSeen = $null
+    try { & (Join-Path $repository $driverPath) -Plan $planPath -ReportDirectory $caseReport -CacheRoot $cache -ScratchRoot $scratchRoot }
+    catch { $errorSeen = $_.Exception.Message }
+    if ($ExpectedError) { Assert-Test ($errorSeen -like "*$ExpectedError*") "$Name returned: $errorSeen" }
+    else { Assert-Test (!$errorSeen) "$Name returned: $errorSeen" }
+    Assert-Test ($env:TEMP -ceq $callerTemp -and $env:TMP -ceq $callerTemp) 'TEMP/TMP leaked from selected execution.'
+    @{ directory = $caseReport; cache = $cache }
+}
+
+function Invoke-FullFixture([string]$Name, [bool]$ExpectFailure) {
+    $env:WHMS_SELECTED_FIXTURE_MODE = $Name
+    $caseReport = Join-Path $report $Name
+    $cache = Join-Path $report "$Name-cache"
+    $errorSeen = $null
+    try { & "$repository/tests/qualification/Invoke-Whms05R.ps1" -Increment WHMS-06A -ReportDirectory $caseReport `
+        -BuildsDirectory $cache -ScratchRoot $scratchRoot }
+    catch { $errorSeen = $_.Exception.Message }
+    Assert-Test ($ExpectFailure -eq [bool]$errorSeen) "$Name returned: $errorSeen"
+    Assert-Test ($env:TEMP -ceq $callerTemp -and $env:TMP -ceq $callerTemp) 'Full qualification leaked TEMP/TMP.'
+    $raw = Get-Content -LiteralPath (Join-Path $caseReport 'qualification.json') -Raw | ConvertFrom-Json -AsHashtable
+    $sources = @(Get-Content -LiteralPath (Join-Path $cache 'calls.log'))
+    Assert-Test ($sources.Count -eq 14 -and @($sources | Sort-Object -Unique).Count -eq 14 -and $sources[0] -ceq $head) `
+        'The full runner did not request the candidate and all 13 distinct historical sources.'
+    Assert-Test ($raw.checks['http-browser'].status -ceq 'PASS') 'The browser path lost full coverage.'
+    if ($ExpectFailure) {
+        Assert-Test ($raw.status -ne 'PASS' -and $raw.checks['build-baseline-02c'].status -ceq 'FAILED' -and
+            $raw.checks.inventory.status -ceq 'NOT_VERIFIED') 'Failed full-run historical preparation did not block inventory.'
+    } else {
+        Assert-Test ($raw.status -ceq 'PASS' -and $raw.checks.inventory.status -ceq 'PASS' -and
+            @(Get-ChildItem -File -LiteralPath (Join-Path $caseReport 'manifests')).Count -eq 14) 'Full-run proof or routed inventory is incomplete.'
+    }
+}
+
+$originalTemp = $env:TEMP
+$originalTmp = $env:TMP
+$originalMode = $env:WHMS_SELECTED_FIXTURE_MODE
+$callerTemp = Join-Path $report ('unrelated-caller-temp-' + ('x' * 32))
+$env:TEMP = $env:TMP = $callerTemp
+try {
+    $first = Invoke-Case 'success' ''
+    $summary = Get-Content -LiteralPath "$($first.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.localStatus -ceq 'PASS' -and $summary.executionSummary.passed -eq 1) 'The selected run did not report its one passing group.'
+    $actualSources = @(Get-Content -LiteralPath "$($first.cache)/calls.log")
+    Assert-Test ($actualSources.Count -eq 2 -and $head -cin $actualSources -and $baseline -cin $actualSources) 'Prepared sources were not exactly the selected pair.'
+    Assert-Test (!(Test-Path -LiteralPath (Join-Path $scratchRoot 'owned'))) 'Successful scratch cleanup left owned files.'
+
+    $missing = Invoke-Case 'missing-raw' 'failed or unverified'
+    $summary = Get-Content -LiteralPath "$($missing.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.localStatus -cne 'PASS') 'A script returning without raw assertions passed.'
+
+    $failed = Invoke-Case 'prepare-failure' 'failed or unverified'
+    $summary = Get-Content -LiteralPath "$($failed.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.localStatus -cne 'PASS' -and $summary.executionSummary.passed -eq 0) 'A missing required publish did not block dependent execution.'
+    Assert-Test (!(Test-Path -LiteralPath (Join-Path $scratchRoot 'owned'))) 'Failure cleanup left owned files.'
+
+    $plan.suites += @{ id = 'selected-masterdata-browser'; evidenceIds = @('browser'); arguments = @{}; artifactIds = @('candidate') }
+    $plan.evidence += @{ id = 'browser'; disposition = 'EXECUTE'; gateIds = @('DEV02-B01'); suiteId = 'selected-masterdata-browser'
+        receiptPath = 'browser.json'; rationale = 'Whole second synthetic adapter.' }
+    $both = Invoke-Case 'both-suites' ''
+    $summary = Get-Content -LiteralPath "$($both.directory)/requalification.json" -Raw | ConvertFrom-Json
+    $actualSources = @(Get-Content -LiteralPath "$($both.cache)/calls.log")
+    Assert-Test ($summary.executionSummary.passed -eq 2 -and $actualSources.Count -eq 2) 'Two selected suites did not share a single preparation for the candidate.'
+
+    Invoke-FullFixture 'full-success' $false
+    Invoke-FullFixture 'full-failure' $true
+
+    $locked = Invoke-Case 'cleanup-failure' 'failed or unverified'
+    Assert-Test (Test-Path -LiteralPath (Join-Path $scratchRoot 'owned')) 'Simulated locked scratch was not retained.'
+    Assert-Test (Test-Path -LiteralPath "$($locked.directory)/selected-run.json") 'Scratch cleanup failure report was lost.'
+
+    $plan.suites[0].id = 'unknown-fixture-suite'
+    $unknown = Invoke-Case 'unknown-suite' 'Unsupported suite'
+    Assert-Test (!(Test-Path -LiteralPath $unknown.cache)) 'An unknown suite prepared a publish.'
+    Write-Host 'Selected qualification orchestration regression passed.'
+} finally {
+    $env:TEMP = $originalTemp
+    $env:TMP = $originalTmp
+    $env:WHMS_SELECTED_FIXTURE_MODE = $originalMode
+}

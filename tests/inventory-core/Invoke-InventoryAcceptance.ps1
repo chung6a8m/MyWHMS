@@ -23,6 +23,7 @@ param(
     [switch]$BaselineOnly,
     [switch]$TerminalGuardBaseline,
     [switch]$UpgradeSealBaseline,
+    [System.Collections.IDictionary]$ExpectedBuildContexts = @{},
     [Parameter(Mandatory)][string]$ReportDirectory,
     [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A', 'WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-02A'
 )
@@ -69,7 +70,7 @@ $returnHistoryBaselineHead = 'e4853082c30ae82293109528b882a7d6b2413c4a'
 $collaborationBaselineHead = '4785f8ca2d2fb6867b29680bb3688e3b7273b831'
 
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-. (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
+. (Join-Path $repository 'scripts/build/AcceptancePublish.ps1')
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
 
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
@@ -670,6 +671,10 @@ function Invoke-CleanupStep([string]$Name, [scriptblock]$Action) {
     }
 }
 
+function Copy-InventoryPublish([string]$Candidate, [string]$Destination, [string]$SourceHead) {
+    Copy-AcceptancePublish $repository $receipt.head $Candidate $Destination $SourceHead $ExpectedBuildContexts[$SourceHead]
+}
+
 if ((Test-Path -LiteralPath $report) -and (Get-ChildItem -LiteralPath $report -Force | Select-Object -First 1)) {
     throw 'The inventory report directory must be empty so previous evidence is preserved.'
 }
@@ -681,7 +686,7 @@ try {
     if ($TerminalGuardBaseline -or $UpgradeSealBaseline) {
         $null = New-Item -ItemType Directory -Path $scratch
         $baselineApplication = Join-Path $scratch 'baseline-1100'
-        $receipt.baseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path $baselineApplication $commercialBaselineHead
+        $receipt.baseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path $baselineApplication $commercialBaselineHead
         $source = Join-Path $scratch 'source'
         Export-QualificationSource $repository $receipt.head $source
         $null = Invoke-Logged SqlLocalDB @('create', $instance) 'localdb-create'
@@ -694,7 +699,7 @@ try {
         Invoke-InventoryFixture $source $baselineApplication 'terminal-guard-baseline'
         if ($UpgradeSealBaseline) {
             $reviewed = Join-Path $scratch 'reviewed-1200'
-            $receipt.reviewedCandidate = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ApplicationDirectory).Path $reviewed 'c9c1306b55bea91181090efc71b2389927f59d8b'
+            $receipt.reviewedCandidate = Copy-InventoryPublish (Resolve-Path -LiteralPath $ApplicationDirectory).Path $reviewed 'c9c1306b55bea91181090efc71b2389927f59d8b'
             $probe = Join-Path $source 'tests/inventory-core/Mutate-TerminalReleaseUpgrade.sql'
             $oracle = Join-Path $source 'tests/inventory-core/Assert-SalesSchema.sql'
             $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $freshDb, '-i', $probe, '-v', 'ReleaseDelta=-1')) 'upgrade-seal-drift'
@@ -733,11 +738,11 @@ try {
     $baselineInput = (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path
     if (!$BaselineOnly) {
         $candidateInput = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
-        $receipt.candidate = Copy-QualifiedPublish $candidateInput $application $receipt.head
+        $receipt.candidate = Copy-InventoryPublish $candidateInput $application $receipt.head
         $receipt.candidate.applicationDirectory = $candidateInput
         $receipt.candidate.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $application 'MyWHMS.Web.dll')).Hash
     }
-    $receipt.baseline = Copy-QualifiedPublish $baselineInput $baseline $previous
+    $receipt.baseline = Copy-InventoryPublish $baselineInput $baseline $previous
     $receipt.baseline.applicationDirectory = $baselineInput
     $receipt.baseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $baseline 'MyWHMS.Web.dll')).Hash
     if ($withHardening) {
@@ -746,7 +751,7 @@ try {
             "$DocumentBaselineHead^{commit}") 'document-baseline-head').lines[0]
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $previous, $documentHead) 'baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $receipt.head) 'document-baseline-ancestor'
-        $receipt.documentBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $DocumentBaselineDirectory).Path $documentBaseline $documentHead
+        $receipt.documentBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $DocumentBaselineDirectory).Path $documentBaseline $documentHead
         $receipt.documentBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $documentBaseline 'MyWHMS.Web.dll')).Hash
         if ($BindingBaselineDirectory) {
             $bindingBaseline = Join-Path $scratch 'binding-baseline'
@@ -754,7 +759,7 @@ try {
                 "$BindingBaselineHead^{commit}") 'binding-baseline-head').lines[0]
             $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $documentHead, $bindingHead) 'binding-baseline-chain'
             $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $bindingHead, $receipt.head) 'binding-baseline-ancestor'
-            $receipt.bindingBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $BindingBaselineDirectory).Path $bindingBaseline $bindingHead
+            $receipt.bindingBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $BindingBaselineDirectory).Path $bindingBaseline $bindingHead
             $receipt.bindingBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $bindingBaseline 'MyWHMS.Web.dll')).Hash
         }
     }
@@ -766,7 +771,7 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $bindingHead, $purchasingHead) 'purchasing-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $purchasingHead, $receipt.head) 'purchasing-baseline-ancestor'
         $purchasingInput = (Resolve-Path -LiteralPath $PurchasingBaselineDirectory).Path
-        $receipt.purchasingBaseline = Copy-QualifiedPublish $purchasingInput $purchasingBaseline $purchasingHead
+        $receipt.purchasingBaseline = Copy-InventoryPublish $purchasingInput $purchasingBaseline $purchasingHead
         $receipt.purchasingBaseline.applicationDirectory = $purchasingInput
         $receipt.purchasingBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $purchasingBaseline 'MyWHMS.Web.dll')).Hash
     }
@@ -777,7 +782,7 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $purchasingHead, $salesHead) 'sales-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $salesHead, $receipt.head) 'sales-baseline-ancestor'
         $salesInput = (Resolve-Path -LiteralPath $SalesBaselineDirectory).Path
-        $receipt.salesBaseline = Copy-QualifiedPublish $salesInput $salesBaseline $salesHead
+        $receipt.salesBaseline = Copy-InventoryPublish $salesInput $salesBaseline $salesHead
         $receipt.salesBaseline.applicationDirectory = $salesInput
         $receipt.salesBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $salesBaseline 'MyWHMS.Web.dll')).Hash
     }
@@ -785,7 +790,7 @@ try {
         $commercialBaseline = Join-Path $scratch 'commercial-baseline'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $salesHead, $commercialBaselineHead) 'commercial-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $commercialBaselineHead, $receipt.head) 'commercial-baseline-ancestor'
-        $receipt.commercialBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CommercialBaselineDirectory).Path $commercialBaseline $commercialBaselineHead
+        $receipt.commercialBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $CommercialBaselineDirectory).Path $commercialBaseline $commercialBaselineHead
     }
     if ($withTransfer) {
         $transferBaseline = Join-Path $scratch 'transfer-baseline'
@@ -793,29 +798,29 @@ try {
             "$transferBaselineHead^{commit}") 'transfer-baseline-head').lines[0]
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $commercialBaselineHead, $transferHead) 'transfer-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $transferHead, $receipt.head) 'transfer-baseline-ancestor'
-        $receipt.transferBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $TransferBaselineDirectory).Path $transferBaseline $transferHead
+        $receipt.transferBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $TransferBaselineDirectory).Path $transferBaseline $transferHead
     }
     if ($withAdjustment) {
         $adjustmentBaseline = Join-Path $scratch 'adjustment-baseline'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $transferBaselineHead, $adjustmentBaselineHead) 'adjustment-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $adjustmentBaselineHead, $receipt.head) 'adjustment-baseline-ancestor'
-        $receipt.adjustmentBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $AdjustmentBaselineDirectory).Path $adjustmentBaseline $adjustmentBaselineHead
+        $receipt.adjustmentBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $AdjustmentBaselineDirectory).Path $adjustmentBaseline $adjustmentBaselineHead
     }
     if ($withCount) {
         $countBaseline = Join-Path $scratch 'count-baseline'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $adjustmentBaselineHead, $countBaselineHead) 'count-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $countBaselineHead, $receipt.head) 'count-baseline-ancestor'
-        $receipt.countBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CountBaselineDirectory).Path $countBaseline $countBaselineHead
+        $receipt.countBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $CountBaselineDirectory).Path $countBaseline $countBaselineHead
     }
     if ($withWarehouseHardening) {
         $warehouseBaseline = Join-Path $scratch 'warehouse-baseline'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $warehouseBaselineHead, $receipt.head) 'warehouse-baseline-ancestor'
-        $receipt.warehouseBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $WarehouseBaselineDirectory).Path $warehouseBaseline $warehouseBaselineHead
+        $receipt.warehouseBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $WarehouseBaselineDirectory).Path $warehouseBaseline $warehouseBaselineHead
     }
     if ($withReturns) {
         $returnBaseline = Join-Path $scratch 'return-baseline'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $returnBaselineHead, $receipt.head) 'return-baseline-ancestor'
-        $receipt.returnBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ReturnBaselineDirectory).Path $returnBaseline $returnBaselineHead
+        $receipt.returnBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $ReturnBaselineDirectory).Path $returnBaseline $returnBaselineHead
     }
     if ($withCollaboration) {
         $returnHistoryBaseline = Join-Path $scratch 'return-history-baseline'
@@ -823,9 +828,9 @@ try {
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $returnBaselineHead, $returnHistoryBaselineHead) 'return-history-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $returnHistoryBaselineHead, $collaborationBaselineHead) 'collaboration-baseline-chain'
         $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $collaborationBaselineHead, $receipt.head) 'collaboration-baseline-ancestor'
-        $receipt.returnHistoryBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $ReturnHistoryBaselineDirectory).Path $returnHistoryBaseline $returnHistoryBaselineHead
+        $receipt.returnHistoryBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $ReturnHistoryBaselineDirectory).Path $returnHistoryBaseline $returnHistoryBaselineHead
         $receipt.returnHistoryBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $returnHistoryBaseline 'MyWHMS.Web.dll')).Hash
-        $receipt.collaborationBaseline = Copy-QualifiedPublish (Resolve-Path -LiteralPath $CollaborationBaselineDirectory).Path $collaborationBaseline $collaborationBaselineHead
+        $receipt.collaborationBaseline = Copy-InventoryPublish (Resolve-Path -LiteralPath $CollaborationBaselineDirectory).Path $collaborationBaseline $collaborationBaselineHead
         $receipt.collaborationBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $collaborationBaseline 'MyWHMS.Web.dll')).Hash
     }
 

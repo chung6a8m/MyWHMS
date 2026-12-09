@@ -159,7 +159,8 @@ function Get-RequalificationOriginalInputs($Item, [hashtable]$Registry, [string]
 }
 
 function Assert-RequalificationPlan {
-    param([hashtable]$Plan, [string]$Repository, [string]$RegistryPath, [string]$EvidenceRoot = $Repository)
+    param([hashtable]$Plan, [string]$Repository, [string]$RegistryPath, [string]$EvidenceRoot = $Repository,
+        [string]$ExecutionEvidenceRoot = $EvidenceRoot)
 
     $EvidenceRoot = [IO.Path]::GetFullPath($EvidenceRoot)
     if ($Plan.schemaVersion -cne 1) { throw 'Unsupported requalification plan schema.' }
@@ -248,7 +249,8 @@ function Assert-RequalificationPlan {
             throw "Unsupported disposition '$($item.disposition)' for '$($item.id)'."
         }
         if ($item.disposition -cin 'EXECUTE', 'REUSE_EVIDENCE') {
-            if (!$receiptPaths.Add((Get-RequalificationEvidencePath $EvidenceRoot $item.receiptPath))) { throw 'Duplicate evidence receipt path.' }
+            $receiptRoot = if ($item.disposition -ceq 'EXECUTE') { $ExecutionEvidenceRoot } else { $EvidenceRoot }
+            if (!$receiptPaths.Add((Get-RequalificationEvidencePath $receiptRoot $item.receiptPath))) { throw 'Duplicate evidence receipt path.' }
         }
         if ($item.disposition -ceq 'EXECUTE') {
             Assert-RequalificationText $item.suiteId "execution suite ID for '$($item.id)'"
@@ -497,10 +499,20 @@ function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredI
             throw "Publish manifest '$id' is not bound to the original raw evidence."
         }
         $manifest = Read-RequalificationEvidence $path $reference.sha256
-        if ($manifest.schemaVersion -cne 1 -or $manifest.head -cne $Artifacts[$id] -or
+        if ($manifest.schemaVersion -cnotin 1, 2 -or $manifest.head -cne $Artifacts[$id] -or
             $manifest.files -isnot [array] -or !$manifest.files.Count) {
             throw "Publish manifest '$id' has incorrect artifact source or inventory."
         }
+        if ($manifest.schemaVersion -ceq 2) {
+            . (Join-Path $PSScriptRoot 'QualificationProvenance.ps1')
+            . (Join-Path $PSScriptRoot 'ToolchainPins.ps1')
+            Assert-QualificationBuildContext $manifest.buildContext
+            Assert-QualificationBuildObservation $manifest.buildContext
+            if ($manifest.buildContext.inputs.sourceSha -cne $manifest.head -or
+                ($reference.buildKey -and $manifest.buildContext.key -cne $reference.buildKey)) {
+                throw "Publish manifest '$id' has incorrect effective build context."
+            }
+        } elseif ($reference.buildKey) { throw "Legacy publish manifest '$id' lacks effective build context." }
         $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         foreach ($file in $manifest.files) {
             if ($file.path -isnot [string] -or $file.path -match '^\s*$|^[\\/]|:|(^|[\\/])\.{1,2}([\\/]|$)' -or
@@ -509,6 +521,7 @@ function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredI
             }
         }
         @{ artifactId = $id; path = $reference.path; sha256 = $reference.sha256; sourceSha = $manifest.head; files = $files.Count
+            schemaVersion = $manifest.schemaVersion; buildKey = $manifest.buildContext.key
             manifestRehashed = $true; publishedPayloadRehashed = $false }
     }
 }
@@ -581,9 +594,21 @@ function Assert-RequalificationWorkloadMeasurements($Workload, [hashtable]$Recei
         if ($end -lt $start -or ($previousEnd -and $start -lt $previousEnd)) { throw "Comparison measurements overlap at '$path'." }
         $previousEnd = $end
 
-        $requiredPhases = @('environment', 'verify-candidate', 'runtime-candidate', 'verify-runtime-baseline', 'runtime-runtime-baseline',
-            'release-inputs-before', 'release-build', 'release-output-checks', 'cleanup')
-        if ($cold) { $requiredPhases += @('prepare-candidate', 'prepare-runtime-baseline', 'release-source-export', 'release-locked-restore') }
+        $requiredPhases = @('environment', 'runtime-candidate', 'runtime-runtime-baseline', 'release-inputs-before',
+            'release-build', 'release-output-checks', 'cleanup')
+        if ($report.identity.schemaVersion -ceq 2) {
+            $requiredPhases += @('acquire-candidate', 'acquire-runtime-baseline')
+            $decision = if ($cold) { 'MISS' } else { 'HIT' }
+            foreach ($id in 'candidate', 'runtime-baseline') {
+                if ($report.artifacts[$id].decision -cne $decision -or $report.artifacts[$id].key -cnotmatch '^[0-9a-f]{64}$') {
+                    throw "Comparison cache decision or identity is invalid at '$path'."
+                }
+            }
+        } elseif ($report.identity.schemaVersion -ceq 1) {
+            $requiredPhases += @('verify-candidate', 'verify-runtime-baseline')
+            if ($cold) { $requiredPhases += @('prepare-candidate', 'prepare-runtime-baseline') }
+        } else { throw "Unknown comparison identity version at '$path'." }
+        if ($cold) { $requiredPhases += @('release-source-export', 'release-locked-restore') }
         foreach ($name in $requiredPhases) {
             $phase = @($report.phases | Where-Object name -CEQ $name)
             if ($phase.Count -ne 1 -or $phase[0].status -cne 'PASS' -or
@@ -618,12 +643,13 @@ function Write-RequalificationReceipt {
         [hashtable]$Plan, [object[]]$Results, [string]$ReportDirectory,
         [string]$Repository = (Join-Path $PSScriptRoot '../..'),
         [string]$RegistryPath = (Join-Path $Repository 'tests/qualification/suite-registry.json'),
-        [string]$EvidenceRoot = $Repository, [object[]]$CiResults = @(), [switch]$ValidateOnly
+        [string]$EvidenceRoot = $Repository, [string]$ExecutionEvidenceRoot = $EvidenceRoot,
+        [object[]]$CiResults = @(), [object[]]$OperationalFailures = @(), [switch]$ValidateOnly
     )
 
-    if ($ValidateOnly -and ($Results.Count -or $CiResults.Count)) { throw 'Validate-only mode cannot record execution or hosted CI results.' }
+    if ($ValidateOnly -and ($Results.Count -or $CiResults.Count -or $OperationalFailures.Count)) { throw 'Validate-only mode cannot record execution or hosted CI results.' }
     $EvidenceRoot = [IO.Path]::GetFullPath($EvidenceRoot)
-    $resolved = Assert-RequalificationPlan $Plan $Repository $RegistryPath -EvidenceRoot $EvidenceRoot
+    $resolved = Assert-RequalificationPlan $Plan $Repository $RegistryPath -EvidenceRoot $EvidenceRoot -ExecutionEvidenceRoot $ExecutionEvidenceRoot
     $resultsById = @{}
     foreach ($result in $Results) {
         Assert-RequalificationText $result.evidenceId 'execution evidence ID'
@@ -637,20 +663,21 @@ function Write-RequalificationReceipt {
     $executed = [Collections.Generic.List[object]]::new()
     $unmet = [Collections.Generic.List[object]]::new()
     foreach ($entry in $resolved.unmetRequirements) { $unmet.Add($entry) }
+    foreach ($entry in $OperationalFailures) { $unmet.Add($entry) }
     foreach ($item in ($Plan.evidence | Where-Object disposition -CEQ 'EXECUTE')) {
         $result = $resultsById[$item.id]
         try {
             if (!$result) { throw 'Required execution receipt was not supplied.' }
             if (!$usedHashes.Add($result.receiptSha256)) { throw 'Duplicate execution receipt hash.' }
-            $actual = Read-RequalificationEvidence (Get-RequalificationEvidencePath $EvidenceRoot $item.receiptPath) $result.receiptSha256
+            $actual = Read-RequalificationEvidence (Get-RequalificationEvidencePath $ExecutionEvidenceRoot $item.receiptPath) $result.receiptSha256
             Assert-RequalificationEvidence $actual $item.id $Plan.candidateSha $Plan.environment
             if ($actual.suiteId -cne $item.suiteId) { throw 'Execution suite identity mismatch.' }
             $suite = $resolved.suites[$item.suiteId]
             $sources = @{}
             foreach ($id in $suite.artifactIds) { $sources[$id] = $resolved.artifacts[$id].sourceSha }
-            $verified = Assert-RequalificationExecution $actual.execution $suite.arguments $sources $EvidenceRoot $item.rawEvidenceCoverage
-            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $suite.publishManifestIds $sources $verified.logs $EvidenceRoot)
-            $observations = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $actual $suite.comparisonWorkload $verified.logs $manifests $EvidenceRoot)
+            $verified = Assert-RequalificationExecution $actual.execution $suite.arguments $sources $ExecutionEvidenceRoot $item.rawEvidenceCoverage
+            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $suite.publishManifestIds $sources $verified.logs $ExecutionEvidenceRoot)
+            $observations = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $actual $suite.comparisonWorkload $verified.logs $manifests $ExecutionEvidenceRoot)
             Add-RequalificationEvidenceCoverage $item.id $verified $resolved.acceptedExecutions
             $executed.Add(@{ evidenceId = $item.id; receiptPath = $item.receiptPath; receiptSha256 = $result.receiptSha256; receipt = $actual
                 receiptRehashed = $true; rawEvidenceRehashed = $true; publishManifests = $manifests; publishedPayloadRehashed = $false; observationAssessments = $observations })

@@ -18,6 +18,7 @@ param(
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialHardeningBaseline,
     [Parameter(ParameterSetName = 'Full')][switch]$CommercialReviewBaseline,
     [Parameter(ParameterSetName = 'Full')][long[]]$AdditionalMigration = @(),
+    [Parameter(ParameterSetName = 'Full')][System.Collections.IDictionary]$ExpectedBuildContext,
     [Parameter(Mandatory)][string]$ReportDirectory
 )
 
@@ -67,7 +68,7 @@ $receipt = [ordered]@{
 }
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
-. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
+. (Join-Path $root 'scripts/build/AcceptancePublish.ps1')
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -179,7 +180,7 @@ try {
             else { $receipt.head }
         $receipt.commercialHardeningBaseline = [bool]$CommercialHardeningBaseline
         $receipt.commercialReviewBaseline = [bool]$CommercialReviewBaseline
-        $receipt.publishProvenance = Copy-QualifiedPublish $candidate $app $publishHead
+        $receipt.publishProvenance = Copy-AcceptancePublish $root $receipt.head $candidate $app $publishHead $ExpectedBuildContext
         $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
     }
 
