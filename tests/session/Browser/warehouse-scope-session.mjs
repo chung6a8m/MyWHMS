@@ -8,6 +8,7 @@ export async function warehouseScopeSession({
     page.setDefaultTimeout(12_000);
     const salesPath = "Sales/SalesOrder";
     const returnPath = "Returns/CommercialReturn";
+    const adjustmentPath = "Adjustments/StockAdjustment";
     const business = () => page.locator(".modal.show").last();
     const field = name => business().getByLabel(name, { exact: true });
     const lock = () => modal(page).getByRole("heading", { name: "Bạn không còn quyền truy cập kho được yêu cầu." });
@@ -41,11 +42,41 @@ export async function warehouseScopeSession({
             await recover();
             assert.equal(await hasWarehouse(secondWarehouse), granted.includes(secondWarehouse),
                 "Warehouse choices must reflect granted scope after re-authentication");
+            if (granted.includes(secondWarehouse))
+                assert.equal(await warehousePicker.locator(`option[value="${secondWarehouse}"]`).textContent(), "Session second warehouse");
             assert.equal(await warehousePicker.inputValue(), String(warehouse));
             assert.deepEqual(await formState(), originalDraft);
             assert.equal(await control("return-snapshot"), physicalSnapshot);
         }
         pass("F28-SCOPE-REFRESH grant, revoke and restore update choices without replacing an authorized Sales Order draft");
+
+        await openDraft(adjustmentPath);
+        const adjustmentKind = field("Loại phiếu");
+        const scrapWarehouse = field("Kho loại bỏ");
+        await adjustmentKind.selectOption("1");
+        await warehousePicker.selectOption(String(secondWarehouse));
+        await field("Sản phẩm").selectOption(String(product));
+        await field("Đơn vị tính").selectOption(String(unit));
+        await field("Số lượng").fill("1,234567");
+        await adjustmentKind.selectOption("3");
+        await scrapWarehouse.selectOption(String(warehouse));
+        await expireOn(adjustmentPath);
+        await grant(String(warehouse));
+        await recover();
+        assert.equal(await scrapWarehouse.inputValue(), String(warehouse));
+        assert.equal(await field("Số lượng").inputValue(), "1,234567");
+        await adjustmentKind.selectOption("1");
+        await warehousePicker.selectOption(String(warehouse));
+        assert.equal(await hasWarehouse(secondWarehouse), false);
+        await expireOn(adjustmentPath);
+        await grant([warehouse, secondWarehouse].join(","));
+        await recover();
+        await business().getByRole("button", { name: "Thêm dòng", exact: true }).click();
+        assert.equal(await warehousePicker.first().inputValue(), String(warehouse));
+        assert.equal(await warehousePicker.last().locator(`option[value="${secondWarehouse}"]`).textContent(), "Session second warehouse");
+        assert.equal(await field("Số lượng").first().inputValue(), "1,234567");
+        assert.equal(await control("return-snapshot"), physicalSnapshot);
+        pass("F28-SCOPE-REFRESH Adjustment recovery ignores a warehouse hidden by Scrap and new lines use restored choices");
 
         for (const { kind, first, second } of sources) {
             await openDraft(returnPath);
@@ -60,7 +91,13 @@ export async function warehouseScopeSession({
             // Losing access to the previous source must not lock the new source.
             await expireOn(returnPath);
             await grant(String(warehouse));
+            const refreshedSources = page.waitForResponse(response => new URL(response.url()).pathname ===
+                `/Services/${returnPath}/SourceList`);
             await recover();
+            const refreshed = await refreshedSources;
+            assert.equal(refreshed.status(), 200);
+            assert.deepEqual((await refreshed.json()).Entities.map(row => row.Id), [first]);
+            assert.equal(await returnSource.locator(`option[value="${second}"]`).count(), 0);
             assert.deepEqual(await formState(), draft);
 
             await expireOn(returnPath);

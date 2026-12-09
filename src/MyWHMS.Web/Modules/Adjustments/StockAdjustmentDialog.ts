@@ -125,7 +125,6 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     [warehouses, products, units]: Awaited<ReturnType<typeof loadDraftOptions>>, refresh: (id: string) => Promise<void>) {
     const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const warehouse = select(text.ScrapWarehouse, warehouseOptions, String(document.ScrapWarehouseId ?? ""), text.SelectValue);
-    warehouse.dataset.sessionWarehouse = "";
     const warehouseField = field(text.ScrapWarehouse, warehouse);
     const kindPicker = select(text.Kind, [Kind.Positive, Kind.Negative, Kind.Scrap].map(kind => ({
         value: String(kind), label: adjustmentKind(kind)
@@ -146,13 +145,17 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     const unitOptions = units.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const fields = new Set<DraftLine>();
     const updateLayout = () => {
-        warehouseField.hidden = kind() !== Kind.Scrap;
+        const scrap = kind() === Kind.Scrap;
+        warehouse.dataset.sessionWarehouse = scrap ? "" : "inactive";
+        warehouseField.hidden = !scrap;
         warehouseField.classList.toggle("d-flex", !warehouseField.hidden);
         reasonHint.hidden = kind() !== Kind.Negative;
         for (const row of [lineHeader, ...Array.from(fields, value => value.row)]) {
-            row.cells[0].hidden = kind() === Kind.Scrap;
+            row.cells[0].hidden = scrap;
             row.cells[4].hidden = kind() !== Kind.Positive;
         }
+        for (const line of fields)
+            line.warehouse.dataset.sessionWarehouse = scrap ? "inactive" : "";
     };
     kindPicker.addEventListener("change", updateLayout);
     const addLine = (line?: StockAdjustmentLineView) => {
@@ -162,7 +165,6 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const currentWarehouses = Array.from(warehouse.options)
             .filter(option => option.value).map(option => ({ value: option.value, label: option.text }));
         const lineWarehouse = select(text.Warehouse, currentWarehouses, String(line?.WarehouseId ?? ""), text.SelectValue);
-        lineWarehouse.dataset.sessionWarehouse = "";
         const product = select(text.Product, choices, productId, text.SelectValue);
         const unit = select(text.Unit, unitOptions, String(line?.UnitMeasureId ?? ""), text.SelectValue);
         const quantity = decimalInput(text.Quantity, line?.Quantity);

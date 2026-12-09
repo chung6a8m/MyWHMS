@@ -8,6 +8,7 @@ import type { Acknowledgement, SessionLock, SessionState } from "./SessionState"
 const accountHeader = "X-MyWHMS-Account";
 const channelName = "MyWHMS.Session";
 const userDataKey = "RemoteData.UserData";
+export const sessionWarehouseScopeRefreshed = "whms-session-warehouse-scope-refreshed";
 let navigationAllowed = () => true;
 let operationAllowed = () => Promise.resolve(true);
 
@@ -142,7 +143,8 @@ export function initializeSessionManager() {
             const allowed = new Set(result.Warehouses.map(warehouse => String(warehouse.Id)));
             const selections = document.querySelectorAll<HTMLSelectElement>("select[data-session-warehouse]");
             const documents = document.querySelectorAll<HTMLElement>("[data-session-warehouse-ids]");
-            if ([...selections].some(select => select.value && !allowed.has(select.value)) ||
+            if ([...selections].some(select => select.dataset.sessionWarehouse !== "inactive" &&
+                select.value && !allowed.has(select.value)) ||
                 [...documents].some(document => document.dataset.sessionWarehouseIds.split(",")
                     .some(id => id && !allowed.has(id)))) {
                 lock("WarehouseScopeDenied");
@@ -169,6 +171,10 @@ export function initializeSessionManager() {
         state = "ready";
         isolated = false;
         dialog?.close();
+        if (result.Warehouses) {
+            for (const element of document.querySelectorAll("[data-session-warehouse-ids]"))
+                element.dispatchEvent(new Event(sessionWarehouseScopeRefreshed));
+        }
     }
 
     function verifyNotifiedChange() {

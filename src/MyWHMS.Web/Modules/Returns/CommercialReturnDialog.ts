@@ -1,6 +1,6 @@
 import { confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
-import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
+import { guardSessionNavigation, sessionBoundUrl, sessionWarehouseScopeRefreshed } from "../Common/Authentication/SessionManager";
 import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, confirmDiscard, decimalInput,
@@ -230,6 +230,12 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         }
     }
 
+    function refreshSources() {
+        window.clearTimeout(searchTimer);
+        previous.disabled = next.disabled = false;
+        void loadSources(0);
+    }
+
     async function loadLines(saved?: CommercialReturnLineView[]) {
         const generation = ++lineGeneration;
         const sourceId = selected?.Id;
@@ -332,12 +338,16 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     return {
         element,
         start: () => {
-            if (!data.Id) void loadSources(0);
+            if (!data.Id) {
+                content.addEventListener(sessionWarehouseScopeRefreshed, refreshSources);
+                void loadSources(0);
+            }
             void loadLines(data.Lines);
         },
         retire: () => {
             retired = true;
             window.clearTimeout(searchTimer);
+            content.removeEventListener(sessionWarehouseScopeRefreshed, refreshSources);
         }
     };
 }
