@@ -16,6 +16,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
 
     const render = async (data: PurchaseReceiptDetails) => {
         const receipt = data.Entity;
+        content.dataset.sessionWarehouseIds = String(receipt.WarehouseId ?? "");
         const isDraft = receipt.State === ReceiptState.Draft || !receipt.Id;
         const editable = isDraft && warehousePermission(receipt.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -107,6 +108,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
                     : undefined,
                 (order, options) => {
                     warehouse.textContent = order.Entity.WarehouseName ?? "";
+                    content.dataset.sessionWarehouseIds = String(order.Entity.WarehouseId ?? "");
                     if (data.Lines.length) {
                         for (const { source } of fields.values()) {
                             const value = source.value;

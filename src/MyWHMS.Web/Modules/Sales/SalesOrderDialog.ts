@@ -16,6 +16,7 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
 
     const render = async (data: SalesOrderDetails) => {
         const order = data.Entity;
+        content.dataset.sessionWarehouseIds = String(order.WarehouseId ?? "");
         const isDraft = order.State === OrderState.Draft || !order.Id;
         const editable = isDraft && warehousePermission(order.Id ? "Update" : "Create");
         const hasDeliveries = data.Lines.some(line => nonzero(line.DeliveredQuantity));
@@ -56,6 +57,7 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
             ]);
             const warehouse = select(text.Warehouse, warehouseList.Entities.map(item => ({ value: String(item.Id), label: item.Name })),
                 String(order.WarehouseId ?? ""));
+            warehouse.dataset.sessionWarehouse = "";
             const customer = select(text.Customer, customers.items.map(item => ({ value: String(item.Id), label: item.Name })),
                 String(order.CustomerId ?? ""));
             const date = input("date", text.OrderDate, order.OrderDate?.slice(0, 10) ?? localDate());

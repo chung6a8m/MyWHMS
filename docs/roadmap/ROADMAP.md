@@ -54,4 +54,6 @@ WHMS-06A was merged in [PR #25](https://github.com/chung6a8m/MyWHMS/pull/25) at 
 
 See the [WHMS-00A vendor evidence](../acceptance/WHMS-00A.md) and [WHMS-00B application foundation evidence](../acceptance/WHMS-00B.md) for the earlier qualification records.
 
+WHMS-UX-01 tracks session expiry, re-authentication and preserving open drafts. See the [session contract](../engineering/WHMS-UX-01-SESSION.md) and [acceptance cases](../acceptance/WHMS-UX-01.md).
+
 On 2026-12-08 the Owner approved [Q-11 (12/12)](../decisions/Q-11-PRODUCTION-READINESS.md) and authorized the WHMS-06B design documents. Next: **WHMS-06B.1 — Production Runtime Foundations**, then .2 Versioned Linux Deployment, .3 Backup & Recovery, .4 Upgrade & Rollback, .5 Production Qualification. [Detailed roadmap](WHMS-06B-ROADMAP.md) and [Codex guide](../engineering/WHMS-06B-IMPLEMENTATION.md). All implementation increments PLANNED; actual host/provider inputs remain pending, G-DEPLOY NOT_VERIFIED and separate Owner go-live authorization required.

@@ -1,4 +1,5 @@
-import { formatDate, postToService } from "@serenity-is/corelib";
+import { formatDate, postToService, resolveServiceUrl } from "@serenity-is/corelib";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
 import { formatExactDecimal } from "../Common/DecimalInput/ExactDecimal";
 import { WarehouseReportRequest, WarehouseReportResponse, WarehouseReportService } from "../ServerTypes/Reports";
 import { displayCount, displayMoney, reportText } from "./WarehouseReportDisplay";
@@ -112,7 +113,7 @@ export default function warehouseReportPage() {
             if (print) {
                 const printable = new URL(root.dataset.printUrl, window.location.href);
                 printable.search = query.toString();
-                print.href = printable.href;
+                print.href = sessionBoundUrl(printable);
                 print.hidden = false;
             }
         } catch {
@@ -140,8 +141,11 @@ export default function warehouseReportPage() {
     });
     previous.addEventListener("click", () => { if (applied && offset >= pageSize) void load(offset - pageSize, applied); });
     next.addEventListener("click", () => { if (applied) void load(offset + pageSize, applied); });
+    print?.addEventListener("click", guardSessionNavigation);
     exportButton?.addEventListener("click", () => {
-        if (applied) postToService({ service: WarehouseReportService.baseUrl + "/Export", target: "_blank", request: applied });
+        if (applied && guardSessionNavigation())
+            postToService({ url: sessionBoundUrl(resolveServiceUrl(WarehouseReportService.baseUrl + "/Export")),
+                target: "_blank", request: applied });
     });
     void load(0);
 }

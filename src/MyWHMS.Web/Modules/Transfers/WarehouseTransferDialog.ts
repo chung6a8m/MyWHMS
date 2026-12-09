@@ -44,6 +44,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
     const content = openDialog(text.Transfer);
 
     const render = async ({ Entity: transfer, Lines: lines, ReceiptHistory: receipts = [] }: WarehouseTransferDetails) => {
+        content.dataset.sessionWarehouseIds = [transfer.SourceWarehouseId, transfer.DestinationWarehouseId].join(",");
         const state = transfer.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditTransferDraft(transfer.Id ? "Update" : "Create");
         const draftOptions = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -70,6 +71,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
             const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
             const source = select(text.SourceWarehouse, warehouseOptions, String(transfer.SourceWarehouseId ?? ""), text.SelectValue);
             const destination = select(text.DestinationWarehouse, warehouseOptions, String(transfer.DestinationWarehouseId ?? ""), text.SelectValue);
+            source.dataset.sessionWarehouse = destination.dataset.sessionWarehouse = "";
             const date = input("date", text.DocumentDate, transfer.DocumentDate?.slice(0, 10) ?? localDate());
             summary.append(field(text.SourceWarehouse, source), field(text.DestinationWarehouse, destination), field(text.DocumentDate, date));
 

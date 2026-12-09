@@ -1,4 +1,5 @@
 import { confirmDialog, getCookie, localText, resolveUrl, ServiceResponse } from "@serenity-is/corelib";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
 import { WarehouseAttachmentService, WarehouseAttachmentView } from "../ServerTypes/Attachments";
 
 const service = "~/Services/" + WarehouseAttachmentService.baseUrl + "/";
@@ -124,7 +125,8 @@ export default function warehouseAttachmentPage() {
         if (!id || !name || bytes == null || !utc) return;
         const row = rows.insertRow();
         const link = document.createElement("a");
-        link.href = resolveUrl(service + "Download?id=" + encodeURIComponent(id));
+        link.href = sessionBoundUrl(resolveUrl(service + "Download?id=" + encodeURIComponent(id)));
+        link.addEventListener("click", guardSessionNavigation);
         link.textContent = name;
         link.setAttribute("aria-label", text("Download") + " " + name);
         row.insertCell().append(link);

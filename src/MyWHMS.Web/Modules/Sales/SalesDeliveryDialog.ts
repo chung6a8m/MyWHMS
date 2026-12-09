@@ -16,6 +16,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
 
     const render = async (data: SalesDeliveryDetails) => {
         const delivery = data.Entity;
+        content.dataset.sessionWarehouseIds = String(delivery.WarehouseId ?? "");
         const isDraft = delivery.State === DeliveryState.Draft || !delivery.Id;
         const editable = isDraft && warehousePermission(delivery.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -107,6 +108,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
                     : undefined,
                 (order, options) => {
                     warehouse.textContent = order.Entity.WarehouseName ?? "";
+                    content.dataset.sessionWarehouseIds = String(order.Entity.WarehouseId ?? "");
                     if (data.Lines.length) {
                         for (const { source } of fields.values()) {
                             const value = source.value;

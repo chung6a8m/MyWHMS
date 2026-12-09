@@ -47,6 +47,7 @@ export async function openStockCount(id: string | undefined, changed: () => void
 
     const render = async (data: StockCountDetails) => {
         const { Entity: document, Lines: lines, Audit: audit } = data;
+        content.dataset.sessionWarehouseIds = String(document.WarehouseId ?? "");
         const state = document.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditStockCountDraft(document.Id ? "Update" : "Create");
         const options = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -116,6 +117,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     [warehouses, products, units]: Awaited<ReturnType<typeof loadDraftOptions>>, refresh: (id: string) => Promise<void>) {
     const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const warehouse = select(text.Warehouse, warehouseOptions, String(document.WarehouseId ?? ""), text.SelectValue);
+    warehouse.dataset.sessionWarehouse = "";
     const date = input("date", text.DocumentDate, document.DocumentDate?.slice(0, 10) ?? localDate());
     summary.append(field(text.Warehouse, warehouse), field(text.DocumentDate, date));
 

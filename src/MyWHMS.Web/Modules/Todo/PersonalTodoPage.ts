@@ -1,4 +1,5 @@
-import { confirmDialog, Dialog, localText, postToService } from "@serenity-is/corelib";
+import { confirmDialog, Dialog, localText, postToService, resolveServiceUrl } from "@serenity-is/corelib";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
 import { actionButton, command, el, field, input, openDialog, setDraftCheck } from "../Common/CommercialDocuments/CommercialDialog";
 import { formatExactDecimal } from "../Common/DecimalInput/ExactDecimal";
 import { PersonalTodoDetails, PersonalTodoItemData, PersonalTodoService as service, PersonalTodoSummary } from "../ServerTypes/Todo";
@@ -84,7 +85,8 @@ export default function personalTodoPage(options: EditorOptions) {
 }
 
 function exportTodos(id?: string) {
-    postToService({ service: service.baseUrl + "/Export", request: { Id: id }, target: "_blank" });
+    if (guardSessionNavigation())
+        postToService({ url: sessionBoundUrl(resolveServiceUrl(service.baseUrl + "/Export")), request: { Id: id }, target: "_blank" });
 }
 
 function tile(todo: PersonalTodoSummary, edit: () => void) {

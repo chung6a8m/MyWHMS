@@ -53,6 +53,9 @@ public partial class AccountPage(ITwoLevelCache cache, ITextLocalizer localizer)
             if (result == PasswordValidationResult.Valid)
             {
                 var principal = userClaimCreator.CreatePrincipal(username!, authType: "Password");
+                if (Request.Headers.TryGetValue(Common.SessionRequestFilter.AccountHeader, out var expectedAccount) &&
+                    !string.Equals(expectedAccount.ToString(), principal.GetIdentifier(), StringComparison.Ordinal))
+                    throw new ValidationError(Localizer, "AccountChanged", "Site.Session.AccountChanged");
                 HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal).GetAwaiter().GetResult();
                 return new ServiceResponse();
             }

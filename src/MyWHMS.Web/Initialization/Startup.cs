@@ -65,6 +65,7 @@ public partial class Startup
 
         services.AddControllersWithViews(options =>
         {
+            options.Filters.Add(new Common.SessionRequestFilter());
             options.Filters.Add<AutoValidateAntiforgeryIgnoreBearerAttribute>();
             options.Filters.Add<AntiforgeryCookieResultFilterAttribute>();
         });
@@ -82,6 +83,14 @@ public partial class Startup
             o.AccessDeniedPath = new PathString("/Account/AccessDenied");
             o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
             o.SlidingExpiration = true;
+            o.Events.OnCheckSlidingExpiration = context =>
+            {
+                var expectedAccount = Common.SessionRequestFilter.ExpectedAccount(context.Request);
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Membership.Pages.PassiveSessionCheckAttribute>() is not null ||
+                    (expectedAccount is not null && !string.Equals(expectedAccount, context.Principal.GetIdentifier(), StringComparison.Ordinal)))
+                    context.ShouldRenew = false;
+                return Task.CompletedTask;
+            };
             o.Events.OnValidatePrincipal = async context =>
             {
                 var userId = context.Principal.GetIdentifier();
@@ -89,6 +98,7 @@ public partial class Startup
                 if (userId is not null && users.ById(userId) is { IsActive: 1 })
                     return;
 
+                context.HttpContext.Items[Common.SessionRequestFilter.InactiveAccount] = true;
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(context.Scheme.Name);
             };
@@ -107,6 +117,7 @@ public partial class Startup
         services.AddSingleton<IPermissionService, AppServices.PermissionService>();
         services.AddScoped<WarehouseSecurity.WarehouseScope>();
         services.AddSingleton<IPermissionKeyLister, AppServices.PermissionKeyLister>();
+        services.AddTransient<Administration.UserDataScript>();
         services.AddRoleListService<AppServices.RoleListService>();
         services.AddSingleton<IRolePermissionService, AppServices.RolePermissionService>();
         services.AddSingleton<IUserPasswordValidator, AppServices.UserPasswordValidator>();
@@ -165,6 +176,24 @@ public partial class Startup
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            if (context.Request.Headers.ContainsKey(Common.SessionRequestFilter.AccountHeader) &&
+                (path.StartsWithSegments("/DynamicData", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWithSegments("/DynJS.axd", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (Common.SessionRequestFilter.BindingError(context) is { } code)
+                {
+                    var error = Common.SessionRequestFilter.MakeError(context, code);
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(JSON.Stringify(error));
+                    return;
+                }
+            }
+            await next();
+        });
 
         app.UseDynamicScripts();
 

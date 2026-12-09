@@ -2,6 +2,7 @@ import { Authorization, confirmDialog, Dialog, localText, notifyError, notifyInf
     ServiceOptions, ServiceResponse } from "@serenity-is/corelib";
 import { ScriptUserDefinition } from "../../ServerTypes/ScriptUserDefinition";
 import { formatExactDecimal, parseExactDecimal } from "../DecimalInput/ExactDecimal";
+import { guardSessionOperation } from "../Authentication/SessionManager";
 
 export function warehousePermission(action: string) {
     return Authorization.hasPermission(`Warehouse:${action}`);
@@ -413,6 +414,8 @@ export function appendStockOperation(options: StockOperationOptions) {
 
     const invoke = (replace: boolean) => command(content, async () => {
         if (replace ? !replacementAuthorized || !legacy || pending : !pending && legacy) return;
+        if (!await guardSessionOperation()) return;
+        if (!warehousePermission(reverse ? "Reverse" : "Post")) return;
         const reasonText = normalizeReason(reason.value);
         if (!pending && reverse && !validReason(reasonText)) {
             reason.setCustomValidity(invalidMessage);

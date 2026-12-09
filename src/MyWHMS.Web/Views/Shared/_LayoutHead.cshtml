@@ -1,12 +1,20 @@
 @inject Serenity.Web.IDynamicScriptManager DynamicScriptManager
+@using Microsoft.AspNetCore.Authentication
 @{
     var nonce = Html.CspNonce();
+    var ticket = Context.Features.Get<IAuthenticateResultFeature>()?.AuthenticateResult?.Properties;
+    var pagePermission = ViewContext.ActionDescriptor.FilterDescriptors
+        .Select(x => x.Filter).OfType<Serenity.Web.PageAuthorizeAttribute>().LastOrDefault()?.Permission;
 }
 <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <meta name="username" content="@User?.Identity?.Name" />
+<meta name="whms-account" content="@Serenity.AuthorizationExtensions.GetIdentifier(User)" />
+<meta name="whms-page-permission" content="@pagePermission" />
+<meta name="whms-ticket-issued" content="@ticket?.IssuedUtc?.ToString("O")" />
+<meta name="whms-ticket-expires" content="@ticket?.ExpiresUtc?.ToString("O")" />
 @*<meta http-equiv="Content-Security-Policy" content="base-uri 'self'; default-src 'self'; img-src data: https: 'self'; object-src 'none'; script-src 'nonce-@nonce' 'self'; style-src 'unsafe-inline' 'self'; connect-src 'self' http: ws: wss:; upgrade-insecure-requests;" />*@
 <meta name="csp-nonce" content="@nonce" />
 <link rel="home" id="ApplicationPath" href="~/" />

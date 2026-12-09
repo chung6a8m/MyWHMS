@@ -54,6 +54,7 @@ export async function openStockAdjustment(id: string | undefined, changed: () =>
 
     const render = async (data: StockAdjustmentDetails) => {
         const { Entity: document, Lines: lines, Audit: audit } = data;
+        content.dataset.sessionWarehouseIds = [document.ScrapWarehouseId, ...lines.map(line => line.WarehouseId)].join(",");
         const state = document.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditAdjustmentDraft(document.Id ? "Update" : "Create");
         const options = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -124,6 +125,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     [warehouses, products, units]: Awaited<ReturnType<typeof loadDraftOptions>>, refresh: (id: string) => Promise<void>) {
     const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const warehouse = select(text.ScrapWarehouse, warehouseOptions, String(document.ScrapWarehouseId ?? ""), text.SelectValue);
+    warehouse.dataset.sessionWarehouse = "";
     const warehouseField = field(text.ScrapWarehouse, warehouse);
     const kindPicker = select(text.Kind, [Kind.Positive, Kind.Negative, Kind.Scrap].map(kind => ({
         value: String(kind), label: adjustmentKind(kind)
@@ -158,6 +160,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const choices = line && !productOptions.some(option => option.value === productId)
             ? [...productOptions, { value: productId, label: line.ProductName }] : productOptions;
         const lineWarehouse = select(text.Warehouse, warehouseOptions, String(line?.WarehouseId ?? ""), text.SelectValue);
+        lineWarehouse.dataset.sessionWarehouse = "";
         const product = select(text.Product, choices, productId, text.SelectValue);
         const unit = select(text.Unit, unitOptions, String(line?.UnitMeasureId ?? ""), text.SelectValue);
         const quantity = decimalInput(text.Quantity, line?.Quantity);

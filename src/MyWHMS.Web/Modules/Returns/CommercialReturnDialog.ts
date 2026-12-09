@@ -1,5 +1,6 @@
 import { confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
 import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, confirmDiscard, decimalInput,
@@ -29,6 +30,7 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
     let retireEditor: (() => void) | undefined;
 
     const render = (data: CommercialReturnDetails) => {
+        content.dataset.sessionWarehouseIds = String(data.WarehouseId ?? "");
         const state = data.State ?? State.Draft;
         const editable = state === State.Draft && warehousePermission(data.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -43,7 +45,8 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
         appendDocumentDetailExcel(actions, "CommercialReturn", data.Id);
         if (data.Id && warehousePermission("View") && warehousePermission("Export")) {
             const print = el("a", "btn btn-outline-secondary", text.Print);
-            print.href = resolveUrl("~/Returns/CommercialReturn/Print") + "?" + new URLSearchParams({ id: data.Id });
+            print.href = sessionBoundUrl(resolveUrl("~/Returns/CommercialReturn/Print") + "?" + new URLSearchParams({ id: data.Id }));
+            print.addEventListener("click", guardSessionNavigation);
             print.target = "_blank";
             print.rel = "noopener";
             actions.append(print);

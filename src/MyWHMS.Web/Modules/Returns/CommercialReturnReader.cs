@@ -15,6 +15,7 @@ public sealed class CommercialReturnDetails : ServiceResponse
     public string Kind { get; set; } = "";
     public string SourceId { get; set; } = "";
     public string SourceNumber { get; set; } = "";
+    public int WarehouseId { get; set; }
     public string WarehouseName { get; set; } = "";
     public string DocumentDate { get; set; } = "";
     public int State { get; set; }
@@ -93,6 +94,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
             Kind = row.Kind!,
             SourceId = row.SourceId!,
             SourceNumber = row.SourceNumber!,
+            WarehouseId = row.WarehouseId!.Value,
             WarehouseName = row.WarehouseName!,
             DocumentDate = row.DocumentDate!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             State = row.State!.Value,
