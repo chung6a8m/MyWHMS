@@ -29,8 +29,12 @@ test("create accepts native and commercial acknowledgements but requires an iden
     assert(validAcknowledgement("create", { Error: { Code: "ValidationError" } }));
     assert.equal(validAcknowledgement("create", {}), false);
     for (const value of [undefined, null, [], "truncated JSON"])
-        assert.equal(validAcknowledgement("update", value), false);
-    assert(validAcknowledgement("update", {}));
+        assert.equal(validAcknowledgement("service", value), false);
+    assert(validAcknowledgement("service", {}));
+    assert.equal(validAcknowledgement("document", { Id: "1" }), false);
+    assert(validAcknowledgement("document", { Id: "1", Revision: "2" }));
+    assert.equal(validAcknowledgement("operation", { Id: "1", Revision: "2" }), false);
+    assert(validAcknowledgement("operation", { Id: "1", Revision: "2", OperationId: "fixture" }));
 });
 
 test("a first definitive rejection differs from an ambiguous result", () => {

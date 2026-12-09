@@ -3,7 +3,7 @@ import { addServiceErrorRecovery, Authorization, Config, getCookie, getScriptDat
 import type { ScriptUserDefinition } from "../../ServerTypes/ScriptUserDefinition";
 import { openSessionDialog, sessionText } from "./SessionDialog";
 import { accountLock, isSessionLock, statusIsFresh, validAcknowledgement } from "./SessionState";
-import type { SessionLock, SessionState } from "./SessionState";
+import type { Acknowledgement, SessionLock, SessionState } from "./SessionState";
 
 const accountHeader = "X-MyWHMS-Account";
 const channelName = "MyWHMS.Session";
@@ -12,7 +12,13 @@ let navigationAllowed = () => true;
 let operationAllowed = () => Promise.resolve(true);
 
 const readActions = new Set(["list", "retrieve", "options", "lookup", "getoperationstatus", "operationstatus",
-    "inspectoperation", "inspect", "export", "listexcel", "download", "print"]);
+    "inspectoperation", "inspect", "inspectpost", "inspectreverse", "inspectdispatch", "inspectreceipt",
+    "sourcelist", "sourcelines", "owners", "dashboard", "summary", "export", "listexcel", "download", "print"]);
+const documentServices = new Set(["purchasing/purchaseorder", "purchasing/purchasereceipt", "sales/salesorder",
+    "sales/salesdelivery", "transfers/warehousetransfer", "adjustments/stockadjustment", "stockcounts/stockcount",
+    "returns/commercialreturn"]);
+const stockActions = new Set(["post", "reverse", "dispatch", "receive"]);
+const documentActions = new Set(["create", "update", "confirm", "cancel", "close"]);
 
 interface SessionStatus {
     UserId: string | null;
@@ -312,7 +318,8 @@ export function initializeSessionManager() {
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         const originalToken = headers.has("X-CSRF-TOKEN") ? getCookie("CSRF-TOKEN") : undefined;
         if (state !== "ready" || (mutation && !fresh())) {
-            const valid = state === "ready" || state === "checking" || state === "unavailable" ? await verify() : false;
+            const valid = checking && !signingIn ? await checking :
+                state === "ready" || state === "checking" || state === "unavailable" ? await verify() : false;
             if (!valid) {
                 if (isSessionLock(state))
                     lock(state, mutation);
@@ -362,7 +369,15 @@ export function initializeSessionManager() {
             if (mutation && response.ok) {
                 const contentType = response.headers.get("Content-Type") ?? "";
                 const acknowledgement = contentType.includes("json") ? await response.clone().json().catch(() => undefined) : undefined;
-                if (!validAcknowledgement(action, acknowledgement))
+                const serviceKey = path.slice(servicePath.length, path.lastIndexOf("/"));
+                let expected: Acknowledgement = action === "create" ? "create" : "service";
+                if (documentServices.has(serviceKey)) {
+                    if (stockActions.has(action))
+                        expected = "operation";
+                    else if (documentActions.has(action))
+                        expected = "document";
+                }
+                if (!validAcknowledgement(expected, acknowledgement))
                     return failure("OperationOutcomeUnknown", 502);
             }
             if (service && response.ok && response.headers.get("Content-Type")?.includes("text/html"))

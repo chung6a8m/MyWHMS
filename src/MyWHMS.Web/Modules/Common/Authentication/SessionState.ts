@@ -26,10 +26,23 @@ export function wasRejectedBeforeExecution(code: string): boolean {
     return rejectedBeforeExecution.has(code);
 }
 
-export function validAcknowledgement(action: string, value: unknown): boolean {
+export type Acknowledgement = "service" | "create" | "document" | "operation";
+
+export function validAcknowledgement(kind: Acknowledgement, value: unknown): boolean {
     if (value == null || typeof value !== "object" || Array.isArray(value))
         return false;
-    if (action === "create" && !("Error" in value && value.Error != null))
+    if ("Error" in value && value.Error != null)
+        return true;
+    if (kind === "create")
         return ("Id" in value && value.Id != null) || ("EntityId" in value && value.EntityId != null);
+    if (kind === "document" || kind === "operation") {
+        if (!("Id" in value && positiveDocumentKey(value.Id) && "Revision" in value && positiveDocumentKey(value.Revision)))
+            return false;
+        return kind === "document" || ("OperationId" in value && typeof value.OperationId === "string" && value.OperationId.length > 0);
+    }
     return true;
+}
+
+function positiveDocumentKey(value: unknown) {
+    return typeof value === "string" && /^[1-9]\d*$/.test(value);
 }

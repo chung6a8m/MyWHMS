@@ -41,12 +41,18 @@ listener.Start();
 var address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/");
 listener.Stop();
 var clock = new FixtureClock();
-using var host = MyWHMS.Program.CreateHostBuilder(["--urls", address.ToString(),
+var browserScript = Environment.GetEnvironmentVariable("MYWHMS_SESSION_BROWSER_SCRIPT");
+var fixtureArguments = new List<string> { "--urls", address.ToString(),
         "--applicationName", "MyWHMS.Web", "--environment", "Production",
         "--Data:Default:ConnectionString", connection.ConnectionString,
         "--Data:Default:ProviderName", "Microsoft.Data.SqlClient",
         "--DataProtection:FolderPath", Environment.GetEnvironmentVariable("MYWHMS_SESSION_KEYS")!,
-        "--BackgroundJobs:Enabled", "false", "--Logging:LogLevel:Default", "None"])
+        "--BackgroundJobs:Enabled", "false", "--Logging:LogLevel:Default", "None" };
+// Chrome deliberately compresses long idle periods and many sign-ins into one real rate window.
+// The HTTP-only profile separately exercises the unmodified default limiter.
+if (browserScript is not null)
+    fixtureArguments.AddRange(["--AccountRateLimit:PermitLimit", "32"]);
+using var host = MyWHMS.Program.CreateHostBuilder([.. fixtureArguments])
     .ConfigureWebHost(web => web.ConfigureServices(services =>
         services.PostConfigure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme,
             options => options.TimeProvider = clock)))
@@ -54,6 +60,7 @@ using var host = MyWHMS.Program.CreateHostBuilder(["--urls", address.ToString(),
 var policy = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
     .Get(CookieAuthenticationDefaults.AuthenticationScheme);
 Require(policy.ExpireTimeSpan == TimeSpan.FromMinutes(30) && policy.SlidingExpiration, "default ticket policy");
+Console.WriteLine(browserScript is null ? "Rate-limit profile: runtime default." : "Rate-limit profile: Chrome fixture, 32 requests per window.");
 await host.StartAsync();
 try
 {
@@ -72,7 +79,8 @@ try
     await Send("anonymous service with anonymous CSRF", HttpMethod.Post, list, new { },
         baseline ? 400 : 401, "NotLoggedIn");
     await SignIn();
-    await Send("valid service", HttpMethod.Post, list, new { }, 200);
+    Require(!await Send("valid service before renewal threshold", HttpMethod.Post, list, new { }, 200),
+        "active request before renewal threshold did not issue a replacement cookie");
     int before = await UnitCount();
     await Send("valid session invalid CSRF", HttpMethod.Post, create, mutation, 400,
         baseline ? null : "AntiforgeryRejected", csrf: "invalid");
@@ -133,7 +141,7 @@ try
     await Send("explicit save with refreshed authenticated CSRF", HttpMethod.Post, create, mutation, 200,
         expectedAccount: account.ToString());
     Require(await UnitCount() == before + 1, "SQL contains one explicitly saved unit");
-    if (Environment.GetEnvironmentVariable("MYWHMS_SESSION_BROWSER_SCRIPT") is { } browserScript)
+    if (browserScript is not null)
     {
         int grantId = 0;
         await Send("grant fixture administrator warehouse scope", HttpMethod.Post,
@@ -299,7 +307,7 @@ try
     async Task CheckNativeRateLimiter()
     {
         await Send("native login token for rate-limit control", HttpMethod.Get, login);
-        for (int attempt = 1; attempt <= 25; attempt++)
+        for (int attempt = 1; attempt <= (browserScript is null ? 25 : 36); attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, login)
             {

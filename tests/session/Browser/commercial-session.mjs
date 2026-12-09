@@ -110,13 +110,25 @@ export async function commercialSession({ page, context, root, report, control, 
         await page.goto(new URL(orderPath, root).href);
         const orderNumber = (await service(orderPath, "Retrieve", { Id: draft.Id })).Entity.Number;
         await page.locator(".s-EditLink").filter({ hasText: orderNumber }).click();
-        const confirmed = await action(orderPath, "Confirm", "Xác nhận");
+        let confirmed;
+        await page.route(`**/Services/${orderPath}/Confirm`, async route => {
+            const actual = await route.fetch();
+            assert.equal(actual.status(), 200);
+            confirmed = await actual.json();
+            await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+        }, { times: 1 });
+        await button("Xác nhận").click();
+        await page.getByText("Chưa xác định được kết quả thao tác. Hãy kiểm tra kết quả đã ghi nhận trước khi thử lại.").waitFor();
+        assert.equal(requests.confirms, 2, "one stale attempt and one commit without replay");
+        await page.goto(new URL(orderPath, root).href);
+        await page.locator(".s-EditLink").filter({ hasText: orderNumber }).click();
         await business().getByText("Đã xác nhận", { exact: true }).waitFor();
         const reserved = await snapshot();
         assert.equal(reserved.orderRevision, changed.orderRevision + 1);
         assert.equal(reserved.reserved, "3.000003");
         assert.equal(reserved.operationCount, 1);
         assert.equal(reserved.ledgerCount, 1);
+        pass("A committed Confirm with an empty JSON reply reports the unknown outcome", { confirmed, reserved });
 
         const delivery = await service(deliveryPath, "Create", { SalesOrderId: draft.Id, DocumentDate: date,
             Lines: [{ LineId: "1", SalesOrderLineId: "1", UnitMeasureId: unit, Quantity: "1.000000" }] });
@@ -134,6 +146,22 @@ export async function commercialSession({ page, context, root, report, control, 
         await recover();
         pass("SES-03 blocked Confirm and Post keep lifecycle, reservation, value and receipts unchanged",
             { draft: drafted, authorizedConfirm: confirmed.Revision, beforePost });
+
+        await page.route(`**/Services/${deliveryPath}/Post`, async route => {
+            await control("advance");
+            await route.continue();
+        }, { times: 1 });
+        const rejectedPost = page.waitForResponse(reply => new URL(reply.url()).pathname === `/Services/${deliveryPath}/Post`);
+        await button("Ghi sổ").click();
+        await business().locator(".modal-footer .btn-primary").click();
+        assert.equal((await rejectedPost).status(), 401);
+        await modal(page).waitFor();
+        await recover();
+        await button("Ghi sổ").waitFor();
+        assert.equal(await button("Kiểm tra kết quả").isVisible(), false);
+        assert.deepEqual(await snapshot(), beforePost);
+        const postCountBeforeCommit = requests.posts;
+        pass("SES-03 expiry between client preflight and server execution leaves no stock effects or unresolved tuple");
 
         let submitted;
         await page.route(`**/Services/${deliveryPath}/Post`, async route => {
@@ -161,10 +189,10 @@ export async function commercialSession({ page, context, root, report, control, 
         await button("Kiểm tra kết quả").click();
         await modal(page).waitFor();
         await recover();
-        assert.equal(requests.posts, 1);
+        assert.equal(requests.posts, postCountBeforeCommit + 1);
         await button("Kiểm tra kết quả").click();
         await business().getByText("Đã ghi sổ", { exact: true }).waitFor();
-        assert.equal(requests.posts, 1, "reconciliation replayed Post");
+        assert.equal(requests.posts, postCountBeforeCommit + 1, "reconciliation replayed Post");
         assert.deepEqual(await snapshot(), posted);
         await page.screenshot({ path: join(report, "08-post-reconciled.png") });
         pass("SES-10 lost ACK after a real commit survives expiry, then reconciles without a second post", { posted, requests });
