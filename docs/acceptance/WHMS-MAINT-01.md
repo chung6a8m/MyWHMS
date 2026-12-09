@@ -1,6 +1,6 @@
 # WHMS-MAINT-01 — .NET 10 Servicing Update
 
-Owner authorization: 2026-12-09, independent PR from main `4dfd1d1f0932cdaaf45a4965bfc5cf0ff893708e`, no automatic merge. Microsoft released SDK 10.0.405 and shared runtimes 10.0.16 on 2026-12-08 ([official .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)). This is a servicing-only change within net10.0. Candidate qualification is pending; no new local, CI or deployment PASS is claimed by this document.
+Owner authorization: 2026-12-09, independent PR from main `4dfd1d1f0932cdaaf45a4965bfc5cf0ff893708e`, no automatic merge. Microsoft released SDK 10.0.405 and shared runtimes 10.0.16 on 2026-12-08 ([official .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)). This is a servicing-only change within net10.0. **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-09.** See [closeout](evidence/WHMS-MAINT-01-CLOSEOUT.md) and [evidence index](evidence/WHMS-MAINT-01-EVIDENCE.md). No deployment PASS is claimed.
 
 ## Scope and source mapping
 
@@ -18,7 +18,7 @@ No business code, migration, vendor snapshot, npm/NuGet package or lockfile chan
 
 ## Acceptance and evidence
 
-All rows below are NOT_VERIFIED until executed at the candidate revision, except the source configuration review (static only). Do not use prior WHMS-00B, 06A, UX or DEV evidence as new runtime proof.
+The six rows below define the qualification contract. The Owner-accepted result is PASS for MAINT-01–06 on the incremental evidence basis recorded in the closeout. Evidence reuse is bound to its actual tested SHA; do not relabel older receipts as fresh runtime proof.
 
 | ID | Required qualification | Evidence |
 |---|---|---|
@@ -58,4 +58,4 @@ The reviewed archive is `WHMS-MAINT-01-7b9c53dbc883-raw-evidence.zip` (SHA-256 `
 
 ## Closeout boundary
 
-Record execution results and missing prerequisites in the SHA-bound remediation supplement. Independent review and explicit Owner acceptance are required before merge and closeout. G-DEPLOY stays NOT_VERIFIED.
+Independent review round 2 and explicit Owner acceptance completed on 2026-12-09. Merge `1af98abf1d0dd4c6066697f10efdf1e033a1c1c3` matches the reviewed Git tree `837209e1ecf8c0f6e277c98e3b32c38edd3a6677` at `7de5454f9e2b3f513945d3224264dc0717c3089c`. MAINT-01/02/03/06 and targeted MAINT-05 executed on final HEAD; MAINT-04 and unaffected DEV receipts reused from `7b9c53dbc88338d3a964f0567f9044978a9d1cd8` on the documented impact basis. PR CI 4/4 PASS. Main CI PASS (4/4 hosted jobs at merge commit). See [closeout](evidence/WHMS-MAINT-01-CLOSEOUT.md) and [evidence index](evidence/WHMS-MAINT-01-EVIDENCE.md) for limitations, archive digests and test execution boundaries. No full WHMS-06A rerun. G-DEPLOY stays NOT_VERIFIED.
