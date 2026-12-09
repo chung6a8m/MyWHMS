@@ -15,6 +15,8 @@ Read the [engineering contract](../engineering/WHMS-DEV-02.md), [shared requalif
 | DEV02-A05 | Exercise plan-validation fixtures using the documented MAINT-01 delta/evidence relationships, an unknown change, and a shared-harness/toolchain change. Select the justified affected boundary; do not blindly inherit all prior PASS results or invoke a full 06A run just to validate these plan fixtures. Synthetic plan tests do not claim to rehash or rerun the historical laptop archive. | LOCAL VERIFIED |
 | DEV02-A06 | Define the reviewed suite-to-baseline registry and bounded comparison protocol before optimization. Reject unknown suite/prerequisite IDs. Record baseline results for a representative selected qualification and a no-op Release build, with one defined cold and three warm observations on the same laptop/toolchain; preserve exact scope, inputs and external-cache state for comparison. | LOCAL VERIFIED |
 
+PR #31 remediation adds per-obligation impact consistency for DEV02-A01/A03/A05, inherited raw-proof and duplicate checks for DEV02-A02, and mandatory measurement completeness and historical replay for DEV02-A04/A06. The original acceptance matrix, execution identities and findings are recorded together in the [laptop closeout and remediation evidence](evidence/WHMS-DEV-02A-CLOSEOUT.md#pr-31-remediation-review-record). Review round 2, required hosted CI and Owner acceptance have separate dispositions.
+
 ## DEV-02B — Selected runs, one toolchain and controlled retention
 
 | Case | Required scenario and observable evidence | Verification |
