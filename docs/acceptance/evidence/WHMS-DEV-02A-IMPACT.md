@@ -4,7 +4,7 @@ Base `a68f01401c2e4c2e56d25ed0ca91d96c544d48b6` (PR #30). Test the committed imp
 
 | Changed inputs | Affected obligations and candidate checks |
 |---|---|
-| Plan validation, receipt composition, validate-only entry point, registry and fixtures | DEV02-A01–A03/A05 and registry portion of A06. Run `Test-RequalificationPlan.ps1` with repository-backed change cases and disposable synthetic receipts. Check CI status separately from composite local evidence. MAINT-01 is a worked fixture with two historical tested SHAs. Its archival results are outside this candidate's executed coverage. |
+| Plan validation, receipt composition, validate-only entry point, registry and fixtures | DEV02-A01–A03/A05 and registry portion of A06. Run `Test-RequalificationPlan.ps1` with repository-backed change cases and disposable synthetic receipts. Check CI status separately from composite local evidence. The MAINT-01 fixture covers the original tested SHA shared by its two reuse groups and the later final candidate. Its archival results are outside this candidate's executed coverage. |
 | Resource metrics, build-smoke instrumentation and benchmark adapter | DEV02-A04/A06 and affected G-BOOT/G-MIG smoke inputs. Run `Test-QualificationMetrics.ps1` and `Test-BuildSmokePhaseTimings.ps1`. Prepare candidate and exactly one compatible historical publish with the standard build smoke checks, then run the existing published runtime/SQL fixture against each. Verify the uninstrumented option boundary and retain opt-in raw phase logs. |
 | Documentation and evidence | Check Git source mapping, plan/metrics/log fingerprints, reported cases and tested-to-delivery delta. Compare workflow jobs at the actual PR SHA when available. |
 

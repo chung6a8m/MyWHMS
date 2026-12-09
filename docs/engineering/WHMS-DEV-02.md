@@ -1,6 +1,6 @@
 # WHMS-DEV-02 — Efficient local build and incremental requalification
 
-**Status: PLANNED — 2026-12-09. G-DEV-EFFICIENCY: NOT_VERIFIED.** The Owner approved the [single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md), `OWN-WHMS-DEV02-01`. This document specifies implementation work; committing this design does not change runners, caches, runtime selection or an existing trial workspace. [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](../superpowers/plans/2026-12-09-whms-dev-02.md).
+**DEV-02A is LOCAL VERIFIED. DEV-02B and C are PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [Laptop closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
 
 ## Goal and boundaries
 
@@ -24,6 +24,8 @@ The starting code is [main at `922cabfcf8eb6332866d93d8cf0ee735386fa447`](https:
 Disk pressure can include qualification publishes, temporary exported builds and dependencies, trial releases, backups, logs and retained SQL generations. Attribute measured bytes and phase time before deciding which component to optimize. Do not assert that WHMS-06A runs continuously or that any particular component is the sole bottleneck from these source observations.
 
 ## DEV-02A — Reviewed impact plan and resource baseline
+
+Use `tests/qualification/Invoke-Requalification.ps1 -ValidateOnly -Plan <plan.json> -ReportDirectory <fresh-directory>` to validate an explicit v1 plan. `Write-RequalificationReceipt` composes completed results from SHA-bound receipts and raw logs. The [suite registry](../../tests/qualification/suite-registry.json) lists the implemented selection boundary. `Measure-QualificationWorkload.ps1` runs the fixed laptop comparison. Its Cold run requires new cache, scratch and report directories. Warm runs retain the Cold cache and use fresh scratch and report directories. [Measured procedure and limits](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
 
 ### Requalification plan
 
@@ -89,6 +91,6 @@ Fixture build caching is optional and requires a measured benefit. If added, its
 
 ## Delivery and acceptance
 
-Implement 02A, 02B and 02C as independent reviewed increments in dependency order. Each has its own impact plan, actual local evidence, required CI result and closeout disposition. The [20 DEV-02 acceptance cases](../acceptance/WHMS-DEV-02.md) are planned verification obligations, not existing passes. A subincrement may close on its scoped evidence without claiming later cases have passed. Final G-DEV-EFFICIENCY acceptance requires all applicable cases, measured resource results and no unresolved correctness or provenance regression; an unimplemented optimization has no performance claim.
+Implement 02A, 02B and 02C as independent reviewed increments in dependency order. Each has its own impact plan, actual local evidence, required CI result and closeout disposition. [Track verification for each acceptance case](../acceptance/WHMS-DEV-02.md). Final G-DEV-EFFICIENCY acceptance requires all applicable cases, measured resource results and resolution of correctness and provenance regressions.
 
 Do not rerun full WHMS-06A solely because DEV-02 exists. Do rerun every check the actual implementation affects, including historical schema, trial restore, generated assets or broad business behavior when its impact demands it. Keep prior accepted closeouts and their tested SHAs intact. Production runtime/rollback compatibility and go-live remain separate decisions and evidence under WHMS-06B.
