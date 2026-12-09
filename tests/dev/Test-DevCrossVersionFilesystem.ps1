@@ -87,8 +87,17 @@ ORDER BY b.WarehouseId;
     $snapshot
 }
 function Assert-InventoryMatch($Actual, $Expected, [string]$Checkpoint) {
-    $difference = Compare-Object @($Expected | Sort-Object Path) @($Actual | Sort-Object Path) -Property Path,Bytes,Sha256 -CaseSensitive
-    if ($difference) { throw "Unexpected filesystem inventory at $Checkpoint." }
+    $actualFiles = @($Actual | Sort-Object { $_.Path })
+    $expectedFiles = @($Expected | Sort-Object { $_.Path })
+    if ($actualFiles.Count -ne $expectedFiles.Count) { throw "Unexpected file count at $Checkpoint." }
+    for ($i = 0; $i -lt $actualFiles.Count; $i++) {
+        $actualFile = $actualFiles[$i]
+        $expectedFile = $expectedFiles[$i]
+        if ($actualFile.Path -cne $expectedFile.Path -or $actualFile.Bytes -ne $expectedFile.Bytes -or
+            $actualFile.Sha256 -cne $expectedFile.Sha256) {
+            throw "Unexpected file $($actualFile.Path) at $Checkpoint. Expected $($expectedFile.Path)."
+        }
+    }
 }
 function Assert-SqlMatch($Actual, $Expected, [string]$Checkpoint) {
     if ($Actual.reconciliation -cne $Expected.reconciliation -or
@@ -150,7 +159,11 @@ try {
     Assert-InventoryMatch $after.inventory $t1.inventory 'Update'
     Assert-SqlMatch $after $t1 'Update'
     Stop-Trial
+    $updatedRelease = $active.Release
     $active = Start-ProcessSession
+    if ($active.Release -cne $updatedRelease -or $active.DatabaseId -cne $old.DatabaseId) {
+        throw 'Stop/Resume changed the active release or database identity.'
+    }
     $resume = Read-Checkpoint 'Resume' $active $expectedT1
     Assert-InventoryMatch $resume.inventory $t1.inventory 'Stop/Resume'
     Assert-SqlMatch $resume $t1 'Stop/Resume'
