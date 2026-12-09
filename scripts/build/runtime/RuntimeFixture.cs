@@ -620,6 +620,9 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
     {
         public string Status { get; set; } = "failed";
         public string Framework { get; } = RuntimeInformation.FrameworkDescription;
+        public string CoreRuntime { get; } = Environment.Version.ToString();
+        public string? AspNetCoreRuntime { get; } = Path.GetFileName(Path.GetDirectoryName(
+            typeof(Microsoft.AspNetCore.Builder.WebApplication).Assembly.Location));
         public string? SqlVersion { get; set; }
         public Dictionary<string, long[]> Versions { get; } = [];
         public SqlObservations Sql { get; } = new();

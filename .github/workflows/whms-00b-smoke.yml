@@ -46,6 +46,8 @@ jobs:
             "Node.js: $(node --version)"
             "npm: $(npm --version)"
           ) | Set-Content (Join-Path $report 'toolchain.txt')
+          & ./tests/foundation/Test-ToolchainPins.ps1 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'toolchain-pins-tests.log')
           & ./scripts/build/Invoke-BuildSmoke.ps1 -ReportDirectory $report 2>&1 |
             Tee-Object -FilePath (Join-Path $report 'build-smoke.log')
       - name: Smoke test the published application with SQL Server
@@ -67,6 +69,7 @@ jobs:
             ${{ runner.temp }}/mywhms-build/*.txt
             ${{ runner.temp }}/mywhms-build/*.json
             ${{ runner.temp }}/mywhms-build/build-smoke.log
+            ${{ runner.temp }}/mywhms-build/toolchain-pins-tests.log
           retention-days: 7
       - name: Upload runtime and SQL receipts
         if: always()

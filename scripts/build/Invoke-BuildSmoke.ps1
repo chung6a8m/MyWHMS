@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'ToolchainPins.ps1')
 $checkout = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $root = $checkout
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -44,6 +45,7 @@ $fixturePaths = @(
 )
 $createdFiles = [Collections.Generic.List[string]]::new()
 $createdDirectory = $null
+$pinReceipt = [ordered]@{ head = $null; status = 'failed'; expected = $null; sdk = $null; installedRuntimes = @(); buildRuntimeOptions = $null; publishRuntimeOptions = $null }
 $machineSettings = [ordered]@{
     head = $null
     status = 'ERROR'
@@ -93,6 +95,20 @@ try {
         $machineSettings.head = git rev-parse --verify HEAD
         Assert-NativeSuccess $LASTEXITCODE 'Resolve source revision'
     }
+    $pinReceipt.head = $machineSettings.head
+    $pins = Get-WhmsToolchainPins $root
+    $pinReceipt.expected = $pins
+    $pinReceipt.sdk = dotnet --version
+    Assert-NativeSuccess $LASTEXITCODE 'Resolve pinned .NET SDK'
+    if ($pinReceipt.sdk -cne $pins.sdk) { throw "Use exact SDK $($pins.sdk)." }
+    $pinReceipt.installedRuntimes = @(dotnet --list-runtimes)
+    Assert-NativeSuccess $LASTEXITCODE 'List installed .NET runtimes'
+    foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.AspNetCore.App') {
+        if (!($pinReceipt.installedRuntimes -cmatch "^$([regex]::Escape($framework)) $([regex]::Escape($pins.runtime)) \[")) {
+            throw "Install exact $framework runtime $($pins.runtime)."
+        }
+    }
+
     $directory = New-Item -ItemType Directory -Path (Join-Path $app $fixtureFolder)
     $createdDirectory = $directory.FullName
     $fixtureBytes = [Text.Encoding]::UTF8.GetBytes('{}')
@@ -138,6 +154,7 @@ try {
     $machineSettings.stage = 'build'
     dotnet build $solution -c Release --no-restore --tl:off @properties
     Assert-NativeSuccess $LASTEXITCODE 'Release build'
+    $pinReceipt.buildRuntimeOptions = Read-WhmsPinnedRuntimeConfig $build $pins
     $buildOutput = @(Get-ArtifactPaths $build)
     $buildOutput | Set-Content -Encoding utf8 (Join-Path $report 'build-outputs.txt')
     foreach ($fixture in $machineSettings.fixtures) {
@@ -152,6 +169,7 @@ try {
     $machineSettings.stage = 'publish'
     dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @properties
     Assert-NativeSuccess $LASTEXITCODE 'Release publish'
+    $pinReceipt.publishRuntimeOptions = Read-WhmsPinnedRuntimeConfig $publish $pins
     $publishInputs = Get-Content -LiteralPath (Join-Path $report 'publish.txt')
     $publishOutput = @(Get-ArtifactPaths $publish)
     $publishOutput | Set-Content -Encoding utf8 (Join-Path $report 'publish-outputs.txt')
@@ -233,10 +251,12 @@ try {
     }
     if ($drift) { throw "Generated source or dependency lock drift:`n$($drift -join "`n")" }
     'Generated sources and dependency locks match the checkout.'
+    $pinReceipt.status = 'passed'
 } finally {
     try {
         if (!$Qualification -or $reservation) {
             $machineSettings | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $report 'machine-settings.json')
+            $pinReceipt | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 (Join-Path $report 'toolchain-pins.json')
         }
     } finally {
         try {

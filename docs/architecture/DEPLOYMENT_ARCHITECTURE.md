@@ -11,7 +11,7 @@ External monitor -> HTTPS probe + host/backup heartbeat -> operator
 Operator -> restricted SSH -> install/migrate/restore/diagnose
 ```
 
-One Ubuntu 24.04 LTS VPS, supported SQL Server 2025 CU1+, compatibility 150, ASP.NET Core 10. Record actual supported pins and production-licensed edition. No SDK/Node/source/vendor snapshots on production. DEV remains Windows SQL/LocalDB or container; Linux QUAL disposable; PREPROD target VPS with synthetic isolated DB/state; PROD only by separate authorization. Never share database, keys or credentials across environments.
+One Ubuntu 24.04 LTS VPS, supported SQL Server 2025 CU1+, compatibility 150, ASP.NET Core 10. Framework-dependent release requires exactly Microsoft.NETCore.App and Microsoft.AspNetCore.App 10.0.16 with roll-forward disabled (SDK 10.0.405 on build hosts only; see [WHMS-MAINT-01](../acceptance/WHMS-MAINT-01.md)). Record actual supported pins and production-licensed edition; verify both installed frameworks and the release runtime configuration before activation. No SDK/Node/source/vendor snapshots on production. DEV remains Windows SQL/LocalDB or container; Linux QUAL disposable; PREPROD target VPS with synthetic isolated DB/state; PROD only by separate authorization. Never share database, keys or credentials across environments.
 
 | Proposed path | Contract |
 |---|---|

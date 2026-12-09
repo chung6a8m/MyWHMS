@@ -38,11 +38,10 @@ function Assert-AcceptanceRejected([string]$Name, [string]$Expected) {
 
 $null = New-Item -ItemType Directory -Path $scratch
 try {
-    $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/QualificationProvenance.ps1',
+    $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/QualificationProvenance.ps1', 'scripts/build/ToolchainPins.ps1',
         'tests/masterdata/Invoke-MasterDataAcceptance.ps1', 'tests/foundation/Remove-FoundationPractice.ps1')
     foreach ($input in $inputs) {
         $source = Join-Path $root $input
-        if (!(Test-Path -LiteralPath $source)) { continue }
         $destination = Join-Path $repo $input
         $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
         Copy-Item -LiteralPath $source -Destination $destination

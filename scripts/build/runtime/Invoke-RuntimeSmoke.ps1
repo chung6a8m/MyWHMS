@@ -8,6 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot '../ToolchainPins.ps1')
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $publish = [IO.Path]::GetFullPath($PublishDirectory)
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -27,6 +28,10 @@ $receipt = [ordered]@{
     architecture = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()
     powerShellVersion = $PSVersionTable.PSVersion.ToString()
     dotnetSdk = $null
+    expectedToolchain = $null
+    runtimeOptions = $null
+    coreRuntime = $null
+    aspNetCoreRuntime = $null
     sqlVersion = $null
     versions = @{}
     sql = $null
@@ -43,6 +48,9 @@ try {
     $receipt.head = $head
 
     $phase = 'published input'
+    $pins = Get-WhmsToolchainPins $repoRoot
+    $receipt.expectedToolchain = $pins
+    $receipt.runtimeOptions = Read-WhmsPinnedRuntimeConfig $publish $pins
     $assemblyPath = Join-Path $publish 'MyWHMS.Web.dll'
     $receipt.publishAssemblySha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $assemblyPath).Hash
     if (Get-ChildItem -LiteralPath $publish -Recurse -File -Filter 'appsettings*.machine.json' -Force) {
@@ -83,7 +91,7 @@ try {
     Push-Location $repoRoot
     try {
         $sdk = & dotnet --version 2>$null
-        if ($LASTEXITCODE -ne 0 -or $sdk -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Pinned .NET SDK unavailable.' }
+        if ($LASTEXITCODE -ne 0 -or $sdk -cne $pins.sdk) { throw 'Pinned .NET SDK unavailable.' }
         $receipt.dotnetSdk = $sdk
         $buildOutput = & dotnet build $project -c Release -o (Join-Path $scratch 'fixture') "-p:SmokePublishDirectory=$app" --nologo 2>&1
         if ($LASTEXITCODE -ne 0) {
@@ -110,12 +118,14 @@ try {
 
     if ((Test-Path -LiteralPath $helperReceipt -PathType Leaf) -and (Get-Item -LiteralPath $helperReceipt).Length -le 64KB) {
         $observed = Get-Content -LiteralPath $helperReceipt -Raw | ConvertFrom-Json -AsHashtable
-        foreach ($field in @('sqlVersion', 'framework', 'versions', 'sql', 'assertions', 'errors')) {
+        foreach ($field in @('sqlVersion', 'framework', 'coreRuntime', 'aspNetCoreRuntime', 'versions', 'sql', 'assertions', 'errors')) {
             $receipt[$field] = $observed[$field]
         }
     }
     if ($fixtureExit -ne 0 -or $observed.status -ne 'passed') {
         $receipt.errors += "Runtime fixture exit $fixtureExit."
+    } elseif ($receipt.coreRuntime -cne $pins.runtime -or $receipt.aspNetCoreRuntime -cne $pins.runtime) {
+        $receipt.errors += 'The executing fixture did not load both exact pinned shared frameworks.'
     } else {
         $receipt.status = 'passed'
     }
