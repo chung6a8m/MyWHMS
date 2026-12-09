@@ -55,7 +55,8 @@ function Invoke-TrialContext([scriptblock]$Action, $Argument) {
 $options = @{ Workspace = $Workspace; CacheRoot = $CacheRoot; ScratchRoot = $ScratchRoot; NodeDirectory = $NodeDirectory }
 $receipt = [ordered]@{ status = 'FAIL'; candidate = $head; historicalSource = $oldHead; instance = $instance; checks = $checks
     dotnetPath = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
-    sharedRuntimes = @(& dotnet --list-runtimes) }
+    sharedRuntimes = @(& dotnet --list-runtimes)
+    retained = [ordered]@{ workspace = $Workspace; mainLocalDb = $instance; proofWorkspaces = @(); proofLocalDb = @() } }
 try {
     $port = & $module { Get-ProbePort }
     $initial = & "$dev/Initialize-Dev.ps1" @options -Instance $instance -Port $port
@@ -188,6 +189,11 @@ INSERT dbo.Dev02BFixture VALUES ($(Quote-Sql $fixture.Marker));
     Assert-Case (!(Test-Path -LiteralPath $initialReleasePath) -and (Test-Path -LiteralPath $backupManifest) -and
         (Test-Path -LiteralPath $originalManifest) -and $afterCleanup.Generations.Count -ge 2) 'Exact cleanup preserves mapped releases, backups and SQL generations'
     $receipt.afterCleanup = $afterCleanup
+    $receipt.retained.proofWorkspaces = @($proofRoot)
+    $receipt.retained.proofLocalDb = @($mapping.Proof.Instance)
+    $receipt.retained.databaseGenerationIds = @($afterCleanup.Generations | ForEach-Object Id)
+    $receipt.retained.backupIds = @($afterCleanup.Backups | ForEach-Object Id)
+    $receipt.retained.releaseIds = @($afterCleanup.Releases | ForEach-Object Id)
     $receipt.mapping = $mapping
     $receipt.activation = $after
     $receipt.status = 'PASS'

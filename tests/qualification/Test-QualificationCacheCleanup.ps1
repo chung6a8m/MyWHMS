@@ -21,6 +21,7 @@ function Assert-CleanupRejected([string]$Name, [scriptblock]$Action, [string]$Re
 
 try {
     . (Join-Path $build 'QualificationCache.ps1')
+    . (Join-Path $PSScriptRoot 'QualificationPublishFixture.ps1')
     $statusCommand = Join-Path $build 'Get-QualificationCacheStatus.ps1'
     $cleanupCommand = Join-Path $build 'Clear-QualificationCache.ps1'
     $null = Initialize-QualificationCache $root
@@ -35,6 +36,7 @@ try {
         @{ name = 'Microsoft.NETCore.App'; version = $pins.runtime },
         @{ name = 'Microsoft.AspNetCore.App'; version = $pins.runtime }
     ) } } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $publish 'MyWHMS.Web.runtimeconfig.json')
+    Add-QualificationFixtureBuildObservation $context $publish
     $manifest = Join-Path $entry 'publish-provenance.json'
     Write-PublishProvenance $manifest (git -C $repository rev-parse HEAD) $publish $context
     @{ schemaVersion = 1; entryId = $id; manifestSha256 = (Get-FileHash -LiteralPath $manifest).Hash } |

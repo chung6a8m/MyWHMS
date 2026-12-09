@@ -110,7 +110,7 @@ $result = [ordered]@{
     measurementErrors = [ordered]@{}
     storageLimitations = @(
         'Storage observations exclude metrics.json and the cold-success marker, which are written after the final scan.',
-        'The publish cache category includes its immutable publishes, manifests and retained preparation diagnostics.',
+        'The publish cache category includes immutable publishes and their manifests. Preparation diagnostics are retained in the observation report.',
         'Owned Release dependency junctions are aliases. Their regular in-root targets are counted once without traversing junctions.',
         'Existing trial releases, backups, logs and SQL generations are outside these task-owned roots and were not measured.',
         'The runtime runner owns and removes its uniquely named LocalDB databases, instance and logs. Transient SQL bytes outside the scratch root were not measured.'
@@ -188,16 +188,22 @@ try {
         $sourceSha = $selection.artifacts[$role].sourceSha
         $result.artifacts[$role] = [ordered]@{
             sourceSha = $sourceSha; decision = 'VALIDATION_PENDING'; key = $null; manifestSha256 = $null
-            files = $null; runtimeReceiptSha256 = $null; runtimeAssertions = $null
+            files = $null; buildPhases = $null; runtimeReceiptSha256 = $null; runtimeAssertions = $null
         }
         try {
             Invoke-WorkloadPhase "acquire-$role" 'Resolve expected build inputs; acquire and verify immutable shared publish' {
                 $request = @{ Repository = $repository; SourceRef = $sourceSha; ToolchainSourceRef = $head; Configuration = 'Release' }
-                $prepared = $acquired[$role] = Get-VerifiedQualificationPublish $request $publishes $scratch
+                $prepared = $acquired[$role] = Get-VerifiedQualificationPublish $request $publishes $scratch `
+                    -ReportDirectory (Join-Path $report "prepare-$role")
                 $result.artifacts[$role].decision = $prepared.disposition
                 $result.artifacts[$role].key = $prepared.identity.key
                 $result.artifacts[$role].manifestSha256 = $prepared.manifestSha256
-                if ($prepared.disposition -cne 'HIT') { $result.preparedArtifacts++ }
+                if ($prepared.disposition -cne 'HIT') {
+                    $result.preparedArtifacts++
+                    $phases = Join-Path $prepared.diagnosticsDirectory 'build-phases.json'
+                    $result.artifacts[$role].buildPhases = @{ path = [IO.Path]::GetRelativePath($report, $phases)
+                        sha256 = (Get-FileHash -LiteralPath $phases).Hash }
+                }
                 $manifestPath = Join-Path $report "$role-publish-provenance.json"
                 Copy-Item -LiteralPath $prepared.manifestPath -Destination $manifestPath
                 if ((Get-FileHash -LiteralPath $manifestPath).Hash -cne $prepared.manifestSha256) { throw "Manifest changed for $role." }

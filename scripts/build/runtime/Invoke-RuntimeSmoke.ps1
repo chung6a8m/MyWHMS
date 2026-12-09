@@ -12,7 +12,6 @@ $ProgressPreference = 'SilentlyContinue'
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot '../ToolchainPins.ps1')
 if ([bool]$ExpectedPublishHead -ne [bool]$ExpectedBuildContext) { throw 'Supply both expected publish source and build context.' }
-if ($ExpectedBuildContext) { . (Join-Path $PSScriptRoot '../QualificationCache.ps1') }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $publish = [IO.Path]::GetFullPath($PublishDirectory)
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -56,12 +55,33 @@ try {
     $receipt.head = $head
 
     $phase = 'published input'
+    $manifest = Join-Path (Split-Path -Parent $publish) 'publish-provenance.json'
+    if ($ExpectedBuildContext -or (Get-Item -LiteralPath $manifest -Force -ErrorAction SilentlyContinue)) {
+        . (Join-Path $PSScriptRoot '../QualificationCache.ps1')
+        if (!$ExpectedBuildContext) {
+            $ExpectedPublishHead = Assert-QualificationHead $repoRoot $head
+            $ExpectedBuildContext = Get-QualificationBuildIdentity @{
+                Repository = $repoRoot; SourceRef = $head; ToolchainSourceRef = $head; Configuration = 'Release'
+            }
+        }
+    }
     $pins = Get-WhmsToolchainPins $repoRoot
     $receipt.expectedToolchain = $pins
-    $receipt.runtimeOptions = Read-WhmsPinnedRuntimeConfig $publish $pins
-    $assemblyPath = Join-Path $publish 'MyWHMS.Web.dll'
+    $verifiedInput = $publish
+    if ($ExpectedBuildContext) {
+        if ((Get-QualificationValueHash $ExpectedBuildContext.inputs.pins) -cne (Get-QualificationValueHash $pins)) {
+            throw 'The expected publish context does not use the active exact toolchain.'
+        }
+        $ownedScratch = New-QualificationScratch $temp
+        $scratch = $ownedScratch.path
+        $verifiedInput = Join-Path $scratch 'app'
+        $receipt.publishProvenance = Copy-QualifiedPublish $publish $verifiedInput $ExpectedPublishHead $ExpectedBuildContext
+        $receipt.artifactSourceSha = $ExpectedPublishHead
+    }
+    $receipt.runtimeOptions = Read-WhmsPinnedRuntimeConfig $verifiedInput $pins
+    $assemblyPath = Join-Path $verifiedInput 'MyWHMS.Web.dll'
     $receipt.publishAssemblySha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $assemblyPath).Hash
-    if (Get-ChildItem -LiteralPath $publish -Recurse -File -Filter 'appsettings*.machine.json' -Force) {
+    if (Get-ChildItem -LiteralPath $verifiedInput -Recurse -File -Filter 'appsettings*.machine.json' -Force) {
         throw 'The publish directory contains machine-local settings.'
     }
 
@@ -88,18 +108,10 @@ try {
     }
 
     $phase = 'fixture preparation'
-    if ($ExpectedBuildContext) {
-        $ownedScratch = New-QualificationScratch $temp
-        $scratch = $ownedScratch.path
-    } else {
-        $null = New-Item -ItemType Directory -Path $scratch
-    }
-    $scratchCreated = $true
     $app = Join-Path $scratch 'app'
-    if ($ExpectedBuildContext) {
-        $receipt.publishProvenance = Copy-QualifiedPublish $publish $app $ExpectedPublishHead $ExpectedBuildContext
-        $receipt.artifactSourceSha = $ExpectedPublishHead
-    } else {
+    if (!$ownedScratch) {
+        $null = New-Item -ItemType Directory -Path $scratch
+        $scratchCreated = $true
         Copy-Item -LiteralPath $publish -Destination $app -Recurse
     }
     $project = Join-Path $scratch 'RuntimeFixture.csproj'

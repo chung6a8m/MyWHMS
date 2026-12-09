@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dev = Join-Path $repo 'scripts/dev'
-. "$repo/scripts/build/QualificationProvenance.ps1"
+. "$repo/scripts/build/QualificationCache.ps1"
 if ((Test-Path -LiteralPath $Workspace) -or (git -C $repo status --porcelain)) { throw 'Use a fresh disposable workspace and clean checkout.' }
 $head = git -C $repo rev-parse HEAD
 $null = New-Item -ItemType Directory -Path $EvidenceDirectory -Force
