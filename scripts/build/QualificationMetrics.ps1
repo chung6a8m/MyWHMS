@@ -48,7 +48,22 @@ function Read-QualificationFileLength([IO.FileInfo]$File) {
     }
 }
 
-function Get-QualificationDirectoryStorage([string]$Name, [string]$Path) {
+function Test-QualificationOwnedJunction([IO.FileSystemInfo]$Entry, [string]$Root) {
+    if (!$IsWindows -or $Entry -isnot [IO.DirectoryInfo] -or $Entry.LinkType -cne 'Junction') { return $false }
+    try {
+        $target = $Entry.ResolveLinkTarget($false)
+        if ($null -eq $target) { return $false }
+        $prefix = $Root.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+        if (!$target.FullName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        for ($parent = [IO.DirectoryInfo]::new($target.FullName); !$parent.FullName.Equals($Root, [StringComparison]::OrdinalIgnoreCase); $parent = $parent.Parent) {
+            $attributes = [IO.File]::GetAttributes($parent.FullName)
+            if (!($attributes -band [IO.FileAttributes]::Directory) -or ($attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+        }
+        return $true
+    } catch [IO.IOException], [UnauthorizedAccessException] { return $false }
+}
+
+function Get-QualificationDirectoryStorage([string]$Name, [string]$Path, [bool]$AllowOwnedJunctions) {
     $category = [ordered]@{
         name = $Name
         path = $Path
@@ -59,6 +74,7 @@ function Get-QualificationDirectoryStorage([string]$Name, [string]$Path) {
         inaccessibleEntryCount = 0
         disappearedEntryCount = 0
         excludedLinkCount = 0
+        ownedJunctionCount = 0
     }
 
     # Check ancestors as well as the requested root to avoid counting someone else's files through a junction.
@@ -100,7 +116,9 @@ function Get-QualificationDirectoryStorage([string]$Name, [string]$Path) {
 
         foreach ($entry in $entries) {
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                $category.excludedLinkCount++
+                # An approved local junction is an alias. The regular target is counted during its own walk.
+                if ($AllowOwnedJunctions -and (Test-QualificationOwnedJunction $entry $Path)) { $category.ownedJunctionCount++ }
+                else { $category.excludedLinkCount++ }
             } elseif ($entry -is [IO.DirectoryInfo]) {
                 $directories.Push($entry)
             } else {
@@ -127,8 +145,11 @@ function Get-QualificationDirectoryStorage([string]$Name, [string]$Path) {
     $category
 }
 
-function Get-QualificationStorage([hashtable]$Roots) {
+function Get-QualificationStorage([hashtable]$Roots, [string[]]$AllowOwnedJunctions = @()) {
     if (!$Roots.Count) { throw 'Declare at least one owned qualification storage root.' }
+    foreach ($name in $AllowOwnedJunctions) {
+        if (!$Roots.ContainsKey($name)) { throw "Unknown storage category '$name' for owned junctions." }
+    }
     $paths = [ordered]@{}
     $separator = [IO.Path]::DirectorySeparatorChar
     $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
@@ -149,7 +170,7 @@ function Get-QualificationStorage([hashtable]$Roots) {
     }
 
     $started = [datetimeoffset]::UtcNow
-    $categories = @(foreach ($name in $paths.Keys) { Get-QualificationDirectoryStorage $name $paths[$name] })
+    $categories = @(foreach ($name in $paths.Keys) { Get-QualificationDirectoryStorage $name $paths[$name] ($name -in $AllowOwnedJunctions) })
     $observed = 0L
     foreach ($category in $categories) { $observed += $category.observedLogicalBytes }
     $incomplete = $categories.status -contains 'INCOMPLETE'

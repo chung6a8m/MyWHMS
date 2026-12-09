@@ -109,6 +109,7 @@ $result = [ordered]@{
     storageLimitations = @(
         'Storage observations exclude metrics.json and the cold-success marker, which are written after the final scan.',
         'The publish cache category includes its immutable publishes, manifests and retained preparation diagnostics.',
+        'Owned Release dependency junctions are aliases. Their regular in-root targets are counted once without traversing junctions.',
         'Existing trial releases, backups, logs and SQL generations are outside these task-owned roots and were not measured.',
         'The runtime runner owns and removes its uniquely named LocalDB databases, instance and logs. Transient SQL bytes outside the scratch root were not measured.'
     )
@@ -241,7 +242,7 @@ try {
             try { dotnet restore MyWHMS.slnx --locked-mode } finally { Pop-Location }
         }
     } else {
-        $warmReleaseStorage = Get-QualificationStorage -Roots @{ releaseSourceAndBuild = $releaseState }
+        $warmReleaseStorage = Get-QualificationStorage -Roots @{ releaseSourceAndBuild = $releaseState } -AllowOwnedJunctions releaseSourceAndBuild
         if ($warmReleaseStorage.status -cne 'MEASURED' -or $warmReleaseStorage.categories[0].status -cne 'MEASURED') {
             throw 'Warm Release state contains links or unreadable files.'
         }
@@ -266,7 +267,7 @@ try {
     $env:TEMP = $oldTemp
     $env:TMP = $oldTmp
     try {
-        $result.storageBeforeCleanup = Get-QualificationStorage -Roots $roots
+        $result.storageBeforeCleanup = Get-QualificationStorage -Roots $roots -AllowOwnedJunctions releaseSourceAndBuild
         $scratchStorage = $result.storageBeforeCleanup.categories | Where-Object name -CEQ 'scratch'
         Invoke-WorkloadPhase 'cleanup' 'Delete the verified task-owned scratch directory; keep failed or incompletely measured leftovers.' {
             $item = Get-Item -LiteralPath $scratch -Force
@@ -279,7 +280,7 @@ try {
         $result.cleanupError = $_.Exception.Message
         if (!$failure) { $failure = $_ }
     } finally {
-        try { $result.storageAfterCleanup = Get-QualificationStorage -Roots $roots }
+        try { $result.storageAfterCleanup = Get-QualificationStorage -Roots $roots -AllowOwnedJunctions releaseSourceAndBuild }
         catch {
             $result.cleanupError = (@($result.cleanupError, $_.Exception.Message) -ne $null) -join ' | '
             if (!$failure) { $failure = $_ }

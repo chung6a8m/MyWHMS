@@ -90,7 +90,23 @@ try {
         $linkLimitedStorage.observedLogicalBytes -eq 12 -and
         $linkLimitedStorage.categories[0].excludedLinkCount -eq 1) 'linked subtree is excluded from observed storage'
     Assert-MetricsRejected { Get-QualificationStorage @{ outside = (Join-Path $linked 'not-created') } } 'linked path' 'reparse ancestor of absent root'
-    Remove-Item -LiteralPath $linked
+    if ($IsWindows) {
+        $owned = New-Item -ItemType Directory -Path (Join-Path $active 'node-modules-dotnet')
+        [IO.File]::WriteAllBytes((Join-Path $owned.FullName 'package.json'), [byte[]]::new(7))
+        $ownedAlias = Join-Path $active 'node-modules-alias'
+        $null = New-Item -ItemType Junction -Path $ownedAlias -Target $owned.FullName
+        $mixed = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
+        Assert-Metrics ($mixed.status -eq 'INCOMPLETE' -and $mixed.categories[0].excludedLinkCount -eq 1 -and
+            $mixed.categories[0].ownedJunctionCount -eq 1 -and $mixed.observedLogicalBytes -eq 19) 'out-of-root junction still excluded'
+        Remove-Item -LiteralPath $linked
+        $ownedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
+        Assert-Metrics ($ownedStorage.status -eq 'MEASURED' -and $ownedStorage.logicalBytes -eq 19 -and
+            $ownedStorage.categories[0].ownedJunctionCount -eq 1) 'in-root junction counts its physical subtree once'
+        Remove-Item -LiteralPath $ownedAlias
+        Remove-Item -LiteralPath (Join-Path $owned.FullName 'package.json')
+        Remove-Item -LiteralPath $owned.FullName
+    }
+    if (Test-Path -LiteralPath $linked) { Remove-Item -LiteralPath $linked }
 
     $transient = New-Item -ItemType File -Path (Join-Path $active 'disappearing.tmp')
     [IO.File]::WriteAllBytes($transient.FullName, [byte[]]::new(6))

@@ -136,7 +136,7 @@ function Write-BuildTiming([string]$Status) {
 }
 
 function Get-BuildScratchStorage {
-    try { Get-QualificationStorage -Roots @{ temporarySourceBuild = $scratch } }
+    try { Get-QualificationStorage -Roots @{ temporarySourceBuild = $scratch } -AllowOwnedJunctions temporarySourceBuild }
     catch { @{ status = 'UNAVAILABLE'; logicalBytes = $null; reason = $_.Exception.Message } }
 }
 
