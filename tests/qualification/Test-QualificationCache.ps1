@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([string]$ReportDirectory = (Join-Path ([IO.Path]::GetTempPath()) "whms-cache-test-$([guid]::NewGuid().ToString('N'))"))
+param([string]$ReportDirectory = (Join-Path ([IO.Path]::GetTempPath()) "whms-cache-test-$([guid]::NewGuid().ToString('N'))"),
+    [switch]$ConcurrentReader)
 
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -22,6 +23,16 @@ function Assert-CacheThrows([scriptblock]$Action, [string]$Contains) {
 
 $oldSource = '4dfd1d1'
 $request = @{ Repository = $repository; SourceRef = $oldSource; ToolchainSourceRef = '1af98ab'; Configuration = 'Release' }
+if ($ConcurrentReader) {
+    $request.ToolchainSourceRef = '922cabf'
+    $artifact = Get-VerifiedQualificationPublish $request (Join-Path $ReportDirectory 'cache') (Join-Path $ReportDirectory 'scratch')
+    try {
+        $target = Join-Path $ReportDirectory 'concurrent-copy'
+        $null = Copy-QualifiedPublish $artifact.publishPath $target $artifact.identity.inputs.sourceSha $artifact.identity
+        "$($artifact.disposition):$([IO.File]::ReadAllText((Join-Path $target 'MyWHMS.Web.dll')))"
+    } finally { $artifact.lease.Dispose() }
+    return
+}
 $identity = Get-QualificationBuildIdentity $request
 Assert-CacheTest ($identity.inputs.pins.sdk -ceq '10.0.405' -and $identity.inputs.pins.runtime -ceq '10.0.16') 'Active .NET pins were not selected.'
 Assert-CacheTest ($identity.sourceDeclaredPins.sdk -ceq '10.0.404' -and $identity.sourceDeclaredPins.runtime -ceq '10.0.15') 'Original declarations were lost.'
@@ -109,22 +120,25 @@ $null = [IO.Directory]::CreateDirectory((Join-Path $interrupted 'published'))
 $acquired = Get-VerifiedQualificationPublish $request $root $scratch
 try {
     Assert-CacheTest ($acquired.disposition -ceq 'HIT' -and $acquired.manifestSha256 -ceq (Get-FileHash -LiteralPath $manifest).Hash) 'The same historical source with a docs-only active pin revision did not hit.'
-    $job = Start-Job -ArgumentList $repository, $oldSource, $root, $scratch, $ReportDirectory -ScriptBlock {
-        param($Repository, $Source, $Cache, $Scratch, $Report)
-        $ErrorActionPreference = 'Stop'
-        . (Join-Path $Repository 'scripts/build/QualificationCache.ps1')
-        $artifact = Get-VerifiedQualificationPublish @{ Repository = $Repository; SourceRef = $Source; ToolchainSourceRef = '922cabf'; Configuration = 'Release' } $Cache $Scratch
-        try {
-            $target = Join-Path $Report 'concurrent-copy'
-            $null = Copy-QualifiedPublish $artifact.publishPath $target $artifact.identity.inputs.sourceSha $artifact.identity
-            "$($artifact.disposition):$([IO.File]::ReadAllText((Join-Path $target 'MyWHMS.Web.dll')))"
-        } finally { $artifact.lease.Dispose() }
+    $start = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    foreach ($argument in '-NoProfile', '-File', $PSCommandPath, '-ReportDirectory', $ReportDirectory, '-ConcurrentReader') {
+        $start.ArgumentList.Add($argument)
     }
+    $reader = [Diagnostics.Process]::Start($start)
     try {
-        $null = Wait-Job $job -Timeout 30
-        Assert-CacheTest ($job.State -eq 'Completed') "Concurrent reader did not complete while the first process held its lease: $($job.State)."
-        Assert-CacheTest ((Receive-Job $job) -ceq 'HIT:fixture bytes') 'Concurrent reader saw incomplete or mutated output.'
-    } finally { Remove-Job $job -Force }
+        $stdout = $reader.StandardOutput.ReadToEndAsync()
+        $stderr = $reader.StandardError.ReadToEndAsync()
+        if (!$reader.WaitForExit(20000)) {
+            $reader.Kill($true)
+            throw 'Concurrent reader did not complete while the first process held its lease.'
+        }
+        Assert-CacheTest ($reader.ExitCode -eq 0) "Concurrent reader failed: $($stderr.GetAwaiter().GetResult())"
+        Assert-CacheTest ($stdout.GetAwaiter().GetResult().Trim() -ceq 'HIT:fixture bytes') 'Concurrent reader saw incomplete or mutated output.'
+    } finally { $reader.Dispose() }
     Assert-CacheTest ([IO.Directory]::Exists($interrupted)) 'A cache hit removed an interrupted stage owned by another writer.'
 } finally { $acquired.lease.Dispose() }
 

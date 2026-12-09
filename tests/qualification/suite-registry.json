@@ -23,8 +23,8 @@
     "selected-masterdata-browser": {
       "runner": "tests/masterdata/Invoke-MasterDataAcceptance.ps1",
       "arguments": {},
-      "artifactIds": ["candidate"],
-      "publishManifestIds": ["candidate"]
+      "artifactIds": ["candidate", "warehouse-sql-baseline"],
+      "publishManifestIds": ["candidate", "warehouse-sql-baseline"]
     },
     "release-noop": {
       "runner": "dotnet build",
@@ -57,6 +57,11 @@
       "role": "baseline",
       "configuration": "Release",
       "sourceSha": "1af98abf1d0dd4c6066697f10efdf1e033a1c1c3"
+    },
+    "warehouse-sql-baseline": {
+      "role": "baseline",
+      "configuration": "Release",
+      "sourceSha": "05896fed439755dc45aa844f7d13783eb97f2d9d"
     },
     "historical-runtime-baseline": {
       "role": "baseline",

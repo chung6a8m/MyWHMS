@@ -31,6 +31,10 @@ $commit = @('-c', 'user.name=Qualification Fixture', '-c', 'user.email=fixture@e
     '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m')
 Invoke-FixtureGit ($commit + 'Baseline')
 $baseline = Invoke-FixtureGit @('rev-parse', 'HEAD')
+Write-FixtureFile 'app.txt' 'Warehouse SQL baseline source'
+Invoke-FixtureGit @('add', '--all')
+Invoke-FixtureGit ($commit + 'Warehouse SQL baseline')
+$warehouseBaseline = Invoke-FixtureGit @('rev-parse', 'HEAD')
 
 Write-FixtureFile $driverPath (Get-Content -LiteralPath (Join-Path $root $driverPath) -Raw)
 Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
@@ -81,7 +85,8 @@ function Get-VerifiedQualificationPublish($Request, $CacheRoot, $ScratchRoot, $R
     if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'prepare-failure' -and $Request.SourceRef -cne $Request.ToolchainSourceRef) {
         throw 'Simulated required historical build failure.'
     }
-    if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'full-failure' -and $Request.SourceRef -ceq '1a1a6abf9dd3337051e23cce75d09415ea19b478') {
+    if (($env:WHMS_SELECTED_FIXTURE_MODE -eq 'full-failure' -and $Request.SourceRef -ceq '1a1a6abf9dd3337051e23cce75d09415ea19b478') -or
+        ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'full-warehouse-failure' -and $Request.SourceRef -ceq '05896fed439755dc45aa844f7d13783eb97f2d9d')) {
         throw 'Simulated full-run required historical build failure.'
     }
     $identity = Get-QualificationBuildIdentity $Request
@@ -111,7 +116,8 @@ $null = [IO.Directory]::CreateDirectory($ReportDirectory)
     Set-Content -LiteralPath (Join-Path $ReportDirectory 'runtime-smoke.json')
 '@
 Write-FixtureFile 'tests/masterdata/Invoke-MasterDataAcceptance.ps1' @'
-param($ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, [switch]$WarehouseSecurity, [switch]$Browser,
+param($ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, $BaselineApplicationDirectory, $ExpectedBaselineBuildContext,
+    [switch]$WarehouseSecurity, [switch]$Browser,
     [switch]$ParityCompletion, [long[]]$AdditionalMigration, [switch]$Purchasing, [switch]$Sales, [switch]$Transfers,
     [switch]$Adjustments, [switch]$Counts, [switch]$Returns, [switch]$Reports, [switch]$Attachments, [switch]$Todo)
 if (!$WarehouseSecurity -or !$Browser -or !$ParityCompletion -or $AdditionalMigration.Count -ne 21 -or !$ExpectedBuildContext) {
@@ -121,15 +127,21 @@ if ($env:WHMS_SELECTED_FIXTURE_MODE -like 'full-*' -and
     !($Purchasing -and $Sales -and $Transfers -and $Adjustments -and $Counts -and $Returns -and $Reports -and $Attachments -and $Todo)) {
     throw 'The full runner omitted feature coverage.'
 }
+$baselineManifest = Join-Path (Split-Path -Parent $BaselineApplicationDirectory) 'publish-provenance.json'
+$baselineHead = (Get-Content -LiteralPath $baselineManifest -Raw | ConvertFrom-Json).head
+if ($ExpectedBaselineBuildContext.inputs.sourceSha -cne $baselineHead -or $baselineHead -ceq $ExpectedBuildContext.inputs.sourceSha) {
+    throw 'The Chrome adapter did not receive its declared historical SQL baseline and effective context.'
+}
 $null = [IO.Directory]::CreateDirectory($ReportDirectory)
 $checks = @{}
 foreach ($name in 'baseline', 'fresh', 'upgrade', 'repeat') { $checks[$name] = @{ status = 'passed' } }
 foreach ($name in 'http', 'browser', 'contracts', 'warehouseContracts') { $checks[$name] = 'passed' }
 @{ status = 'passed'; cleanup = 'passed'; inputsMatchHead = $true; head = (git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD)
-    browser = $true; checks = $checks; sqlVersion = 'fixture'
+    browser = $true; checks = $checks; sqlVersion = 'fixture'; baseline = $baselineHead
     publishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $ApplicationDirectory) 'publish-provenance.json')).Hash }
+    baselinePublishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath $baselineManifest).Hash }
 } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ReportDirectory 'master-data-acceptance.json')
-foreach ($file in 'fresh-sql.log', 'fresh-warehouse-sql.log', 'master-data-http.log') {
+foreach ($file in 'baseline-sql.log', 'fresh-sql.log', 'fresh-warehouse-sql.log', 'master-data-http.log') {
     Set-Content -LiteralPath (Join-Path $ReportDirectory $file) -Value $file
 }
 foreach ($file in 'exact-decimal-browser.json', 'master-grid-excel/browser.json', 'profile/browser.json') {
@@ -148,7 +160,7 @@ $publishes = @($ApplicationDirectory, $PreviousApplicationDirectory, $DocumentBa
     $PurchasingBaselineDirectory, $SalesBaselineDirectory, $CommercialBaselineDirectory, $TransferBaselineDirectory,
     $AdjustmentBaselineDirectory, $CountBaselineDirectory, $WarehouseBaselineDirectory, $ReturnBaselineDirectory,
     $ReturnHistoryBaselineDirectory, $CollaborationBaselineDirectory)
-if ($Increment -cne 'WHMS-06A' -or $ExpectedBuildContexts.Count -ne 14 -or
+if ($Increment -cne 'WHMS-06A' -or $ExpectedBuildContexts.Count -lt 14 -or
     @($publishes | Sort-Object -Unique).Count -ne 14 -or @($publishes | Where-Object { ![IO.Directory]::Exists($_) }).Count) {
     throw 'The inventory adapter omitted full-run prerequisites.'
 }
@@ -171,6 +183,7 @@ class RoutingFixture(unittest.TestCase):
 
 $registry = Get-Content -LiteralPath "$PSScriptRoot/suite-registry.json" -Raw | ConvertFrom-Json -AsHashtable
 $registry.artifacts['runtime-baseline'].sourceSha = $baseline
+$registry.artifacts['warehouse-sql-baseline'].sourceSha = $warehouseBaseline
 Write-FixtureFile 'tests/qualification/suite-registry.json' (ConvertTo-Json $registry -Depth 15)
 Invoke-FixtureGit @('add', '--all')
 Invoke-FixtureGit ($commit + 'Candidate')
@@ -212,15 +225,20 @@ function Invoke-FullFixture([string]$Name, [bool]$ExpectFailure) {
     Assert-Test ($env:TEMP -ceq $callerTemp -and $env:TMP -ceq $callerTemp) 'Full qualification leaked TEMP/TMP.'
     $raw = Get-Content -LiteralPath (Join-Path $caseReport 'qualification.json') -Raw | ConvertFrom-Json -AsHashtable
     $sources = @(Get-Content -LiteralPath (Join-Path $cache 'calls.log'))
-    Assert-Test ($sources.Count -eq 14 -and @($sources | Sort-Object -Unique).Count -eq 14 -and $sources[0] -ceq $head) `
-        'The full runner did not request the candidate and all 13 distinct historical sources.'
-    Assert-Test ($raw.checks['http-browser'].status -ceq 'PASS') 'The browser path lost full coverage.'
-    if ($ExpectFailure) {
+    Assert-Test ($sources.Count -eq 15 -and @($sources | Sort-Object -Unique).Count -eq 15 -and $sources[0] -ceq $head -and
+        '05896fed439755dc45aa844f7d13783eb97f2d9d' -cin $sources) 'The full runner omitted the candidate, an inventory baseline, or the warehouse SQL baseline.'
+    if ($Name -ceq 'full-warehouse-failure') {
+        Assert-Test ($raw.status -ne 'PASS' -and $raw.checks['build-warehouse-sql-baseline'].status -ceq 'FAILED' -and
+            $raw.checks.inventory.status -ceq 'PASS' -and $raw.checks['http-browser'].status -ceq 'NOT_VERIFIED') `
+            'Failed warehouse SQL preparation did not block only its dependent browser run.'
+    } elseif ($ExpectFailure) {
+        Assert-Test ($raw.checks['http-browser'].status -ceq 'PASS') 'An unrelated failed inventory baseline blocked browser.'
+
         Assert-Test ($raw.status -ne 'PASS' -and $raw.checks['build-baseline-02c'].status -ceq 'FAILED' -and
             $raw.checks.inventory.status -ceq 'NOT_VERIFIED') 'Failed full-run historical preparation did not block inventory.'
     } else {
-        Assert-Test ($raw.status -ceq 'PASS' -and $raw.checks.inventory.status -ceq 'PASS' -and
-            @(Get-ChildItem -File -LiteralPath (Join-Path $caseReport 'manifests')).Count -eq 14) 'Full-run proof or routed inventory is incomplete.'
+        Assert-Test ($raw.status -ceq 'PASS' -and $raw.checks.inventory.status -ceq 'PASS' -and $raw.checks['http-browser'].status -ceq 'PASS' -and
+            @(Get-ChildItem -File -LiteralPath (Join-Path $caseReport 'manifests')).Count -eq 15) 'Full-run proof or routed inventory is incomplete.'
     }
 }
 
@@ -246,16 +264,22 @@ try {
     Assert-Test ($summary.localStatus -cne 'PASS' -and $summary.executionSummary.passed -eq 0) 'A missing required publish did not block dependent execution.'
     Assert-Test (!(Test-Path -LiteralPath (Join-Path $scratchRoot 'owned'))) 'Failure cleanup left owned files.'
 
-    $plan.suites += @{ id = 'selected-masterdata-browser'; evidenceIds = @('browser'); arguments = @{}; artifactIds = @('candidate') }
+    $plan.suites += @{ id = 'selected-masterdata-browser'; evidenceIds = @('browser'); arguments = @{}
+        artifactIds = @('candidate', 'warehouse-sql-baseline') }
     $plan.evidence += @{ id = 'browser'; disposition = 'EXECUTE'; gateIds = @('DEV02-B01'); suiteId = 'selected-masterdata-browser'
         receiptPath = 'browser.json'; rationale = 'Whole second synthetic adapter.' }
+    $missingWarehouse = Invoke-Case 'missing-warehouse-baseline' "Missing required artifact 'warehouse-sql-baseline'"
+    Assert-Test (!(Test-Path -LiteralPath $missingWarehouse.cache)) 'A plan missing the warehouse prerequisite started preparation.'
+    $plan.artifacts += @{ id = 'warehouse-sql-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $warehouseBaseline }
     $both = Invoke-Case 'both-suites' ''
     $summary = Get-Content -LiteralPath "$($both.directory)/requalification.json" -Raw | ConvertFrom-Json
     $actualSources = @(Get-Content -LiteralPath "$($both.cache)/calls.log")
-    Assert-Test ($summary.executionSummary.passed -eq 2 -and $actualSources.Count -eq 2) 'Two selected suites did not share a single preparation for the candidate.'
+    Assert-Test ($summary.executionSummary.passed -eq 2 -and $actualSources.Count -eq 3 -and $warehouseBaseline -cin $actualSources) `
+        'Two selected suites did not share a single candidate or include the declared warehouse SQL baseline.'
 
     Invoke-FullFixture 'full-success' $false
     Invoke-FullFixture 'full-failure' $true
+    Invoke-FullFixture 'full-warehouse-failure' $true
 
     $locked = Invoke-Case 'cleanup-failure' 'failed or unverified'
     Assert-Test (Test-Path -LiteralPath (Join-Path $scratchRoot 'owned')) 'Simulated locked scratch was not retained.'

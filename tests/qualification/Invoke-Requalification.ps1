@@ -38,7 +38,7 @@ $browserRunner = 'tests/masterdata/Invoke-MasterDataAcceptance.ps1'
 $adapters = @{
     'selected-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'runtime-baseline') }
     'selected-historical-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'historical-runtime-baseline') }
-    'selected-masterdata-browser' = @{ runner = $browserRunner; artifacts = @('candidate') }
+    'selected-masterdata-browser' = @{ runner = $browserRunner; artifacts = @('candidate', 'warehouse-sql-baseline') }
 }
 foreach ($suite in $selection.suites.Values) {
     $adapter = $adapters[$suite.id]
@@ -109,16 +109,20 @@ function Invoke-SelectedRuntimePair($Suite, [string]$SuiteReport, [string]$Log, 
 
 function Invoke-SelectedMasterDataBrowser([string]$SuiteReport, [string]$Log, $Logs, $Commands) {
     $artifact = $prepared['candidate']
+    $baseline = $prepared['warehouse-sql-baseline']
+    $baselineHead = $selection.artifacts['warehouse-sql-baseline'].sourceSha
     $migrations = @(3..23 | ForEach-Object { [long](20261207000000 + $_ * 10000) })
-    $Commands.Add("$browserRunner -WarehouseSecurity -Browser -ParityCompletion -AdditionalMigration $($migrations -join ',') -ApplicationDirectory <verified:candidate> -ReportDirectory <raw:masterdata> -ExpectedBuildContext $($artifact.identity.key)")
+    $Commands.Add("$browserRunner -WarehouseSecurity -Browser -ParityCompletion -AdditionalMigration $($migrations -join ',') -ApplicationDirectory <verified:candidate> -ExpectedBuildContext $($artifact.identity.key) -BaselineApplicationDirectory <verified:warehouse-sql-baseline> -ExpectedBaselineBuildContext $($baseline.identity.key) -ReportDirectory <raw:masterdata>")
     $destination = Join-Path $SuiteReport 'masterdata'
     & (Join-Path $repository $browserRunner) -WarehouseSecurity -Browser -ParityCompletion -AdditionalMigration $migrations `
-        -ApplicationDirectory $artifact.publishPath -ExpectedBuildContext $artifact.identity -ReportDirectory $destination *>> $Log
+        -ApplicationDirectory $artifact.publishPath -ExpectedBuildContext $artifact.identity `
+        -BaselineApplicationDirectory $baseline.publishPath -ExpectedBaselineBuildContext $baseline.identity -ReportDirectory $destination *>> $Log
     $path = Join-Path $destination 'master-data-acceptance.json'
     $raw = Read-SelectedRawReceipt $path
     $Logs.Add((Get-SelectedRawReference $path))
     if ($raw.status -cne 'passed' -or $raw.cleanup -cne 'passed' -or $raw.head -cne $head -or !$raw.browser -or
-        $raw.publishProvenance.manifestSha256 -cne $artifact.manifestSha256 -or !$raw.inputsMatchHead) {
+        $raw.publishProvenance.manifestSha256 -cne $artifact.manifestSha256 -or !$raw.inputsMatchHead -or
+        $raw.baseline -cne $baselineHead -or $raw.baselinePublishProvenance.manifestSha256 -cne $baseline.manifestSha256) {
         throw 'The master-data SQL, HTTP and browser receipt is incomplete.'
     }
     $checks = @('baseline', 'fresh', 'upgrade', 'repeat', 'http', 'browser', 'contracts', 'warehouseContracts')
@@ -127,7 +131,7 @@ function Invoke-SelectedMasterDataBrowser([string]$SuiteReport, [string]$Log, $L
         if ($state -cne 'passed' -and $state.status -cne 'passed') { throw "Required master-data check '$name' did not pass." }
     }
     Assert-SelectedEnvironment @{ dotnetSdk = $raw.sdk; sqlVersion = $raw.sqlVersion; node = $raw.node; npm = $raw.npm } @('dotnetSdk', 'sqlVersion', 'node', 'npm')
-    foreach ($file in @('fresh-sql.log', 'fresh-warehouse-sql.log', 'master-data-http.log')) {
+    foreach ($file in @('baseline-sql.log', 'fresh-sql.log', 'fresh-warehouse-sql.log', 'master-data-http.log')) {
         $Logs.Add((Get-SelectedRawReference (Join-Path $destination $file)))
     }
     $passed = $checks.Count

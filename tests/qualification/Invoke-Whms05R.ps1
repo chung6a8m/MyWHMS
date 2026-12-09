@@ -87,6 +87,10 @@ try {
     $qualification = [ordered]@{}
     $qualification[$candidate] = $head
     foreach ($entry in $baselineHeads.GetEnumerator()) { $qualification[$entry.Key] = $entry.Value }
+    $inventoryArtifactNames = @($qualification.Keys)
+    $warehouseBaselineName = 'warehouse-sql-baseline'
+    $warehouseBaselineHead = '05896fed439755dc45aa844f7d13783eb97f2d9d'
+    $qualification[$warehouseBaselineName] = $warehouseBaselineHead
     foreach ($entry in $qualification.GetEnumerator()) {
         Invoke-QualificationCheck "build-$($entry.Key)" { Get-QualifiedBuild $entry.Key $entry.Value }
     }
@@ -111,11 +115,11 @@ try {
         CollaborationBaselineDirectory = $qualifiedPublishes['whms-05c'].publishPath
         ReportDirectory = Join-Path $report 'inventory'
     }
-    if (@($qualification.Keys | Where-Object { $receipt.checks["build-$_"].status -ne 'PASS' }).Count -eq 0) {
+    if (@($inventoryArtifactNames | Where-Object { $receipt.checks["build-$_"].status -ne 'PASS' }).Count -eq 0) {
         Invoke-QualificationCheck inventory { & ./tests/inventory-core/Invoke-InventoryAcceptance.ps1 -Increment $Increment @inventoryInputs }
     } else { $receipt.checks.inventory = @{ status = 'NOT_VERIFIED'; reason = 'A required qualified build failed.' } }
 
-    if ($receipt.checks["build-$candidate"].status -eq 'PASS') {
+    if ($receipt.checks["build-$candidate"].status -eq 'PASS' -and $receipt.checks["build-$warehouseBaselineName"].status -eq 'PASS') {
         $completeParity = $Increment -eq 'WHMS-06A'
         $lastMigration = if ($completeParity) { 23 } else { 22 }
         $migrations = @(3..$lastMigration | ForEach-Object { [long](20261207000000 + $_ * 10000) })
@@ -124,9 +128,10 @@ try {
                 -Adjustments -Counts -Returns -Reports -Attachments -Todo -AdditionalMigration $migrations `
                 -ParityCompletion:$completeParity `
                 -ApplicationDirectory $candidateApplication -ExpectedBuildContext $effectiveContexts[$head] `
-                -ReportDirectory (Join-Path $report 'http-browser')
+                -BaselineApplicationDirectory $qualifiedPublishes[$warehouseBaselineName].publishPath `
+                -ExpectedBaselineBuildContext $effectiveContexts[$warehouseBaselineHead] -ReportDirectory (Join-Path $report 'http-browser')
         }
-    } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate qualified build failed.' } }
+    } else { $receipt.checks['http-browser'] = @{ status = 'NOT_VERIFIED'; reason = 'The candidate or warehouse SQL baseline build failed.' } }
 
     Invoke-QualificationCheck foundation { & ./tests/foundation/Invoke-FoundationPractice.ps1 -ReportDirectory (Join-Path $report 'foundation') }
     Invoke-QualificationCheck foundation-cleanup { & ./tests/foundation/Test-FoundationCleanup.ps1 }

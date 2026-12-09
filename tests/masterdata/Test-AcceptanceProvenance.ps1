@@ -123,6 +123,24 @@ try {
     }
     Write-Host 'Clean publish verified and copied.'
 
+    $warehouseContext = New-TestQualificationContext '05896fed439755dc45aa844f7d13783eb97f2d9d' $pins
+    $wrongBaselineReport = Join-Path $scratch 'rejected-warehouse-baseline'
+    Assert-Rejected 'wrong-warehouse-baseline-source' 'Publish provenance HEAD mismatch' {
+        & $acceptance -WarehouseSecurity -ApplicationDirectory $sample -ExpectedBuildContext $fixtureContext `
+            -BaselineApplicationDirectory $sample -ExpectedBaselineBuildContext $warehouseContext -ReportDirectory $wrongBaselineReport
+    }
+    $ordinaryBaselineReport = Join-Path $scratch 'rejected-ordinary-baseline'
+    Assert-Rejected 'wrong-ordinary-baseline-source' 'Expected 33a68093f378f78f305023c89fa421d115cd26ac' {
+        & $acceptance -BaselineOnly -BaselineApplicationDirectory $sample -ExpectedBaselineBuildContext $fixtureContext `
+            -ReportDirectory $ordinaryBaselineReport
+    }
+    foreach ($reportDirectory in $wrongBaselineReport, $ordinaryBaselineReport) {
+        $baselineReceipt = Get-Content -LiteralPath (Join-Path $reportDirectory 'master-data-acceptance.json') -Raw | ConvertFrom-Json
+        if ($baselineReceipt.status -cne 'failed' -or $baselineReceipt.sdk -or $baselineReceipt.sqlVersion -or $baselineReceipt.checks.PSObject.Properties.Name) {
+            throw 'Invalid SQL baseline publish did not fail before SQL setup.'
+        }
+    }
+
     Set-Content -LiteralPath $module -Value 'export const id = "different";'
     Assert-AcceptanceRejected 'mixed-esm' 'Publish fingerprint mismatch'
     Set-Content -LiteralPath $module -Value 'export const id = "original";'
