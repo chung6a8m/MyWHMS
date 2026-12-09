@@ -78,7 +78,7 @@ function Get-TestConnection([string]$Database) {
     "Server=$sqlServer;Database=$Database;Integrated Security=true;Encrypt=false"
 }
 
-function Invoke-Migration([string]$Directory, [string]$Database) {
+function Invoke-Migration([string]$Directory, [string]$Database, [string]$Stage) {
     $start = [Diagnostics.ProcessStartInfo]::new('dotnet')
     $start.WorkingDirectory = $Directory
     $start.UseShellExecute = $false
@@ -100,12 +100,19 @@ function Invoke-Migration([string]$Directory, [string]$Database) {
 
     $process = [Diagnostics.Process]::Start($start)
     try {
-        $stdout = $process.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null)
-        $stderr = $process.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
-        if (!$process.WaitForExit(90000)) { throw "Migration timed out for $Database." }
-        $null = $stdout.GetAwaiter().GetResult()
-        $null = $stderr.GetAwaiter().GetResult()
-        if ($process.ExitCode -ne 0) { throw "Migration failed for $Database (exit $($process.ExitCode))." }
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        $completed = $process.WaitForExit(90000)
+        if (!$completed) {
+            $process.Kill($true)
+            $process.WaitForExit()
+        }
+        $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath (Join-Path $report "$Stage-migration.stdout.log")
+        $stderr.GetAwaiter().GetResult() | Set-Content -LiteralPath (Join-Path $report "$Stage-migration.stderr.log")
+        if (!$completed) { throw "Migration timed out for $Database. See the $Stage migration logs." }
+        if ($process.ExitCode -ne 0) {
+            throw "Migration failed for $Database (exit $($process.ExitCode)). See the $Stage migration logs."
+        }
     } finally {
         if (!$process.HasExited) { $process.Kill($true); $process.WaitForExit() }
         $process.Dispose()
@@ -210,7 +217,7 @@ try {
     $receipt.sqlVersion = Read-Database 'master' "SELECT CONVERT(varchar(32), SERVERPROPERTY('ProductVersion'));"
 
     $baselineApp = Join-Path $baselineRoot 'src/MyWHMS.Web/bin/Release/net10.0'
-    Invoke-Migration $baselineApp $upgradeDb
+    Invoke-Migration $baselineApp $upgradeDb baseline
     $baselineVersions = @(Read-Database $upgradeDb 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
     if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid baseline migration history.' }
     $negative = & sqlcmd @sqlArgs -d $upgradeDb -i $activeOracle 2>&1
@@ -230,7 +237,7 @@ try {
         if ($WarehouseSecurity) {
             $null = Read-Database $upgradeDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01C upgrade warehouse');"
         }
-        Invoke-Migration $app $upgradeDb
+        Invoke-Migration $app $upgradeDb upgrade
         Test-Schema $upgradeDb 'upgrade'
         if ((Read-Database $upgradeDb "SELECT COUNT(*) FROM dbo.Languages WHERE LanguageId = N'zz-01b' AND LanguageName = N'WHMS-01B upgrade sentinel';") -cne '1') {
             throw 'The upgrade lost the baseline sentinel.'
@@ -247,7 +254,7 @@ try {
             $receipt.checks.upgrade.profileAccount = 'preserved'
         }
 
-        Invoke-Migration $app $freshDb
+        Invoke-Migration $app $freshDb fresh
         Test-Schema $freshDb 'fresh'
         $null = Read-Database $freshDb "INSERT INTO dbo.Warehouse (Name) VALUES (N'WHMS-01B repeat sentinel');"
         if ($ParityCompletion) {
@@ -256,7 +263,7 @@ INSERT dbo.PersonalProfile (UserId, FirstName, LastName, CompanyLabel)
 SELECT UserId, N'Existing', N'Profile', N'Repeat sentinel' FROM dbo.Users WHERE Username = N'admin';
 '@
         }
-        Invoke-Migration $app $freshDb
+        Invoke-Migration $app $freshDb repeat
         Test-Schema $freshDb 'repeat'
         if ((Read-Database $freshDb "SELECT COUNT(*) FROM dbo.Warehouse WHERE Name = N'WHMS-01B repeat sentinel';") -cne '1') {
             throw 'Repeated migration lost or duplicated the warehouse sentinel.'
