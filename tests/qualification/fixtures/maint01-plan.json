@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Worked impact fixture from WHMS-MAINT-01-CLOSEOUT.md. The table records prior dispositions; this fixture does not contain or verify the historical receipts.",
+  "testedSha": "7b9c53dbc88338d3a964f0567f9044978a9d1cd8",
+  "candidateSha": "7de5454f9e2b3f513945d3224264dc0717c3089c",
+  "mergeSha": "1af98abf1d0dd4c6066697f10efdf1e033a1c1c3",
+  "tree": "837209e1ecf8c0f6e277c98e3b32c38edd3a6677",
+  "changes": [
+    { "path": "docs/acceptance/WHMS-MAINT-01.md", "status": "M", "category": "documentation", "rationale": "Review the acceptance and evidence descriptions.", "affectedEvidenceIds": ["documentation-provenance"] },
+    { "path": "scripts/build/ToolchainPins.ps1", "status": "M", "category": "toolchain", "rationale": "Re-execute affected pin guards and build, publish, runtime and DEV checks using them.", "affectedEvidenceIds": ["guard", "build-publish", "runtime", "dev-release", "dev-filesystem"] },
+    { "path": "tests/dev/Test-DevCrossVersionFilesystem.ps1", "status": "A", "category": "harness", "rationale": "Execute the added cross-version filesystem journey and preserve the actual recovery evidence.", "affectedEvidenceIds": ["dev-filesystem"] },
+    { "path": "tests/foundation/Test-ToolchainPins.ps1", "status": "M", "category": "harness", "rationale": "Execute changed guard cases on the final candidate.", "affectedEvidenceIds": ["guard"] }
+  ],
+  "finalAffectedChecks": ["guard", "build-publish", "runtime", "dev-release", "dev-filesystem", "documentation-provenance"],
+  "reused": [
+    {
+      "caseId": "MAINT-04",
+      "originalGroups": 22,
+      "status": "NOT_VERIFIED",
+      "archiveRehashed": false,
+      "archiveSha256": "c81f9b74da14b2a7bfc99baec0832ebf9fa1993f168e17ca585b373d9a0e0e5e",
+      "rationale": "The reviewed remediation did not change application, migration, authorization, business or browser/oracle inputs. Original business qualification was Owner-accepted with the documented same-fingerprint HTTP/Chrome retry.",
+      "inspectionLimit": "Current fixture uses committed Git data and case mapping. The external archive, excluded SQL backups and binaries were not inspected by this fixture."
+    },
+    {
+      "caseId": "MAINT-05-unaffected-DEV",
+      "originalCounts": { "lifecycleCycles": 10, "offlineCases": 3, "mandatoryFaultCases": 12 },
+      "status": "NOT_VERIFIED",
+      "archiveRehashed": false,
+      "archiveSha256": "c81f9b74da14b2a7bfc99baec0832ebf9fa1993f168e17ca585b373d9a0e0e5e",
+      "rationale": "The affected release and filesystem journey ran separately. The original lifecycle, offline and mandatory fault cases remained applicable to unchanged behavior within the historically accepted scope.",
+      "inspectionLimit": "Current fixture did not open external laptop archives or run the DEV workspace."
+    }
+  ]
+}
