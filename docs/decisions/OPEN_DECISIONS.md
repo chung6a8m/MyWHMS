@@ -18,3 +18,7 @@ Not approved by implication. Resolve before the dependent implementation; use a 
 | Q-12 | **APPROVED — B, Cumulative Line Allocation (2026-12-07).** No short-close true-up. Reverse receipts newest-effective-first for each PO line with all Q-10 guards retained. [Owner decision](OWNER_DECISIONS.md#whms-03a-purchase-receipt-allocation-approved-2026-12-07) · [Decision record](Q-12-PURCHASE-RECEIPT-ROUNDING.md) · [03A LOCAL VERIFIED](../acceptance/WHMS-03A.md) | 03A |
 
 See the [parity register](../porting/FEATURE_PARITY_MATRIX.md#decision-boundaries-from-the-source) for evidence supporting the WHMS-01A disposition. Remaining decisions require owner approval before their dependent features.
+
+## DEV-02 decision boundary — 2026-12-09
+
+[OWN-WHMS-DEV02-01](DEV-02-SINGLE-TOOLCHAIN.md) is **APPROVED**: one current exact .NET 10 toolchain for preproduction builds, including selected historical-source rebuilds with explicit provenance. Historical per-source SDK/runtime preservation is no longer an open requirement for DEV-02. Implementation, cache-format transition and actual trial recovery verification remain planned work, not an unresolved Owner policy or an accepted test result. Production deployment/recovery compatibility remains subject to Q-11 and the actual WHMS-06B qualification set.

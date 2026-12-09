@@ -4,7 +4,7 @@ G-VENDOR is **LOCAL_VERIFIED** at WHMS-00A `17472db` and its direct WHMS-00B chi
 
 G-BOOT has main-verified WHMS-00C acceptance below. G-VENDOR regression was also verified on Windows and Ubuntu at `e167784` under the local-only reference policy. WHMS-00B has separate local build, login and SQL migration evidence. The scoped increments below supply local G-MIG, G-UOM, G-I18N and G-SEC evidence. Warehouse workflow and business parity acceptance through WHMS-06A is recorded below on the Owner-approved local qualification basis. Production deployment remains subject to WHMS-06B and G-DEPLOY.
 
-For each increment append: gate/test ID; expected; actual; result; final SHA; run URL; raw evidence path; environment/tool versions; reviewer; remaining limitations. Mark N/A only with reason, not to conceal missing evidence. Main verification and owner acceptance tracked separately.
+For each increment append: gate/test ID; expected; actual; result; final candidate SHA; actual tested SHA for each execution or reused evidence source; run URL; raw evidence path and hashes; environment/tool versions; impact/delta justification; reviewer; remaining limitations. Distinguish candidate executions from inherited evidence under [Impact-based Incremental Requalification](../engineering/INCREMENTAL_REQUALIFICATION.md); keep original receipts unchanged. Mark N/A only with reason, not to conceal missing evidence. Main verification and owner acceptance are tracked separately.
 
 ## WHMS-00C
 
@@ -123,6 +123,12 @@ Scoped G-VENDOR, G-BOOT, G-MIG, G-SEC, G-QTY, G-VAL, G-RES, G-NEG, G-IDEMP, G-TX
 **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-09.** [PR #29](https://github.com/chung6a8m/MyWHMS/pull/29) merged at `1af98abf1d0dd4c6066697f10efdf1e033a1c1c3`; identical Git tree verified against final reviewed HEAD `7de5454f9e2b3f513945d3224264dc0717c3089c`. MAINT-01–06 PASS on the Owner-accepted incremental evidence basis; both P2 findings FIXED in [independent review round 2](https://github.com/chung6a8m/MyWHMS/pull/29#pullrequestreview-6259099382). PR CI 4/4 PASS; Main CI PASS (4/4 hosted jobs at merge commit).
 
 MAINT-01/02/03/06 and targeted MAINT-05 executed on final HEAD; MAINT-04 and unaffected DEV lifecycle/offline/fault receipts reused by tested SHA `7b9c53dbc88338d3a964f0567f9044978a9d1cd8`, not relabeled as final-HEAD executions. 22/22 guard cases, four host checks, 567 publish entries, 37 local and each hosted runtime assertions, 28 fresh/repeat/upgrade migrations, nonempty filesystem cross-version backup/restore/forward update and independent SQL reconciliation. Both laptop archive digests and 2,693 + 117 payload entries independently rehashed in prior reviews. No independent runtime rerun, excluded publish/backup binary verification or original CI ZIP rehash. No additional full WHMS-06A run by Owner request. [Acceptance](WHMS-MAINT-01.md) · [Closeout](evidence/WHMS-MAINT-01-CLOSEOUT.md) · [Evidence index](evidence/WHMS-MAINT-01-EVIDENCE.md). Prior gate dispositions unchanged; G-DEPLOY **NOT_VERIFIED**.
+
+## WHMS-DEV-02 — Efficient local build and incremental requalification
+
+**POLICY AND PLANNING DOCUMENTED — 2026-12-09; IMPLEMENTATION PLANNED.** [OWN-WHMS-DEV02-01](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) approves one current exact .NET 10 toolchain for preproduction candidate and selected historical-source builds. Shared guidance now describes the accepted incremental evidence method. [Engineering contract](../engineering/WHMS-DEV-02.md) · [20 planned acceptance cases](WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](../superpowers/plans/2026-12-09-whms-dev-02.md).
+
+DEV-02A/B/C and every DEV02-A01–A06, DEV02-B01–B08 and DEV02-C01–C06 case are **NOT_VERIFIED** pending implementation and actual evidence. **G-DEV-EFFICIENCY: NOT_VERIFIED.** No cache migration, runtime change, cleanup, build/test speedup or new SQL/recovery result is claimed by this documentation commit. Historical accepted evidence and gate dispositions remain unchanged. G-DEPLOY remains **NOT_VERIFIED**.
 
 ## WHMS-06B — Linux production readiness and restore drill
 

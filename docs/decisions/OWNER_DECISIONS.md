@@ -1,4 +1,4 @@
-# Owner decisions — approved 2026-12-06
+# Owner decisions — initial approval 2026-12-06
 
 These decisions were explicitly selected by the owner in the architecture interview. Detailed implementation defaults elsewhere remain proposals until validated; changes to approved scope require owner approval.
 
@@ -32,6 +32,7 @@ These decisions were explicitly selected by the owner in the architecture interv
 | OWN-WHMS-11.4 | B — Evidence-based incremental closeout |
 | OWN-WHMS-11.5 | B — Linux native |
 | OWN-WHMS-11.6 | A — Application-first |
+| OWN-WHMS-DEV02-01 | One current exact .NET 10 toolchain for preproduction candidate and selected historical-source builds; approved 2026-12-09 |
 
 Original requirements: primary repo chung6a8m/MyWHMS; committed read-only upstream references; bootstrap exactly Serene.Templates 10.12.1 using dotnet CLI, root MyWHMS.slnx and src/MyWHMS.Web; native Serenity patterns; reusable Codex skills. The selected enhancements (reservation, costing, scope, UOM, localization, configurable negative stock) are explicitly in scope even if absent upstream. No tenant isolation, external accounting or legacy data migration.
 
@@ -110,3 +111,11 @@ Todo lists and their items are private to the signed-in account that owns them. 
 The Owner selected all 12 Q-11 options: 11.1 A — Single VPS / Colocated; 11.2 B — Modern LTS Baseline; 11.3 D — Application budget-first; 11.4 B — Versioned Releases + Atomic Switch; 11.5 B — Caddy + Automatic HTTPS; 11.6 B — Native Hardened; 11.7 B — Balanced Business Recovery; 11.8 B — Balanced Offsite Backup; 11.9 B — Controlled Maintenance & Compatibility-aware Rollback; 11.10 B — Lightweight Proactive Monitoring; 11.11 B — Resource-aware Security / Optional Antivirus; 11.12 B — Hybrid Evidence-based Qualification.
 
 [Q-11 ADR](Q-11-PRODUCTION-READINESS.md) is authoritative for the selected policies, recovery objectives, resource budget and open environment inputs. The Owner authorized this design documentation commit. No implementation PR merge, infrastructure procurement, live deployment or go-live is authorized by implication. G-DEPLOY remains NOT_VERIFIED.
+
+## WHMS-DEV-02 local development efficiency approved 2026-12-09
+
+The Owner authorized synchronization of the shared testing, development and agent guidance with the Impact-based Incremental Requalification already accepted in [WHMS-MAINT-01](../acceptance/evidence/WHMS-MAINT-01-CLOSEOUT.md), and creation/commit of the DEV-02 engineering documents and roadmap. Affected checks run on the candidate; unaffected evidence may contribute to the aggregate acceptance record only with a reviewed complete delta and appropriate provenance, preserving its original tested SHA and limitations. This is not a standing waiver of applicable gates or required CI.
+
+**OWN-WHMS-DEV02-01.** DEV-02 need not retain each historical source's own SDK/runtime. The preproduction `net10.0` workflow uses one current approved exact toolchain, initially SDK 10.0.405 and both shared frameworks 10.0.16, with roll-forward disabled. Selected historical sources may be rebuilt through an explicit, recorded pin overlay; original source and evidence identities remain intact. Cache identity and trial recovery must account for the effective toolchain, and incompatible existing binaries cannot be relabeled or patched in place. See the [decision, alternatives and transition requirements](DEV-02-SINGLE-TOOLCHAIN.md).
+
+This supersedes MAINT-01's historical-toolchain retention as a forward development support requirement. It preserves MAINT-01's actual accepted executions and the WHMS-06B production qualification boundary. [DEV-02A/B/C](../roadmap/WHMS-DEV-02-ROADMAP.md) implementation is PLANNED and G-DEV-EFFICIENCY is NOT_VERIFIED. Documentation approval is not implementation acceptance or automatic merge authorization.

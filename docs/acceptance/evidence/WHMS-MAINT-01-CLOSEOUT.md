@@ -2,6 +2,8 @@
 
 **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-09.** MAINT-01 through MAINT-06 accepted on the incremental evidence basis. Main CI is tracked separately below; G-DEPLOY remains NOT_VERIFIED.
 
+**Subsequent policy note, 2026-12-09:** [OWN-WHMS-DEV02-01](../../decisions/DEV-02-SINGLE-TOOLCHAIN.md) removes historical per-source toolchain retention as a standing preproduction DEV-02 requirement. The versions and retained-toolchain statements below describe this accepted historical run and remain unchanged as evidence. Future rebuilt artifacts use explicit effective-toolchain provenance; existing scripts await DEV-02 implementation. The accepted evidence-reuse method is now described in the [shared requalification contract](../../engineering/INCREMENTAL_REQUALIFICATION.md).
+
 ## Authorization and Git provenance
 
 - [PR #29](https://github.com/chung6a8m/MyWHMS/pull/29), base `4dfd1d1f0932cdaaf45a4965bfc5cf0ff893708e`.

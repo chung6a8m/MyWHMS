@@ -1,0 +1,42 @@
+# WHMS-DEV-02 — Single current .NET 10 toolchain
+
+**Decision: OWN-WHMS-DEV02-01 — APPROVED, 2026-12-09.** The Owner explicitly decided that DEV-02 does not need to preserve the SDK/runtime of every historical source: MyWHMS targets `net10.0` and has not completed WHMS-06B product/production readiness. This record implements that instruction. Approval of the policy and documentation is distinct from implementation or qualification of the planned tooling.
+
+## Context and authority
+
+[WHMS-MAINT-01](../acceptance/WHMS-MAINT-01.md) qualified exact SDK/runtime checks against the selected source and retained earlier toolchains for historical baseline builds and trial recovery. Its [accepted closeout](../acceptance/evidence/WHMS-MAINT-01-CLOSEOUT.md) remains a factual record of those executions. The Owner now removes **historical per-source toolchain preservation** as a forward requirement for DEV-02's preproduction workflow. This decision does not reverse the accepted results or remove exact-version verification.
+
+The implementation baseline examined for this design is `922cabfcf8eb6332866d93d8cf0ee735386fa447`. At that revision, [ToolchainPins.ps1](../../scripts/build/ToolchainPins.ps1), [Invoke-BuildSmoke.ps1](../../scripts/build/Invoke-BuildSmoke.ps1) and [DevRuntime.ps1](../../scripts/dev/DevRuntime.ps1) still read selected-source pins; trial startup and recovery still use retained release metadata. The documentation change does not make those scripts support the new workflow.
+
+## Approved policy
+
+1. **Use one active, exact toolchain for the preproduction `net10.0` workflow.** Candidate builds and selected historical-source rebuilds use the current approved SDK and shared-framework pair. At this decision the pins are SDK **10.0.405**, `Microsoft.NETCore.App` **10.0.16** and `Microsoft.AspNetCore.App` **10.0.16**, with SDK and runtime roll-forward disabled and no previews. A future servicing change updates the active pins through the existing controlled-upgrade process; “current” does not mean the newest version installed on a machine. Node/npm and dependency locks retain their own exact controls.
+2. **Separate original source from effective build inputs.** Preserve the historical Git SHA/tree and declared pins. Prepare an isolated source export and an explicit, deterministic overlay for SDK/shared-framework pin values only. Record the active policy revision, original declarations, exact overlay/diff and hash, effective input hash, actual toolchain and output inventory. Validate allowed edits before building. Never rewrite historical commits, source evidence, vendor references, an existing publish's runtimeconfig or its manifest to make it appear compatible. A non-`net10.0` source, an unrecognized pin layout or a source that cannot build with the active toolchain is a scoped blocker; any further source adaptation needs a separately reviewed impact plan.
+3. **Key artifacts by the effective build, not source SHA alone.** Cache identity includes the original source identity, effective toolchain, overlay and relevant inputs, build/harness content, configuration and platform/architecture/RID as applicable. The active pin-source commit is recorded for provenance; a later documentation-only pin-source revision must not invalidate an unchanged historical artifact when all effective pin values and build inputs are identical. Retain the artifact's actual build provenance and record its applicability to the current plan separately. A cache hit requires the expected effective context and complete file-inventory verification. An old-runtime binary or a legacy manifest without enough provenance cannot become a current-toolchain hit by relabeling it. Rebuild selected entries under the new contract; retain original receipts as historical evidence.
+4. **Keep strict checks of what actually executes.** Verify the selected SDK, both installed shared frameworks, build/publish runtime configuration and the observed runtime/frameworks when the relevant fixture executes. Preserve exact pins, disabled roll-forward, clean inputs, locked dependencies and full inventory checks. The change concerns which approved toolchain builds a historical source; it does not permit silent fallback, bypassing guards or accepting “any .NET 10”.
+5. **Preserve evidence and recovery independently of disposable build artifacts.** [Impact-based Incremental Requalification](../engineering/INCREMENTAL_REQUALIFICATION.md) may reuse unaffected accepted evidence with its original tested SHA, hashes, environment and limitations. Such reuse is not permission to execute an incompatible cached binary. A historical source rebuilt now produces a new receipt with both its original source identity and current effective build identity.
+6. **Move trial recovery through an explicit, verified transition.** Inventory retained releases, backups, schema compatibility and their references before changing the workflow. Where needed, prepare a new release from the corresponding historical source under the active toolchain, assign a new release ID, and record an explicit recovery compatibility mapping to the original release/backup without rewriting the original manifests. Prove an actual isolated restore, SQL reconciliation and upload-byte preservation before that replacement is offered for recovery. If it cannot be proven, report the affected recovery point as blocked and preserve it for resolution. Do not automatically reset/reseed a workspace, delete backups/data, remove an active or referenced release, or uninstall toolchains. Keeping an old installation during this transition is an operational choice, not an ongoing DEV-02 support requirement.
+7. **Keep the WHMS-06B boundary explicit.** Current-toolchain execution of an older source/schema can prove the tested source/data recovery path. It does not prove execution on its original runtime or qualify production cross-runtime rollback. WHMS-06B must qualify the actual deployment and recovery set selected for production. This decision neither mandates a future multi-runtime matrix nor waives Q-11, native target-host evidence, offsite restore, RPO/RTO or G-DEPLOY.
+
+## Alternatives and consequences
+
+| Option | Disposition and consequence |
+|---|---|
+| Preserve every historical source's original SDK/runtime in the development cache | Superseded for the pre-WHMS-06B workflow by this Owner decision; unnecessary as a standing DEV-02 requirement. |
+| One current exact toolchain, explicit historical-source rebuild and provenance | Selected. Reduces toolchain variants while preserving source identity and making newly built artifacts distinguishable from accepted historical evidence. |
+| Allow automatic roll-forward or patch old binaries/manifests in place | Rejected. It would obscure effective execution inputs and weaken the existing qualification boundary. |
+| Delete old evidence, releases or backups to save disk | Outside this decision. Recovery references and accepted evidence remain protected; only reviewed, reproducible cache/scratch candidates are eligible for bounded cleanup. |
+
+Some selected historical sources may need a new build; cache reuse cannot eliminate every restore, generation, compilation or SQL fixture. No speedup, peak-disk figure or successful compatibility test is claimed by this ADR. DEV-02 measures comparable workloads and records failures as well as improvements.
+
+## Delivery and status
+
+| Item | Status at this documentation change |
+|---|---|
+| Owner policy and shared requalification guidance | Approved policy recorded; historical evidence unchanged |
+| DEV-02A: impact plan, aggregate receipt and resource baseline tooling | PLANNED; acceptance cases NOT_VERIFIED |
+| DEV-02B: selected execution, effective-toolchain cache and trial recovery transition | PLANNED; existing runners still implement the earlier source-pin behavior |
+| DEV-02C: measured dependency/code-generation/build reuse | PLANNED; no performance result claimed |
+| WHMS-06B / G-DEPLOY | Implementation PLANNED / NOT_VERIFIED; existing requirements unchanged |
+
+The [engineering contract](../engineering/WHMS-DEV-02.md), [acceptance cases](../acceptance/WHMS-DEV-02.md), [roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) and [implementation plan](../superpowers/plans/2026-12-09-whms-dev-02.md) define delivery. Use independent PRs and the normal evidence/review/Owner-closeout workflow. This documentation authorization is not automatic authorization to merge implementation PRs or activate production.
