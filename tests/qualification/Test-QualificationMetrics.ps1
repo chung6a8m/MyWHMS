@@ -1,0 +1,133 @@
+#requires -Version 7.0
+[CmdletBinding()]
+param(
+    [string]$ReportDirectory = (Join-Path ([IO.Path]::GetTempPath()) "whms-dev02a-metrics-test-$([guid]::NewGuid().ToString('N'))")
+)
+
+$ErrorActionPreference = 'Stop'
+$repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$createdReportDirectory = New-Item -ItemType Directory -Path $ReportDirectory
+$ReportDirectory = $createdReportDirectory.FullName
+$report = [ordered]@{
+    schemaVersion = 1
+    candidateSha = git -C $repository rev-parse HEAD
+    powerShellVersion = $PSVersionTable.PSVersion.ToString()
+    startedUtc = [datetimeoffset]::UtcNow
+    assertions = [Collections.Generic.List[string]]::new()
+    status = 'FAIL'
+}
+$scratch = Join-Path $ReportDirectory 'fixture'
+
+function Assert-Metrics([bool]$Condition, [string]$Name) {
+    if (!$Condition) { throw "Qualification metrics assertion failed: $Name" }
+    $report.assertions.Add($Name)
+}
+
+function Assert-MetricsRejected([scriptblock]$Action, [string]$MessagePattern, [string]$Name) {
+    try { $null = & $Action }
+    catch {
+        Assert-Metrics ($_.Exception.Message -match $MessagePattern) $Name
+        return
+    }
+    throw "Qualification metrics did not reject $Name."
+}
+
+function Remove-MetricsFixtureDirectory([string]$Path) {
+    $resolved = (Resolve-Path -LiteralPath $Path).ProviderPath
+    $relative = [IO.Path]::GetRelativePath($ReportDirectory, $resolved)
+    if ($relative -eq '.' -or $relative.StartsWith('..') -or [IO.Path]::IsPathRooted($relative)) {
+        throw "Fixture cleanup target is outside its report directory: $resolved."
+    }
+    Remove-Item -LiteralPath $resolved -Recurse
+}
+
+try {
+    . (Join-Path $repository 'scripts/build/QualificationMetrics.ps1')
+    $phase = Measure-QualificationPhase 'suite' { 'recorded output' }
+    Assert-Metrics ($phase.status -eq 'PASS' -and $phase.output[0] -eq 'recorded output' -and
+        $phase.endedUtc -ge $phase.startedUtc -and $phase.elapsedMilliseconds -ge 0) 'phase success and elapsed time'
+
+    $original = [InvalidOperationException]::new('fixture command failed')
+    $phase = Measure-QualificationPhase 'build' { 'partial output'; throw $original }
+    Assert-Metrics ($phase.status -eq 'FAIL' -and $phase.elapsedMilliseconds -ge 0 -and
+        [object]::ReferenceEquals($phase.error.Exception, $original) -and
+        $phase.output[0] -eq 'partial output' -and $phase.failure.message -eq 'fixture command failed') 'phase preserves failure and partial output'
+    $phase = Measure-QualificationPhase 'cmdlet-error' { Write-Error 'nonterminating failure' }
+    Assert-Metrics ($phase.status -eq 'FAIL' -and $phase.failure.message -eq 'nonterminating failure') 'cmdlet error fails phase'
+    $phase = Measure-QualificationPhase 'native-error' { & (Get-Process -Id $PID).Path -NoProfile -Command 'exit 23' }
+    Assert-Metrics ($phase.status -eq 'FAIL' -and $phase.failure.exitCode -eq 23) 'native exit code fails phase'
+
+    $active = Join-Path $scratch 'sql-generation-01'
+    $inactive = Join-Path $scratch 'sql-generation-02'
+    $absent = Join-Path $scratch 'disposable-build'
+    $null = New-Item -ItemType Directory -Path $active, $inactive
+    [IO.File]::WriteAllBytes((Join-Path $active 'data.mdf'), [byte[]]::new(12))
+    [IO.File]::WriteAllBytes((Join-Path $inactive 'data.mdf'), [byte[]]::new(30))
+    $roots = @{
+        activeSqlGeneration = $active
+        inactiveSqlGeneration = $inactive
+        scratch = $absent
+    }
+    $storage = Get-QualificationStorage $roots
+    $activeStorage = $storage.categories | Where-Object name -eq 'activeSqlGeneration'
+    $inactiveStorage = $storage.categories | Where-Object name -eq 'inactiveSqlGeneration'
+    $missingStorage = $storage.categories | Where-Object name -eq 'scratch'
+    Assert-Metrics ($activeStorage.logicalBytes -eq 12 -and $inactiveStorage.logicalBytes -eq 30 -and
+        $storage.logicalBytes -eq 42) 'inactive and active SQL generation bytes reported independently'
+    Assert-Metrics ($missingStorage.status -eq 'ABSENT' -and $missingStorage.logicalBytes -eq 0) 'absent root is visible'
+    Assert-Metrics ($storage.byteKind -eq 'logicalFileLength' -and $storage.allocatedBytes.status -eq 'UNAVAILABLE' -and
+        $storage.diskIo.status -eq 'UNAVAILABLE') 'logical bytes are distinct from unavailable allocation and I/O'
+    Assert-Metrics (![bool]($storage.categories.path -contains (Join-Path $scratch 'unknown'))) 'storage only scans declared roots'
+    Assert-MetricsRejected { Get-QualificationStorage @{ parent = $scratch; child = $active } } 'overlap' 'overlapping roots'
+    Assert-MetricsRejected { Get-QualificationStorage @{ first = $active; duplicate = (Join-Path $active '.') } } 'overlap' 'equivalent paths overlap'
+    Assert-MetricsRejected { Get-QualificationStorage @{ relative = 'scratch' } } 'absolute' 'relative root'
+
+    $linked = Join-Path $active 'link-to-inactive'
+    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    $null = New-Item -ItemType $linkType -Path $linked -Target $inactive
+    $linkLimitedStorage = Get-QualificationStorage @{ active = $active }
+    Assert-Metrics ($linkLimitedStorage.status -eq 'INCOMPLETE' -and $null -eq $linkLimitedStorage.logicalBytes -and
+        $linkLimitedStorage.observedLogicalBytes -eq 12 -and
+        $linkLimitedStorage.categories[0].excludedLinkCount -eq 1) 'linked subtree is excluded from observed storage'
+    Assert-MetricsRejected { Get-QualificationStorage @{ outside = (Join-Path $linked 'not-created') } } 'linked path' 'reparse ancestor of absent root'
+    Remove-Item -LiteralPath $linked
+
+    $transient = New-Item -ItemType File -Path (Join-Path $active 'disappearing.tmp')
+    [IO.File]::WriteAllBytes($transient.FullName, [byte[]]::new(6))
+    $transient.Refresh()
+    Assert-Metrics ((Read-QualificationFileLength $transient) -eq 6) 'transient fixture was present'
+    [IO.File]::Delete($transient.FullName)
+    Assert-Metrics ($null -eq (Read-QualificationFileLength $transient)) 'disappeared file has unknown length instead of a stale or zero length'
+
+    $cleanup = Measure-QualificationCleanup $roots { throw 'fixture cleanup failed' }
+    Assert-Metrics ($cleanup.phase.status -eq 'FAIL' -and $cleanup.before.logicalBytes -eq 42 -and
+        $cleanup.after.logicalBytes -eq 42) 'failed cleanup retains observed bytes and failure'
+    $cleanup = Measure-QualificationCleanup $roots { Remove-MetricsFixtureDirectory $active }
+    Assert-Metrics ($cleanup.phase.status -eq 'PASS' -and $cleanup.before.logicalBytes -eq 42 -and
+        $cleanup.after.logicalBytes -eq 30) 'successful cleanup records actual remaining bytes'
+
+    $none = Get-QualificationSampling
+    Assert-Metrics ($none.status -eq 'NOT_SAMPLED' -and !$none.Contains('sampledObservedMaximumBytes')) 'no samples cannot supply a maximum'
+    $start = [datetimeoffset]'2026-12-09T01:00:00Z'
+    $samples = @(
+        @{ timestampUtc = $start; logicalBytes = 12 }
+        @{ timestampUtc = $start.AddSeconds(2); logicalBytes = 19 }
+        @{ timestampUtc = $start.AddSeconds(7); logicalBytes = 9 }
+    )
+    $sampling = Get-QualificationSampling -Samples $samples -IntervalSeconds 2
+    Assert-Metrics ($sampling.status -eq 'SAMPLED' -and $sampling.sampledObservedMaximumBytes -eq 19 -and
+        $sampling.intervalSeconds -eq 2 -and $sampling.samples.Count -eq 3 -and $sampling.gaps.Count -eq 1 -and
+        $sampling.gaps[0].durationSeconds -eq 5 -and $sampling.samples[2].timestampUtc -eq $start.AddSeconds(7)) 'sampled maximum records timestamps, nominal interval and missing interval'
+    Assert-MetricsRejected { Get-QualificationSampling -Samples @($samples[1], $samples[0]) -IntervalSeconds 2 } 'increasing' 'nonchronological samples'
+    Assert-MetricsRejected { Get-QualificationSampling -Samples $samples } 'interval' 'samples without nominal interval'
+    $report.status = 'PASS'
+    Write-Host "PASS: $($report.assertions.Count) qualification metrics assertions."
+} catch {
+    $report.failure = $_.ToString()
+    throw
+} finally {
+    $report.endedUtc = [datetimeoffset]::UtcNow
+    $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $ReportDirectory 'report.json')
+    if ($report.status -eq 'PASS' -and [IO.Directory]::Exists($scratch)) { Remove-MetricsFixtureDirectory $scratch }
+    Write-Host "Metrics test report: $ReportDirectory"
+}
