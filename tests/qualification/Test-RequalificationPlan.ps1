@@ -155,6 +155,7 @@ try {
             logs = @(@{ path = 'docs.log'; sha256 = (Get-FileHash -LiteralPath (Join-Path $report.FullName 'docs.log')).Hash }) } }
     $guardPath = Join-Path $report.FullName 'current-guard.json'
     $guardHash = Write-FixtureJson $guardPath $guardReceipt
+    $guardReceiptBytes = [IO.File]::ReadAllBytes($guardPath)
     $docsHash = Write-FixtureJson (Join-Path $report.FullName 'current-docs.json') $docReceipt
     $executions = @(@{ evidenceId = 'guard'; receiptSha256 = $guardHash }, @{ evidenceId = 'doc-review'; receiptSha256 = $docsHash })
 
@@ -262,7 +263,7 @@ try {
         } finally {
             $guardReceipt.status = 'PASS'
             $guardReceipt.counts.skipped = 0
-            $null = Write-FixtureJson $guardPath $guardReceipt
+            [IO.File]::WriteAllBytes($guardPath, $guardReceiptBytes)
         }
     }
     Test-Case 'old execution cannot be reported as candidate' {
@@ -273,7 +274,7 @@ try {
             Assert-Test ($result.localStatus -eq 'NOT_VERIFIED' -and $result.executionSummary.total -eq 1) 'Older execution was presented as candidate evidence.'
         } finally {
             $guardReceipt.testedSha = $candidate
-            $null = Write-FixtureJson $guardPath $guardReceipt
+            [IO.File]::WriteAllBytes($guardPath, $guardReceiptBytes)
         }
     }
     Test-Case 'execution must use the declared historical baseline' {
@@ -284,7 +285,7 @@ try {
             Assert-Test ($result.localStatus -eq 'NOT_VERIFIED' -and $result.unmetRequirements[0].reason -match 'artifact') 'Incorrect historical baseline was accepted.'
         } finally {
             $guardReceipt.execution.artifacts.previous = $original
-            $null = Write-FixtureJson $guardPath $guardReceipt
+            [IO.File]::WriteAllBytes($guardPath, $guardReceiptBytes)
         }
     }
     Test-Case 'raw evidence hash must match the execution manifest' {
