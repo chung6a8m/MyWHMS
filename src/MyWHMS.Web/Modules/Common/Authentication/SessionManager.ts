@@ -12,12 +12,13 @@ let navigationAllowed = () => true;
 let operationAllowed = () => Promise.resolve(true);
 
 const readActions = new Set(["list", "retrieve", "options", "lookup", "getoperationstatus", "operationstatus",
-    "inspectoperation", "inspect", "inspectpost", "inspectreverse", "inspectdispatch", "inspectreceipt",
+    "inspectoperation", "inspect", "inspectpost", "inspectreverse", "inspectdispatch", "inspectreceive",
+    "inspectreversereceipt", "inspectreversedispatch",
     "sourcelist", "sourcelines", "owners", "dashboard", "summary", "export", "listexcel", "download", "print"]);
 const documentServices = new Set(["purchasing/purchaseorder", "purchasing/purchasereceipt", "sales/salesorder",
     "sales/salesdelivery", "transfers/warehousetransfer", "adjustments/stockadjustment", "stockcounts/stockcount",
     "returns/commercialreturn"]);
-const stockActions = new Set(["post", "reverse", "dispatch", "receive"]);
+const stockActions = new Set(["post", "reverse", "dispatch", "receive", "reversereceipt", "reversedispatch"]);
 const documentActions = new Set(["create", "update", "confirm", "cancel", "close"]);
 
 interface SessionStatus {
@@ -298,7 +299,8 @@ export function initializeSessionManager() {
         if (error.Code === "AccountChanged" || error.Code === "AccountInactive" || error.Code === "SessionBlocked")
             return Promise.resolve(false);
         // Stock dialogs already show an unresolved outcome with a durable operation ID.
-        if (error.Code === "OperationOutcomeUnknown" && options.request?.OperationId)
+        const action = new URL(options.url, document.baseURI).pathname.toLowerCase().split("/").at(-1);
+        if (error.Code === "OperationOutcomeUnknown" && options.request?.OperationId && stockActions.has(action))
             return Promise.resolve(false);
         if (error.Code === "AccessDenied" || error.Code === "AntiforgeryRejected")
             void verify(true);
