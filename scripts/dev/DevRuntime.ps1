@@ -97,6 +97,8 @@ function New-DevRelease($Dev, [string]$NodeDirectory) {
         & (Join-Path $source 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project *>> $log
         dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @audit *>> $log
         if ($LASTEXITCODE -ne 0) { throw "Release publish failed. See $log." }
+        . (Join-Path $source 'scripts/build/ToolchainPins.ps1')
+        $null = Read-WhmsPinnedRuntimeConfig $publish (Get-WhmsToolchainPins $source)
         Assert-DevBuildInputs $source $folder
         foreach ($inputFile in $inputs) {
             $path = Join-Path $source $inputFile.Path

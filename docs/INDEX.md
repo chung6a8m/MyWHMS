@@ -33,6 +33,8 @@
 - [WHMS-DEV-01 laptop guide](guides/LAPTOP-TRIAL-GUIDE.md), [engineering contract](engineering/WHMS-DEV-01.md) and [G-DEV-TRIAL acceptance](acceptance/WHMS-DEV-01.md)
 - [WHMS-UX-01 session contract](engineering/WHMS-UX-01-SESSION.md), [acceptance](acceptance/WHMS-UX-01.md), [operator guide](guides/SESSION-RECOVERY-GUIDE.md) and [Owner-accepted closeout](acceptance/evidence/WHMS-UX-01-CLOSEOUT.md)
 
+- [WHMS-MAINT-01 .NET servicing update and regression qualification](acceptance/WHMS-MAINT-01.md)
+
 ## WHMS-06B — production readiness design
 
 - [Q-11 Owner Decisions (12/12)](decisions/Q-11-PRODUCTION-READINESS.md)

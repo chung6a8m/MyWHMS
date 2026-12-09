@@ -2,7 +2,7 @@
 
 ## Lần đầu
 
-Mở PowerShell 7.4 trở lên tại thư mục repository. Cài Git, .NET SDK 10.0.404 và cả hai runtime `Microsoft.NETCore.App` / `Microsoft.AspNetCore.App` 10.0.15, Node 24.23.0 với npm 11.21.3, SQL Server Express LocalDB và `sqlcmd`. Repo quyết định các phiên bản khi cập nhật. Nếu có bộ Node riêng, truyền `-NodeDirectory <thư-mục-có-node.exe-và-npm.cmd>` cho Initialize. Cần ít nhất 2 GiB trống để bắt đầu build và thêm dung lượng cho các phiên bản, database và backup.
+Mở PowerShell 7.4 trở lên tại thư mục repository. Cài Git, .NET SDK 10.0.405 và cả hai runtime `Microsoft.NETCore.App` / `Microsoft.AspNetCore.App` 10.0.16, Node 24.23.0 với npm 11.21.3, SQL Server Express LocalDB và `sqlcmd`. Repo quyết định các phiên bản khi cập nhật. Nếu có bộ Node riêng, truyền `-NodeDirectory <thư-mục-có-node.exe-và-npm.cmd>` cho Initialize. Cần ít nhất 2 GiB trống để bắt đầu build và thêm dung lượng cho các phiên bản, database và backup.
 
 ```powershell
 .\scripts\dev\Initialize-Dev.ps1
@@ -47,6 +47,8 @@ Tên menu dưới đây theo giao diện tiếng Anh. Có thể chuyển ngôn n
 | **Sales → Sales Orders** hoặc **Warehouse Transfers** | Ghi lại số chứng từ đã Save hoặc Dispatch. Stop, đóng PowerShell, mở phiên mới và Start. Mở lại đúng chứng từ, tiếp tục sửa hoặc nhận hàng theo trạng thái. |
 
 ## Backup, restore và cập nhật
+
+Với WHMS-MAINT-01, cài SDK 10.0.405 và cả hai runtime 10.0.16 trước khi Update. Giữ SDK 10.0.404 và runtime 10.0.15 (cả hai shared frameworks) nếu còn dùng bản publish/backup cũ hoặc chạy regression baseline. Kiểm tra `dotnet --list-sdks`, `dotnet --list-runtimes`; tải từ [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Không Reset, Seed lại hay xóa workspace khi nâng cấp; dừng app, tạo và giữ backup đã kiểm chứng, rồi dùng Update trên commit đã được Owner chấp nhận. Không đổi runtimeconfig của release cũ.
 
 Dừng ứng dụng trước khi backup. Ghi lại BackupId. Nếu cần bản sao ngoài laptop, sao chép cả thư mục backup đã hoàn tất sang thiết bị được bảo vệ. Đưa thư mục đó về workspace đã tạo nó để khôi phục. Lệnh Restore kiểm tra danh tính và đường dẫn workspace ban đầu.
 
