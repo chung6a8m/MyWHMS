@@ -42,6 +42,7 @@ var address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).P
 listener.Stop();
 var clock = new FixtureClock();
 var browserScript = Environment.GetEnvironmentVariable("MYWHMS_SESSION_BROWSER_SCRIPT");
+bool browserEnabled = !string.IsNullOrWhiteSpace(browserScript);
 var fixtureArguments = new List<string> { "--urls", address.ToString(),
         "--applicationName", "MyWHMS.Web", "--environment", "Production",
         "--Data:Default:ConnectionString", connection.ConnectionString,
@@ -50,7 +51,7 @@ var fixtureArguments = new List<string> { "--urls", address.ToString(),
         "--BackgroundJobs:Enabled", "false", "--Logging:LogLevel:Default", "None" };
 // Chrome deliberately compresses long idle periods and many sign-ins into one real rate window.
 // The HTTP-only profile separately exercises the unmodified default limiter.
-if (browserScript is not null)
+if (browserEnabled)
     fixtureArguments.AddRange(["--AccountRateLimit:PermitLimit", "32"]);
 using var host = MyWHMS.Program.CreateHostBuilder([.. fixtureArguments])
     .ConfigureWebHost(web => web.ConfigureServices(services =>
@@ -60,7 +61,7 @@ using var host = MyWHMS.Program.CreateHostBuilder([.. fixtureArguments])
 var policy = host.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
     .Get(CookieAuthenticationDefaults.AuthenticationScheme);
 Require(policy.ExpireTimeSpan == TimeSpan.FromMinutes(30) && policy.SlidingExpiration, "default ticket policy");
-Console.WriteLine(browserScript is null ? "Rate-limit profile: runtime default." : "Rate-limit profile: Chrome fixture, 32 requests per window.");
+Console.WriteLine(browserEnabled ? "Rate-limit profile: Chrome fixture, 32 requests per window." : "Rate-limit profile: runtime default.");
 await host.StartAsync();
 try
 {
@@ -141,7 +142,7 @@ try
     await Send("explicit save with refreshed authenticated CSRF", HttpMethod.Post, create, mutation, 200,
         expectedAccount: account.ToString());
     Require(await UnitCount() == before + 1, "SQL contains one explicitly saved unit");
-    if (browserScript is not null)
+    if (browserEnabled)
     {
         int grantId = 0;
         await Send("grant fixture administrator warehouse scope", HttpMethod.Post,
@@ -172,7 +173,7 @@ try
         {
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true
         };
-        start.ArgumentList.Add(browserScript);
+        start.ArgumentList.Add(browserScript!);
         using var browser = Process.Start(start)!;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(4));
         try
@@ -307,7 +308,7 @@ try
     async Task CheckNativeRateLimiter()
     {
         await Send("native login token for rate-limit control", HttpMethod.Get, login);
-        for (int attempt = 1; attempt <= (browserScript is null ? 25 : 36); attempt++)
+        for (int attempt = 1; attempt <= (browserEnabled ? 36 : 25); attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, login)
             {

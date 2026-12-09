@@ -20,7 +20,7 @@ if ($Browser -and $Baseline) { throw 'Chrome journeys require the session implem
 foreach ($name in 'MYWHMS_SESSION_SQL', 'MYWHMS_SESSION_KEYS', 'MYWHMS_SESSION_BROWSER_SCRIPT',
     'MYWHMS_SESSION_BROWSER_REPORT', 'MYWHMS_SESSION_PLAYWRIGHT') {
     $previous[$name] = [Environment]::GetEnvironmentVariable($name)
-    [Environment]::SetEnvironmentVariable($name, $null)
+    Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
 }
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
@@ -73,7 +73,13 @@ try {
     }
 }
 finally {
-    foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }
+    foreach ($name in $previous.Keys) {
+        if ($null -eq $previous[$name]) {
+            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $previous[$name])
+        }
+    }
     if (Test-Path -LiteralPath $scratch) {
         $resolved = (Resolve-Path -LiteralPath $scratch).Path
         if ($resolved -ceq [IO.Path]::GetFullPath($scratch) -and
