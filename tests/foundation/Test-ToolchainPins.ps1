@@ -40,3 +40,26 @@ Assert-Rejected 'duplicate shared framework' { param($o) $o.frameworks[1].name =
 Assert-Rejected 'unexpected shared framework' { param($o) $o.frameworks += [ordered]@{ name = 'Other'; version = $pins.runtime } }
 Assert-Rejected 'self-contained config' { param($o) $o['includedFrameworks'] = @($o.frameworks) }
 Assert-Rejected 'wrong target framework' { param($o) $o.tfm = 'net9.0' }
+
+$violations = [Collections.Generic.List[string]]::new()
+foreach ($case in @(
+    @{ Name = 'Core roll-forward override'; Change = { param($o) $o.frameworks[0]['rollForward'] = 'LatestPatch' } }
+    @{ Name = 'ASP.NET Core roll-forward override'; Change = { param($o) $o.frameworks[1]['rollForward'] = 'Minor' } }
+    @{ Name = 'both framework overrides'; Change = { param($o) foreach ($fx in $o.frameworks) { $fx['rollForward'] = 'Major' } } }
+    @{ Name = 'legacy top-level applyPatches'; Change = { param($o) $o['applyPatches'] = $false } }
+    @{ Name = 'legacy top-level rollForwardOnNoCandidateFx'; Change = { param($o) $o['rollForwardOnNoCandidateFx'] = 0 } }
+    @{ Name = 'legacy Core applyPatches'; Change = { param($o) $o.frameworks[0]['applyPatches'] = $true } }
+    @{ Name = 'legacy ASP.NET Core rollForwardOnNoCandidateFx'; Change = { param($o) $o.frameworks[1]['rollForwardOnNoCandidateFx'] = 2 } }
+    @{ Name = 'invalid roll-forward value'; Change = { param($o) $o.frameworks[0]['rollForward'] = 'None' } }
+    @{ Name = 'invalid roll-forward type'; Change = { param($o) $o.frameworks[1]['rollForward'] = @('Disable') } }
+    @{ Name = 'null roll-forward'; Change = { param($o) $o.frameworks[0]['rollForward'] = $null } }
+    @{ Name = 'invalid framework version type'; Change = { param($o) $o.frameworks[0]['version'] = @($pins.runtime) } }
+)) {
+    try { Assert-Rejected $case.Name $case.Change }
+    catch { $violations.Add($_.Exception.Message); Write-Host $_.Exception.Message }
+}
+$explicit = New-Options
+foreach ($fx in $explicit.frameworks) { $fx['rollForward'] = 'Disable' }
+Assert-WhmsRuntimeOptions $explicit $pins
+Write-Host 'PASS: explicit framework-level Disable'
+if ($violations.Count) { throw "$($violations.Count) runtimeconfig case(s) violated the exact pin contract." }
