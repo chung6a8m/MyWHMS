@@ -66,17 +66,25 @@ The fixed pair was slower on all four observations. DEV-02A already reused both 
 
 The private archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-DEV-02B/WHMS-DEV-02B-laptop-20261210.zip`. SHA-256 `3c2d5d5f4561562b522bb6b4fbe06a1c18cb6bab427fd18682b0d08ae82200fe`. Archive CRC and all 917 manifest-listed entries were verified. The raw execution logs include observed SQL, Chrome, toolchain and build input checks, both sides of the cache eviction, and retained synthetic trial workspace artifacts. The proof, updated and retained LocalDB instances were recorded as stopped. SQL and publish binaries remain in the task-owned workspaces and cache. The verification was performed on this Windows laptop.
 
-| Receipt | SHA-256 |
-|---|---|
-| Measurement comparison | `3269cd9137b98dcf65d1723a60f6b6ae46d660a292fc7341488798af3a3fcd02` |
-| Compatible selected runtime composite | `a6b370108267afc0c0b69ceee47fcfb6e414353a47718a659acd30ae8c83d17` |
-| Historical runtime and master-data browser composite | `5f9cd97ecbefafedb7e2024d0fd295425b05c1a42e5f82d0ec089d49bb26a2d6` |
-| Laptop regressions | `76055d3ad566209f666dd921e113d9dff3a1df1cccc7e7a0caa73c6e0203d749` |
-| Session HTTP/SQL/browser | `f7282ff9ff881ff16a561e487f1277b2f0bad5f5f1674a763b2b541d4e39d219` |
-| Verified cache eviction | `512dde1aacaf9042d85abac9729ad29a1f862dde18f76c2c09289bd3d9bbb255` |
-| Mapped trial restore | `b49b34669b984a4ec8264a2e115fc50ecda17cd09ee9c2e65d7cfceec8327629` |
-| Interrupted mapped Update and recovery | `724e7cfd80df49548f982707c09bf1276ec4bdbb0cde314d91c49ffdd5cf27d8` |
-| DEV release provenance | `8381cb5ae0b691780ba5bfc526771cad723b4ae534e3fa6d12d9e3eac2ee9ce3` |
-| Missing-LDF offline recovery | `77ee638d1439b8fa45b2547d300ad13e2989bd8320d7d4e67bb9cd91f82deef4` |
+| Receipt | Archive path | SHA-256 |
+|---|---|---|
+| Measurement comparison | `measurement-comparison.json` | `3269cd9137b98dcf65d1723a60f6b6ae46d660a292fc7341488798af3a3fcd02` |
+| Compatible selected runtime composite | `selection-final1-current/result/requalification.json` | `a6b370108267afc0c0b69ceee47fcbfb6e414353a47718a659acd30ae8c83d17` |
+| Historical runtime and master-data browser composite | `selection-final1-transition/result/requalification.json` | `5f9cd97ecbefafedb7e2024d0fd295425b05c1a42e5f82d0ec089d49bb26a2d6` |
+| Laptop regressions | `regressions-final1/regressions.json` | `76055d3ad566209f666dd921e113d9dff3a1df1cccc7e7a0caa73c6e0203d749` |
+| Session HTTP/SQL/browser | `session-real/http/session-qualification.json` | `f7282ff9ff881ff16a561e487f1277b2f0bad5f5f1674a763b2b541d4e39d219` |
+| Verified cache eviction | `real-cache-eviction/eviction.json` | `512dde1aacaf9042d85abac9729ad29a1f862dde18f76c2c09289bd3d9bbb255` |
+| Mapped trial restore | `trial/transition-retry/trial-transition.json` | `b49b34669b984a4ec8264a2e115fc50ecda17cd09ee9c2e65d7cfceec8327629` |
+| Interrupted mapped Update and recovery | `trial/mapped-update-interruption/update-retry.json` | `724e7cfd80df49548f982707c09bf1276ec4bdbb0cde314d91c49ffdd5cf27d8` |
+| DEV release provenance | `trial/build-provenance/provenance.json` | `8381cb5ae0b691780ba5bfc526771cad723b4ae534e3fa6d12d9e3eac2ee9ce3` |
+| Missing-LDF offline recovery | `trial/offline-recovery/recovery.json` | `77ee638d1439b8fa45b2547d300ad13e2989bd8320d7d4e67bb9cd91f82deef4` |
+
+## PR #32 remediation
+
+**F32-EVIDENCE-01.** The compatible-runtime composite hash was transcribed incorrectly. The corrected value comes from the original ZIP member above. The closeout verifier checks the immutable archive hash, ZIP CRC, all 917 manifest entries and the ten explicit paths against the file bytes.
+
+**F32-CACHE-01.** The four immediate writer election attempts could expire while another cold caller held a shared read lease. The cache now releases its read lease before writer election and retries only actual lock contention, with bounded waits and a fresh read of completed state. The cross-process fixture covers simultaneous cold misses, an active writer, isolation, failed writer recovery and a bounded timeout. See the [remediation impact plan](WHMS-DEV-02B-IMPACT.md#pr-32-remediation-plan) for the candidate checks and retained historical scope.
+
+Remediation receipts and required CI are bound to the delivery SHA in [PR #32](https://github.com/chung6a8m/MyWHMS/pull/32). Independent review and Owner acceptance are pending. G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED.
 
 Coverage limits include PowerShell 7.7 and the Windows/LocalDB laptop configuration. The historical trial release registration was synthetic and used the original historical source identity. Its old runtime was unavailable to the selected host. The proof used actual rebuilt historical binaries and a real SQL backup with upload bytes and independent reconciliation. The missing-LDF route is the exercised offline variation. The separate old-runtime MAINT-01 test and production/offsite recovery retain their original evidence boundaries.

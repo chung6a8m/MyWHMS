@@ -79,6 +79,8 @@ Introduce the version-2 manifest contract across writers and every consumer: `Co
 
 Validate inventory and build context on every cache hit and again after copying for a run. Missing, added, altered or linked files, mismatched pins, changed inputs and incomplete writes cannot be accepted as a hit. Publish a completed entry atomically; use an ownership/locking scheme for concurrent builders and consumers. A failed build leaves no valid reusable entry. Retain the failure receipt and distinguish corruption from an ordinary cold miss.
 
+For the same effective key, readers release their shared lease before attempting the exclusive writer lease. A caller that encounters lock contention waits briefly and rechecks for a completed entry under a fresh shared lease. The exclusive owner rechecks before building and publishes only a verified stage. The monotonic contention budget defaults to 1,800 seconds and excludes the caller's own preparation. A deadline failure identifies the leased key. Ownership, other filesystem errors and build failures propagate with their diagnostics. A waiting caller may become the next writer after a failed build releases the lease. The failed stage and diagnostics stay available for investigation.
+
 ### Scratch, retention and recovery transition
 
 Use a short dedicated scratch root for qualification exports and temporary copies, addressing the long-path failure recorded in MAINT-01. Any TEMP/TMP override is process-scoped and restored on success and failure; do not change the user's global settings. Scope cleanup to owned paths, reject path escapes and reparse points, and preserve the report before cleanup. Interrupted or locked leftovers are inventoried rather than silently declared removed.

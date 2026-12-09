@@ -53,11 +53,17 @@ function Open-QualificationCacheLock([string]$CacheRoot, [string]$Key, [switch]$
     $access = if ($Exclusive) { [IO.FileAccess]::ReadWrite } else { [IO.FileAccess]::Read }
     $share = if ($Exclusive) { [IO.FileShare]::None } else { [IO.FileShare]::Read }
     $timer = [Diagnostics.Stopwatch]::StartNew()
+    # FileStream reports sharing/lock violations on Windows and EWOULDBLOCK for Unix flock.
+    $contentionCodes = if ($IsWindows) { 32, 33 } elseif ($IsMacOS) { 35 } else { 11 }
     while ($true) {
         try { return [IO.File]::Open($path, [IO.FileMode]::Open, $access, $share) }
         catch [IO.IOException] {
-            if ($timer.Elapsed.TotalSeconds -ge $TimeoutSeconds) { throw "Qualification cache entry $Key is leased or being prepared." }
-            Start-Sleep -Milliseconds 200
+            if (($_.Exception.HResult -band 0xffff) -notin $contentionCodes) { throw }
+            $remaining = ($TimeoutSeconds * 1000) - $timer.ElapsedMilliseconds
+            if ($remaining -le 0) {
+                throw [TimeoutException]::new("Qualification cache entry $Key is leased or being prepared.", $_.Exception)
+            }
+            Start-Sleep -Milliseconds ([Math]::Min(200, $remaining))
         }
     }
 }
@@ -86,7 +92,7 @@ function Assert-QualificationCacheEntry([string]$EntryDirectory, [System.Collect
 }
 
 function Get-VerifiedQualificationPublish([System.Collections.IDictionary]$Request, [string]$CacheRoot, [string]$ScratchRoot,
-    [string]$ReportDirectory) {
+    [string]$ReportDirectory, [ValidateRange(0, 3600)][int]$ContentionTimeoutSeconds = 1800) {
     $paths = @($Request.Repository, $CacheRoot, $ScratchRoot)
     if ($ReportDirectory) { $paths += $ReportDirectory }
     Assert-QualificationDisjointDirectories $paths
@@ -98,35 +104,53 @@ function Get-VerifiedQualificationPublish([System.Collections.IDictionary]$Reque
     $path = Assert-QualificationDirectChild (Join-Path $entries $identity.key) $entries
     $disposition = 'HIT'
     $diagnostics = $null
-    foreach ($attempt in 1..4) {
-        $lease = Open-QualificationCacheLock $cache $identity.key
-        try {
-            $artifact = Assert-QualificationCacheEntry $path $identity
-        } catch {
-            $lease.Dispose()
-            $artifact = $null
-        }
-        if ($artifact) {
-            $artifact.identity = $identity
-            $artifact.disposition = $disposition
-            $artifact.diagnosticsDirectory = $diagnostics
-            $artifact.lease = $lease
-            return $artifact
+    $coordination = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        $lease = $null
+        $exclusive = $null
+        $contention = $null
+        try { $lease = Open-QualificationCacheLock $cache $identity.key -TimeoutSeconds 0 }
+        catch [TimeoutException] { $contention = $_.Exception }
+        if ($lease) {
+            try {
+                $artifact = Assert-QualificationCacheEntry $path $identity
+            } catch {
+                $lease.Dispose()
+                $artifact = $null
+            }
+            if ($artifact) {
+                $artifact.identity = $identity
+                $artifact.disposition = $disposition
+                $artifact.diagnosticsDirectory = $diagnostics
+                $artifact.lease = $lease
+                return $artifact
+            }
+
+            # The shared lease is gone before writer election. A waiting caller rechecks
+            # via a shared lease so completed entries remain available to concurrent readers.
+            try { $exclusive = Open-QualificationCacheLock $cache $identity.key -Exclusive -TimeoutSeconds 0 }
+            catch [TimeoutException] { $contention = $_.Exception }
         }
 
-        try { $exclusive = Open-QualificationCacheLock $cache $identity.key -Exclusive -TimeoutSeconds 0 }
-        catch {
-            if ($_.Exception.Message -notlike '*is leased or being prepared*') { throw }
+        if (!$exclusive) {
+            $remaining = ($ContentionTimeoutSeconds * 1000) - $coordination.ElapsedMilliseconds
+            if ($remaining -le 0) {
+                throw [TimeoutException]::new(
+                    "Qualification cache entry $($identity.key) is leased or being prepared (contention budget: ${ContentionTimeoutSeconds}s).", $contention)
+            }
+            # Stagger competing cold readers so they do not repeat the same upgrade timing.
+            Start-Sleep -Milliseconds ([Math]::Min((Get-Random -Minimum 75 -Maximum 201), $remaining))
             continue
         }
         try {
-            # A concurrent builder can finish while this caller waits for the writer lease.
+            # Another writer may have published between releasing the read lease and acquiring this one.
             $invalid = $null
             if ([IO.Directory]::Exists($path)) {
                 try { $null = Assert-QualificationCacheEntry $path $identity; continue }
                 catch { $invalid = $_.Exception.Message }
             }
 
+            $coordination.Stop()
             $runId = "$($identity.key)-$([guid]::NewGuid().ToString('N'))"
             $diagnosticRoot = if ($ReportDirectory) { Get-QualificationPlainDirectory $ReportDirectory }
                 else { Join-Path $cache 'diagnostics' }
@@ -167,7 +191,9 @@ function Get-VerifiedQualificationPublish([System.Collections.IDictionary]$Reque
                 # Failed writes remain identifiable in staging and cannot be read as cache entries.
                 throw "Qualification cache build failed for $($identity.inputs.sourceSha). Diagnostics: $diagnostics. $($_.Exception.Message)"
             }
-        } finally { $exclusive.Dispose() }
+        } finally {
+            $exclusive.Dispose()
+            $coordination.Start()
+        }
     }
-    throw "Qualification cache entry $($identity.key) was unavailable after preparation."
 }

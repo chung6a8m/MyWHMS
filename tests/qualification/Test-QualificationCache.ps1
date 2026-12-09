@@ -70,6 +70,13 @@ Assert-CacheThrows { Assert-QualificationCacheEntry $entry $identity } 'entry.js
 @{ schemaVersion = 1; entryId = $identity.key; manifestSha256 = (Get-FileHash -LiteralPath $manifest).Hash } |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $entry 'entry.json')
 $null = Assert-QualificationCacheEntry $entry $docsRevision
+$marker = Join-Path $entry 'entry.json'
+$completion = Get-Content -LiteralPath $marker -Raw
+$mismatch = $completion | ConvertFrom-Json -AsHashtable
+$mismatch.manifestSha256 = '0' * 64
+$mismatch | ConvertTo-Json | Set-Content -LiteralPath $marker
+Assert-CacheThrows { Assert-QualificationCacheEntry $entry $identity } 'manifest fingerprint mismatch'
+Set-Content -LiteralPath $marker -Value $completion -NoNewline
 Assert-CacheThrows { Copy-QualifiedPublish $publish (Join-Path $ReportDirectory 'no-context') $identity.inputs.sourceSha } 'expected effective context'
 $different = $identity | ConvertTo-Json -Depth 40 | ConvertFrom-Json -AsHashtable
 $different.inputs.platform = @{ os = 'test' }
