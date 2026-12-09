@@ -9,12 +9,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (!$IsWindows) { throw 'The DEV-02A comparison uses Windows SQL Server Express LocalDB.' }
+if (!$IsWindows) { throw 'The DEV-02 comparison uses Windows SQL Server Express LocalDB.' }
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationProvenance.ps1')
 . (Join-Path $repository 'scripts/build/ToolchainPins.ps1')
 . (Join-Path $repository 'scripts/build/RequalificationPlan.ps1')
 . (Join-Path $repository 'scripts/build/QualificationMetrics.ps1')
+. (Join-Path $repository 'scripts/build/QualificationCache.ps1')
 
 $planPath = (Resolve-Path -LiteralPath $Plan).Path
 $registryPath = Join-Path $PSScriptRoot 'suite-registry.json'
@@ -62,10 +63,10 @@ if ((Test-Path -LiteralPath $report) -or (Test-Path -LiteralPath $scratch)) {
 $publishes = Join-Path $cache 'publishes'
 $releaseState = Join-Path $cache 'release-state'
 $release = Join-Path $releaseState 'source'
-$owner = Join-Path $cache 'dev02a-cold-success.json'
+$owner = Join-Path $cache 'dev02b-cold-success.json'
 $releasePending = Join-Path $releaseState 'release-build.pending'
 $registryHash = (Get-FileHash -LiteralPath $registryPath).Hash
-$identity = [ordered]@{ schemaVersion = 1; planSha256 = $planHash; registrySha256 = $registryHash; candidateSha = $head; baselineSha = $baseline }
+$identity = [ordered]@{ schemaVersion = 2; planSha256 = $planHash; registrySha256 = $registryHash; candidateSha = $head; baselineSha = $baseline }
 if ($Condition -eq 'Cold') {
     if (Test-Path -LiteralPath $cache) { throw 'Cold requires a fresh task-owned cache directory.' }
 } else {
@@ -181,55 +182,52 @@ try {
         }
     }
 
-    $buildRunner = Join-Path $repository 'scripts/build/Invoke-BuildSmoke.ps1'
     $runtimeRunner = Join-Path $repository $selection.suites['runtime-smoke-pair'].runner
+    $acquired = @{}
     foreach ($role in @('candidate', 'runtime-baseline')) {
         $sourceSha = $selection.artifacts[$role].sourceSha
-        $output = Join-Path $publishes $role
-        $publish = Join-Path $output 'published'
-        $manifestPath = Join-Path $output 'publish-provenance.json'
-        $buildArgs = @{ Qualification = $true; ReportDirectory = $output; RecordPhaseTimings = $true }
-        if ($role -eq 'runtime-baseline') { $buildArgs.BaselineRef = $baseline }
         $result.artifacts[$role] = [ordered]@{
-            sourceSha = $sourceSha; decision = if ($Condition -eq 'Cold') { 'MISS_EMPTY_TASK_CACHE' } else { 'VALIDATION_PENDING' }
-            manifestSha256 = $null; files = $null; runtimeReceiptSha256 = $null; runtimeAssertions = $null
+            sourceSha = $sourceSha; decision = 'VALIDATION_PENDING'; key = $null; manifestSha256 = $null
+            files = $null; runtimeReceiptSha256 = $null; runtimeAssertions = $null
         }
-        if ($Condition -eq 'Cold') {
-            $baselineArg = if ($buildArgs.BaselineRef) { " -BaselineRef $baseline" } else { '' }
-            Invoke-WorkloadPhase "prepare-$role" "Invoke-BuildSmoke.ps1 -Qualification -RecordPhaseTimings -ReportDirectory `"$output`"$baselineArg" {
-                & $buildRunner @buildArgs
-            }
-            $result.preparedArtifacts++
-        }
-        Invoke-WorkloadPhase "verify-$role" 'Validate v1 publish manifest HEAD and complete file inventory' {
-            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-            if ($manifest.schemaVersion -ne 1 -or $manifest.head -cne $sourceSha -or !$manifest.files.Count) {
-                throw "Unexpected publish manifest for $role."
-            }
-            Assert-PublishInventory $publish $manifest.files
-            $result.artifacts[$role].manifestSha256 = (Get-FileHash -LiteralPath $manifestPath).Hash
-            $result.artifacts[$role].files = $manifest.files.Count
-            if ($Condition -eq 'Warm') {
-                if ($previous.manifests[$role] -cne $result.artifacts[$role].manifestSha256) {
-                    throw "Manifest differs from the recorded Cold preparation for $role."
+        try {
+            Invoke-WorkloadPhase "acquire-$role" 'Resolve expected build inputs; acquire and verify immutable shared publish' {
+                $request = @{ Repository = $repository; SourceRef = $sourceSha; ToolchainSourceRef = $head; Configuration = 'Release' }
+                $prepared = $acquired[$role] = Get-VerifiedQualificationPublish $request $publishes $scratch
+                $result.artifacts[$role].decision = $prepared.disposition
+                $result.artifacts[$role].key = $prepared.identity.key
+                $result.artifacts[$role].manifestSha256 = $prepared.manifestSha256
+                if ($prepared.disposition -cne 'HIT') { $result.preparedArtifacts++ }
+                $manifestPath = Join-Path $report "$role-publish-provenance.json"
+                Copy-Item -LiteralPath $prepared.manifestPath -Destination $manifestPath
+                if ((Get-FileHash -LiteralPath $manifestPath).Hash -cne $prepared.manifestSha256) { throw "Manifest changed for $role." }
+                $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+                $result.artifacts[$role].files = $manifest.files.Count
+                if (($Condition -eq 'Cold' -and $prepared.disposition -cne 'MISS') -or
+                    ($Condition -eq 'Warm' -and ($prepared.disposition -cne 'HIT' -or
+                    $previous.manifests[$role] -cne $prepared.manifestSha256))) {
+                    throw "Unexpected $($prepared.disposition) or manifest for $Condition $role. Use fresh Cold inputs after an invalidated cache."
                 }
-                $result.artifacts[$role].decision = 'HIT_VERIFIED_COLD_PUBLISH'
             }
-        }
-        $runtimeReport = Join-Path $report "runtime-$role"
-        Invoke-WorkloadPhase "runtime-$role" "Invoke-RuntimeSmoke.ps1 -PublishDirectory `"$publish`" -ReportDirectory `"$runtimeReport`"" {
-            & $runtimeRunner -PublishDirectory $publish -ReportDirectory $runtimeReport
-            $runtimePath = Join-Path $runtimeReport 'runtime-smoke.json'
-            $runtime = Get-Content -LiteralPath $runtimePath -Raw | ConvertFrom-Json
-            $assembly = Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll')
-            if ($runtime.status -cne 'passed' -or $runtime.head -cne $head -or $runtime.publishAssemblySha256 -cne $assembly.Hash -or
-                $runtime.coreRuntime -cne $pins.runtime -or $runtime.aspNetCoreRuntime -cne $pins.runtime -or
-                !$runtime.assertions.Count -or @($runtime.assertions | Where-Object { $_.passed -ne $true }).Count) {
-                throw "Runtime smoke receipt is incomplete or did not verify $role."
+
+            $prepared = $acquired[$role]
+            $runtimeReport = Join-Path $report "runtime-$role"
+            Invoke-WorkloadPhase "runtime-$role" 'Verify isolated application copy; run unchanged real-SQL runtime assertions' {
+                & $runtimeRunner -PublishDirectory $prepared.publishPath -ReportDirectory $runtimeReport `
+                    -ExpectedPublishHead $sourceSha -ExpectedBuildContext $prepared.identity
+                $runtimePath = Join-Path $runtimeReport 'runtime-smoke.json'
+                $runtime = Get-Content -LiteralPath $runtimePath -Raw | ConvertFrom-Json
+                $assembly = Get-FileHash -LiteralPath (Join-Path $prepared.publishPath 'MyWHMS.Web.dll')
+                if ($runtime.status -cne 'passed' -or $runtime.head -cne $head -or $runtime.publishAssemblySha256 -cne $assembly.Hash -or
+                    $runtime.publishProvenance.manifestSha256 -cne $prepared.manifestSha256 -or
+                    $runtime.coreRuntime -cne $pins.runtime -or $runtime.aspNetCoreRuntime -cne $pins.runtime -or
+                    !$runtime.assertions.Count -or @($runtime.assertions | Where-Object { $_.passed -ne $true }).Count) {
+                    throw "Runtime smoke receipt is incomplete or did not verify $role."
+                }
+                $result.artifacts[$role].runtimeReceiptSha256 = (Get-FileHash -LiteralPath $runtimePath).Hash
+                $result.artifacts[$role].runtimeAssertions = $runtime.assertions.Count
             }
-            $result.artifacts[$role].runtimeReceiptSha256 = (Get-FileHash -LiteralPath $runtimePath).Hash
-            $result.artifacts[$role].runtimeAssertions = $runtime.assertions.Count
-        }
+        } finally { if ($acquired[$role]) { $acquired[$role].lease.Dispose() } }
     }
 
     if ($Condition -eq 'Cold') {

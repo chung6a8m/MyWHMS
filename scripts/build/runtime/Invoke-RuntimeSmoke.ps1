@@ -2,13 +2,17 @@
 param(
     [Parameter(Mandatory)][string]$PublishDirectory,
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [string]$SqlServer
+    [string]$SqlServer,
+    [string]$ExpectedPublishHead,
+    [System.Collections.IDictionary]$ExpectedBuildContext
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot '../ToolchainPins.ps1')
+if ([bool]$ExpectedPublishHead -ne [bool]$ExpectedBuildContext) { throw 'Supply both expected publish source and build context.' }
+if ($ExpectedBuildContext) { . (Join-Path $PSScriptRoot '../QualificationCache.ps1') }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $publish = [IO.Path]::GetFullPath($PublishDirectory)
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -23,6 +27,7 @@ $receiptPath = Join-Path $report 'runtime-smoke.json'
 $receipt = [ordered]@{
     status = 'failed'
     head = $null
+    artifactSourceSha = $null
     publishAssemblySha256 = $null
     os = [Runtime.InteropServices.RuntimeInformation]::OSDescription
     architecture = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()
@@ -38,7 +43,10 @@ $receipt = [ordered]@{
     assertions = @()
     errors = @()
 }
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('mywhms-smoke-' + [guid]::NewGuid().ToString('N'))
+$temp = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
+$scratch = Join-Path $temp ('wrs-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+$ownedScratch = $null
+$scratchCreated = $false
 $observed = $null
 $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
 $phase = 'checkout'
@@ -80,9 +88,20 @@ try {
     }
 
     $phase = 'fixture preparation'
-    $null = New-Item -ItemType Directory -Path $scratch
+    if ($ExpectedBuildContext) {
+        $ownedScratch = New-QualificationScratch $temp
+        $scratch = $ownedScratch.path
+    } else {
+        $null = New-Item -ItemType Directory -Path $scratch
+    }
+    $scratchCreated = $true
     $app = Join-Path $scratch 'app'
-    Copy-Item -LiteralPath $publish -Destination $app -Recurse
+    if ($ExpectedBuildContext) {
+        $receipt.publishProvenance = Copy-QualifiedPublish $publish $app $ExpectedPublishHead $ExpectedBuildContext
+        $receipt.artifactSourceSha = $ExpectedPublishHead
+    } else {
+        Copy-Item -LiteralPath $publish -Destination $app -Recurse
+    }
     $project = Join-Path $scratch 'RuntimeFixture.csproj'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RuntimeFixture.csproj') -Destination $project
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RuntimeFixture.cs') -Destination $scratch
@@ -145,7 +164,9 @@ try {
 } finally {
     $receipt | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $receiptPath -Encoding utf8
     try {
-        if (Test-Path -LiteralPath $scratch) {
+        if ($ownedScratch) {
+            Remove-QualificationScratch $ownedScratch
+        } elseif ($scratchCreated) {
             $resolvedScratch = (Resolve-Path -LiteralPath $scratch).Path
             if ($resolvedScratch -ne $scratch) { throw 'Scratch path changed.' }
             Remove-Item -LiteralPath $resolvedScratch -Recurse -Force
