@@ -4,7 +4,7 @@ Single-company, multi-warehouse management system built on Serene/Serenity. Busi
 
 Current build SDK: .NET 10.0.405; framework-dependent application: .NET and ASP.NET Core 10.0.16, exact pins (no roll-forward). [WHMS-MAINT-01](docs/acceptance/WHMS-MAINT-01.md) is **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED)**; see [closeout](docs/acceptance/evidence/WHMS-MAINT-01-CLOSEOUT.md) and [evidence index](docs/acceptance/evidence/WHMS-MAINT-01-EVIDENCE.md) for qualification and safe trial update.
 
-[WHMS-DEV-02](docs/engineering/WHMS-DEV-02.md) improves the local build and test workflow. [DEV-02A](docs/acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) is **LOCAL VERIFIED** for impact-plan validation, composite receipts and laptop resource baselines. [DEV-02B and C](docs/roadmap/WHMS-DEV-02-ROADMAP.md) remain **PLANNED**. G-DEV-EFFICIENCY is **NOT_VERIFIED**.
+[WHMS-DEV-02](docs/engineering/WHMS-DEV-02.md) improves the local build and test workflow. [DEV-02A](docs/acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) is **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED)** for impact-plan validation, composite receipts and laptop resource baselines. [DEV-02B and C](docs/roadmap/WHMS-DEV-02-ROADMAP.md) remain **PLANNED**. G-DEV-EFFICIENCY is **NOT_VERIFIED**.
 
 See [documentation index](docs/INDEX.md), [owner decisions](docs/decisions/OWNER_DECISIONS.md) and [roadmap](docs/roadmap/ROADMAP.md).
 

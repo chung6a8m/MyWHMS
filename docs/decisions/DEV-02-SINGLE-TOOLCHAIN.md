@@ -34,7 +34,7 @@ Some selected historical sources may need a new build; cache reuse cannot elimin
 | Item | Status at this documentation change |
 |---|---|
 | Owner policy and shared requalification guidance | Approved policy recorded; historical evidence unchanged |
-| DEV-02A: impact plan, aggregate receipt and resource baseline tooling | PLANNED; acceptance cases NOT_VERIFIED |
+| DEV-02A: impact plan, aggregate receipt and resource baseline tooling | CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED); DEV02-A01–A06 accepted ([closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)) |
 | DEV-02B: selected execution, effective-toolchain cache and trial recovery transition | PLANNED; existing runners still implement the earlier source-pin behavior |
 | DEV-02C: measured dependency/code-generation/build reuse | PLANNED; no performance result claimed |
 | WHMS-06B / G-DEPLOY | Implementation PLANNED / NOT_VERIFIED; existing requirements unchanged |

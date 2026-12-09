@@ -1,6 +1,6 @@
-# WHMS-DEV-02A laptop closeout
+# WHMS-DEV-02A — Owner-accepted closeout
 
-**LOCAL VERIFIED — 2026-12-09.** DEV02-A01–A06 passed on the laptop. Hosted PR CI, Owner acceptance and merge have separate dispositions. G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED.
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** DEV02-A01–A06 passed on the laptop and were accepted after independent review round 2. The original laptop observations dated 2026-12-09 are retained below. Main push CI is tracked separately. G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED.
 
 | Identity | Value |
 |---|---|
@@ -140,11 +140,11 @@ The evidence commit's parent is the regression-tested SHA. The document and prov
 - `docs/roadmap/WHMS-DEV-02-ROADMAP.md`
 - `docs/superpowers/plans/2026-12-09-whms-dev-02.md`
 
-At laptop closeout, CI is NOT_VERIFIED. The four declared jobs are Verify source on Ubuntu and Windows, and Build and runtime on Ubuntu and Windows. Owner acceptance and merge are pending. Scope is DEV02-A01–A06, the affected build and the recorded G-BOOT/G-MIG smoke checks. The rest of DEV-02, full WHMS-06A and production qualification have separate evidence requirements.
+At the original laptop evidence capture, CI was NOT_VERIFIED. The four declared jobs are Verify source on Ubuntu and Windows, and Build and runtime on Ubuntu and Windows. Owner acceptance and merge were pending at that point; see the final record below. Scope is DEV02-A01–A06, the affected build and the recorded G-BOOT/G-MIG smoke checks. The rest of DEV-02, full WHMS-06A and production qualification have separate evidence requirements.
 
 ## PR #31 remediation review record
 
-The first independent review examined [5ba9fb1](https://github.com/chung6a8m/MyWHMS/commit/5ba9fb158cfe2c65a7b126ac4834ca266d9f270d). The remediation implementation and Windows regressions are anchored to `886feaea373d503de2577bf77c8a0c6287624a08`. The delivery documentation delta is checked separately. Owner acceptance and independent review round 2 remain pending.
+The first independent review examined [5ba9fb1](https://github.com/chung6a8m/MyWHMS/commit/5ba9fb158cfe2c65a7b126ac4834ca266d9f270d). The remediation implementation and Windows regressions are anchored to `886feaea373d503de2577bf77c8a0c6287624a08`. The delivery documentation delta is checked separately. Owner acceptance and independent review round 2 were pending when the remediation candidate was delivered; see the final record below.
 
 | Finding | Severity | Reviewed behavior | Remediation and evidence |
 |---|---|---|---|
@@ -161,3 +161,47 @@ The 228-file original copy, 12 historical closeout anchors, 5 normalized receipt
 The failed attempt at 63882c498f3f2c39d094dfeaca03b0673f3a328c was recovered from 2239/warm-1. Its original metrics SHA-256 is 8e28b4ef0256fbd42d8255b869e106fe53428fe15ea10a9be23d18df03df7b29. The original warm logs accompany it. The separate failed regression under 2248/regressions remains in the original copy.
 
 Required hosted CI is tracked against the delivery HEAD in the evidence bundle and PR. Local status is independent of hosted CI, Owner acceptance and review. DEV-02B/C remain PLANNED, and G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED. [PR #31](https://github.com/chung6a8m/MyWHMS/pull/31)
+
+## Owner-accepted closeout
+
+- On 2026-12-10 (UTC+07) the Owner explicitly accepted independent review round 2 and the laptop evidence, authorized merge of [PR #31](https://github.com/chung6a8m/MyWHMS/pull/31) at exact HEAD `463cba17029da9207cd6d3cc8167126e41b5f482`, requested closeout and explicitly retained G-DEV-EFFICIENCY and G-DEPLOY as NOT_VERIFIED.
+- [Independent review round 2 — PASS / OWNER ACCEPTED](https://github.com/chung6a8m/MyWHMS/pull/31#pullrequestreview-6265310528) recorded all three findings FIXED (F31-EVIDENCE-01, F31-IMPACT-01, F31-METRICS-01), no new actionable findings, and evidence limits. The review is a COMMENT submission, not a separate GitHub approval identity.
+- [Merge commit `3de295cd93b2502f0350396369fc1a52cbd34bb8`](https://github.com/chung6a8m/MyWHMS/commit/3de295cd93b2502f0350396369fc1a52cbd34bb8) has parents `a68f01401c2e4c2e56d25ed0ca91d96c544d48b6` and `463cba17029da9207cd6d3cc8167126e41b5f482`. Both Git commit objects were independently fetched and have identical tree `8fe228fde4aaea4c32396990026753e3dd712037`; compare reports zero changed paths. Main ref was checked at the merge SHA before this documentation update. Source equivalence is not a new execution.
+- All six DEV02-A01–A06 obligations are PASS (LOCAL VERIFIED / OWNER ACCEPTED). The implementation composite retains 3 executed / 2 inherited groups at `886feaea`; delivery retains 0 executed / 5 inherited groups at `463cba1` (SHA-256 `e527539ad6280ab0b66138d69adc7ff8cc2d2b1c9ed97a8eeff4fc242b452607`). Original workload and regression tested SHAs above remain unchanged. No new full WHMS-06A run or new laptop workload is claimed.
+- Evidence `PR31-remediation.zip` SHA-256 `57b50f3e955d0176aab116ce31456d8e5391dac98cac2bf61be83d62423d82a5`. Archive SHA, CRC and all 941/941 manifest-listed entries were rechecked (942 files including SHA256SUMS; no unlisted files). The accepted review records matching 12/12 historical anchors, 5/5 original normalized receipts and 23/23 raw references. Preserve original failed attempts, inspection limits (no independent laptop rerun or physical published-binary rehash; original reviewer archive not separately supplied), and unmeasured allocated bytes, I/O and continuous peaks.
+
+### Hosted CI and merge provenance
+
+PR CI at `463cba17029da9207cd6d3cc8167126e41b5f482`: **PASS (4/4 required jobs)**. [Original source verification 48352774192](https://github.com/chung6a8m/MyWHMS/actions/runs/48352774192) passed 2/2; after ready-for-review, [source verification 48356587797](https://github.com/chung6a8m/MyWHMS/actions/runs/48356587797) passed 2/2 (jobs 148491361491, 148491362387). [Build/runtime 48352774589](https://github.com/chung6a8m/MyWHMS/actions/runs/48352774589) passed 2/2 (jobs 148477596059, 148477596773). Both latest workflow runs completed successfully before merging. Branch-protection configuration read returned 403; no branch-protection or workflow change, bypass or waiver is implied.
+
+Main push CI at merge SHA `3de295cd93b2502f0350396369fc1a52cbd34bb8`: **PENDING (3/4 jobs successful when checked)**.
+
+| Job | Run / job | Actual outcome |
+|---|---|---|
+| Build and runtime (windows-2025) | [48356862382 / 148492365946](https://github.com/chung6a8m/MyWHMS/actions/runs/48356862382/job/148492365946) | IN_PROGRESS |
+| Build and runtime (ubuntu-24.04) | [48356862382 / 148492366662](https://github.com/chung6a8m/MyWHMS/actions/runs/48356862382/job/148492366662) | PASS |
+| Verify source (ubuntu-latest) | [48356862437 / 148492365396](https://github.com/chung6a8m/MyWHMS/actions/runs/48356862437/job/148492365396) | PASS |
+| Verify source (windows-latest) | [48356862437 / 148492365834](https://github.com/chung6a8m/MyWHMS/actions/runs/48356862437/job/148492365834) | PASS |
+
+Main CI is separate from laptop and PR CI. This record reports the actual merge-SHA job states observed at closeout preparation, not CI at a subsequent documentation commit.
+
+### Boundaries and next increment
+
+- DEV-02B and C remain PLANNED: all 14 B/C acceptance cases remain NOT_VERIFIED. DEV-02B is the next local-efficiency increment; the next production increment remains WHMS-06B.1.
+- G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED. No performance improvement, selected shared-cache qualification, historical rebuild under a new toolchain, trial recovery transition, production activation or change of previously accepted business gates is implied.
+- This closeout changes status and provenance text only in the following Markdown files; it does not modify application, migrations, locks, vendor, generated assets, test harness or CI. The accepted original evidence remains applicable. The document delta requires consistency and provenance checks only; do not relabel tested SHAs.
+
+- `README.md`
+- `AGENTS.md`
+- `docs/INDEX.md`
+- `docs/acceptance/WHMS-DEV-02.md`
+- `docs/acceptance/ACCEPTANCE_MATRIX.md`
+- `docs/acceptance/ACCEPTANCE_GATES.md`
+- `docs/acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md`
+- `docs/decisions/DEV-02-SINGLE-TOOLCHAIN.md`
+- `docs/engineering/WHMS-DEV-02.md`
+- `docs/engineering/DEVELOPMENT_WORKFLOW.md`
+- `docs/roadmap/ROADMAP.md`
+- `docs/roadmap/INCREMENTS.md`
+- `docs/roadmap/WHMS-DEV-02-ROADMAP.md`
+- `docs/superpowers/plans/2026-12-09-whms-dev-02.md`

@@ -1,6 +1,6 @@
 # WHMS-DEV-02 — Efficient local build and incremental requalification
 
-**DEV-02A is LOCAL VERIFIED. DEV-02B and C are PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [Laptop closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
+**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B and C are PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [Laptop closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
 
 ## Goal and boundaries
 
