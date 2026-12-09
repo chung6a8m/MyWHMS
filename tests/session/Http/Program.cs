@@ -166,9 +166,12 @@ try
         await Send("grant viewer master-data read", HttpMethod.Post, "/Services/Administration/UserPermission/Update",
             new { UserID = viewerId, Permissions = new[] { "MasterData:Read", "Warehouse:View", "Warehouse:Create", "Warehouse:Update" }
                 .Select(key => new { PermissionKey = key, Granted = true }).ToArray() });
-        await Send("grant viewer warehouse scope", HttpMethod.Post,
-            "/Services/WarehouseSecurity/UserWarehouseGrant/Create",
-            new { Entity = new { UserId = viewerId, AllWarehouses = true } });
+        var viewerGrants = new List<int>();
+        await GrantViewerWarehouse(null);
+        async Task GrantViewerWarehouse(int? warehouseId) => await Send("grant fixture viewer warehouse scope",
+            HttpMethod.Post, "/Services/WarehouseSecurity/UserWarehouseGrant/Create",
+            new { Entity = new { UserId = viewerId, WarehouseId = warehouseId, AllWarehouses = warehouseId is null } },
+            inspect: payload => viewerGrants.Add(payload.GetProperty("EntityId").GetInt32()));
         var start = new ProcessStartInfo("node")
         {
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true
@@ -243,6 +246,37 @@ try
                     await Send("revoke administrator warehouse scope through native endpoint", HttpMethod.Post,
                         "/Services/WarehouseSecurity/UserWarehouseGrant/Delete", new { EntityId = grantId });
                     await browser.StandardInput.WriteLineAsync("revoked");
+                }
+                else if (command.StartsWith("grant-viewer:", StringComparison.Ordinal))
+                {
+                    var grants = command["grant-viewer:".Length..].Split(',');
+                    await SignIn();
+                    foreach (var id in viewerGrants)
+                        await Send("remove fixture viewer warehouse grant", HttpMethod.Post,
+                            "/Services/WarehouseSecurity/UserWarehouseGrant/Delete", new { EntityId = id });
+                    viewerGrants.Clear();
+                    foreach (var id in grants)
+                        await GrantViewerWarehouse(id == "all" ? null : int.Parse(id));
+                    await browser.StandardInput.WriteLineAsync("updated");
+                }
+                else if (command == "return-snapshot")
+                {
+                    using var snapshot = new SqlCommand("""
+                        SELECT
+                            (SELECT COUNT(*) FROM dbo.CommercialReturn) AS returnCount,
+                            (SELECT COUNT(*) FROM dbo.InventoryOperation) AS operationCount,
+                            (SELECT COUNT(*) FROM dbo.InventoryLedger) AS ledgerCount,
+                            (SELECT Id, State, Revision FROM dbo.InventoryDocument
+                                ORDER BY Id FOR JSON PATH) AS lifecycle,
+                            (SELECT WarehouseId, ProductId, OnHandQuantity, ReservedQuantity, InventoryValue
+                                FROM dbo.InventoryBalance ORDER BY WarehouseId, ProductId FOR JSON PATH) AS balances,
+                            (SELECT OrderId, LineId, OriginalQuantity, RemainingQuantity, ReleasedQuantity
+                                FROM dbo.InventoryReservation ORDER BY OrderId, LineId FOR JSON PATH) AS reservations
+                        FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;
+                        """, sql);
+                    var facts = (string)(await snapshot.ExecuteScalarAsync(deadline.Token))!;
+                    Console.WriteLine($"SQL Chrome return scope snapshot | {facts}");
+                    await browser.StandardInput.WriteLineAsync(facts);
                 }
                 else if (command == "edit-order")
                 {

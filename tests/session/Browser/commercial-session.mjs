@@ -196,6 +196,29 @@ export async function commercialSession({ page, context, root, report, control, 
         assert.deepEqual(await snapshot(), posted);
         await page.screenshot({ path: join(report, "08-post-reconciled.png") });
         pass("SES-10 lost ACK after a real commit survives expiry, then reconciles without a second post", { posted, requests });
+
+        const secondWarehouse = await create("MasterData/Warehouse", { Name: "Session second warehouse" });
+        const secondPurchase = await service(purchasePath, "Create", { WarehouseId: secondWarehouse, VendorId: vendor, OrderDate: date,
+            Lines: [{ LineId: "1", ProductId: product, UnitMeasureId: unit, Quantity: "4", UnitPrice: "8" }] });
+        await service(purchasePath, "Confirm", { Id: secondPurchase.Id, Revision: secondPurchase.Revision });
+        const secondReceipt = await service(receiptPath, "Create", { PurchaseOrderId: secondPurchase.Id, DocumentDate: date,
+            Lines: [{ LineId: "1", PurchaseOrderLineId: "1", UnitMeasureId: unit, Quantity: "4" }] });
+        const confirmedSecondReceipt = await service(receiptPath, "Confirm", { Id: secondReceipt.Id, Revision: secondReceipt.Revision });
+        await service(receiptPath, "Post", { Id: secondReceipt.Id, Revision: confirmedSecondReceipt.Revision, OperationId: randomUUID() });
+        const secondOrder = await service(orderPath, "Create", { WarehouseId: secondWarehouse, CustomerId: customer, OrderDate: date,
+            Lines: [{ LineId: "1", ProductId: product, UnitMeasureId: unit, Quantity: "2", UnitPrice: "8" }] });
+        await service(orderPath, "Confirm", { Id: secondOrder.Id, Revision: secondOrder.Revision });
+        const secondDelivery = await service(deliveryPath, "Create", { SalesOrderId: secondOrder.Id, DocumentDate: date,
+            Lines: [{ LineId: "1", SalesOrderLineId: "1", UnitMeasureId: unit, Quantity: "2" }] });
+        const confirmedSecondDelivery = await service(deliveryPath, "Confirm", { Id: secondDelivery.Id, Revision: secondDelivery.Revision });
+        await service(deliveryPath, "Post", { Id: secondDelivery.Id, Revision: confirmedSecondDelivery.Revision, OperationId: randomUUID() });
+        return {
+            warehouse, secondWarehouse, customer, unit, product, date,
+            sources: [
+                { kind: "PurchaseReturn", first: receipt.Id, second: secondReceipt.Id },
+                { kind: "SalesReturn", first: delivery.Id, second: secondDelivery.Id }
+            ]
+        };
     } catch (error) {
         await page.screenshot({ path: join(report, "commercial-failure.png") }).catch(() => {});
         throw error;

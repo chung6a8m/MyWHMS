@@ -2,99 +2,159 @@
 param(
     [Parameter(Mandatory)][string]$ApplicationDirectory,
     [Parameter(Mandatory)][string]$ReportDirectory,
+    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-f]{40}\z')][string]$ExpectedHead,
     [switch]$Baseline,
     [switch]$Browser
 )
 
 $ErrorActionPreference = 'Stop'
-$application = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $root 'scripts/build/QualificationProvenance.ps1')
 $report = [IO.Path]::GetFullPath($ReportDirectory)
-$null = [IO.Directory]::CreateDirectory($report)
+$null = New-Item -ItemType Directory -Path $report
 $instance = 'MyWhmsUx_' + [guid]::NewGuid().ToString('N')
 $server = "(localdb)\$instance"
-$assembly = Join-Path $report 'fixture/SessionHttp.dll'
-$created = $false
-$scratch = Join-Path ([IO.Path]::GetTempPath()) $instance
-$previous = @{}
-if ($Browser -and $Baseline) { throw 'Chrome journeys require the session implementation.' }
-foreach ($name in 'MYWHMS_SESSION_SQL', 'MYWHMS_SESSION_KEYS', 'MYWHMS_SESSION_BROWSER_SCRIPT',
-    'MYWHMS_SESSION_BROWSER_REPORT', 'MYWHMS_SESSION_PLAYWRIGHT') {
-    $previous[$name] = [Environment]::GetEnvironmentVariable($name)
-    Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+$temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
+$scratch = Join-Path $temp $instance
+$runtime = Join-Path $scratch 'runtime'
+$source = Join-Path $scratch 'source'
+$assembly = Join-Path $scratch 'fixture/SessionHttp.dll'
+$receipt = [ordered]@{
+    status = 'failed'
+    stage = 'provenance'
+    expectedHead = $ExpectedHead
+    head = $null
+    publishHead = if ($Baseline) { 'f5d4e8a55e888a1eee55fad20a582a969c022942' } else { $ExpectedHead }
+    baseline = [bool]$Baseline
+    browser = [bool]$Browser
+    sqlStarted = $false
 }
+$registered = $false
+$databaseCreated = $false
+$previous = @{}
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Command exited $LASTEXITCODE" }
+    if ($LASTEXITCODE -ne 0) { throw "$Command exited $LASTEXITCODE." }
+}
+
+function Remove-SessionFixture {
+    foreach ($name in $previous.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previous[$name])
+    }
+    if ($registered) {
+        try {
+            if ($databaseCreated) {
+                Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-Q',
+                    'ALTER DATABASE SessionQualification SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE SessionQualification;')
+            }
+        } finally {
+            try {
+                if ($receipt.sqlStarted) { Invoke-Checked SqlLocalDB @('stop', $instance) }
+            } finally { Invoke-Checked SqlLocalDB @('delete', $instance) }
+        }
+    }
+    if (Test-Path -LiteralPath $scratch) {
+        $resolved = (Resolve-Path -LiteralPath $scratch).Path
+        if ($resolved -cne [IO.Path]::GetFullPath($scratch) -or
+            (Split-Path -Leaf $resolved) -cnotmatch '\AMyWhmsUx_[0-9a-f]{32}\z') {
+            throw 'Unexpected session fixture cleanup path.'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
 }
 
 try {
+    if ($Browser -and $Baseline) { throw 'Chrome journeys require the session implementation.' }
+    $receipt.head = Assert-QualificationHead $root $ExpectedHead
+    $candidate = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
+    $null = New-Item -ItemType Directory -Path $scratch
+    $receipt.publishProvenance = Copy-QualifiedPublish $candidate $runtime $receipt.publishHead
+    $receipt.assemblySha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.dll").Hash
+    $receipt.depsSha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.deps.json").Hash
+    $receipt.runtimeConfigSha256 = (Get-FileHash -LiteralPath "$runtime/MyWHMS.Web.runtimeconfig.json").Hash
+    $receipt.runtime = (Get-Content -LiteralPath "$runtime/MyWHMS.Web.runtimeconfig.json" -Raw |
+        ConvertFrom-Json).runtimeOptions.frameworks
+
+    Export-QualificationSource $root $receipt.head $source
+    $sessionTests = Join-Path $source 'tests/session'
+    $fixtureProject = Join-Path $sessionTests 'Http/SessionHttp.csproj'
+    $receipt.fixtureSourceSha256 = (Get-FileHash -LiteralPath "$sessionTests/Http/Program.cs").Hash
+
+    $receipt.stage = 'fixture'
+    foreach ($name in 'MYWHMS_SESSION_SQL', 'MYWHMS_SESSION_KEYS', 'MYWHMS_SESSION_BROWSER_SCRIPT',
+        'MYWHMS_SESSION_BROWSER_REPORT', 'MYWHMS_SESSION_PLAYWRIGHT') {
+        $previous[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, $null)
+    }
+    Push-Location -LiteralPath $source
+    try {
+        $receipt.sdk = Invoke-Checked dotnet @('--version')
+        Invoke-Checked dotnet @('build', $fixtureProject, '-c', 'Release', '--nologo', '--tl:off',
+            '--artifacts-path', (Join-Path $scratch 'fixture-artifacts'), '-o', (Split-Path -Parent $assembly),
+            "-p:SmokePublishDirectory=$runtime")
+        $receipt.fixtureAssemblySha256 = (Get-FileHash -LiteralPath $assembly).Hash
+        if ($Browser) {
+            $dependencies = Join-Path $scratch 'browser'
+            $null = New-Item -ItemType Directory -Path $dependencies
+            foreach ($name in 'package.json', 'package-lock.json') {
+                Copy-Item -LiteralPath "$source/tests/masterdata/Browser/$name" -Destination $dependencies
+            }
+            $receipt.node = Invoke-Checked node @('--version')
+            $receipt.npm = Invoke-Checked npm @('--version')
+            $receipt.browserLockSha256 = (Get-FileHash -LiteralPath "$dependencies/package-lock.json").Hash
+            Invoke-Checked npm @('ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', $dependencies)
+            $env:MYWHMS_SESSION_BROWSER_SCRIPT = Join-Path $sessionTests 'Browser/session.mjs'
+            $env:MYWHMS_SESSION_BROWSER_REPORT = Join-Path $report 'browser'
+            $env:MYWHMS_SESSION_PLAYWRIGHT = Join-Path $dependencies 'node_modules/playwright/index.mjs'
+        }
+    } finally { Pop-Location }
+
+    $receipt.stage = 'sql'
     Invoke-Checked SqlLocalDB @('create', $instance)
-    $created = $true
+    $registered = $true
     Invoke-Checked SqlLocalDB @('start', $instance)
-    Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-Q',
-        'CREATE DATABASE SessionQualification;')
-    Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-Q',
-        "SELECT SERVERPROPERTY('ProductVersion') AS sql_version;") |
-        Set-Content -LiteralPath (Join-Path $report 'sql-version.log')
-
-    Invoke-Checked dotnet @('build', (Join-Path $PSScriptRoot 'Http/SessionHttp.csproj'),
-        '-c', 'Release', '--nologo', '--tl:off', '--artifacts-path', (Join-Path $report 'fixture-artifacts'),
-        '-o', (Split-Path $assembly), "-p:SmokePublishDirectory=$application")
-
+    $receipt.sqlStarted = $true
+    $dbFiles = $scratch.Replace("'", "''")
+    Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-Q', @"
+CREATE DATABASE SessionQualification
+ON (NAME = SessionQualification, FILENAME = N'$dbFiles\session.mdf')
+LOG ON (NAME = SessionQualificationLog, FILENAME = N'$dbFiles\session.ldf');
+"@)
+    $databaseCreated = $true
+    $receipt.sqlVersion = Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-h', '-1', '-W', '-Q',
+        "SET NOCOUNT ON; SELECT CONVERT(varchar(32), SERVERPROPERTY('ProductVersion'));") |
+        ForEach-Object Trim | Where-Object { $_ }
+    $receipt.sqlVersion | Set-Content -LiteralPath (Join-Path $report 'sql-version.log')
     $env:MYWHMS_SESSION_SQL = "Server=$server;Database=SessionQualification;Integrated Security=true;Encrypt=false"
     $env:MYWHMS_SESSION_KEYS = Join-Path $scratch 'keys'
-    if ($Browser) {
-        $dependencies = Join-Path $scratch 'browser'
-        $null = [IO.Directory]::CreateDirectory($dependencies)
-        $masterBrowser = Join-Path $PSScriptRoot '../masterdata/Browser'
-        foreach ($name in 'package.json', 'package-lock.json') {
-            Copy-Item -LiteralPath (Join-Path $masterBrowser $name) -Destination $dependencies
-        }
-        Invoke-Checked npm @('ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', $dependencies)
-        $env:MYWHMS_SESSION_BROWSER_SCRIPT = Join-Path $PSScriptRoot 'Browser/session.mjs'
-        $env:MYWHMS_SESSION_BROWSER_REPORT = Join-Path $report 'browser'
-        $env:MYWHMS_SESSION_PLAYWRIGHT = Join-Path $dependencies 'node_modules/playwright/index.mjs'
-    }
-    $runtime = Join-Path $scratch 'runtime'
-    $null = [IO.Directory]::CreateDirectory($runtime)
-    foreach ($item in Get-ChildItem -LiteralPath $application -Force) {
-        Copy-Item -LiteralPath $item.FullName -Destination $runtime -Recurse -Force
-    }
+
+    $receipt.stage = 'journeys'
     Push-Location -LiteralPath $runtime
     try {
         $arguments = @('exec', '--depsfile', './MyWHMS.Web.deps.json',
             '--runtimeconfig', './MyWHMS.Web.runtimeconfig.json', $assembly)
         if ($Baseline) { $arguments += '--baseline' }
-        Invoke-Checked dotnet $arguments | Tee-Object -FilePath (Join-Path $report 'session-http.log')
-    }
-    finally {
-        Pop-Location
-    }
-}
-finally {
-    foreach ($name in $previous.Keys) {
-        if ($null -eq $previous[$name]) {
-            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
-        } else {
-            [Environment]::SetEnvironmentVariable($name, $previous[$name])
-        }
-    }
-    if (Test-Path -LiteralPath $scratch) {
-        $resolved = (Resolve-Path -LiteralPath $scratch).Path
-        if ($resolved -ceq [IO.Path]::GetFullPath($scratch) -and
-            (Split-Path -Leaf $resolved) -cmatch '^MyWhmsUx_[0-9a-f]{32}$') {
-            Remove-Item -LiteralPath $resolved -Recurse -Force
-        }
-    }
-    if ($created) {
-        try {
-            Invoke-Checked sqlcmd @('-S', $server, '-E', '-C', '-b', '-Q',
-                'ALTER DATABASE SessionQualification SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE SessionQualification;')
-        }
-        finally {
-            Invoke-Checked SqlLocalDB @('stop', $instance)
-            Invoke-Checked SqlLocalDB @('delete', $instance)
-        }
+        & dotnet @arguments 2>&1 | Tee-Object -FilePath (Join-Path $report 'session-http.log')
+        if ($LASTEXITCODE -ne 0) { throw "Session journeys exited $LASTEXITCODE." }
+    } finally { Pop-Location }
+    $receipt.stage = 'final-provenance'
+    $null = Assert-QualificationHead $root $receipt.head
+    $receipt.stage = 'complete'
+    $receipt.status = 'passed'
+} catch {
+    $receipt.error = $_.Exception.Message
+    throw
+} finally {
+    try {
+        Remove-SessionFixture
+        $receipt.cleanup = 'passed'
+    } catch {
+        $receipt.cleanup = 'failed'
+        $receipt.cleanupError = $_.Exception.Message
+        $receipt.status = 'failed'
+        throw
+    } finally {
+        $receipt | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $report 'session-qualification.json')
     }
 }

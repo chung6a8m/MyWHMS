@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { commercialSession } from "./commercial-session.mjs";
+import { warehouseScopeSession } from "./warehouse-scope-session.mjs";
 
 const pipe = createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
 const { address, password, viewerPassword } = JSON.parse((await pipe.next()).value);
@@ -119,7 +120,9 @@ try {
     await probe.close();
     pass("A native save with a malformed acknowledgement keeps the form and tells the user to reconcile");
 
-    await commercialSession({ page: first, context, root, report, control, expire, password, reauthenticate, modal, pass });
+    const sources = await commercialSession({ page: first, context, root, report, control, expire, password, reauthenticate, modal, pass });
+    await warehouseScopeSession({ browser, root, control, login, expire, reauthenticate, modal, triggerExpiry, pass, viewerPassword },
+        sources);
 
     const beforeScopeDenial = await control("inventory-snapshot");
     await expire(first);
