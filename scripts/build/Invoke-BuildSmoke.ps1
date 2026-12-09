@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
     [switch]$Qualification,
-    [string]$BaselineRef
+    [string]$BaselineRef,
+    [switch]$RecordPhaseTimings
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,7 @@ $publish = Join-Path $report 'published'
 $buildScripts = Join-Path $root 'scripts/build'
 $targets = Join-Path $buildScripts 'VendorIsolation.targets'
 $properties = @("-p:CustomAfterMicrosoftCommonTargets=$targets", "-p:MyWhmsVendorAuditPath=$report")
+$buildLogging = @(if ($RecordPhaseTimings) { '-clp:PerformanceSummary' })
 $vendorDirectory = (Join-Path $root 'vendor').Replace('\', '/')
 $vendorRootPattern = '(?i)^' + [regex]::Escape($vendorDirectory) + '(/|$)'
 $vendorOutputPattern = '(?i)^vendor(/|$)|(^|/)vendor/serenity(/|$)|indotalent|syncfusion|serenity-docs'
@@ -74,8 +76,77 @@ function Get-ArtifactPaths([string]$Directory) {
         ForEach-Object { [IO.Path]::GetRelativePath($Directory, $_.FullName) }
 }
 
+$timingPath = Join-Path $report 'build-phases.json'
+$timing = @{
+    active = $null
+    phases = [Collections.Generic.List[object]]::new()
+    ready = $false
+    scratchBeforeCleanup = $null
+    scratchAfterCleanup = $null
+}
+
+function Initialize-BuildTiming {
+    if (!$RecordPhaseTimings) { return }
+    try {
+        [IO.File]::Open($timingPath, [IO.FileMode]::CreateNew).Dispose()
+    } catch [IO.IOException] {
+        if (Test-Path -LiteralPath $timingPath) { throw 'Choose a new report directory for build phase timings.' }
+        throw
+    }
+    $timing.ready = $true
+    Write-BuildTiming 'RUNNING'
+}
+
+function Complete-BuildPhase([string]$Status) {
+    if (!$timing.active) { return }
+    $active = $timing.active
+    $active.clock.Stop()
+    $timing.phases.Add([ordered]@{
+        name = $active.name
+        startedUtc = $active.startedUtc
+        endedUtc = [DateTimeOffset]::UtcNow.ToString('o')
+        elapsedMilliseconds = $active.clock.Elapsed.TotalMilliseconds
+        status = $Status
+    })
+    $timing.active = $null
+}
+
+function Start-BuildPhase([string]$Name) {
+    if (!$timing.ready) { return }
+    # Reaching the next phase means the previous one returned successfully.
+    Complete-BuildPhase 'PASS'
+    $timing.active = @{ name = $Name; startedUtc = [DateTimeOffset]::UtcNow.ToString('o'); clock = [Diagnostics.Stopwatch]::StartNew() }
+}
+
+function Write-BuildTiming([string]$Status) {
+    if (!$timing.ready) { return }
+    try {
+        [ordered]@{
+            schemaVersion = 1
+            head = $machineSettings.head
+            status = $Status
+            phases = $timing.phases.ToArray()
+            scratchBeforeCleanup = $timing.scratchBeforeCleanup
+            scratchAfterCleanup = $timing.scratchAfterCleanup
+        } | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $timingPath -Encoding utf8
+    } catch {
+        if ($Status -cne 'FAIL') { throw }
+        Write-Warning "Could not retain the failed build phase timing receipt: $($_.Exception.Message)" -WarningAction Continue
+    }
+}
+
+function Get-BuildScratchStorage {
+    try { Get-QualificationStorage -Roots @{ temporarySourceBuild = $scratch } -AllowOwnedJunctions temporarySourceBuild }
+    catch { @{ status = 'UNAVAILABLE'; logicalBytes = $null; reason = $_.Exception.Message } }
+}
+
+if ($RecordPhaseTimings) { . (Join-Path $PSScriptRoot 'QualificationMetrics.ps1') }
+
 $reservation = $null
 $scratchCreated = $false
+$buildSucceeded = $false
+$checksWritten = $false
+$cleanupSucceeded = $false
 Push-Location $checkout
 try {
     if ($Qualification) {
@@ -86,15 +157,19 @@ try {
             $reservation = $null
             throw 'Qualification requires a fresh publish location. Choose a new report directory.'
         }
+        $machineSettings.head = $qualificationHead
+        Initialize-BuildTiming
+        Start-BuildPhase 'source-export'
         $null = New-Item -ItemType Directory -Path $scratch
         $scratchCreated = $true
         Export-QualificationSource $checkout $qualificationHead $root
         Set-Location -LiteralPath $root
-        $machineSettings.head = $qualificationHead
     } else {
         $machineSettings.head = git rev-parse --verify HEAD
         Assert-NativeSuccess $LASTEXITCODE 'Resolve source revision'
+        Initialize-BuildTiming
     }
+    Start-BuildPhase 'toolchain-check'
     $pinReceipt.head = $machineSettings.head
     $pins = Get-WhmsToolchainPins $root
     $pinReceipt.expected = $pins
@@ -109,6 +184,7 @@ try {
         }
     }
 
+    Start-BuildPhase 'machine-settings-fixtures'
     $directory = New-Item -ItemType Directory -Path (Join-Path $app $fixtureFolder)
     $createdDirectory = $directory.FullName
     $fixtureBytes = [Text.Encoding]::UTF8.GetBytes('{}')
@@ -120,16 +196,20 @@ try {
     }
 
     $machineSettings.stage = 'restore'
+    Start-BuildPhase 'node-toolchain-check'
     $package = Get-Content -Raw -LiteralPath (Join-Path $app 'package.json') | ConvertFrom-Json
     $expectedNode = (Get-Content -Raw -LiteralPath '.node-version').Trim()
     if ((node --version) -ne "v$expectedNode" -or (npm --version) -ne $package.engines.npm) {
         throw "Use Node $expectedNode and npm $($package.engines.npm)"
     }
 
+    Start-BuildPhase 'locked-restore'
     dotnet restore $solution --locked-mode
     Assert-NativeSuccess $LASTEXITCODE 'NuGet restore'
+    Start-BuildPhase 'generator-failure-probe'
     & (Join-Path $buildScripts 'Test-ReleaseGeneratorFailure.ps1') -ProjectPath $project
     $machineSettings.stage = 'evaluate-content'
+    Start-BuildPhase 'msbuild-evaluation'
     $items = dotnet msbuild $project -nologo -p:Configuration=Release '-getItem:Compile,Content,None,EmbeddedResource,AdditionalFiles,ProjectReference'
     Assert-NativeSuccess $LASTEXITCODE 'MSBuild evaluation'
     $items | Set-Content -Encoding utf8 (Join-Path $report 'evaluated-inputs.json')
@@ -152,7 +232,8 @@ try {
     }
 
     $machineSettings.stage = 'build'
-    dotnet build $solution -c Release --no-restore --tl:off @properties
+    Start-BuildPhase 'release-build'
+    dotnet build $solution -c Release --no-restore --tl:off @properties @buildLogging
     Assert-NativeSuccess $LASTEXITCODE 'Release build'
     $pinReceipt.buildRuntimeOptions = Read-WhmsPinnedRuntimeConfig $build $pins
     $buildOutput = @(Get-ArtifactPaths $build)
@@ -163,10 +244,12 @@ try {
     $machineSettings.normalAppsettings.buildOutputPresent = $buildOutput -contains 'appsettings.json'
 
     $machineSettings.stage = 'typecheck'
+    Start-BuildPhase 'typescript-validation'
     & (Join-Path $buildScripts 'Test-TypeScript.ps1') -ProjectPath $project -ListFiles |
         Set-Content -Encoding utf8 (Join-Path $report 'typescript-compiler.txt')
 
     $machineSettings.stage = 'publish'
+    Start-BuildPhase 'publish'
     dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @properties
     Assert-NativeSuccess $LASTEXITCODE 'Release publish'
     $pinReceipt.publishRuntimeOptions = Read-WhmsPinnedRuntimeConfig $publish $pins
@@ -182,6 +265,7 @@ try {
     $machineSettings.normalAppsettings.publishOutputPresent = $publishOutput -contains 'appsettings.json'
 
     $machineSettings.stage = 'assert'
+    Start-BuildPhase 'input-audit'
     $failedFixtures = $machineSettings.fixtures | Where-Object {
         $_.contentItemCount -ne 1 -or
         $_.copyToOutputDirectory -ne $machineSettings.expected.copyToOutputDirectory -or
@@ -252,32 +336,56 @@ try {
     if ($drift) { throw "Generated source or dependency lock drift:`n$($drift -join "`n")" }
     'Generated sources and dependency locks match the checkout.'
     $pinReceipt.status = 'passed'
+    Complete-BuildPhase 'PASS'
+    $buildSucceeded = $true
 } finally {
+    Complete-BuildPhase 'FAIL'
     try {
-        if (!$Qualification -or $reservation) {
+        if ((!$Qualification -or $reservation) -and (!$RecordPhaseTimings -or $timing.ready)) {
             $machineSettings | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $report 'machine-settings.json')
             $pinReceipt | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 (Join-Path $report 'toolchain-pins.json')
         }
+        $checksWritten = $true
     } finally {
+        if ($timing.ready -and $scratchCreated) { $timing.scratchBeforeCleanup = Get-BuildScratchStorage }
+        Start-BuildPhase $(if ($scratchCreated) { 'scratch-cleanup' } else { 'fixture-cleanup' })
         try {
-            foreach ($path in $createdFiles) { [IO.File]::Delete($path) }
-            if ($createdDirectory) { [IO.Directory]::Delete($createdDirectory) }
-        } finally {
             try {
-                Pop-Location
-                if ($scratchCreated -and (Test-Path -LiteralPath $scratch)) {
-                    $scratchItem = Get-Item -LiteralPath $scratch -Force
-                    if ($scratchItem.FullName -cne $scratch -or ($scratchItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-                        throw 'Qualification build cleanup path changed.'
+                foreach ($path in $createdFiles) { [IO.File]::Delete($path) }
+                if ($createdDirectory) { [IO.Directory]::Delete($createdDirectory) }
+            } finally {
+                try {
+                    Pop-Location
+                    if ($scratchCreated -and (Test-Path -LiteralPath $scratch)) {
+                        $scratchItem = Get-Item -LiteralPath $scratch -Force
+                        if ($scratchItem.FullName -cne $scratch -or ($scratchItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                            throw 'Qualification build cleanup path changed.'
+                        }
+                        Remove-Item -LiteralPath $scratchItem.FullName -Recurse -Force
                     }
-                    Remove-Item -LiteralPath $scratchItem.FullName -Recurse -Force
-                }
-            } finally { if ($reservation) { $reservation.Dispose() } }
+                } finally { if ($reservation) { $reservation.Dispose() } }
+            }
+            $cleanupSucceeded = $true
+        } finally {
+            Complete-BuildPhase $(if ($cleanupSucceeded) { 'PASS' } else { 'FAIL' })
+            if ($timing.ready -and $scratchCreated) { $timing.scratchAfterCleanup = Get-BuildScratchStorage }
+            if (!$buildSucceeded -or !$checksWritten -or !$cleanupSucceeded) { Write-BuildTiming 'FAIL' }
         }
     }
 }
 if ($Qualification) {
-    if (!$BaselineRef) { $null = Assert-QualificationHead $checkout $qualificationHead }
-    Write-PublishProvenance $manifest $qualificationHead $publish
-    "Qualification publish manifest: $manifest"
+    $provenanceSucceeded = $false
+    Start-BuildPhase 'publish-provenance'
+    try {
+        if (!$BaselineRef) { $null = Assert-QualificationHead $checkout $qualificationHead }
+        Write-PublishProvenance $manifest $qualificationHead $publish
+        "Qualification publish manifest: $manifest"
+        $provenanceSucceeded = $true
+    } finally {
+        $status = if ($provenanceSucceeded) { 'PASS' } else { 'FAIL' }
+        Complete-BuildPhase $status
+        Write-BuildTiming $status
+    }
+} else {
+    Write-BuildTiming 'PASS'
 }

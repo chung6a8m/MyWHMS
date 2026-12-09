@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "suites": {
+    "runtime-smoke-pair": {
+      "runner": "scripts/build/runtime/Invoke-RuntimeSmoke.ps1",
+      "arguments": {},
+      "artifactIds": ["candidate", "runtime-baseline"],
+      "publishManifestIds": ["candidate", "runtime-baseline"],
+      "comparisonWorkload": "runtime-pair"
+    },
+    "release-noop": {
+      "runner": "dotnet build",
+      "arguments": {},
+      "artifactIds": ["candidate"],
+      "comparisonWorkload": "release-noop"
+    },
+    "requalification-plan": {
+      "runner": "tests/qualification/Test-RequalificationPlan.ps1",
+      "arguments": {},
+      "artifactIds": []
+    },
+    "qualification-metrics": {
+      "runner": "tests/qualification/Test-QualificationMetrics.ps1",
+      "arguments": {},
+      "artifactIds": []
+    },
+    "build-smoke-phase-timings": {
+      "runner": "tests/qualification/Test-BuildSmokePhaseTimings.ps1",
+      "arguments": {},
+      "artifactIds": []
+    }
+  },
+  "artifacts": {
+    "candidate": {
+      "role": "candidate",
+      "configuration": "Release"
+    },
+    "runtime-baseline": {
+      "role": "baseline",
+      "configuration": "Release",
+      "sourceSha": "1af98abf1d0dd4c6066697f10efdf1e033a1c1c3"
+    }
+  }
+}

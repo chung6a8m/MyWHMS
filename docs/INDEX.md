@@ -39,9 +39,9 @@
 
 - [Single current .NET 10 toolchain Owner decision](decisions/DEV-02-SINGLE-TOOLCHAIN.md)
 - [Engineering contract](engineering/WHMS-DEV-02.md) · [Acceptance cases](acceptance/WHMS-DEV-02.md)
-- [DEV-02A/B/C roadmap](roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](superpowers/plans/2026-12-09-whms-dev-02.md)
+- [DEV-02A/B/C roadmap](roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](superpowers/plans/2026-12-09-whms-dev-02.md) · [DEV-02A laptop closeout](acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
 
-Owner policy approved and shared guidance synchronized; implementation PLANNED; G-DEV-EFFICIENCY NOT_VERIFIED. Current runners still enforce their existing source/release pins until adapted. Historical evidence and G-DEPLOY status remain unchanged.
+DEV-02A is LOCAL VERIFIED. DEV-02B and C are PLANNED. G-DEV-EFFICIENCY and G-DEPLOY are NOT_VERIFIED.
 
 ## WHMS-06B — production readiness design
 
