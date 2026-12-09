@@ -4,4 +4,6 @@ Single-company, multi-warehouse management system built on Serene/Serenity. Busi
 
 See [documentation index](docs/INDEX.md), [owner decisions](docs/decisions/OWNER_DECISIONS.md) and [roadmap](docs/roadmap/ROADMAP.md).
 
+For Windows laptop trials, see the [Vietnamese quick start and walkthrough](docs/guides/LAPTOP-TRIAL-GUIDE.md) and [PowerShell command reference](scripts/dev/README.md).
+
 Original MyWHMS code: MIT. Third-party materials retain their own licenses.

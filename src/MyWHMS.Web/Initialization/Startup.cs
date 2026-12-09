@@ -43,6 +43,13 @@ public partial class Startup
         });
 
         var dpBuilder = services.AddDataProtection();
+        if (LaptopTrialToken() is { } trialToken && OperatingSystem.IsWindows())
+        {
+            services.AddHostedService(sp => new LaptopTrialLifetime(trialToken,
+                sp.GetRequiredService<IHostApplicationLifetime>()));
+            dpBuilder.ProtectKeysWithDpapi().SetApplicationName("MyWHMS.LaptopTrial." +
+                Configuration["LaptopTrial:DatabaseIdentity"]);
+        }
         if (Configuration["DataProtection:FolderPath"] is string { Length: > 0 } dpFolder)
         {
             var dpDirInfo = new System.IO.DirectoryInfo(System.IO.Path.Combine(HostEnvironment.ContentRootPath, dpFolder));
@@ -148,7 +155,9 @@ public partial class Startup
             await next();
         });
 
-        app.UseHttpsRedirection();
+        var laptopTrial = LaptopTrialToken() is not null;
+        if (!laptopTrial)
+            app.UseHttpsRedirection();
         app.UseEsmAccessControl();
         app.UseStaticFiles();
 
@@ -163,7 +172,16 @@ public partial class Startup
             endpoints.MapControllers();
         });
 
-        app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
+        if (!laptopTrial)
+            app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
+    }
+
+    private string LaptopTrialToken()
+    {
+        if (!HostEnvironment.IsDevelopment() || !OperatingSystem.IsWindows())
+            return null;
+        var token = Configuration["LaptopTrial:LifetimeToken"];
+        return Guid.TryParseExact(token, "N", out _) ? token : null;
     }
 
     public static void RegisterDataProviders()

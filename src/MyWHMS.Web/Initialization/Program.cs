@@ -18,6 +18,12 @@ public class Program
         if (new AppServices.DynamicDataGenerator().RunIf(args) is int dynamicDataExit)
             return dynamicDataExit;
 
+        if (OperatingSystem.IsWindows() &&
+            Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") == Environments.Development &&
+            args.Any(x => x.StartsWith("--LaptopTrial:LifetimeToken=", StringComparison.Ordinal)) &&
+            Environment.GetEnvironmentVariable("LaptopTrial__LogDirectory") is { Length: > 0 } logDirectory)
+            LaptopTrialLogging.RedirectConsole(logDirectory);
+
         using var host = CreateHostBuilder(args).Build();
 
         if (host.RunMigrationsIf(args) is int migrateExit)
