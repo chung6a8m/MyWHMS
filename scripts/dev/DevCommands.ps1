@@ -7,7 +7,7 @@ function Assert-NoPending($Dev) {
 }
 
 function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$BackupId = '', [string]$SourceBackupId = '',
-    [switch]$RetainFailedUpdate, $RetainedUnavailable) {
+    [switch]$RetainFailedUpdate, $RetainedUnavailable, $RecoveryMapping) {
     if ($Action -in @('Initialize', 'Reset', 'Restore')) {
         $Dev.State.Candidates = @($Dev.State['Candidates'] | Where-Object { $_ }) + @($Candidate)
     }
@@ -16,6 +16,13 @@ function Set-DevPending($Dev, [string]$Action, $Candidate, $Release, [string]$Ba
         SafetyBackup = $BackupId; SourceBackup = $SourceBackupId; RetainFailedUpdate = [bool]$RetainFailedUpdate
         RetainedUnavailable = $RetainedUnavailable
         StartedUtc = [DateTime]::UtcNow.ToString('o')
+    }
+    if ($RecoveryMapping) {
+        $Dev.State.Pending.RecoveryMapping = @{
+            BackupId = $RecoveryMapping.BackupId; OriginalRelease = $RecoveryMapping.OriginalRelease
+            ReplacementRelease = $RecoveryMapping.ReplacementRelease
+            SourceCommit = $RecoveryMapping.SourceCommit; ProofReceiptSha256 = $RecoveryMapping.Proof.ReceiptSha256
+        }
     }
     Save-DevWorkspace $Dev
 }
@@ -35,22 +42,26 @@ function Complete-DevTransition($Dev, $Database, $Release) {
     Write-DevJson (Get-DevFolder $Dev 'state/last-transition.json') $receipt
 }
 
+function Initialize-DevWorkspaceState($Dev, [string]$Instance, [string]$Database, [int]$Port) {
+    Assert-Name $Instance
+    Assert-Name $Database
+    Assert-PortFree $Port
+    if ($Instance -in (Get-LocalInstances)) { throw 'LocalDB name already in use. Set a different -Instance.' }
+    $Dev.State = [ordered]@{
+        Version = $script:WorkspaceVersion; Root = $Dev.Root; Repository = $script:Repository
+        Owner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        Id = [guid]::NewGuid().ToString('N'); Instance = $Instance; DatabaseBase = $Database
+        Port = $Port; Registration = $null; Release = $null; Database = $null
+        Databases = @(); Candidates = @(); Last = 'NOT_INITIALIZED'; Process = $null; Pending = $null
+        Transition = $null; LastActionUtc = $null
+    }
+    Save-DevWorkspace $Dev
+}
+
 function Initialize-Workspace($Dev, $Options) {
     if (!$Dev.State) {
         if ($Options.Recover) { throw 'There is no registered initialization to recover.' }
-        Assert-Name $Options.Instance
-        Assert-Name $Options.Database
-        Assert-PortFree $Options.Port
-        if ($Options.Instance -in (Get-LocalInstances)) { throw 'LocalDB name already in use. Set a different -Instance.' }
-        $Dev.State = [ordered]@{
-            Version = $script:WorkspaceVersion; Root = $Dev.Root; Repository = $script:Repository
-            Owner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-            Id = [guid]::NewGuid().ToString('N'); Instance = $Options.Instance; DatabaseBase = $Options.Database
-            Port = $Options.Port; Registration = $null; Release = $null; Database = $null
-            Databases = @(); Candidates = @(); Last = 'NOT_INITIALIZED'; Process = $null; Pending = $null
-            Transition = $null; LastActionUtc = $null
-        }
-        Save-DevWorkspace $Dev
+        Initialize-DevWorkspaceState $Dev $Options.Instance $Options.Database $Options.Port
     }
     foreach ($key in 'Instance','Database','Port') {
         $existing = if ($key -eq 'Database') { $Dev.State.DatabaseBase } else { $Dev.State[$key] }
@@ -65,15 +76,21 @@ function Initialize-Workspace($Dev, $Options) {
     Assert-PortFree $Dev.State.Port
     $node = $Options.NodeDirectory
     if (!$node -and $Dev.State.Release) { $node = (Get-Release $Dev $Dev.State.Release).Toolchain.NodeDirectory }
-    $release = New-DevRelease $Dev $node
+    $release = New-DevRelease $Dev $node -CacheRoot $Options['CacheRoot'] -ScratchRoot $Options['ScratchRoot']
     if ($Dev.State.Database) {
         Invoke-WithLocalOwner $Dev {
             $database = $Dev.State.Database
             Assert-Database $Dev $database
-            Assert-Schema $Dev $database (Get-Release $Dev $Dev.State.Release)
+            $previous = Get-Release $Dev $Dev.State.Release
+            Assert-Schema $Dev $database $previous
             Assert-Schema $Dev $database $release -AllowSubset
             $backup = New-DevBackup $Dev 'BeforeUpdate'
-            Set-DevPending $Dev 'Update' $database $release $backup.Id
+            $mapping = if ($previous.Toolchain.Runtime -cne $release.Toolchain.Runtime) {
+                Prepare-WorkspaceRecoveryRelease $Dev @{
+                    BackupId = $backup.Id; NodeDirectory = $node; CacheRoot = $Options['CacheRoot']; ScratchRoot = $Options['ScratchRoot']
+                }
+            }
+            Set-DevPending $Dev 'Update' $database $release $backup.Id -RecoveryMapping $mapping
             Publish-DevCandidate $Dev $database $release
         }
     } else {
@@ -228,10 +245,20 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
         throw 'Use -Recover with -RetainUnavailableDatabase to authorize retaining the inaccessible generation.'
     }
     if ($Dev.State.Pending -and !$Options.Recover) { Assert-NoPending $Dev }
+    $rebuilt = $Options['RebuiltReleaseId']
+    if ($Options.UseBackupRelease -and $rebuilt) { throw 'Select one of -UseBackupRelease and -RebuiltReleaseId.' }
+    $pending = $Dev.State.Pending
+    $pendingMapping = if ($pending) { $pending['RecoveryMapping'] }
+    if ($pendingMapping -and ($pending.Action -eq 'Restore' -or $Options.BackupId -ceq $pendingMapping.BackupId) -and
+        ($Options.BackupId -cne $pendingMapping.BackupId -or $rebuilt -cne $pendingMapping.ReplacementRelease)) {
+        throw 'Recovery retry must use the same backup and rebuilt replacement recorded in the pending mapping.'
+    }
     $metadata = Get-BackupMetadata $Dev $Options.BackupId
     $releaseId = if ($Options.UseBackupRelease) { $metadata.Release } else { $Dev.State.Release }
-    $release = Get-Release $Dev $releaseId -Verify
+    $mapping = if ($rebuilt) { Get-DevRecoveryMapping $Dev $metadata.Id $rebuilt }
+    $release = if ($rebuilt) { Resolve-DevRecoveryRelease $Dev $metadata.Id $rebuilt } else { Get-Release $Dev $releaseId -Verify }
     if ($Options.UseBackupRelease -and $release.Commit -cne $metadata.Commit) { throw 'Backup release provenance does not match.' }
+    $null = Assert-DotNetRuntime $release.Toolchain.Runtime
     Invoke-WithLocalOwner $Dev {
         $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
         Stop-TrialProcess $Dev
@@ -267,7 +294,8 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
             $Options.BackupId
         } elseif (!$retained) { (New-DevBackup $Dev 'BeforeRestore').Id } else { '' }
         $database = New-DatabaseIdentity $Dev
-        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate -RetainedUnavailable $retained
+        Set-DevPending $Dev 'Restore' $database $release $safetyId $backup.Id -RetainFailedUpdate:$retainFailedUpdate `
+            -RetainedUnavailable $retained -RecoveryMapping $mapping
         Restore-DevCandidate $Dev $backup $database $release
         Test-DevCandidate $Dev $database $release
         Stop-LocalOwner $Dev
@@ -304,13 +332,50 @@ function Invoke-WorkspaceReset($Dev, $Options) {
     Get-WorkspaceStatus $Dev
 }
 
+function Get-WorkspaceArtifactInventory($Dev) {
+    Assert-Initialized $Dev
+    $mappings = @(Get-DevRecoveryMappings $Dev)
+    $backups = @(Get-DevBackups $Dev -Strict | ForEach-Object {
+        [ordered]@{ Id = $_.Id; Release = $_.Release; Commit = $_.Commit; Schema = $_.Schema
+            Bytes = Get-DevDiskBytes (Get-BackupFolder $Dev $_.Id); Utc = $_.Utc
+            Mapped = $_.Id -in @($mappings | ForEach-Object BackupId) }
+    })
+    $runtime = Get-DevFolder $Dev 'runtime'
+    $releases = @(foreach ($folder in Get-ChildItem -LiteralPath $runtime -Directory -Force) {
+        Assert-PlainPath $folder.FullName
+        if ($folder.Name -cnotmatch '^[0-9a-f]{32}$') { continue }
+        $release = if (Test-Path -LiteralPath (Join-Path $folder.FullName 'release.json')) { Get-Release $Dev $folder.Name }
+        [ordered]@{ Id = $folder.Name; Bytes = Get-DevDiskBytes $folder.FullName
+            State = if ($release) { 'PUBLISHED' } else { 'STAGED' }; Commit = if ($release) { $release.Commit }
+            Runtime = if ($release) { $release.Toolchain.Runtime }; Active = $folder.Name -ceq $Dev.State.Release
+            BackupIds = @($backups | Where-Object Release -CEQ $folder.Name | ForEach-Object Id)
+            MappedBackupIds = @($mappings | Where-Object ReplacementRelease -CEQ $folder.Name | ForEach-Object BackupId) }
+    })
+    $generations = @(foreach ($database in @($Dev.State.Databases) + @($Dev.State['Candidates'] | Where-Object { $_ })) {
+        $paths = Get-DatabasePaths $Dev $database
+        [long]$sql = 0
+        foreach ($path in $paths.Mdf, $paths.Ldf) {
+            if (Test-Path -LiteralPath $path -PathType Leaf) { $sql += (Get-Item -LiteralPath $path).Length }
+        }
+        [ordered]@{ Id = $database.Id; Name = $database.Name; Active = $database.Id -ceq $Dev.State.Database.Id
+            SqlFileBytes = $sql; UploadBytes = Get-DevDiskBytes $paths.Upload }
+    })
+    [ordered]@{ Status = 'INVENTORIED'; Workspace = $Dev.Root; WorkspaceId = $Dev.State.Id; ByteUnit = 'logical file length'
+        Releases = $releases; Backups = $backups; Generations = $generations; RecoveryMappings = $mappings
+        LogBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'logs')
+        RecoveryProofBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'recovery-proofs')
+        RecoveryMappingBytes = Get-DevDiskBytes (Get-DevFolder $Dev 'recovery-mappings') }
+}
+
 function Clear-WorkspaceArtifacts($Dev, $Options) {
     Assert-NoPending $Dev
     Assert-Initialized $Dev
     Assert-Id $Options.Id
-    $inventory = @(Get-DevBackups $Dev)
+    $inventory = @(Get-DevBackups $Dev -Strict)
+    $mappings = @(Get-DevRecoveryMappings $Dev)
     if ($Options.Kind -eq 'Release') {
-        if ($Options.Id -eq $Dev.State.Release -or $Options.Id -in @($inventory | ForEach-Object { $_.Release })) {
+        if ($Options.Id -eq $Dev.State.Release -or $Options.Id -in @($inventory | ForEach-Object { $_.Release }) -or
+            $Options.Id -in @($mappings | ForEach-Object { $_.ReplacementRelease; $_.OriginalRelease })) {
             throw 'The release is active or referenced by a retained backup.'
         }
         $folder = Get-DevFolder $Dev "runtime/$($Options.Id)"
@@ -321,6 +386,9 @@ function Clear-WorkspaceArtifacts($Dev, $Options) {
             if ($stage.Id -cne $Options.Id -or $stage.WorkspaceId -cne $Dev.State.Id) { throw 'Unregistered build stage.' }
         }
     } else {
+        if ($Options.Id -in @($mappings | ForEach-Object BackupId)) {
+            throw 'The backup is referenced by a verified trial recovery mapping.'
+        }
         $target = @($inventory | Where-Object Id -ceq $Options.Id)
         if ($target.Count -ne 1 -or $inventory.Count -lt 2) { throw 'Cannot remove an unregistered or sole backup.' }
         $folder = Get-BackupFolder $Dev $Options.Id
@@ -359,6 +427,7 @@ function Invoke-DevCommand {
             'Start' { Start-Workspace $dev -NoBrowser:$Options.NoBrowser }
             'Stop' { Stop-Workspace $dev -Force:$Options.Force }
             'Status' { Get-WorkspaceStatus $dev }
+            'Inventory' { Get-WorkspaceArtifactInventory $dev }
             'Backup' {
                 Assert-NoPending $dev
                 Assert-Initialized $dev
@@ -367,6 +436,7 @@ function Invoke-DevCommand {
                 try { New-DevBackup $dev 'Manual' } finally { Stop-LocalOwner $dev }
             }
             'Restore' { Invoke-WorkspaceRestore $dev $Options }
+            'PrepareRecovery' { Prepare-WorkspaceRecoveryRelease $dev $Options }
             'Reset' { Invoke-WorkspaceReset $dev $Options }
             'Seed' { Invoke-WorkspaceSeed $dev $Options }
             'Cleanup' { Clear-WorkspaceArtifacts $dev $Options }

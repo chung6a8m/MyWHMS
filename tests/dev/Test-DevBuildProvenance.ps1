@@ -3,11 +3,14 @@ param(
     [Parameter(Mandatory)][string]$Workspace,
     [Parameter(Mandatory)][string]$NodeDirectory,
     [Parameter(Mandatory)][string]$EvidenceDirectory,
+    [string]$CacheRoot,
+    [string]$ScratchRoot,
     [int]$Port = 5067
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dev = Join-Path $repo 'scripts/dev'
+. "$repo/scripts/build/QualificationProvenance.ps1"
 if ((Test-Path -LiteralPath $Workspace) -or (git -C $repo status --porcelain)) { throw 'Use a fresh disposable workspace and clean checkout.' }
 $head = git -C $repo rev-parse HEAD
 $null = New-Item -ItemType Directory -Path $EvidenceDirectory -Force
@@ -33,8 +36,11 @@ try {
     [IO.File]::WriteAllText($stale, 'throw new Error("stale checkout output");')
     & git -C $repo check-ignore -q $ignoredCompile
     if ($LASTEXITCODE -ne 0) { throw 'Ignored source fixture was not ignored.' }
+    if (!$CacheRoot) { $CacheRoot = "$Workspace-cache" }
+    if (!$ScratchRoot) { $ScratchRoot = "$Workspace-scratch" }
     $arguments = @('-NoProfile','-File',"$dev/Initialize-Dev.ps1",'-Workspace',$Workspace,'-NodeDirectory',$NodeDirectory,
-        '-Instance',('Trial_' + [guid]::NewGuid().ToString('N')),'-Port',"$Port") | ForEach-Object { '"' + $_ + '"' }
+        '-Instance',('Trial_' + [guid]::NewGuid().ToString('N')),'-Port',"$Port",'-CacheRoot',$CacheRoot,
+        '-ScratchRoot',$ScratchRoot) | ForEach-Object { '"' + $_ + '"' }
     $outLog = Join-Path $EvidenceDirectory 'initialize.log'
     $proc = Start-Process (Get-Command pwsh).Source -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError (Join-Path $EvidenceDirectory 'initialize-error.log')
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -61,8 +67,24 @@ try {
     }
     $manifestPath = Join-Path $releasePath 'publish-provenance.json'
     if ($release.Source.PublishManifestSha256 -cne (Get-FileHash -LiteralPath $manifestPath).Hash) { throw 'Release provenance hash differs.' }
+    $releaseFile = Join-Path $releasePath 'release.json'
+    $releaseBytes = [IO.File]::ReadAllBytes($releaseFile)
+    $releaseContext = [Text.Encoding]::UTF8.GetString($releaseBytes) | ConvertFrom-Json -AsHashtable
+    $verified = Read-QualifiedPublish (Join-Path $releasePath 'published') $head $releaseContext.BuildContext
+    if ($verified.provenance.schemaVersion -ne 2) { throw 'A new trial publish requires version-2 provenance.' }
+    try {
+        $releaseContext.BuildContext.key = '0' * 64
+        $releaseContext | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $releaseFile
+        $wrongContext = try { $null = & "$dev/Start-Dev.ps1" -Workspace $Workspace -NoBrowser } catch { $_.Exception.Message }
+        if ($wrongContext -notmatch 'effective inputs') { throw "Trial release reader did not reject mismatched effective context: $wrongContext" }
+        $releaseContext.Remove('BuildContext')
+        $releaseContext | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $releaseFile
+        $missingContext = try { $null = & "$dev/Start-Dev.ps1" -Workspace $Workspace -NoBrowser } catch { $_.Exception.Message }
+        if ($missingContext -notmatch 'effective toolchain context') { throw "Trial release reader did not reject missing effective context: $missingContext" }
+    } finally { [IO.File]::WriteAllBytes($releaseFile, $releaseBytes) }
     [ordered]@{ Head = $head; Status = 'PASS'; IgnoredCompile = 'excluded'; IgnoredContent = 'excluded'
         StaleEsm = 'excluded and untouched'; ConcurrentSettingsEdit = 'excluded'; Source = $release.Source
+        WrongEffectiveContext = 'rejected'; MissingEffectiveContext = 'rejected'
         PublishedFiles = $release.Files.Count } | ConvertTo-Json -Depth 6 |
         Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'provenance.json')
     Copy-Item -LiteralPath $manifestPath -Destination $EvidenceDirectory

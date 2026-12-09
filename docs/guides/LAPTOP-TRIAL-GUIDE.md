@@ -50,7 +50,17 @@ Tên menu dưới đây theo giao diện tiếng Anh. Có thể chuyển ngôn n
 
 Toolchain hiện hành là SDK 10.0.405 và cả hai runtime 10.0.16; kiểm tra `dotnet --list-sdks`, `dotnet --list-runtimes` trước Update, tải từ [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Theo [quyết định DEV-02 ngày 2026-12-09](../decisions/DEV-02-SINGLE-TOOLCHAIN.md), giai đoạn trước WHMS-06B dùng một toolchain hiện hành đã chốt; không còn yêu cầu lâu dài phải giữ SDK/runtime riêng của từng source lịch sử.
 
-**Cơ chế mới chưa được triển khai.** Script hiện tại vẫn đọc pin từ source được chọn và metadata của release khi Start/Restore. Vì vậy, một publish cũ khai báo 10.0.15 chưa tự chạy được bằng 10.0.16; `-UseBackupRelease` cũng không tự chuyển runtime. DEV-02B sẽ chuẩn bị release mới từ source tương ứng và kiểm chứng khôi phục với toolchain hiện hành. Nếu bản recovery còn phụ thuộc runtime thiếu, ghi nhận blocker và giữ nguyên dữ liệu/backup để xử lý theo [roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md); không sửa runtimeconfig hoặc manifest cũ để vượt kiểm tra. Việc gỡ SDK/runtime cũ không thuộc thay đổi tài liệu này.
+Start kiểm tra đúng runtime ghi trong release đã chọn. Với backup gắn với release dùng runtime cũ, lấy danh sách bản sao và tham chiếu, tạo lại release từ đúng commit lịch sử với toolchain hiện hành, rồi chọn ID thay thế khi restore.
+
+```powershell
+.\scripts\dev\Get-DevArtifactInventory.ps1
+$mapping = .\scripts\dev\Prepare-DevRecoveryRelease.ps1 -BackupId <backup-id>
+.\scripts\dev\Restore-Dev.ps1 -BackupId $mapping.BackupId -RebuiltReleaseId $mapping.ReplacementRelease
+```
+
+Prepare dựng lại release và xác minh khôi phục SQL, nội dung upload và HTTP trên workspace và LocalDB riêng. Script giữ nguyên manifest của backup và release gốc. Nếu prepare gặp lỗi, xem chẩn đoán trong cache hoặc thư mục `recovery-proofs` trước khi thử lại. Update giữa hai phiên bản runtime xác minh bản thay thế cho safety backup trước khi chạy migration. Nếu thao tác bị gián đoạn, xem `Pending.RecoveryMapping` và dùng đúng hai ID cùng `-Recover`.
+
+Initialize và Prepare nhận `-CacheRoot` và `-ScratchRoot` để chọn cache dùng chung và đường dẫn build ngắn. Giữ hai thư mục ngoài workspace trial. Xem từng release, backup, generation SQL và dung lượng proof từ `Get-DevArtifactInventory.ps1` trước khi dùng `Clear-DevArtifacts.ps1 -WhatIf`.
 
 Không Reset, Seed lại hay xóa workspace khi nâng cấp; dừng app, tạo và giữ backup đã kiểm chứng, rồi dùng Update trên commit đã được Owner chấp nhận. Hồ sơ MAINT-01 giữ nguyên những phiên bản đã thực sự chạy trong đợt nghiệm thu đó.
 
