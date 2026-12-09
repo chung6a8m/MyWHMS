@@ -76,6 +76,7 @@ function Resolve-DevRecoveryRelease($Dev, [string]$BackupId, [string]$ReleaseId)
 }
 
 function Invoke-DevRecoveryProof($Dev, $Backup, $Replacement) {
+    $backupWorkspace = $Dev
     $proofRoot = Get-DevFolder $Dev 'recovery-proofs' -Create
     $proofPath = Join-Path $proofRoot $Replacement.Id
     $proof = Enter-DevWorkspace $proofPath -Create
@@ -96,8 +97,8 @@ function Invoke-DevRecoveryProof($Dev, $Backup, $Replacement) {
         Set-DevPending $proof 'Restore' $database $copy -SourceBackupId $Backup.Id
         New-LocalOwner $proof
         $receipt = Invoke-WithLocalOwner $proof {
-            $verified = Read-VerifiedBackup $Dev $Backup.Id $copy -SqlWorkspace $proof
-            Restore-DevCandidate $proof $verified $database $copy -BackupWorkspace $Dev
+            $verified = Read-VerifiedBackup $backupWorkspace $Backup.Id $copy -SqlWorkspace $proof
+            Restore-DevCandidate $proof $verified $database $copy -BackupWorkspace $backupWorkspace
             Test-DevCandidate $proof $database $copy
             $result = [ordered]@{
                 Version = 1; Status = 'PASS'; VerifiedUtc = [DateTime]::UtcNow.ToString('o')
@@ -115,7 +116,15 @@ function Invoke-DevRecoveryProof($Dev, $Backup, $Replacement) {
         Write-DevJson $receiptPath $receipt
         $receipt.ReceiptSha256 = (Get-FileHash -LiteralPath $receiptPath).Hash
         $receipt
-    } finally { $proof.Lock.Dispose() }
+    } finally {
+        try {
+            if ($proof.State -and $proof.State.Registration -and (Get-LocalRunning $proof)) {
+                Stop-TrialProcess $proof
+                Stop-LocalOwner $proof
+            }
+        } catch { Write-Warning "Isolated recovery proof cleanup needs attention: $($_.Exception.Message)" }
+        finally { $proof.Lock.Dispose() }
+    }
 }
 
 function Prepare-WorkspaceRecoveryRelease($Dev, $Options) {
