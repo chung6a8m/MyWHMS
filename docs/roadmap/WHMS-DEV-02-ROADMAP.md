@@ -2,7 +2,7 @@
 
 **Recorded 2026-12-09.** [Engineering contract](../engineering/WHMS-DEV-02.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Owner toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Implementation plan](../superpowers/plans/2026-12-09-whms-dev-02.md).
 
-DEV-02 improves the local build, test and trial workflow. The plan validator, composite receipts and laptop measurements from DEV-02A are **LOCAL VERIFIED**. The selected runner, shared cache, single-toolchain historical rebuild and incremental build improvements remain **PLANNED**. [Incremental requalification policy](../engineering/INCREMENTAL_REQUALIFICATION.md) · [DEV-02A laptop closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
+DEV-02 improves the local build, test and trial workflow. The plan validator, composite receipts and laptop measurements from DEV-02A are **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED)**. The selected runner, shared cache, single-toolchain historical rebuild and incremental build improvements remain **PLANNED**. [Incremental requalification policy](../engineering/INCREMENTAL_REQUALIFICATION.md) · [DEV-02A laptop closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)
 
 ## Sequence and exit criteria
 
@@ -10,11 +10,11 @@ Each increment starts from current main after its prerequisite merge/closeout, h
 
 | Increment | Deliverables | Exit evidence | Depends / status |
 |---|---|---|---|
-| **WHMS-DEV-02A — Impact plan and resource baseline** | Reviewed plan with per-evidence tested SHA, complete delta, affected gates, selected suites and required baselines; composite receipt that distinguishes new execution from reused evidence; small suite-to-baseline registry; comparable phase/disk measurements | DEV02-A01–A06: plan negative cases, MAINT-01 worked example, honest missing/failure dispositions, final-tree/CI boundaries, bounded local workload measurements | Closed MAINT-01 and approved policy; **LOCAL VERIFIED**, PR CI and Owner acceptance pending |
+| **WHMS-DEV-02A — Impact plan and resource baseline** | Reviewed plan with per-evidence tested SHA, complete delta, affected gates, selected suites and required baselines; composite receipt that distinguishes new execution from reused evidence; small suite-to-baseline registry; comparable phase/disk measurements | DEV02-A01–A06: plan negative cases, MAINT-01 worked example, honest missing/failure dispositions, final-tree/CI boundaries, bounded local workload measurements | Closed MAINT-01 and approved policy; **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED)** |
 | **WHMS-DEV-02B — Shared artifacts and selected execution** | Execute only the reviewed selection; prepare only its required baselines; reuse one immutable candidate publish per compatible build input set; current exact .NET 10 toolchain for selected historical sources through an explicit overlay; versioned provenance/cache identity; short process-scoped scratch; safe trial recovery transition and artifact inventory/cleanup | DEV02-B01–B08: selected-run receipts, effective SDK/runtime checks, altered-input and corrupt-cache rejection, concurrent-copy isolation, scratch failure cleanup, isolated real SQL/filesystem restore and protected-artifact negatives | 02A closed; **PLANNED** |
 | **WHMS-DEV-02C — Incremental dependency and generated build** | Measured lockfile-aware dependency reuse; correct npm/codegen/TypeScript invalidation; valid no-op skips; new and deleted generated files handled; errors reach build failure; quick local loop remains distinct from qualified Release publication | DEV02-C01–C06: controlled no-op/change/failure cases, exact final publish provenance and assets, affected runtime/browser checks, bounded before/after resource comparison | 02B closed; **PLANNED** |
 
-The next local efficiency increment is **DEV-02B**, after the DEV-02A prerequisite closes. [WHMS-06B.1](WHMS-06B-ROADMAP.md) remains the next production-readiness increment. If both tracks change the same build or runtime contracts, the later PR updates its impact plan against current main and reruns the affected checks.
+The next local efficiency increment is **DEV-02B**, with its DEV-02A prerequisite now closed. [WHMS-06B.1](WHMS-06B-ROADMAP.md) remains the next production-readiness increment. If both tracks change the same build or runtime contracts, the later PR updates its impact plan against current main and reruns the affected checks.
 
 ## DEV-02A — make the selection reviewable
 
