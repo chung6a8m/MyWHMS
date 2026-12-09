@@ -15,6 +15,7 @@ public sealed class CommercialReturnDetails : ServiceResponse
     public string Kind { get; set; } = "";
     public string SourceId { get; set; } = "";
     public string SourceNumber { get; set; } = "";
+    public int WarehouseId { get; set; }
     public string WarehouseName { get; set; } = "";
     public string DocumentDate { get; set; } = "";
     public int State { get; set; }
@@ -39,6 +40,7 @@ public sealed class CommercialReturnSourceView
 {
     public string Id { get; set; } = "";
     public string Number { get; set; } = "";
+    public int WarehouseId { get; set; }
     public string WarehouseName { get; set; } = "";
 }
 
@@ -93,6 +95,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
             Kind = row.Kind!,
             SourceId = row.SourceId!,
             SourceNumber = row.SourceNumber!,
+            WarehouseId = row.WarehouseId!.Value,
             WarehouseName = row.WarehouseName!,
             DocumentDate = row.DocumentDate!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             State = row.State!.Value,
@@ -131,6 +134,7 @@ internal sealed class CommercialReturnReader(IRequestContext context)
             ContainsText = request.ContainsText,
             Skip = request.Skip,
             Take = request.Take == 0 ? 30 : request.Take,
+            IncludeColumns = [nameof(CommercialReturnSourceView.WarehouseId), nameof(CommercialReturnSourceView.WarehouseName)],
             Sort = [new SortBy("Number", descending: true)],
             Criteria = new Criteria("State") == (int)InventoryDocumentState.Posted
         };
@@ -138,11 +142,17 @@ internal sealed class CommercialReturnReader(IRequestContext context)
         if (request.Kind == CommercialReturns.PurchaseReturn)
         {
             var response = await new PurchaseReceiptListHandler(context, scope).ListAsync(connection, list, cancellationToken);
-            return SourcePage(response, row => new() { Id = row.Id!, Number = row.Number!, WarehouseName = row.WarehouseName! });
+            return SourcePage(response, row => new()
+            {
+                Id = row.Id!, Number = row.Number!, WarehouseId = row.WarehouseId!.Value, WarehouseName = row.WarehouseName!
+            });
         }
 
         var deliveries = await new SalesDeliveryListHandler(context, scope).ListAsync(connection, list, cancellationToken);
-        return SourcePage(deliveries, row => new() { Id = row.Id!, Number = row.Number!, WarehouseName = row.WarehouseName! });
+        return SourcePage(deliveries, row => new()
+        {
+            Id = row.Id!, Number = row.Number!, WarehouseId = row.WarehouseId!.Value, WarehouseName = row.WarehouseName!
+        });
     }
 
     private static ListResponse<CommercialReturnSourceView> SourcePage<T>(ListResponse<T> response,

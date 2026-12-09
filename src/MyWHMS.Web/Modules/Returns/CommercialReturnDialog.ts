@@ -1,5 +1,6 @@
 import { confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
+import { guardSessionNavigation, sessionBoundUrl, sessionWarehouseScopeRefreshed } from "../Common/Authentication/SessionManager";
 import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import {
     actionButton, amount, appendStockOperation, canLeaveDraft, cells, command, confirmDiscard, decimalInput,
@@ -29,6 +30,7 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
     let retireEditor: (() => void) | undefined;
 
     const render = (data: CommercialReturnDetails) => {
+        content.dataset.sessionWarehouseIds = String(data.WarehouseId ?? "");
         const state = data.State ?? State.Draft;
         const editable = state === State.Draft && warehousePermission(data.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -43,7 +45,8 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
         appendDocumentDetailExcel(actions, "CommercialReturn", data.Id);
         if (data.Id && warehousePermission("View") && warehousePermission("Export")) {
             const print = el("a", "btn btn-outline-secondary", text.Print);
-            print.href = resolveUrl("~/Returns/CommercialReturn/Print") + "?" + new URLSearchParams({ id: data.Id });
+            print.href = sessionBoundUrl(resolveUrl("~/Returns/CommercialReturn/Print") + "?" + new URLSearchParams({ id: data.Id }));
+            print.addEventListener("click", guardSessionNavigation);
             print.target = "_blank";
             print.rel = "noopener";
             actions.append(print);
@@ -67,18 +70,18 @@ export async function openCommercialReturn(id: string | undefined, changed: () =
             content.replaceChildren(header, summary, showLines(data), actions);
         }
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const response = await invoke({ Id: data.Id, Revision: data.Revision });
                 await refresh(response.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (data.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (data.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const operations = [
             { action: "Post", eligible: state === State.Confirmed, label: text.Post, retryLabel: text.RetryPost,
@@ -106,7 +109,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     refresh: (id: string) => Promise<void>) {
     let currentKind = data.Kind ?? "";
     let selected: CommercialReturnSourceView | undefined = data.SourceId
-        ? { Id: data.SourceId, Number: data.SourceNumber, WarehouseName: data.WarehouseName } : undefined;
+        ? { Id: data.SourceId, Number: data.SourceNumber, WarehouseId: data.WarehouseId, WarehouseName: data.WarehouseName } : undefined;
     let retired = false;
     let sourceGeneration = 0;
     let lineGeneration = 0;
@@ -227,6 +230,12 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         }
     }
 
+    function refreshSources() {
+        window.clearTimeout(searchTimer);
+        previous.disabled = next.disabled = false;
+        void loadSources(0);
+    }
+
     async function loadLines(saved?: CommercialReturnLineView[]) {
         const generation = ++lineGeneration;
         const sourceId = selected?.Id;
@@ -259,6 +268,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const apply = () => {
             replace();
             warehouse.textContent = selected?.WarehouseName ?? "";
+            content.dataset.sessionWarehouseIds = String(selected?.WarehouseId ?? "");
             lines.clear();
             table.body.replaceChildren();
             lineOptions.clear();
@@ -320,7 +330,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const result = await submit({ Id: data.Id, Revision: data.Revision, Kind: currentKind, SourceId: selected.Id,
             DocumentDate: date.value, Lines: entries });
         await refresh(result.Id);
-    }, text.InvalidRequest), true);
+    }, text.InvalidRequest), true, data.Id ? "Update" : "Create");
     actions.append(add, save);
     setDraftCheck(content, () => currentKind !== originalKind || selected?.Id !== originalSource || date.value !== originalDate ||
         readLines() !== originalLines);
@@ -328,12 +338,16 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     return {
         element,
         start: () => {
-            if (!data.Id) void loadSources(0);
+            if (!data.Id) {
+                content.addEventListener(sessionWarehouseScopeRefreshed, refreshSources);
+                void loadSources(0);
+            }
             void loadLines(data.Lines);
         },
         retire: () => {
             retired = true;
             window.clearTimeout(searchTimer);
+            content.removeEventListener(sessionWarehouseScopeRefreshed, refreshSources);
         }
     };
 }

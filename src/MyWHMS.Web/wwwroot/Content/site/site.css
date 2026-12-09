@@ -11,3 +11,26 @@
 .s-PermissionCheckEditor {
   min-height: 450px;
 }
+
+.whms-session-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+}
+
+.whms-session-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.whms-session-dialog.whms-session-isolated::backdrop {
+  background: var(--bs-body-bg, #fff);
+}
+
+.whms-session-suspended body {
+  visibility: hidden;
+}
+
+button[data-session-permission][aria-disabled="true"] {
+  opacity: 0.55;
+}

@@ -54,6 +54,7 @@ export async function openStockAdjustment(id: string | undefined, changed: () =>
 
     const render = async (data: StockAdjustmentDetails) => {
         const { Entity: document, Lines: lines, Audit: audit } = data;
+        content.dataset.sessionWarehouseIds = [document.ScrapWarehouseId, ...lines.map(line => line.WarehouseId)].join(",");
         const state = document.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditAdjustmentDraft(document.Id ? "Update" : "Create");
         const options = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -91,18 +92,18 @@ export async function openStockAdjustment(id: string | undefined, changed: () =>
         content.replaceChildren(header, summary, entries, actions);
         if (audit.length) content.append(showAudit(audit));
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await invoke({ Id: document.Id, Revision: document.Revision });
                 await refresh(result.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (document.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (document.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const commands = [
             { action: "Post", eligible: state === State.Confirmed, label: text.Post, retryLabel: text.RetryPost,
@@ -144,20 +145,26 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     const unitOptions = units.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const fields = new Set<DraftLine>();
     const updateLayout = () => {
-        warehouseField.hidden = kind() !== Kind.Scrap;
+        const scrap = kind() === Kind.Scrap;
+        warehouse.dataset.sessionWarehouse = scrap ? "" : "inactive";
+        warehouseField.hidden = !scrap;
         warehouseField.classList.toggle("d-flex", !warehouseField.hidden);
         reasonHint.hidden = kind() !== Kind.Negative;
         for (const row of [lineHeader, ...Array.from(fields, value => value.row)]) {
-            row.cells[0].hidden = kind() === Kind.Scrap;
+            row.cells[0].hidden = scrap;
             row.cells[4].hidden = kind() !== Kind.Positive;
         }
+        for (const line of fields)
+            line.warehouse.dataset.sessionWarehouse = scrap ? "inactive" : "";
     };
     kindPicker.addEventListener("change", updateLayout);
     const addLine = (line?: StockAdjustmentLineView) => {
         const productId = String(line?.ProductId ?? "");
         const choices = line && !productOptions.some(option => option.value === productId)
             ? [...productOptions, { value: productId, label: line.ProductName }] : productOptions;
-        const lineWarehouse = select(text.Warehouse, warehouseOptions, String(line?.WarehouseId ?? ""), text.SelectValue);
+        const currentWarehouses = Array.from(warehouse.options)
+            .filter(option => option.value).map(option => ({ value: option.value, label: option.text }));
+        const lineWarehouse = select(text.Warehouse, currentWarehouses, String(line?.WarehouseId ?? ""), text.SelectValue);
         const product = select(text.Product, choices, productId, text.SelectValue);
         const unit = select(text.Unit, unitOptions, String(line?.UnitMeasureId ?? ""), text.SelectValue);
         const quantity = decimalInput(text.Quantity, line?.Quantity);
@@ -212,7 +219,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
             ScrapWarehouseId: selectedKind === Kind.Scrap ? Number(warehouse.value) : undefined,
             Reason: reason.value.trim() || undefined, Lines: draftLines });
         await refresh(result.Id);
-    }, text.InvalidRequest), true));
+    }, text.InvalidRequest), true, document.Id ? "Update" : "Create"));
     return table.wrapper;
 }
 

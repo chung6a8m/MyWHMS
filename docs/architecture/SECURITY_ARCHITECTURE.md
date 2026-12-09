@@ -20,6 +20,10 @@ Warehouse attachments inherit the current scope of their owning record. Source s
 
 Personal Todo operations derive ownership from the active Serene account. An account edits its list and items in one transaction and supplies the saved revision for update or deletion. Private Todo and attachment responses use no-store caching. [WHMS-05C entry](../acceptance/WHMS-05C-ENTRY.md)
 
+## Session and account consistency
+
+The application uses 30-minute sliding cookie tickets. Session status is passive. Protected Serenity services distinguish expired authentication from antiforgery failures before business execution. The server compares a bound page's expected account with the current principal before processing its request, and the application still enforces all functional and warehouse authorization. See [WHMS-UX-01](../engineering/WHMS-UX-01-SESSION.md).
+
 ## WHMS-06B production boundary (approved design)
 
 Native systemd credentials, distinct least-privilege Linux/SQL identities, secure initial admin provisioning, persistent certificate-encrypted Data Protection keys, Caddy automatic HTTPS, trusted forwarded headers, nonpublic Kestrel/SQL listeners, secure cookies/CSRF, external minimal health and restricted diagnostics. Native and custom upload paths require structural validation, bounded resources and authorized storage/download; default optional antivirus disabled, files NOT_SCANNED and residual malware risk explicitly accepted, not a malware detection PASS. No runtime secret values in artifacts/argv/env/logs or evidence. [Q-11](../decisions/Q-11-PRODUCTION-READINESS.md) · [Runtime security contract](../engineering/WHMS-06B-RUNTIME.md). These are required future behaviors, not verified controls.

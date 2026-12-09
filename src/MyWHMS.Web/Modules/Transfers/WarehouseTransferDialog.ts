@@ -44,6 +44,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
     const content = openDialog(text.Transfer);
 
     const render = async ({ Entity: transfer, Lines: lines, ReceiptHistory: receipts = [] }: WarehouseTransferDetails) => {
+        content.dataset.sessionWarehouseIds = [transfer.SourceWarehouseId, transfer.DestinationWarehouseId].join(",");
         const state = transfer.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditTransferDraft(transfer.Id ? "Update" : "Create");
         const draftOptions = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -70,6 +71,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
             const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
             const source = select(text.SourceWarehouse, warehouseOptions, String(transfer.SourceWarehouseId ?? ""), text.SelectValue);
             const destination = select(text.DestinationWarehouse, warehouseOptions, String(transfer.DestinationWarehouseId ?? ""), text.SelectValue);
+            source.dataset.sessionWarehouse = destination.dataset.sessionWarehouse = "";
             const date = input("date", text.DocumentDate, transfer.DocumentDate?.slice(0, 10) ?? localDate());
             summary.append(field(text.SourceWarehouse, source), field(text.DestinationWarehouse, destination), field(text.DocumentDate, date));
 
@@ -118,7 +120,7 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
                 const result = await save({ Id: transfer.Id, Revision: transfer.Revision, SourceWarehouseId: Number(source.value),
                     DestinationWarehouseId: Number(destination.value), DocumentDate: date.value, Lines: draftLines });
                 await refresh(result.Id);
-            }, text.InvalidRequest), true));
+            }, text.InvalidRequest), true, transfer.Id ? "Update" : "Create"));
             content.replaceChildren(header, summary, table.wrapper, actions);
         } else {
             setDraftCheck(content, () => false);
@@ -152,18 +154,18 @@ export async function openWarehouseTransfer(id: string | undefined, changed: () 
             content.append(history);
         }
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await invoke({ Id: transfer.Id, Revision: transfer.Revision });
                 await refresh(result.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (transfer.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (transfer.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const operations = [
             { action: "Dispatch", eligible: state === State.Confirmed, label: text.Dispatch, retryLabel: text.RetryDispatch,

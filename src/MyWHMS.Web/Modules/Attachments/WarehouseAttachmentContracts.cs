@@ -34,6 +34,7 @@ public sealed class WarehouseAttachmentOwner
 public sealed class WarehouseAttachmentList : ServiceResponse
 {
     public string OwnerNumber { get; set; } = "";
+    public int[] WarehouseIds { get; set; } = [];
     public WarehouseAttachmentView[] Files { get; set; } = [];
 }
 

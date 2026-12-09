@@ -54,14 +54,14 @@ public sealed class WarehouseAttachments(IRequestContext context)
         var connection = Connection(unitOfWork, WarehousePermissionKeys.View);
         var definition = Definition(request?.OwnerKind);
         var ownerId = ParseOwnerId(request?.OwnerId);
-        var ownerNumber = AuthorizeOwner(unitOfWork, connection, definition, ownerId, WarehousePermissionKeys.View);
+        var (ownerNumber, warehouseIds) = AuthorizeOwner(unitOfWork, connection, definition, ownerId, WarehousePermissionKeys.View);
         var files = connection.Query<AttachmentMetadata>("""
             SELECT Id, Name, MediaType, Size, UploadedAtUtc FROM dbo.WarehouseAttachment
             WHERE OwnerKind = @OwnerKind AND OwnerId = @ownerId
             ORDER BY UploadedAtUtc DESC, Id DESC;
             """, new { OwnerKind = definition.Kind, ownerId });
 
-        return new() { OwnerNumber = ownerNumber, Files = [.. files.Select(View)] };
+        return new() { OwnerNumber = ownerNumber, WarehouseIds = warehouseIds, Files = [.. files.Select(View)] };
     }
 
     internal async Task<WarehouseAttachmentView?> UploadAsync(ISqlConnections connections, string? ownerKind, string? ownerId,
@@ -151,7 +151,8 @@ public sealed class WarehouseAttachments(IRequestContext context)
         _ = AuthorizeOwner(unitOfWork, connection, Definition(owner.OwnerKind), owner.OwnerId, permission);
     }
 
-    private string AuthorizeOwner(IUnitOfWork unitOfWork, IDbConnection connection, OwnerDefinition definition, long ownerId, string permission)
+    private (string Number, int[] WarehouseIds) AuthorizeOwner(IUnitOfWork unitOfWork, IDbConnection connection,
+        OwnerDefinition definition, long ownerId, string permission)
     {
         // Hold the current route/header and its warehouse-bearing lines through the file action.
         // This shares warehouse grant locks with ordinary business writes and keeps mutable drafts scoped.
@@ -161,15 +162,16 @@ public sealed class WarehouseAttachments(IRequestContext context)
 
         if (rows.Length == 0)
             throw Unavailable();
+        var warehouseIds = rows.Select(row => row.WarehouseId).Distinct().ToArray();
         try
         {
-            scope.RequireForWrite(unitOfWork, permission, rows.Select(row => row.WarehouseId).ToArray());
+            scope.RequireForWrite(unitOfWork, permission, warehouseIds);
         }
         catch (ValidationError error) when (error.ErrorCode == "WarehouseScopeDenied")
         {
             throw Unavailable();
         }
-        return rows[0].Number;
+        return (rows[0].Number, warehouseIds);
     }
 
     private static string OwnerRows(OwnerDefinition definition, bool lockRows)

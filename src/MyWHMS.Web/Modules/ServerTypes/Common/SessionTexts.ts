@@ -1,0 +1,33 @@
+﻿import { proxyTexts } from "@serenity-is/corelib";
+
+export const SessionTexts: {
+    asKey(): typeof SessionTexts;
+    asTry(): typeof SessionTexts;
+    readonly AccessLocked: string;
+    readonly AccessRevoked: string;
+    readonly Account: string;
+    readonly AccountChanged: string;
+    readonly AccountInactive: string;
+    readonly ActionAccessRevoked: string;
+    readonly AntiforgeryRejected: string;
+    readonly ConnectionUnavailable: string;
+    readonly DataPreserved: string;
+    readonly DownloadReady: string;
+    readonly Expired: string;
+    readonly InvalidCredentials: string;
+    readonly Later: string;
+    readonly Leave: string;
+    readonly OperationNotExecuted: string;
+    readonly OperationOutcomeUnknown: string;
+    readonly PageUnverified: string;
+    readonly Password: string;
+    readonly ReAuthenticate: string;
+    readonly Restored: string;
+    readonly ReturnToAccount: string;
+    readonly SessionBlocked: string;
+    readonly SigningIn: string;
+    readonly TooManyAttempts: string;
+    readonly UnexpectedResponse: string;
+    readonly VerifySession: string;
+    readonly WarehouseScopeDenied: string;
+} = /*#__PURE__*/ proxyTexts({}, 'Site.Session.', {}) as any;

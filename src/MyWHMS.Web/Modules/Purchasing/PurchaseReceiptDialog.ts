@@ -16,6 +16,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
 
     const render = async (data: PurchaseReceiptDetails) => {
         const receipt = data.Entity;
+        content.dataset.sessionWarehouseIds = String(receipt.WarehouseId ?? "");
         const isDraft = receipt.State === ReceiptState.Draft || !receipt.Id;
         const editable = isDraft && warehousePermission(receipt.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -37,13 +38,13 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
         const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
         let sourceReady = () => true;
         let confirmButton: HTMLButtonElement | undefined;
-        const transition = (label: string, service: typeof PurchaseReceiptService.Confirm, confirm: boolean) => {
+        const transition = (permission: string, label: string, service: typeof PurchaseReceiptService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
                 if (!canLeaveDraft(content) || (service === PurchaseReceiptService.Confirm && !sourceReady())) return;
                 const result = await service({ Id: receipt.Id, Revision: receipt.Revision });
                 await refresh(result.Id);
             });
-            const button = actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke());
+            const button = actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke(), false, permission);
             if (service === PurchaseReceiptService.Confirm) {
                 confirmButton = button;
                 button.disabled = !sourceReady();
@@ -107,6 +108,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
                     : undefined,
                 (order, options) => {
                     warehouse.textContent = order.Entity.WarehouseName ?? "";
+                    content.dataset.sessionWarehouseIds = String(order.Entity.WarehouseId ?? "");
                     if (data.Lines.length) {
                         for (const { source } of fields.values()) {
                             const value = source.value;
@@ -160,7 +162,7 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
                 const save = receipt.Id ? PurchaseReceiptService.Update : PurchaseReceiptService.Create;
                 const response = await save({ Id: receipt.Id, Revision: receipt.Revision, PurchaseOrderId: orderId, DocumentDate: date.value, Lines: lines });
                 await refresh(response.Id);
-            }), true);
+            }), true, receipt.Id ? "Update" : "Create");
             actions.append(add, saveDraft, retry);
             content.replaceChildren(header, summary, table.wrapper, actions);
             void refreshLines();
@@ -181,9 +183,9 @@ export async function openPurchaseReceipt(id: string | undefined, changed: () =>
         if (isDraft || receipt.State === ReceiptState.Confirmed)
             content.append(el("p", "text-body-secondary mb-0", text.AmountAtPosting));
         if (receipt.Id && isDraft && data.OrderOpen && warehousePermission("Confirm"))
-            transition(text.Confirm, PurchaseReceiptService.Confirm, false);
+            transition("Confirm", text.Confirm, PurchaseReceiptService.Confirm, false);
         if (receipt.Id && (isDraft || receipt.State === ReceiptState.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, PurchaseReceiptService.Cancel, true);
+            transition("Cancel", text.Cancel, PurchaseReceiptService.Cancel, true);
 
         const operation = (action: "Post" | "Reverse", label: string, retryLabel: string, eligible: boolean) =>
             appendStockOperation({ document: receipt, namespace: "PurchaseReceipt", action, label, retryLabel, eligible,

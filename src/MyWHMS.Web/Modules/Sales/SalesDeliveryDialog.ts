@@ -16,6 +16,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
 
     const render = async (data: SalesDeliveryDetails) => {
         const delivery = data.Entity;
+        content.dataset.sessionWarehouseIds = String(delivery.WarehouseId ?? "");
         const isDraft = delivery.State === DeliveryState.Draft || !delivery.Id;
         const editable = isDraft && warehousePermission(delivery.Id ? "Update" : "Create");
         const header = el("div", "d-flex align-items-center gap-3");
@@ -37,13 +38,13 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
         const refresh = (newId: string) => refreshAfterCommand(content, actions, newId, reload, text.InvalidRequest);
         let sourceReady = () => true;
         let confirmButton: HTMLButtonElement | undefined;
-        const transition = (label: string, service: typeof SalesDeliveryService.Confirm, confirm: boolean) => {
+        const transition = (permission: string, label: string, service: typeof SalesDeliveryService.Confirm, confirm: boolean) => {
             const invoke = command(content, async () => {
                 if (!canLeaveDraft(content) || (service === SalesDeliveryService.Confirm && !sourceReady())) return;
                 const result = await service({ Id: delivery.Id, Revision: delivery.Revision });
                 await refresh(result.Id);
             });
-            const button = actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke());
+            const button = actionButton(label, () => confirm ? confirmDialog(label + "?", invoke) : invoke(), false, permission);
             if (service === SalesDeliveryService.Confirm) {
                 confirmButton = button;
                 button.disabled = !sourceReady();
@@ -107,6 +108,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
                     : undefined,
                 (order, options) => {
                     warehouse.textContent = order.Entity.WarehouseName ?? "";
+                    content.dataset.sessionWarehouseIds = String(order.Entity.WarehouseId ?? "");
                     if (data.Lines.length) {
                         for (const { source } of fields.values()) {
                             const value = source.value;
@@ -160,7 +162,7 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
                 const save = delivery.Id ? SalesDeliveryService.Update : SalesDeliveryService.Create;
                 const response = await save({ Id: delivery.Id, Revision: delivery.Revision, SalesOrderId: orderId, DocumentDate: date.value, Lines: lines });
                 await refresh(response.Id);
-            }), true);
+            }), true, delivery.Id ? "Update" : "Create");
             actions.append(add, saveDraft, retry);
             content.replaceChildren(header, summary, table.wrapper, actions);
             void refreshLines();
@@ -181,9 +183,9 @@ export async function openSalesDelivery(id: string | undefined, changed: () => v
         if (isDraft || delivery.State === DeliveryState.Confirmed)
             content.append(el("p", "text-body-secondary mb-0", text.CostAtPosting));
         if (delivery.Id && isDraft && data.OrderOpen && warehousePermission("Confirm"))
-            transition(text.Confirm, SalesDeliveryService.Confirm, false);
+            transition("Confirm", text.Confirm, SalesDeliveryService.Confirm, false);
         if (delivery.Id && (isDraft || delivery.State === DeliveryState.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, SalesDeliveryService.Cancel, true);
+            transition("Cancel", text.Cancel, SalesDeliveryService.Cancel, true);
 
         const operation = (action: "Post" | "Reverse", label: string, retryLabel: string, eligible: boolean) =>
             appendStockOperation({ document: delivery, namespace: "SalesDelivery", action, label, retryLabel, eligible,

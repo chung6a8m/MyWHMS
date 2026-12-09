@@ -47,6 +47,7 @@ export async function openStockCount(id: string | undefined, changed: () => void
 
     const render = async (data: StockCountDetails) => {
         const { Entity: document, Lines: lines, Audit: audit } = data;
+        content.dataset.sessionWarehouseIds = String(document.WarehouseId ?? "");
         const state = document.State ?? State.Draft;
         const canEdit = state === State.Draft && canEditStockCountDraft(document.Id ? "Update" : "Create");
         const options = canEdit ? await loadDraftOptions().catch(() => undefined) : undefined;
@@ -83,18 +84,18 @@ export async function openStockCount(id: string | undefined, changed: () => void
         content.replaceChildren(header, summary, entries, actions);
         if (audit.length) content.append(showAudit(audit));
 
-        const transition = (label: string, invoke: typeof service.Confirm, ask: boolean) => {
+        const transition = (permission: string, label: string, invoke: typeof service.Confirm, ask: boolean) => {
             const run = command(content, async () => {
                 if (!canLeaveDraft(content)) return;
                 const result = await invoke({ Id: document.Id, Revision: document.Revision });
                 await refresh(result.Id);
             }, text.InvalidRequest);
-            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run()));
+            actions.append(actionButton(label, () => ask ? confirmDialog(label + "?", run) : run(), false, permission));
         };
         if (document.Id && state === State.Draft && warehousePermission("Confirm"))
-            transition(text.Confirm, service.Confirm, false);
+            transition("Confirm", text.Confirm, service.Confirm, false);
         if (document.Id && (state === State.Draft || state === State.Confirmed) && warehousePermission("Cancel"))
-            transition(text.Cancel, service.Cancel, true);
+            transition("Cancel", text.Cancel, service.Cancel, true);
 
         const commands = [
             { action: "Post", eligible: state === State.Confirmed, label: text.Post, retryLabel: text.RetryPost,
@@ -116,6 +117,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
     [warehouses, products, units]: Awaited<ReturnType<typeof loadDraftOptions>>, refresh: (id: string) => Promise<void>) {
     const warehouseOptions = warehouses.Entities.map(row => ({ value: String(row.Id), label: row.Name }));
     const warehouse = select(text.Warehouse, warehouseOptions, String(document.WarehouseId ?? ""), text.SelectValue);
+    warehouse.dataset.sessionWarehouse = "";
     const date = input("date", text.DocumentDate, document.DocumentDate?.slice(0, 10) ?? localDate());
     summary.append(field(text.Warehouse, warehouse), field(text.DocumentDate, date));
 
@@ -177,7 +179,7 @@ function editDraft(content: HTMLElement, summary: HTMLElement, actions: HTMLElem
         const result = await save({ Id: document.Id, Revision: document.Revision, WarehouseId: Number(warehouse.value),
             DocumentDate: date.value, Lines: draftLines });
         await refresh(result.Id);
-    }, text.InvalidRequest), true));
+    }, text.InvalidRequest), true, document.Id ? "Update" : "Create"));
     const entries = el("div");
     entries.append(table.wrapper, el("p", "form-text mb-0", text.BaseUnitCostHint));
     return entries;

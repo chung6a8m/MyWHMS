@@ -1,5 +1,6 @@
-import { DataGrid, postToService, ToolButton } from "@serenity-is/corelib";
+import { DataGrid, postToService, resolveServiceUrl, ToolButton } from "@serenity-is/corelib";
 import { ExcelExportHelper } from "@serenity-is/extensions";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
 import { actionButton, warehousePermission } from "../Common/CommercialDocuments/CommercialDialog";
 import { WarehouseDocumentExportTexts as text } from "../ServerTypes/Reports";
 
@@ -20,7 +21,8 @@ export function appendDocumentListExcel(
 ) {
     if (canExport())
         buttons.push(ExcelExportHelper.createToolButton({
-            grid, onViewSubmit, title: text.ExportList, service: `${service}/${kind}/ListExcel`
+            grid, onViewSubmit: () => guardSessionNavigation() && onViewSubmit(), title: text.ExportList,
+            service: sessionBoundUrl(resolveServiceUrl(`${service}/${kind}/ListExcel`))
         }));
     return buttons;
 }
@@ -31,9 +33,13 @@ export function appendDocumentDetailExcel(
     if (!id || !canExport())
         return;
 
-    actions.append(actionButton(label, () => postToService({
-        service: `${service}/${kind}/DetailExcel`, request: { Id: id, Revision: revision }, target: "_blank"
-    })));
+    actions.append(actionButton(label, () => {
+        if (guardSessionNavigation())
+            postToService({
+                url: sessionBoundUrl(resolveServiceUrl(`${service}/${kind}/DetailExcel`)),
+                request: { Id: id, Revision: revision }, target: "_blank"
+            });
+    }));
 }
 
 export function receiptExcelLabel(revision?: string) {

@@ -55,7 +55,7 @@ try {
             }
 
             const [exportRequest, download] = await Promise.all([
-                context.waitForEvent("request", request => request.url().endsWith(`${key}/ListExcel`)),
+                context.waitForEvent("request", request => new URL(request.url()).pathname.endsWith(`${key}/ListExcel`)),
                 page.waitForEvent("download"),
                 page.locator(".s-Toolbar .export-xlsx-button").click()
             ]);

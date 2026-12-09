@@ -4,6 +4,7 @@ import flatpickr from "flatpickr";
 import "flatpickr/dist/l10n";
 import { getLanguageList } from "./Helpers/LanguageList";
 import DOMPurify from "dompurify";
+import { initializeSessionManager } from "./Authentication/SessionManager";
 
 Config.rootNamespaces.push('MyWHMS');
 // the widgets initialize after their constructors, in deferredInit(), where they may wait, e.g. load their forms
@@ -22,3 +23,4 @@ if (flatpickr.l10ns[culture]) {
 
 window.onerror = ErrorHandling.runtimeErrorHandler;
 window.addEventListener('unhandledrejection', ErrorHandling.unhandledRejectionHandler);
+initializeSessionManager();

@@ -1,4 +1,6 @@
-import { confirmDialog, getCookie, localText, resolveUrl, ServiceResponse } from "@serenity-is/corelib";
+import { Authorization, confirmDialog, getCookie, localText, resolveUrl, ServiceResponse } from "@serenity-is/corelib";
+import { guardSessionNavigation, sessionBoundUrl } from "../Common/Authentication/SessionManager";
+import { sessionText } from "../Common/Authentication/SessionDialog";
 import { WarehouseAttachmentService, WarehouseAttachmentView } from "../ServerTypes/Attachments";
 
 const service = "~/Services/" + WarehouseAttachmentService.baseUrl + "/";
@@ -24,6 +26,7 @@ export default function warehouseAttachmentPage() {
     const status = root.querySelector<HTMLElement>("#AttachmentStatus")!;
     const uploadForm = root.querySelector<HTMLFormElement>("#AttachmentUploadForm");
     const uploadButton = root.querySelector<HTMLButtonElement>("#AttachmentUpload");
+    if (uploadButton) uploadButton.dataset.sessionPermission = "Warehouse:Update";
     const input = root.querySelector<HTMLInputElement>("#AttachmentFile");
     const canRemove = root.dataset.canRemove === "1";
     const url = new URL(window.location.href);
@@ -55,6 +58,7 @@ export default function warehouseAttachmentPage() {
         current = undefined;
         rows.replaceChildren();
         details.hidden = true;
+        delete details.dataset.sessionWarehouseIds;
         if (input) input.value = "";
     }
 
@@ -90,6 +94,7 @@ export default function warehouseAttachmentPage() {
         const generation = ++listGeneration;
         rows.replaceChildren();
         details.hidden = true;
+        delete details.dataset.sessionWarehouseIds;
         current = undefined;
         announce("Loading");
         try {
@@ -107,6 +112,7 @@ export default function warehouseAttachmentPage() {
             owner.value = id;
             owner.disabled = false;
             selected.textContent = result.OwnerNumber;
+            details.dataset.sessionWarehouseIds = (result.WarehouseIds ?? []).join(",");
             for (const item of files) appendRow(item);
             details.hidden = false;
             status.textContent = files.length ? "" : text("NothingAttached");
@@ -124,7 +130,8 @@ export default function warehouseAttachmentPage() {
         if (!id || !name || bytes == null || !utc) return;
         const row = rows.insertRow();
         const link = document.createElement("a");
-        link.href = resolveUrl(service + "Download?id=" + encodeURIComponent(id));
+        link.href = sessionBoundUrl(resolveUrl(service + "Download?id=" + encodeURIComponent(id)));
+        link.addEventListener("click", guardSessionNavigation);
         link.textContent = name;
         link.setAttribute("aria-label", text("Download") + " " + name);
         row.insertCell().append(link);
@@ -134,11 +141,12 @@ export default function warehouseAttachmentPage() {
         const time = new Date(utc);
         row.insertCell().textContent = Number.isNaN(time.valueOf()) ? utc :
             new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium", timeStyle: "short" }).format(time);
-        if (canRemove) {
+        if (canRemove && Authorization.hasPermission("Warehouse:Delete")) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "btn btn-sm btn-outline-danger";
             button.dataset.action = "remove";
+            button.dataset.sessionPermission = "Warehouse:Delete";
             button.textContent = text("Remove");
             button.setAttribute("aria-label", text("Remove") + " " + name);
             button.addEventListener("click", () => confirmDialog(text("RemovePrompt"), () => void remove(id, button)));
@@ -149,12 +157,21 @@ export default function warehouseAttachmentPage() {
     async function remove(id: string, button: HTMLButtonElement) {
         const requested = current;
         if (!requested) return;
+        if (!Authorization.hasPermission("Warehouse:Delete")) {
+            status.textContent = sessionText("ActionAccessRevoked");
+            return;
+        }
         button.disabled = true;
         try {
             await WarehouseAttachmentService.Remove({ Id: id }, undefined, requestOptions);
             if (requested === current) await loadFiles(requested.OwnerKind, requested.OwnerId);
-        } catch {
-            if (requested === current) announce("RemoveFailed");
+        } catch (error) {
+            if (requested === current) {
+                if (error?.fetchResponse?.headers.get("X-MyWHMS-Session-Error") === "ActionAccessRevoked")
+                    status.textContent = sessionText("ActionAccessRevoked");
+                else
+                    announce("RemoveFailed");
+            }
         } finally {
             button.disabled = false;
         }
@@ -164,6 +181,10 @@ export default function warehouseAttachmentPage() {
         const file = input?.files?.[0];
         const requested = current;
         if (!file || !requested || !uploadButton || !input) return;
+        if (!Authorization.hasPermission("Warehouse:Update")) {
+            status.textContent = sessionText("ActionAccessRevoked");
+            return;
+        }
         if (file.size <= 0 || file.size > maxBytes) {
             announce("InvalidUpload");
             return;

@@ -185,9 +185,8 @@ internal static class WarehouseSecurityMatrix
         Check("native user update deactivates the signed-in account", deactivated.Success, deactivated, accountCheck);
         var staleRequest = await actor.Post(Warehouse + "/Update", deniedUpdate);
         Check("inactive account's existing session cannot submit a warehouse update",
-            staleRequest.Status == HttpStatusCode.BadRequest && !staleRequest.Success, staleRequest, accountCheck);
-        // The original request's antiforgery token belonged to the rejected identity.
-        // Refresh it anonymously in the same client to reach Serenity's authorization filter.
+            staleRequest.Status == HttpStatusCode.Unauthorized && staleRequest.ErrorCode == "NotLoggedIn", staleRequest, accountCheck);
+        // Refresh the request token after the server signs out the inactive principal.
         using (var login = await actor.Get("/Account/Login"))
             Check("the same client can refresh its anonymous antiforgery token after deactivation", login.IsSuccessStatusCode, test: accountCheck);
         await AssertActionDenied(actor, "inactive account is treated as signed out for warehouse access",

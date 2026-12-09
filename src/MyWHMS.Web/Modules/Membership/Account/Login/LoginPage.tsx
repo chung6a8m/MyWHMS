@@ -2,6 +2,7 @@ import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQuery
 import { LoginForm, LoginRequest } from "../../../ServerTypes/Membership";
 import { AccountPanelTitle } from "../AccountPanelTitle";
 import { LoginFormTexts } from "../../../ServerTypes/Texts/LoginFormTexts";
+import { announceSessionChange } from "../../../Common/Authentication/SessionManager";
 
 export default async function pageInit(opt?: { activated: string }) {
     const loginPanel = await new LoginPanel({ element: '#LoginPanel' }).initAsync();
@@ -28,6 +29,7 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
             url: resolveUrl('~/Account/Login'),
             request: request,
             onSuccess: () => {
+                announceSessionChange();
                 this.redirectToReturnUrl();
             },
             onError: response => {

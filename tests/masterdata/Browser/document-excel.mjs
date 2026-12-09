@@ -33,7 +33,7 @@ export async function documentLineWorkbook(page, kind, id, artifactRoot, tag = k
 async function workbook(page, control, kind, action, artifactRoot, tag, verify) {
     const suffix = `/Services/Reports/WarehouseDocumentExport/${kind}/${action}`;
     const [request, file] = await Promise.all([
-        page.context().waitForEvent("request", request => request.url().endsWith(suffix)),
+        page.context().waitForEvent("request", request => new URL(request.url()).pathname.endsWith(suffix)),
         page.waitForEvent("download"),
         control.click()
     ]);

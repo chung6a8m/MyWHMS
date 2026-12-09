@@ -13,7 +13,9 @@ public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions
     private readonly IPermissionKeyLister permissionKeyLister = permissionKeyLister ?? throw new ArgumentNullException(nameof(permissionKeyLister));
     private readonly IUserProvider userProvider = userProvider ?? throw new ArgumentNullException(nameof(userProvider));
 
-    protected override ScriptUserDefinition GetData()
+    protected override ScriptUserDefinition GetData() => GetCurrentUserData();
+
+    internal ScriptUserDefinition GetCurrentUserData()
     {
         var result = new ScriptUserDefinition();
 
@@ -28,32 +30,14 @@ public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions
         result.DisplayName = user.DisplayName;
         result.IsAdmin = permissionOptions?.Value?.IsSuperAdmin(user.Username) == true;
 
-        result.Permissions = cache.GetLocalStoreOnly("ScriptUserPermissions:" + user.Id, TimeSpan.Zero,
-            UserPermissionRow.Fields.GenerationKey, () =>
-            {
-                var permissions = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-
-                var permissionsUsedFromScript = cache.GetLocalStoreOnly("PermissionsUsedFromScript",
-                    TimeSpan.Zero, RoleRow.Fields.GenerationKey, () =>
-                    {
-                        return permissionKeyLister.ListPermissionKeys(includeRoles: false)
-                            .Where(permissionKey =>
-                            {
-                                // this sends permission information for all permission keys to client side.
-                                // if you don't need all of them to be available from script, filter them here.
-                                // this is recommended for security / performance reasons...
-                                return true;
-                            }).ToArray();
-                    })!;
-
-                foreach (var permissionKey in permissionsUsedFromScript)
-                {
-                    if (this.permissions.HasPermission(permissionKey))
-                        permissions[permissionKey] = true;
-                }
-
-                return permissions;
-            });
+        var keys = cache.GetLocalStoreOnly("PermissionsUsedFromScript", TimeSpan.Zero, RoleRow.Fields.GenerationKey,
+            () => permissionKeyLister.ListPermissionKeys(includeRoles: false).ToArray())!;
+        result.Permissions = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in keys)
+        {
+            if (permissions.HasPermission(key))
+                result.Permissions[key] = true;
+        }
 
         return result;
     }

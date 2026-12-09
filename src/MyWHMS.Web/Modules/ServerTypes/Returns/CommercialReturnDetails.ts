@@ -7,6 +7,7 @@ export interface CommercialReturnDetails extends ServiceResponse {
     Kind?: string;
     SourceId?: string;
     SourceNumber?: string;
+    WarehouseId?: number;
     WarehouseName?: string;
     DocumentDate?: string;
     State?: number;

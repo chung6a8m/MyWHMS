@@ -2,6 +2,8 @@ import { Authorization, confirmDialog, Dialog, localText, notifyError, notifyInf
     ServiceOptions, ServiceResponse } from "@serenity-is/corelib";
 import { ScriptUserDefinition } from "../../ServerTypes/ScriptUserDefinition";
 import { formatExactDecimal, parseExactDecimal } from "../DecimalInput/ExactDecimal";
+import { guardSessionOperation } from "../Authentication/SessionManager";
+import { wasRejectedBeforeExecution } from "../Authentication/SessionState";
 
 export function warehousePermission(action: string) {
     return Authorization.hasPermission(`Warehouse:${action}`);
@@ -81,11 +83,13 @@ export function draftDecimal(control: HTMLInputElement) {
     return value == null ? [control.value] : value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
-export function actionButton(label: string, run: () => void, primary = false) {
+export function actionButton(label: string, run: () => void, primary = false, warehouseAction?: string) {
     const button = el("button", `btn btn-${primary ? "primary" : "outline-secondary"}`, label);
     button.type = "button";
+    if (warehouseAction)
+        button.dataset.sessionPermission = `Warehouse:${warehouseAction}`;
     button.addEventListener("click", () => {
-        if (!button.closest("[inert]")) run();
+        if (!button.closest("[inert]") && (!warehouseAction || warehousePermission(warehouseAction))) run();
     });
     return button;
 }
@@ -413,7 +417,10 @@ export function appendStockOperation(options: StockOperationOptions) {
 
     const invoke = (replace: boolean) => command(content, async () => {
         if (replace ? !replacementAuthorized || !legacy || pending : !pending && legacy) return;
+        if (!await guardSessionOperation()) return;
+        if (!warehousePermission(reverse ? "Reverse" : "Post")) return;
         const reasonText = normalizeReason(reason.value);
+        const newAttempt = pending == null;
         if (!pending && reverse && !validReason(reasonText)) {
             reason.setCustomValidity(invalidMessage);
             reason.reportValidity();
@@ -447,7 +454,15 @@ export function appendStockOperation(options: StockOperationOptions) {
                 }
             });
         } catch (error) {
-            if (!rejection) throw error;
+            if (!rejection) {
+                const code = (error as { fetchResponse?: Response })?.fetchResponse?.headers.get("X-MyWHMS-Session-Error");
+                if (newAttempt && code && wasRejectedBeforeExecution(code)) {
+                    sessionStorage.removeItem(storageKey);
+                    pending = undefined;
+                    update();
+                }
+                throw error;
+            }
             await reconcile(rejection);
             return;
         }
@@ -461,12 +476,13 @@ export function appendStockOperation(options: StockOperationOptions) {
         update();
         await options.refresh(Id);
     }, invalidMessage);
-    const submit = actionButton(label, () => confirmDialog(label + "?", invoke(false)), !reverse);
+    const permission = reverse ? "Reverse" : "Post";
+    const submit = actionButton(label, () => confirmDialog(label + "?", invoke(false)), !reverse, permission);
     const replace = actionButton(localText("Site.Commercial.ReplaceLegacyOperation", "Replace earlier operation"), () =>
         confirmDialog(localText("Site.Commercial.ConfirmLegacyReplacement",
-            "The earlier request may still arrive. Submit a replacement for the same document revision?"), invoke(true)));
+            "The earlier request may still arrive. Submit a replacement for the same document revision?"), invoke(true)), false, permission);
     const inspect = actionButton(localText("Site.Commercial.CheckOperation", "Check outcome"),
-        command(content, () => reconcile(), invalidMessage));
+        command(content, () => reconcile(), invalidMessage), false, permission);
     const update = () => {
         reason.readOnly = pending != null || (!!legacy && !replacementAuthorized);
         if (receiptDate) receiptDate.readOnly = pending != null;

@@ -1,4 +1,5 @@
 import { getCookie, postToService, resolveUrl, ServiceResponse } from "@serenity-is/corelib";
+import { guardSessionNavigation, sessionBoundUrl } from "../../Common/Authentication/SessionManager";
 import { PersonalProfileDetails, PersonalProfileService as service, PersonalProfileTexts as text } from "../../ServerTypes/Membership";
 
 const options = { blockUI: false, errorMode: "none" } as const;
@@ -25,7 +26,7 @@ export default async function personalProfilePage() {
     }
 
     function showAvatar() {
-        image.src = resolveUrl(endpoint + "Avatar?v=" + Date.now());
+        image.src = sessionBoundUrl(resolveUrl(endpoint + "Avatar?v=" + Date.now()));
         image.hidden = false;
     }
 
@@ -44,8 +45,10 @@ export default async function personalProfilePage() {
         }
     });
 
-    root.querySelector("#PersonalProfileExport").addEventListener("click", () =>
-        postToService({ service: service.baseUrl + "/Export", request: {}, target: "_blank" }));
+    root.querySelector("#PersonalProfileExport").addEventListener("click", () => {
+        if (guardSessionNavigation())
+            postToService({ url: sessionBoundUrl(resolveUrl(endpoint + "Export")), request: {}, target: "_blank" });
+    });
 
     avatarForm.addEventListener("submit", async event => {
         event.preventDefault();
