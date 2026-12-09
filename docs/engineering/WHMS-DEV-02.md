@@ -1,6 +1,6 @@
 # WHMS-DEV-02 — Efficient local build and incremental requalification
 
-**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B is LOCAL VERIFIED. DEV-02C is PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md)
+**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02C is PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md)
 
 ## Goal and boundaries
 
@@ -10,7 +10,7 @@ DEV-02 keeps the application-first repository and native business paths. WinForm
 
 ## Current behavior and source mapping
 
-The starting code is [main at `922cabfcf8eb6332866d93d8cf0ee735386fa447`](https://github.com/chung6a8m/MyWHMS/tree/922cabfcf8eb6332866d93d8cf0ee735386fa447). These are source observations, not new laptop measurements.
+The pre-DEV-02 design baseline was [main at `922cabfcf8eb6332866d93d8cf0ee735386fa447`](https://github.com/chung6a8m/MyWHMS/tree/922cabfcf8eb6332866d93d8cf0ee735386fa447). These historical source observations describe the starting point, not the post-DEV-02B implementation or new laptop measurements. See the [B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md#owner-accepted-closeout) for the delivered cache, overlay and recovery paths.
 
 | Concern | Current source and implication |
 |---|---|
@@ -92,6 +92,8 @@ Keep evidence storage separate from reproducible build caches. Inventory retaine
 The current trial startup/recovery implementation still depends on each retained release's recorded runtime. 02B must inventory those references and create a separate, versioned mapping from a historical release/backup identity to a verified rebuild of the same source and compatible schema under the active toolchain. Preserve original backup manifests and hashes; a mapping is additional provenance, not rewritten history. Qualify a real isolated restore, uploads, migration identity and independent SQL reconciliation before selecting that rebuilt recovery path. Update and recovery failures must preserve the prior active state and the existing pending-operation/retry rules. A missing compatible rebuild is BLOCKED, not permission for runtime roll-forward or a claimed successful restore. This transition does not require maintaining historical runtime families; it requires making the chosen current-toolchain path real and verified. SDK/runtime uninstallation and deletion of the Owner's existing artifacts are outside this implementation's automatic behavior.
 
 ## DEV-02C — Measured incremental build improvements
+
+Use the [implementation entry](WHMS-DEV-02C-ENTRY.md) after B closeout; retain the original measurement identities and qualify changed inputs by impact.
 
 Change the build phases that 02A measurements show are material. Dependency reuse must be tied to exact package/lock files, tool versions, platform, install configuration and verified completeness. A failed or partial install cannot create a valid stamp; a changed lockfile or missing required dependency invalidates the reuse. Locked restore and package integrity remain required.
 
