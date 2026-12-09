@@ -130,7 +130,7 @@ MAINT-01/02/03/06 and targeted MAINT-05 executed on final HEAD; MAINT-04 and una
 
 [PR #31](https://github.com/chung6a8m/MyWHMS/pull/31) merged at `3de295cd93b2502f0350396369fc1a52cbd34bb8` with the same Git tree as reviewed HEAD `463cba17029da9207cd6d3cc8167126e41b5f482`. DEV02-A01–A06: **6/6 PASS (LOCAL VERIFIED / OWNER ACCEPTED)**; [independent review round 2](https://github.com/chung6a8m/MyWHMS/pull/31#pullrequestreview-6265310528) accepted all three remediation findings as FIXED and no new actionable findings. Required PR CI: 4/4 PASS; main push CI tracked separately. Original tested SHAs retained: remediation regressions at `886feaea` (41 + 31 + 1 checks); original runtime pair and Release workload at `b137609f` (296/296 assertions, four eligible observations). [Owner-accepted closeout](evidence/WHMS-DEV-02A-CLOSEOUT.md#owner-accepted-closeout).
 
-DEV02-B01–B08 and DEV02-C01–C06 (14 cases) remain **NOT_VERIFIED**; DEV-02B is next. **G-DEV-EFFICIENCY: NOT_VERIFIED.** No selected runner/cache migration, toolchain overlay, trial recovery transition or build speedup is claimed by DEV-02A. Prior accepted gates are unchanged; **G-DEPLOY: NOT_VERIFIED**.
+**WHMS-DEV-02B: LOCAL VERIFIED — 2026-12-10 (UTC+07).** DEV02-B01–B08 passed on the laptop. [Closeout and measured limits](evidence/WHMS-DEV-02B-CLOSEOUT.md). PR CI and Owner acceptance remain pending. DEV02-C01–C06 are **NOT_VERIFIED**. **G-DEV-EFFICIENCY and G-DEPLOY: NOT_VERIFIED.**
 
 ## WHMS-06B — Linux production readiness and restore drill
 
