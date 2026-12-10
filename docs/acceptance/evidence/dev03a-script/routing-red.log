@@ -1,0 +1,6 @@
+Exception: /workspace/scratch/cec3f1f98a99/MyWHMS/tests/qualification/Test-SelectedQualification.ps1:25
+Line |
+  25 |      if (!$Condition) { throw $Message }
+     |                         ~~~~~~~~~~~~~~
+     | candidate-success returned: Unsupported suite
+     | 'selected-runtime-candidate'.

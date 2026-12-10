@@ -26,6 +26,8 @@ There is no application, migration, dependency, toolchain-pin or build-key schem
 
 Cloud script execution, hosted CI, laptop runtime execution, Owner acceptance and main verification are distinct. Existing DEV-02 20/20 and G-DEV-EFFICIENCY acceptance remain on their historical scoped evidence. This increment does not create a new full WHMS-06A or G-DEPLOY PASS.
 
+[Cloud script evidence](evidence/WHMS-DEV-03A-CLOUD.md) records exact tested identity, raw outputs, failed attempts and execution limits.
+
 ## Impact and verification plan
 
 Base: 5780473d7f13557de7cfe788c255d9ac7d5a348d. At each tested candidate, record the complete base-to-candidate delta and exact helper/runner/registry/test hashes. Changed orchestration needs path and selection checks; changing the existing Windows job needs its actual CI outcome. Documentation needs consistency and link review. No old baseline preparation or cold/warm performance comparison is selected merely to verify this orchestration patch.
