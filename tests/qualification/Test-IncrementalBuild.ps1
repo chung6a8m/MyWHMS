@@ -112,6 +112,30 @@ try {
             throw 'Publish --no-build executed generation or modified the completed build receipt.'
         }
 
+        $appConfig = Get-Content -LiteralPath 'tsconfig.json' -Raw
+        $sharedConfig = Join-Path $source 'tsconfig.base.json'
+        $sharedOptions = Join-Path $source 'tsconfig.options.json'
+        $projectConfig = $appConfig | ConvertFrom-Json -AsHashtable
+        $projectConfig['extends'] = '../../tsconfig.base.json'
+        $projectConfig | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'tsconfig.json'
+        Set-Content -LiteralPath $sharedConfig '{"extends":"./tsconfig.options.json"}'
+        Set-Content -LiteralPath $sharedOptions '{"compilerOptions":{"noImplicitAny":false}}'
+        Set-Content -LiteralPath $page 'export function whmsExternalConfigProbe(value) { return value; }'
+        Invoke-Case 'shared-tsconfig-build' $build @('bundle: executed')
+        Invoke-Case 'shared-tsconfig-no-op' $build @('bundle: reused')
+        Set-Content -LiteralPath $sharedOptions '{"compilerOptions":{"noImplicitAny":true}}'
+        Invoke-Case 'shared-tsconfig-type-error' $build @('WhmsBuildProbePage\.ts.*TS7006') -Failure
+        if (Test-Path -LiteralPath $complete) { throw 'An inherited TypeScript compiler error left a completed build receipt.' }
+        Set-Content -LiteralPath $sharedOptions '{"compilerOptions":{"noImplicitAny":false}}'
+        Invoke-Case 'shared-tsconfig-recovered' $build @('bundle: executed')
+        Invoke-Case 'shared-tsconfig-recovered-no-op' $build @('bundle: reused')
+        [IO.File]::WriteAllText((Join-Path (Get-Location) 'tsconfig.json'), $appConfig)
+        Remove-Item -LiteralPath $page, $sharedConfig, $sharedOptions
+        Set-Content -LiteralPath 'tsconfig.json' ("// TypeScript permits JSONC configuration.`n" + $appConfig)
+        Invoke-Case 'jsonc-tsconfig-build' $build @('bundle: executed')
+        Invoke-Case 'jsonc-tsconfig-repeat' $build @('bundle: executed')
+        [IO.File]::WriteAllText((Join-Path (Get-Location) 'tsconfig.json'), $appConfig)
+
         $config = Get-Content -LiteralPath 'sergen.json' -Raw
         $customConfig = $config | ConvertFrom-Json -AsHashtable
         $customConfig['mvc'] = @{}
