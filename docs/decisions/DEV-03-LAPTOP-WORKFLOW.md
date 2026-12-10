@@ -1,6 +1,6 @@
 # DEV-03 — Laptop workflow decision
 
-**Workflow policy approved: 2026-12-10 (UTC+07). The separate DEV-03A implementation acceptance is recorded below.**
+**Workflow policy approved: 2026-12-10 (UTC+07). The separate DEV-03A and DEV-03B implementation acceptances are recorded below; the delivery-boundary text retains the earlier policy/request stages.**
 
 The Owner accepted the proposal to reduce repeated build/publish work and retained outputs after the PR #33 laptop inventory. The reported 29.68 GiB is retained allocated storage in two inspected roots, not SSD writes or a replacement for the narrower historical benchmark measurements.
 
@@ -32,3 +32,9 @@ The existing G-DEV-EFFICIENCY acceptance remains on its DEV-02 evidence. No disk
 The Owner explicitly accepted the reviewed DEV-03A results and authorized PR #34 to merge, requesting main CI verification and original-SHA closeout. DEV03-A01–A05 are accepted within their documented scopes. PR #34 merged at `0c285c915c480b636eb8e0cbe95f34632415b918`; the reviewed delivery and merge have identical Git trees, and separate PR/main CI each passed 4/4 jobs. DEV-03A is **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED)**. [Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout).
 
 The accepted result includes the observed cache reuse and the stated retention/measurement limits. The original laptop execution remains at `473ce7252ac20d0126c7306ba8d1fbcaad6921ed`; source equivalence and hosted CI do not relabel it. DEV-03B remains independently planned, and the upgrade-support, data-preservation and production boundaries above remain applicable.
+
+## DEV-03B implementation acceptance — 2026-12-10
+
+The Owner explicitly accepted DEV03-B01–B06 within their documented current-business scope and authorized PR #35 to merge, with main CI and original-SHA closeout. Final reviewed PR `db363a75fc234195dc0c32d0148c232f304a14c3` merged as `3965ff87f9a80b60052ab1d50b5ea56588804ad6`, both with tree `07f9a4ca8862ed6bc8261f7bcba1022028882a25`. Native SQL/HTTP/Chrome evidence remains at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. Final PR CI passed 4/4; independent main push CI is 4/4 PASS at the merge. DEV-03B is **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED)**. [Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-03B-LAPTOP.md#owner-accepted-closeout).
+
+The acceptance includes the reported 3,382,127,431-byte retained logical increase across four attempts, predominantly candidate cache entries, and the unavailable allocated/peak/SSD-write measurements. Current-only receipts retain historicalUpgrade = NOT_EXECUTED. Prior historical acceptance, upgrade support, protected data and the production boundary remain unchanged. This later implementation acceptance supersedes the pending status of the earlier request; it does not relabel original evidence.

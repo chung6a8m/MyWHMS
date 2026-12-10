@@ -1,6 +1,6 @@
 # WHMS-DEV-03B laptop evidence
 
-**IN PROGRESS — NATIVE CURRENT VERIFIED / INDEPENDENT REVIEW COMPLETE / PR CI VERIFIED / OWNER ACCEPTANCE PENDING — 2026-12-10 (UTC+07).** Both current selections passed on Windows at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. The qualification used one existing checkout and one coordinator. Independent review found no blocking finding; the reviewed evidence delivery has separate hosted CI below. [Acceptance](../WHMS-DEV-03B.md) · [Scope contract and historical state map](../../engineering/WHMS-DEV-03B.md) · [Draft PR #35](https://github.com/chung6a8m/MyWHMS/pull/35).
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** DEV03-B01–B06 are Owner accepted. Both current selections passed natively at `db8c7270517fd04acbbbf60f932da7fc289e18dd`; final reviewed PR `db363a75fc234195dc0c32d0148c232f304a14c3` merged as `3965ff87f9a80b60052ab1d50b5ea56588804ad6` with an identical tree. Final PR CI passed 4/4 and separate main push CI is 4/4 PASS. [Owner-accepted closeout](#owner-accepted-closeout) · [Acceptance](../WHMS-DEV-03B.md) · [Scope contract](../../engineering/WHMS-DEV-03B.md) · [Merged PR #35](https://github.com/chung6a8m/MyWHMS/pull/35).
 
 ## Tested identities and scope
 
@@ -99,4 +99,51 @@ The uploaded package deliberately excludes the cached application DLL and comple
 
 This review follow-up changes only `AGENTS.md`, `docs/engineering/WHMS-DEV-03B.md`, `docs/acceptance/WHMS-DEV-03B.md` and this record: status, fixture-impact explanation, evidence/CI identities and review limits. The complete native-to-review delta therefore contains the seven delivery documents above plus the two additional guidance files. No tested executable, dependency, toolchain, SQL oracle or CI input changes. Consistency, link and delta review applies; another native campaign is not required for these documentation changes. The PR records the review-delivery SHA and its own hosted CI separately, preserving both `db8c727` native execution and `4dded153` reviewed CI.
 
-Owner acceptance and merge authorization remain pending. PR #35 remains draft; no merge or main CI has occurred for DEV-03B, and the increment is not CLOSED. DEV-03A's existing acceptance is unchanged.
+At the time of this independent review, Owner acceptance and merge authorization were pending, PR #35 was draft and no merge/main CI had occurred for DEV-03B. The later [Owner-accepted closeout](#owner-accepted-closeout) records the subsequent authorization and results. DEV-03A's existing acceptance is unchanged.
+
+## Owner-accepted closeout
+
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** The Owner explicitly accepted the reviewed result, authorized [PR #35](https://github.com/chung6a8m/MyWHMS/pull/35) to merge, and requested main CI verification and closeout with the correct SHA for each evidence stage:
+
+> Tôi chấp nhận kết quả DEV-03B và cho phép merge PR #35. Hãy ghi nhận Owner acceptance, kiểm tra CI trên main sau merge và cập nhật closeout với đúng SHA của từng bằng chứng.
+
+DEV03-B01–B06 are **6/6 Owner accepted within their documented current-business scopes**. B01 covers one shared candidate; B02/B03 cover actual current inventory and complete master-data/HTTP/Chrome; B04 is source preservation and synthetic full routing, with no new historical execution; B05/B06 cover strict evidence, cleanup, storage, independent review and required hosted CI. Acceptance includes the disclosed retained-storage increase and measurement limits. It is distinct from the earlier workflow-policy approval.
+
+### Evidence identities retained
+
+| Evidence stage | Actual source SHA | Git tree / scope |
+| --- | --- | --- |
+| Original cloud script execution | `8a50ee52825c1b9dfb814a9658100786d08b40d8` | `98011dc787da5239777107714045123d3bf2da11`; 123 contract assertions, path/plan/routing/provenance fixtures; no native business execution. |
+| Initial hosted delivery | `0a030806d94005027c35c85e5a9deea9d6e5722d` | `2d4fdc7305e7b71a04798343e8d3786335eed5d7`; original Windows test-platform restoration failure retained. |
+| Corrected cloud script/CI delivery | `bb69d53fb3cbaf94d587d38c9371db753a96abed` | `61457a4d37684c913f101483d5dfb1df3e27381a`; 125 contract assertions and 4/4 hosted jobs. Its later first native attempt remains FAIL. |
+| Passing native Windows/LocalDB/Chrome execution | `db8c7270517fd04acbbbf60f932da7fc289e18dd` | `4924ab1f424020d25bac84add32bb3f59bdf0382`; two current selections PASS; original three failed aggregate attempts remain recorded above. |
+| Initial laptop evidence delivery / PR CI | `4dded153cb59463defcb5d56c05cc5d704904b4a` | `98e425ce66a61c3a2504ce7dea6c8e1a6f12a2dc`; seven-document delivery delta; PR CI 4/4. |
+| Accepted final reviewed PR / PR CI | `db363a75fc234195dc0c32d0148c232f304a14c3` | `07f9a4ca8862ed6bc8261f7bcba1022028882a25`; independent review and documentation synchronization; PR CI 4/4. |
+| Implementation merge / main push CI | `3965ff87f9a80b60052ab1d50b5ea56588804ad6` | `07f9a4ca8862ed6bc8261f7bcba1022028882a25`; identical to accepted final PR tree; main CI PASS, 4/4. |
+
+The merge parents are `89d606168bbe0862fe8f83c6a29bbad529fd0602` and `db363a75fc234195dc0c32d0148c232f304a14c3`. The expected-head merge and independent Git-object comparison verified **zero changed paths** from accepted PR HEAD to merge. This establishes source equivalence, not a new laptop execution or independently rehashed publish equivalence. The complete native-to-final-PR documentation delta remains the nine files enumerated in the review above.
+
+The original archive remains **8,298,851 bytes**, SHA-256 `32f72175992b1335e31dbb370648fbd46cb23825514e470be05e20efb80f35fa`. Independent review verified all 454 outer payload hashes, the final 313 inventory and 128 master-data indexed payloads, plan/source/build identities and actual assertions. Raw receipts, archives and failed attempts were not changed by acceptance or closeout. The package excludes live publish payloads and databases; recorded binary hashes were correlated, while the actual cached-DLL rehash remains a laptop observation.
+
+### Final PR CI and independent main CI
+
+At final reviewed PR SHA `db363a75fc234195dc0c32d0148c232f304a14c3`, [source run 48491554246](https://github.com/chung6a8m/MyWHMS/actions/runs/48491554246) and [foundation run 48491554242](https://github.com/chung6a8m/MyWHMS/actions/runs/48491554242) passed all four required jobs. Marking the accepted draft ready caused the source workflow's declared `ready_for_review` trigger to run two source jobs again at the **same SHA**: [run 48494069416](https://github.com/chung6a8m/MyWHMS/actions/runs/48494069416), Ubuntu job `148971849725` and Windows job `148971849509`, both PASS before merge. The foundation workflow did not repeat for that event.
+
+Main CI was independently checked at exact implementation merge `3965ff87f9a80b60052ab1d50b5ea56588804ad6`. Both workflows are `push` runs on `main` with that `head_sha`; their outcome is **PASS (4/4 jobs)**.
+
+| Main job | Run / job | Outcome |
+| --- | --- | --- |
+| Verify source (ubuntu-latest) | [48494250792 / 148972455473](https://github.com/chung6a8m/MyWHMS/actions/runs/48494250792/job/148972455473) | PASS |
+| Verify source (windows-latest) | [48494250792 / 148972455869](https://github.com/chung6a8m/MyWHMS/actions/runs/48494250792/job/148972455869) | PASS |
+| Build and runtime (ubuntu-24.04) | [48494250727 / 148972455822](https://github.com/chung6a8m/MyWHMS/actions/runs/48494250727/job/148972455822) | PASS |
+| Build and runtime (windows-2025) | [48494250727 / 148972455541](https://github.com/chung6a8m/MyWHMS/actions/runs/48494250727/job/148972455541) | PASS |
+
+The Windows qualification routing, build/publish, runtime SQL and migration/scaffold steps succeeded. Ubuntu runtime SQL succeeded; Windows-only routing/scaffold steps were skipped by their declared platform conditions. Hosted verification inspects live workflow/job/step outcomes; it does not claim independent rehashing of a new CI artifact set. This CI evidence remains separate from the original laptop archive review.
+
+### Accepted limits and documentation follow-up
+
+Current evidence remains `scope = current-business` and `historicalUpgrade = NOT_EXECUTED`. The 19 inventory groups, 35 mutation cases, 28-version migration vector, six master-data groups and 198 Chrome checks retain their original native SHA. B04 preserves full/historical support without creating a new historical PASS. Prior DEV-02, DEV-03A and full-business acceptance retain their original evidence. No G-DEPLOY or production go-live qualification follows from this closeout.
+
+The four-attempt campaign retained **3,382,127,431 additional logical bytes**, of which **3,354,337,330 bytes** are four candidate cache entries. These pre-packaging snapshots do not measure allocated storage, peak use, SSD host writes or a saving against a comparable full-history run. The Owner-deleted wd2c/wd2r roots remain outside the measurement. Observed cleanup and existing-registration/directory/file-metadata comparisons are preserved; they do not constitute content hashing of every protected database.
+
+This authorized closeout follows the merge and changes only `AGENTS.md` and Markdown under `docs`: acceptance/status, Owner decisions, roadmap/index, this closeout and the implementation-plan completion note. Application, fixture, SQL oracle, dependency, generated asset and workflow inputs are unchanged. No runtime result is relabeled to this later documentation commit. Its actual delivery SHA and any separate hosted CI are recorded on [PR #35](https://github.com/chung6a8m/MyWHMS/pull/35); the merge-CI table above remains tied to `3965ff87f9a80b60052ab1d50b5ea56588804ad6`.
