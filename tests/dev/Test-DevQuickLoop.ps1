@@ -14,7 +14,7 @@ $ProgressPreference = 'SilentlyContinue'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dev = Join-Path $repo 'scripts/dev'
 $app = Join-Path $repo 'src/MyWHMS.Web'
-$quick = "$Workspace-quick"
+$quick = [IO.Path]::GetFullPath("$Workspace-quick")
 if (!$IsWindows -or (Test-Path -LiteralPath $Workspace) -or (Test-Path -LiteralPath $quick) -or
     (Test-Path -LiteralPath $EvidenceDirectory) -or (git -C $repo status --porcelain)) {
     throw 'Use a clean disposable Windows source export and fresh workspace and report paths.'
@@ -27,6 +27,8 @@ $pins = Get-WhmsToolchainPins $repo
 $instance = 'Trial_' + [guid]::NewGuid().ToString('N')
 $quickInstance = 'Quick_' + [guid]::NewGuid().ToString('N')
 $quickDatabase = 'WhmsDevQuickLoop'
+$mdf = Join-Path $quick 'quick-data.mdf'
+$ldf = Join-Path $quick 'quick-log.ldf'
 $report = [ordered]@{ testedSha = $head; testedTree = $tree; status = 'FAIL'; pins = $pins
     quickInstance = $quickInstance; quickDatabase = $quickDatabase; trialInstance = $instance; restart = @() }
 $null = New-Item -ItemType Directory -Path $EvidenceDirectory, $quick
@@ -34,6 +36,7 @@ $source = Join-Path $app 'Initialization/Startup.cs'
 $original = [IO.File]::ReadAllBytes($source)
 $edited = $null
 $created = $false
+$databaseCreated = $false
 $process = $null
 $bodyPassed = $false
 
@@ -108,7 +111,18 @@ try {
     if (@(SqlLocalDB info) -contains $quickInstance) { throw 'The disposable quick-loop LocalDB name is already in use.' }
     SqlLocalDB create $quickInstance -s *> (Join-Path $EvidenceDirectory 'quick-localdb.log')
     $created = $true
-    sqlcmd -S "(localdb)\$quickInstance" -d master -E -C -b -Q "CREATE DATABASE [$quickDatabase]" *> (Join-Path $EvidenceDirectory 'quick-create-sql.log')
+    $sql = @('-S', "(localdb)\$quickInstance", '-E', '-C', '-b')
+    $mdfLiteral = $mdf.Replace("'", "''")
+    $ldfLiteral = $ldf.Replace("'", "''")
+    $create = "CREATE DATABASE [$quickDatabase] ON (NAME=N'QuickData', FILENAME=N'$mdfLiteral') LOG ON (NAME=N'QuickLog', FILENAME=N'$ldfLiteral')"
+    sqlcmd @sql -d master -Q $create *> (Join-Path $EvidenceDirectory 'quick-create-sql.log')
+    $databaseCreated = $true
+    $observedFiles = @(sqlcmd @sql -d $quickDatabase -h -1 -W -Q 'SET NOCOUNT ON; SELECT physical_name FROM sys.database_files' |
+        Where-Object { $_.Trim() })
+    if ($observedFiles.Count -ne 2 -or $mdf -cnotin $observedFiles -or $ldf -cnotin $observedFiles) {
+        throw 'The quick-loop database files are outside its owned workspace.'
+    }
+    $report.quickSqlFiles = $observedFiles
     $runEnvironment = @{}
     foreach ($name in [Environment]::GetEnvironmentVariables().Keys) {
         if ($name -match '^(ASPNETCORE_|DOTNET_|COREHOST_|CORECLR_|Data[:_]|ConnectionStrings[:_]|Kestrel[:_]|URLS$|HTTP_PORTS$|HTTPS_PORTS$|LaptopTrial[:_]|StartNodeScripts$|ClamAV[:_]|SmtpSettings[:_]|UploadSettings[:_]|DataProtection[:_]|UseForwardedHeaders$|BackgroundJobs[:_])') {
@@ -135,7 +149,7 @@ try {
     try {
         if (!$migration.WaitForExit(90000) -or $migration.ExitCode -ne 0) { throw 'Disposable quick-loop migrations failed.' }
     } finally { if (!$migration.HasExited) { $migration.Kill(); $migration.WaitForExit() }; $migration.Dispose() }
-    sqlcmd -S "(localdb)\$quickInstance" -d $quickDatabase -E -C -b -Q 'SELECT DB_NAME() AS database_name, COUNT(*) AS applied_migrations FROM dbo.VersionInfo' *> (Join-Path $EvidenceDirectory 'quick-sql.log')
+    sqlcmd @sql -d $quickDatabase -Q 'SELECT DB_NAME() AS database_name, COUNT(*) AS applied_migrations FROM dbo.VersionInfo' *> (Join-Path $EvidenceDirectory 'quick-sql.log')
     $files.RedirectStandardOutput = Join-Path $EvidenceDirectory 'quick-app.log'
     $files.RedirectStandardError = Join-Path $EvidenceDirectory 'quick-app-error.log'
     $process = Start-Process @launch @files -ArgumentList ($runtimeArgs + @('--urls', "http://127.0.0.1:$port"))
@@ -170,8 +184,16 @@ try {
                 $process.Dispose()
             }
             if ($created) {
-                SqlLocalDB stop $quickInstance -i *> (Join-Path $EvidenceDirectory 'quick-localdb-stop.log')
-                SqlLocalDB delete $quickInstance *> (Join-Path $EvidenceDirectory 'quick-localdb-delete.log')
+                try {
+                    if ($databaseCreated) {
+                        sqlcmd @sql -d master -Q "DROP DATABASE [$quickDatabase]" *> (Join-Path $EvidenceDirectory 'quick-drop-sql.log')
+                        if ([IO.File]::Exists($mdf) -or [IO.File]::Exists($ldf)) { throw 'The owned quick-loop database files remain.' }
+                        $report.quickDatabaseRemoved = $true
+                    }
+                } finally {
+                    SqlLocalDB stop $quickInstance -i *> (Join-Path $EvidenceDirectory 'quick-localdb-stop.log')
+                    SqlLocalDB delete $quickInstance *> (Join-Path $EvidenceDirectory 'quick-localdb-delete.log')
+                }
                 if (@(SqlLocalDB info) -contains $quickInstance) { throw 'The quick-loop LocalDB instance still exists.' }
                 $report.quickInstanceRemoved = $true
             }
