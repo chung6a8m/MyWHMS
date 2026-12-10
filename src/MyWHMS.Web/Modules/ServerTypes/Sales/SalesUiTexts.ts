@@ -18,6 +18,7 @@ export const SalesUiTexts: {
     readonly DeliveryDate: string;
     readonly DocumentUnavailable: string;
     readonly Draft: string;
+    readonly DraftSavedSuccessfully: string;
     readonly Factor: string;
     readonly FullyDelivered: string;
     readonly InvalidRequest: string;

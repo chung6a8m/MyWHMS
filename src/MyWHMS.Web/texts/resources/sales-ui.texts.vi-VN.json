@@ -53,6 +53,7 @@
   "Site.Sales.UnitCost": "Đơn giá vốn tại kho",
   "Site.Sales.CostAtPosting": "Giá trị xuất áp dụng giá vốn tại kho khi ghi sổ phiếu giao.",
   "Site.Sales.SaveDraft": "Lưu nháp",
+  "Site.Sales.DraftSavedSuccessfully": "Đã lưu chứng từ nháp thành công.",
   "Site.Sales.Confirm": "Xác nhận",
   "Site.Sales.Post": "Ghi sổ",
   "Site.Sales.Cancel": "Hủy chứng từ",

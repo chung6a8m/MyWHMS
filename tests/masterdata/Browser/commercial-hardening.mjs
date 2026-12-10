@@ -249,6 +249,9 @@ export async function commercialHardening(fixture) {
         await button(local.save).click();
         const lostSave = await missedSave;
         await dismissTransportError();
+        const salesOrder = path === "Sales/SalesOrder";
+        const successToasts = page.locator(".toast-success .toast-message");
+        if (salesOrder) assert.equal(await successToasts.count(), 0);
         assert.equal(lostSave.postDataJSON().Lines[0].Quantity, "0.500000");
         assert.equal(await qty().inputValue(), "0,500000");
         assert.equal((await service(path, "Retrieve", { Id: editable.Id })).Entity.Revision, "1");
@@ -269,6 +272,7 @@ export async function commercialHardening(fixture) {
         try {
             assert.equal(saved.status, 200);
             assert.equal(saved.request.Lines[0].Quantity, "0.500000");
+            if (salesOrder) assert.equal(await successToasts.count(), 0);
             assert.equal(await qty().evaluate(input => !!input.closest("[inert]")), true);
             await qty().evaluate(input => input.focus());
             await page.keyboard.insertText("9");
@@ -277,6 +281,11 @@ export async function commercialHardening(fixture) {
             releaseSave();
         }
         await busy(false);
+        if (salesOrder) {
+            await successToasts.first().waitFor();
+            assert.deepEqual(await successToasts.allTextContents(), ["Đã lưu chứng từ nháp thành công."]);
+            await successToasts.first().waitFor({ state: "hidden" });
+        }
         const persisted = await service(path, "Retrieve", { Id: editable.Id });
         assert.equal(persisted.Lines[0].Quantity, "0.500000");
         assert.equal(persisted.Entity.Revision, "2");
@@ -296,10 +305,12 @@ export async function commercialHardening(fixture) {
             ? (path.startsWith("Sales") ? "SalesOrderRevisionConflict" : "PurchaseOrderRevisionConflict")
             : "InventoryDocumentRevisionConflict");
         await dismissAlert(page);
+        if (salesOrder) assert.equal(await successToasts.count(), 0);
         assert.equal(await qty().inputValue(), "1,125000");
         const winning = await service(path, "Retrieve", { Id: editable.Id });
         assert.equal(winning.Entity.Revision, "3");
         assert.equal(winning.Lines[0].Quantity, "0.750000");
+        if (salesOrder) pass("UX-11 network failure and service rejection retain input and show no success toast");
         await discard();
         sql.drafts.push({ path, id: editable.Id, quantity: "0.750000", revision: "3" });
         pass(`03R DIRTY-03/06 rejected stale Save retains entered values ${path}`, {
