@@ -1,6 +1,6 @@
 # WHMS-DEV-02C laptop closeout
 
-**LOCAL VERIFIED — 2026-12-10 (UTC+07).** DEV02-C01–C06 passed at their scoped laptop revisions. Required hosted CI and Owner acceptance are tracked separately. G-DEV-EFFICIENCY and G-DEPLOY remain NOT_VERIFIED.
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** DEV02-C01–C06 accepted on their scoped laptop revisions. Main CI 4/4 PASS. WHMS-DEV-02 CLOSED; G-DEV-EFFICIENCY PASS (LOCAL VERIFIED / OWNER ACCEPTED), 20/20 scoped cases. G-DEPLOY remains NOT_VERIFIED. See [Owner-accepted closeout](#owner-accepted-closeout) and [aggregate closeout](#whms-dev-02-aggregate-closeout--g-dev-efficiency).
 
 [Impact plan](WHMS-DEV-02C-IMPACT.md) · [Acceptance cases](../WHMS-DEV-02.md) · [Roadmap](../../roadmap/WHMS-DEV-02-ROADMAP.md)
 
@@ -135,3 +135,46 @@ The supplemental laptop ZIP is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-DEV-02C-REVI
 | Selected master-data SQL and browser | `browser-f88ca34/browser-summary.json` | `525104d50ab209354a45f03a0f5993b8ce0bafe6f97e40fb9528a72fe3db9680` |
 | Fixed benchmark verification | `benchmark/review-f88ca348/benchmark-verification.json` | `f17cf92385eae743c6b645968b945153ba47f1e80f5aba1146c9977665b405f4` |
 | A/B/C and review comparison | `benchmark/review-f88ca348/compare-A-B-C-review.json` | `3f44fd45f3b11a4ae3887042ad175af54974783f51f3316490d2715a05fe60ec` |
+
+## Owner-accepted closeout
+
+On 2026-12-10 (UTC+07), the Owner explicitly accepted the reviewed WHMS-DEV-02C laptop evidence and authorized [PR #33](https://github.com/chung6a8m/MyWHMS/pull/33) to be made ready for review and merged at exact reviewed HEAD `ffe97812a03396bb7c66e1f8b2ee2420a5de4028`. The Owner requested verification of Main CI and closure of DEV-02C and the whole DEV-02 track.
+
+- [Independent review round 2](https://github.com/chung6a8m/MyWHMS/pull/33#pullrequestreview-6272458130): PASS; F33-LOCKED-LINK and F33-TS-CONFIG FIXED; no remaining actionable findings in scope. This is a COMMENT review, not a separate GitHub approval identity.
+- Ready-for-review and expected-HEAD merge succeeded at [`2d0235c3f6bc8b0c27ebcad1b4e62a91dd177116`](https://github.com/chung6a8m/MyWHMS/commit/2d0235c3f6bc8b0c27ebcad1b4e62a91dd177116). The reviewed HEAD and merge have identical Git tree `1395b98e2415dfa8d53a1cd6ba666969085ecb9f`; the comparison reports zero changed paths. Merge parents are `f4ba80b59109cea425102ecbd8272b9514a04e3f` and `ffe97812a03396bb7c66e1f8b2ee2420a5de4028`. Main ref was verified at the merge SHA before the closeout documentation update. Source equivalence is not a new laptop execution.
+- Preserve the original and supplemental archive identities, scoped tested revisions, negative attempts and receipts above. Review records document independent checks of the supplied original and review ZIPs, receipt anchors and raw runtime/build evidence. They do not represent a new independent Windows/LocalDB/Chrome execution, a physical rehash of the unpublished binaries or a rehash of the separately reported CI-remediation ZIP. The C01 link regression remains at `1056e467`, the publish/selected browser/fixed benchmark at `f88ca348`, and the 32-case regression at `bf953c5`. Prior C05 and historical business/recovery receipts retain their original scopes and SHAs. No unavailable historical archive contributes a new PASS.
+- DEV02-C01–C06: **6/6 PASS (LOCAL VERIFIED / OWNER ACCEPTED)**. This acceptance includes the reviewed remediation evidence, 32-case build matrix, seven-step linked-package regression, 567-file same-export publish comparison, 81 selected SQL/browser checks and 296/296 refreshed fixed workload assertions. The two original same-release restarts remain on their original evidence. Required hosted CI and the accepted local evidence are separate.
+
+### Hosted CI and merge provenance
+
+Required PR CI at `ffe97812a03396bb7c66e1f8b2ee2420a5de4028`: **PASS (4/4 jobs)** — [source verification 48450076358](https://github.com/chung6a8m/MyWHMS/actions/runs/48450076358), [foundation build/runtime 48450076326](https://github.com/chung6a8m/MyWHMS/actions/runs/48450076326). No workflow/branch-protection change, bypass or waiver.
+
+Main push CI at implementation merge SHA `2d0235c3f6bc8b0c27ebcad1b4e62a91dd177116`: **PASS (4/4 jobs)**.
+
+| Job | Run / job | Actual outcome |
+|---|---|---|
+| Verify source (ubuntu-latest) | [48453410485 / 148835093614](https://github.com/chung6a8m/MyWHMS/actions/runs/48453410485/job/148835093614) | PASS |
+| Verify source (windows-latest) | [48453410485 / 148835093968](https://github.com/chung6a8m/MyWHMS/actions/runs/48453410485/job/148835093968) | PASS |
+| Build and runtime (ubuntu-24.04) | [48453410573 / 148835093962](https://github.com/chung6a8m/MyWHMS/actions/runs/48453410573/job/148835093962) | PASS |
+| Build and runtime (windows-2025) | [48453410573 / 148835094315](https://github.com/chung6a8m/MyWHMS/actions/runs/48453410573/job/148835094315) | PASS |
+
+Both push workflow runs and all four job conclusions were verified before the documentation-only closeout. Linux SQL runtime smoke and Windows migration/scaffold succeeded; the Windows-only scaffold is skipped by design on Linux. No CI result is asserted for a later documentation commit.
+
+## WHMS-DEV-02 aggregate closeout — G-DEV-EFFICIENCY
+
+**CLOSED / G-DEV-EFFICIENCY PASS (LOCAL VERIFIED / OWNER ACCEPTED) — 2026-12-10.** This is acceptance of the scoped engineering workflow, correctness and measured resource tradeoffs, not a universal speed or disk-capacity claim.
+
+| Increment | Accepted cases | Implementation merge / Main CI | Accepted evidence |
+|---|---:|---|---|
+| DEV-02A | A01–A06 (6/6) | `3de295cd93b2502f0350396369fc1a52cbd34bb8` / 4/4 PASS | [A closeout](WHMS-DEV-02A-CLOSEOUT.md#owner-accepted-closeout) |
+| DEV-02B | B01–B08 (8/8) | `aed32c98b9b8891533f559ab32c6f526216032a8` / 4/4 PASS | [B closeout](WHMS-DEV-02B-CLOSEOUT.md#owner-accepted-closeout) |
+| DEV-02C | C01–C06 (6/6) | `2d0235c3f6bc8b0c27ebcad1b4e62a91dd177116` / 4/4 PASS | [C closeout](#owner-accepted-closeout) |
+| **Total** | **20/20** | Separate PR and main CI per increment | Original tested-SHA evidence and reviewed impact dispositions |
+
+The approved policy requires measured improvement or an explicit disposition of non-improvement, not a fixed numerical speedup. The A/B and original C observations remain historical; the reviewed C benchmark above is the accepted final comparison. Warm standalone Release averages 5.51 s versus 11.75 s in B (approximately 53.1% lower) and 10.14 s in A. Warm paired qualification averages 104.16 s versus 126.77 s in B and 78.08 s in A; the final cold paired workload is 268.23 s versus 292.99 s in B and 224.41 s in A. Cold standalone Release is 31.95 s versus 17.52 s in B. Retain the implementation for verified no-op phase reuse, bounded artifact preparations (two cold, six warm hits), exact linked dependency and TypeScript input validation, immutable trial restart and explicit provenance/recovery controls. Accept the measured cost: the full paired workload is not faster than A, and cold standalone build is slower. Correctness and evidence integrity take precedence over those costs.
+
+The final warm retained logical inventory is 2,568,553,196 bytes, including the two-entry publish cache of 1,677,159,077 bytes. Reported owned scratch retention is zero for all four observations. Allocated bytes, disk I/O, transient SQL storage and peaks remain unmeasured; the observations do not establish universal resource savings. No blanket requalification waiver, new full WHMS-06A PASS, historical-runtime execution claim, production acceptance or automatic data cleanup is implied.
+
+Next production increment: [WHMS-06B.1 — Production Runtime Foundations](../../roadmap/WHMS-06B-ROADMAP.md), independently planned. **G-DEPLOY remains NOT_VERIFIED; production go-live remains NOT_AUTHORIZED.** Existing business and trial gates retain their accepted scopes and requirements.
+
+This closeout changes only documentation (README, AGENTS and Markdown under docs). It does not change code, migrations, dependencies, vendor snapshots, generated assets, harnesses or CI. The next candidate must compute its own source/build keys; the documentation commit is not a relabeling of any execution receipt.

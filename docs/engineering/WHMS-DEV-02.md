@@ -1,6 +1,6 @@
 # WHMS-DEV-02 — Efficient local build and incremental requalification
 
-**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02C is LOCAL VERIFIED on the laptop. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md)
+**WHMS-DEV-02 is CLOSED — 2026-12-10 (UTC+07). DEV-02A/B/C: 20/20 scoped acceptance cases PASS (LOCAL VERIFIED / OWNER ACCEPTED); G-DEV-EFFICIENCY PASS.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md) · [DEV-02C and aggregate closeout](../acceptance/evidence/WHMS-DEV-02C-CLOSEOUT.md#whms-dev-02-aggregate-closeout--g-dev-efficiency)
 
 ## Goal and boundaries
 

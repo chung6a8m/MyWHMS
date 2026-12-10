@@ -41,7 +41,7 @@
 - [Engineering contract](engineering/WHMS-DEV-02.md) · [Acceptance cases](acceptance/WHMS-DEV-02.md)
 - [DEV-02A/B/C roadmap](roadmap/WHMS-DEV-02-ROADMAP.md) · [Implementation plan](superpowers/plans/2026-12-09-whms-dev-02.md) · [DEV-02A laptop closeout](acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02C implementation entry](engineering/WHMS-DEV-02C-ENTRY.md)
 
-DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). [DEV-02B](acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md) is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). [DEV-02C](acceptance/evidence/WHMS-DEV-02C-CLOSEOUT.md) is LOCAL VERIFIED. Hosted CI and Owner acceptance are tracked separately. G-DEV-EFFICIENCY and G-DEPLOY are NOT_VERIFIED.
+DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). [DEV-02B](acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md) is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). [DEV-02C](acceptance/evidence/WHMS-DEV-02C-CLOSEOUT.md) is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). WHMS-DEV-02 CLOSED (20/20 cases accepted); G-DEV-EFFICIENCY PASS (LOCAL VERIFIED / OWNER ACCEPTED). G-DEPLOY remains NOT_VERIFIED.
 
 ## WHMS-06B — production readiness design
 
