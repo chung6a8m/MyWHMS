@@ -1,15 +1,15 @@
 # WHMS-DEV-03B — acceptance and laptop handoff
 
-Status: **IN PROGRESS**. Implementation requested 2026-12-10; native business qualification and Owner acceptance are not yet recorded. [Engineering contract](../engineering/WHMS-DEV-03B.md) · [Exact implementation and script evidence](evidence/WHMS-DEV-03B-IMPLEMENTATION.md). Hosted CI is recorded separately in the PR.
+**IN PROGRESS — NATIVE CURRENT VERIFIED / OWNER ACCEPTANCE PENDING.** Both selected current suites passed on 2026-12-10 at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. Hosted CI has its own tested identities. [Engineering contract](../engineering/WHMS-DEV-03B.md) · [Script evidence](evidence/WHMS-DEV-03B-IMPLEMENTATION.md) · [Reviewed laptop evidence](evidence/WHMS-DEV-03B-LAPTOP.md).
 
 | Case | Required evidence | Current state |
 | --- | --- | --- |
-| DEV03-B01 | Both current suites prepare only the candidate, share it when combined, and reject unselected baseline artifacts before preparation. | Script routing VERIFIED; native preparation pending |
-| DEV03-B02 | Current inventory retains every existing fresh/current fixture, mutation oracle, restart and populated-data migration repeat; independently verifies the exact migration vector. | Source/contract VERIFIED; native SQL NOT_VERIFIED |
-| DEV03-B03 | Current master-data/browser retains fresh/repeat, HTTP, contracts, warehouse security and all feature/browser scopes with independent migration expectations. | Source/contract VERIFIED; native SQL/HTTP/Chrome NOT_VERIFIED |
+| DEV03-B01 | Both current suites prepare only the candidate, share it when combined, and reject unselected baseline artifacts before preparation. | Script routing VERIFIED. Native run shared one candidate preparation and manifest. |
+| DEV03-B02 | Current inventory retains every existing fresh/current fixture, mutation oracle, restart and populated-data migration repeat; independently verifies the exact migration vector. | Native current SQL PASS. 19 groups, 35 mutation cases and 28 migrations. |
+| DEV03-B03 | Current master-data/browser retains fresh/repeat, HTTP, contracts, warehouse security and all feature/browser scopes with independent migration expectations. | Native current SQL/HTTP/Chrome PASS. Six main groups and 198 checks across 12 Chrome receipts. |
 | DEV03-B04 | Existing full/default and baseline-probe semantics remain available; no old binary replacement, lost historical state, or narrowed supported upgrade path. | Source review and synthetic full routing VERIFIED; no new historical execution |
-| DEV03-B05 | Incomplete or mis-scoped proof, wrong provenance, missing browser data and cleanup failure cannot produce selected PASS. | Script regression VERIFIED; native receipts pending |
-| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Independent source review complete; laptop pending; hosted CI recorded separately in PR |
+| DEV03-B05 | Incomplete or mis-scoped proof, wrong provenance, missing browser data and cleanup failure cannot produce selected PASS. | Script regression VERIFIED. Passing native receipt identity, raw ZIP and cleanup proof verified. Three earlier aggregate FAIL receipts retained. |
+| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Native evidence independently verified. Hosted CI is tracked separately on PR #35. Owner acceptance pending. |
 
 Cloud routing/contract tests use synthetic external commands and must remain labeled as such. Native SQL, HTTP and Chrome assertions require actual laptop execution. A passing current plan leaves historical upgrade obligations explicitly NOT_EXECUTED unless separately covered by justified original evidence. Neither suite alone closes the full historical gates or G-DEPLOY.
 

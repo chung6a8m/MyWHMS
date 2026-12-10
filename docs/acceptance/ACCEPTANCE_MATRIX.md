@@ -142,4 +142,4 @@ MAINT-01/02/03/06 and targeted MAINT-05 executed on final HEAD; MAINT-04 and una
 
 ## WHMS-DEV-03B
 
-**IN PROGRESS — SCRIPT VERIFIED / NATIVE PENDING (2026-12-10).** Two candidate-only current-business routes preserve the full historical paths. DEV03-B01–B06 are defined in the [acceptance/handoff](WHMS-DEV-03B.md). Script proof and source review do not establish native SQL/HTTP/Chrome PASS, a new historical execution, Owner acceptance, SSD saving or G-DEPLOY. Prior accepted DEV-02/03A and business evidence retain their original identities.
+**IN PROGRESS — NATIVE CURRENT VERIFIED / OWNER ACCEPTANCE PENDING (2026-12-10).** At `db8c7270517fd04acbbbf60f932da7fc289e18dd`, both selected routes shared one preparation. Inventory passed 19 groups and all 35 mutation cases. Master data passed six groups and 198 Chrome checks. Historical replay is NOT_EXECUTED in the laptop receipts, and prior accepted evidence retains its original identity. [Acceptance cases](WHMS-DEV-03B.md) · [Reviewed laptop evidence](evidence/WHMS-DEV-03B-LAPTOP.md).
