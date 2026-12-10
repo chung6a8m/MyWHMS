@@ -22,6 +22,12 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await page.addInitScript(() => {
+    document.addEventListener("shown.bs.modal", event => {
+        if (event.target.matches(".modal.s-ConfirmDialog"))
+            event.target.dataset.confirmationShown = "true";
+    });
+});
 page.on("console", message => {
     if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
         evidence.consoleErrors.push(message.text());
@@ -218,9 +224,8 @@ function button(label) { return modal().getByRole("button", { name: label, exact
 async function pick(label, value) { await modal().getByLabel(label, { exact: true }).selectOption(String(value)); }
 async function confirm() {
     const confirmation = page.locator(".modal.s-ConfirmDialog");
-    // Bootstrap activates the focus trap after showing the modal, when it can also close it.
-    await page.waitForFunction(() => Boolean(document.activeElement?.closest(".modal.show.s-ConfirmDialog")));
-    await confirmation.locator(".modal-footer .btn-primary").click();
+    // Bootstrap can close the confirmation once its opening transition finishes.
+    await page.locator('.modal.s-ConfirmDialog[data-confirmation-shown="true"] .modal-footer .btn-primary').click();
     await confirmation.waitFor({ state: "hidden" });
 }
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
@@ -278,10 +283,13 @@ function pass(name, observed) {
 }
 
 async function action(endpoint, label, confirmation = false) {
-    const responseTask = page.waitForResponse(response => response.url().endsWith(`/Services/${path}/${endpoint}`));
-    await button(label).click();
-    if (confirmation) await confirm();
-    const response = await responseTask;
+    const [response] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith(`/Services/${path}/${endpoint}`)),
+        (async () => {
+            await button(label).click();
+            if (confirmation) await confirm();
+        })()
+    ]);
     const body = await response.json();
     assert.equal(body.Error ?? null, null, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
     assert.equal(response.status(), 200);
