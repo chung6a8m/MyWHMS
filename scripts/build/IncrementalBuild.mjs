@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 const [, , command, phase, stateDirectory, ...inputLists] = process.argv;
@@ -73,6 +73,27 @@ function resolvedTypeScriptFiles(compiler, project) {
     return paths.length && paths.every(path => isAbsolute(path) && stat(path)) ? paths : null;
 }
 
+function addTypeScriptSources(inputs, sources) {
+    const searched = new Set();
+    for (const file of sources) {
+        const path = resolve(file);
+        inputs.add(path);
+        // Node16/NodeNext also reads the nearest package manifest to classify a source.
+        // Include missing scopes so adding or removing a nearer manifest invalidates reuse.
+        for (const start of [dirname(path), dirname(realpathSync(path))]) {
+            let directory = start;
+            while (!searched.has(directory)) {
+                searched.add(directory);
+                const manifest = join(directory, 'package.json');
+                inputs.add(manifest);
+                const parent = dirname(directory);
+                if (stat(manifest) || parent === directory) break;
+                directory = parent;
+            }
+        }
+    }
+}
+
 function inputIdentity() {
     const [settings, ...lists] = inputLists;
     const paths = new Set(lists.flatMap(list => readFileSync(list, 'utf8').split(/\r?\n/).filter(Boolean).map(path => resolve(path))));
@@ -97,7 +118,7 @@ function inputIdentity() {
         const configs = typeScriptConfigs(project);
         const sources = configs && compilerPath && resolvedTypeScriptFiles(compilerPath, project);
         for (const path of configs ?? []) paths.add(path);
-        for (const path of sources || []) paths.add(resolve(path));
+        if (sources) addTypeScriptSources(paths, sources);
         reusable = Boolean(configs && sources);
     }
     const files = [...paths].sort().map(path => [path, stat(path) ? digest(readFileSync(path)) : null]);

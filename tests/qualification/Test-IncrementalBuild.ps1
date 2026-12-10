@@ -136,6 +136,30 @@ try {
         Invoke-Case 'jsonc-tsconfig-repeat' $build @('bundle: executed')
         [IO.File]::WriteAllText((Join-Path (Get-Location) 'tsconfig.json'), $appConfig)
 
+        $externalSources = New-Item -ItemType Directory -Path (Join-Path $source 'ExternalTypeScript')
+        $externalType = Join-Path $externalSources 'probe.ts'
+        $externalPackage = Join-Path $externalSources 'package.json'
+        Set-Content -LiteralPath $externalType 'export {}; await Promise.resolve();'
+        Set-Content -LiteralPath $externalPackage '{"type":"module"}'
+        $externalConfig = $appConfig | ConvertFrom-Json -AsHashtable
+        [void]$externalConfig.Remove('include')
+        [void]$externalConfig.compilerOptions.Remove('rootDir')
+        $externalConfig.compilerOptions.module = 'Node16'
+        $externalConfig.compilerOptions.moduleResolution = 'Node16'
+        $externalConfig['files'] = @('../../ExternalTypeScript/probe.ts')
+        $externalConfig | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath 'tsconfig.json'
+        Invoke-Case 'external-module-config-build' $build @('bundle: executed')
+        Invoke-Case 'external-module-config-no-op' $build @('bundle: reused')
+        Set-Content -LiteralPath $externalPackage '{"type":"commonjs"}'
+        Invoke-Case 'external-package-type-error' $build @('ExternalTypeScript[/\\]probe\.ts.*TS1309') -Failure
+        if (Test-Path -LiteralPath $complete) { throw 'An external package compiler error left a completed build receipt.' }
+        Set-Content -LiteralPath $externalPackage '{"type":"module"}'
+        Invoke-Case 'external-module-config-recovered' $build @('bundle: executed')
+        Invoke-Case 'external-module-config-recovered-no-op' $build @('bundle: reused')
+        [IO.File]::WriteAllText((Join-Path (Get-Location) 'tsconfig.json'), $appConfig)
+        Remove-Item -LiteralPath $externalType, $externalPackage
+        [IO.Directory]::Delete($externalSources.FullName)
+
         $config = Get-Content -LiteralPath 'sergen.json' -Raw
         $customConfig = $config | ConvertFrom-Json -AsHashtable
         $customConfig['mvc'] = @{}
