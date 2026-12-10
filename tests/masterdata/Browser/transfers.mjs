@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -22,12 +23,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
-await page.addInitScript(() => {
-    document.addEventListener("shown.bs.modal", event => {
-        if (event.target.matches(".modal.s-ConfirmDialog"))
-            event.target.dataset.confirmationShown = "true";
-    });
-});
+await observeMessageDialogs(page);
 page.on("console", message => {
     if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
         evidence.consoleErrors.push(message.text());
@@ -222,12 +218,7 @@ try {
 function modal() { return page.locator(".modal.show").last(); }
 function button(label) { return modal().getByRole("button", { name: label, exact: true }); }
 async function pick(label, value) { await modal().getByLabel(label, { exact: true }).selectOption(String(value)); }
-async function confirm() {
-    const confirmation = page.locator(".modal.s-ConfirmDialog");
-    // Bootstrap can close the confirmation once its opening transition finishes.
-    await page.locator('.modal.s-ConfirmDialog[data-confirmation-shown="true"] .modal-footer .btn-primary').click();
-    await confirmation.waitFor({ state: "hidden" });
-}
+function confirm() { return confirmMessage(page); }
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
 async function status(value, label) { await modal().locator(`[data-transfer-status="${value}"]:text-is("${label}")`).waitFor(); }
 

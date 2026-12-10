@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { dismissAlert } from "./message-dialog.mjs";
 
 export async function commercialReview(fixture) {
     const { page, modal, confirm, open, reopenDocument, reopen, service, stockPath, orderPath, stockDraft, createOrder,
@@ -9,8 +10,7 @@ export async function commercialReview(fixture) {
     const storage = key => page.evaluate(key => sessionStorage.getItem(key), key);
     const dismissError = async () => {
         await busy();
-        const alert = page.locator(".s-AlertDialog.show .modal-footer button");
-        if (await alert.count()) await alert.click();
+        if (await page.locator(".s-AlertDialog.show").count()) await dismissAlert(page);
     };
 
     const parent = await createOrder(otherProduct);
@@ -125,7 +125,8 @@ export async function commercialReview(fixture) {
             }, { times: 1 });
             const submission = response(stockPath, action);
             await replacementAction.click();
-            await confirm();
+            // The response is held by the fixture until the competing command is exercised.
+            await confirm({ waitForClose: false });
             const replacement = await arrived;
             let reply;
             try {
@@ -139,6 +140,7 @@ export async function commercialReview(fixture) {
                 unblock();
                 reply = await submission;
             }
+            await page.locator(".modal.s-ConfirmDialog").waitFor({ state: "hidden" });
             if (originalWins) {
                 await rejected(reply, "InventoryReplayConflict");
             } else {

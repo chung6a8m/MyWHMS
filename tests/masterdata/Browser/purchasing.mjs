@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { commercialHardening } from "./commercial-hardening.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -21,6 +22,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await observeMessageDialogs(page);
 page.on("console", message => {
     if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
         evidence.consoleErrors.push(message.text());
@@ -183,7 +185,7 @@ try {
 function modal() { return page.locator('.modal.show').last(); }
 async function picker(name, value) { await modal().getByLabel(name, { exact: true }).selectOption(String(value)); }
 async function status(kind, expected) { await modal().locator(`[data-purchase-status="${kind}"]:text-is("${expected}")`).waitFor(); }
-async function confirm() { await modal().locator(".modal-footer .btn-primary").click(); }
+function confirm(options) { return confirmMessage(page, options); }
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
 async function culture(value) { await context.addCookies([{ name: "LanguagePreference", value, url: url.href }]); }
 function pass(name, observed) { evidence.checks.push({ name, observed }); console.log(`PASS ${name}`); }
