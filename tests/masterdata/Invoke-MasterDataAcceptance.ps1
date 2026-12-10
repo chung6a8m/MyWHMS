@@ -23,18 +23,23 @@ param(
     [System.Collections.IDictionary]$ExpectedBaselineBuildContext,
     [string]$CacheRoot,
     [string]$ScratchRoot,
-    [Parameter(Mandatory)][string]$ReportDirectory
+    [Parameter(Mandatory)][string]$ReportDirectory,
+    [ValidateSet('full', 'current-business')][string]$Scope = 'full'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $root 'scripts/build/CurrentBusinessContract.ps1')
+$Scope = $Scope.ToLowerInvariant()
+$currentBusiness = $Scope -ceq 'current-business'
+if ($currentBusiness) { Assert-CurrentBusinessOptions masterdata $PSBoundParameters }
 if (!$IsWindows) { throw 'Master data and warehouse security acceptance require Windows SQL Server Express LocalDB.' }
 if (($CommercialHardeningBaseline -or $CommercialReviewBaseline) -and !($Browser -and $Purchasing -and $Sales)) {
     throw 'The reviewed commercial baseline requires both commercial browser suites.'
 }
 if ($CommercialHardeningBaseline -and $CommercialReviewBaseline) { throw 'Choose one commercial baseline.' }
 
-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
 $report = [IO.Path]::GetFullPath($ReportDirectory)
 $suffix = [guid]::NewGuid().ToString('N')
@@ -54,13 +59,17 @@ $started = $false
 $receiptPath = Join-Path $report 'master-data-acceptance.json'
 $receipt = [ordered]@{
     status = 'failed'
-    mode = $PSCmdlet.ParameterSetName
+    mode = if ($currentBusiness) { 'CurrentBusiness' } else { $PSCmdlet.ParameterSetName }
+    scope = $Scope
+    historicalUpgrade = if ($currentBusiness) { 'NOT_EXECUTED' } else { 'INCLUDED' }
     inputsMatchHead = $false
-    baseline = $baseline
     warehouseSecurity = [bool]$WarehouseSecurity
     browser = [bool]$Browser
     purchasing = [bool]$Purchasing
     sales = [bool]$Sales
+    transfers = [bool]$Transfers
+    adjustments = [bool]$Adjustments
+    counts = [bool]$Counts
     returns = [bool]$Returns
     reports = [bool]$Reports
     attachments = [bool]$Attachments
@@ -70,6 +79,7 @@ $receipt = [ordered]@{
     checks = [ordered]@{}
     cleanupDetails = [ordered]@{}
 }
+if (!$currentBusiness) { $receipt.baseline = $baseline }
 
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
 . (Join-Path $root 'scripts/build/AcceptancePublish.ps1')
@@ -144,7 +154,9 @@ function Test-Schema([string]$Database, [string]$Stage) {
             Tee-Object -FilePath (Join-Path $report "$Stage-profile-sql.log") | Out-Host
     }
     $versions = @(Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
-    if (($versions -join ',') -cne (($baselineVersions + $migration + $AdditionalMigration) -join ',')) {
+    $expectedVersions = if ($currentBusiness) { (Get-CurrentBusinessContract masterdata).versions }
+        else { $baselineVersions + $migration + $AdditionalMigration }
+    if (($versions -join ',') -cne ($expectedVersions -join ',')) {
         throw "Unexpected VersionInfo sequence in $Stage."
     }
     $receipt.checks[$Stage] = @{ status = 'passed'; versions = $versions }
@@ -188,6 +200,7 @@ try {
         $receipt.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll')).Hash
     }
 
+    if (!$currentBusiness) {
     $baselineApp = Join-Path $scratch 'baseline'
     $baselineArtifact = $null
     try {
@@ -215,6 +228,8 @@ try {
         if ($baselineArtifact) { $baselineArtifact.lease.Dispose() }
     }
 
+    }
+
     $inputRoot = Join-Path $scratch 'source'
     Export-QualificationSource $root $receipt.head $inputRoot
     Push-Location -LiteralPath $inputRoot
@@ -236,6 +251,7 @@ try {
     $started = $true
     $receipt.sqlVersion = Read-Database 'master' "SELECT CONVERT(varchar(32), SERVERPROPERTY('ProductVersion'));"
 
+    if (!$currentBusiness) {
     Invoke-Migration $baselineApp $upgradeDb baseline
     $baselineVersions = @(Read-Database $upgradeDb 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];')
     if (!$baselineVersions.Count -or $migration -cin $baselineVersions) { throw 'Invalid baseline migration history.' }
@@ -248,7 +264,10 @@ try {
     }
     $receipt.checks.baseline = @{ status = 'passed'; oracleExit = $negativeExit; sqlError = $expectedBaselineError; versions = $baselineVersions }
 
+    }
+
     if (!$BaselineOnly) {
+        if (!$currentBusiness) {
         $null = Read-Database $upgradeDb "INSERT INTO dbo.Languages (LanguageId, LanguageName) VALUES (N'zz-01b', N'WHMS-01B upgrade sentinel');"
         if ($ParityCompletion) {
             $null = Read-Database $upgradeDb "UPDATE dbo.Users SET DisplayName = N'Existing profile account' WHERE Username = N'admin';"
@@ -271,6 +290,8 @@ try {
                 throw 'The profile migration changed the existing account or seeded profile data.'
             }
             $receipt.checks.upgrade.profileAccount = 'preserved'
+        }
+
         }
 
         Invoke-Migration $app $freshDb fresh
@@ -401,7 +422,8 @@ WHERE account.Username = N'admin' AND profile.CompanyLabel = N'Repeat sentinel';
         if ($registered) {
             $dropFailures = @()
             if ($started) {
-                foreach ($database in $freshDb, $upgradeDb) {
+                $databases = if ($currentBusiness) { @($freshDb) } else { @($freshDb, $upgradeDb) }
+                foreach ($database in $databases) {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"
                     & sqlcmd @sqlArgs -d master -Q $drop *> $null
                     if ($LASTEXITCODE -ne 0) {
