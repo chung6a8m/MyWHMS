@@ -24,6 +24,17 @@ Record binary/full `git diff` and name/status inventories from the following sou
 | B selected, browser, session and laptop regressions | `552c7326c5d05dd6cf17fb059bee51a90da2e8fd` | B restore correction and contention remediation, C source and target changes. Run affected published asset/browser and provenance checks anew. |
 | B mapped backup and trial provenance | `6a4af98ab98b5273a6f376bc3b771e3d711a0b55` | B cache contention remediation and C generation and npm phases. Preserve mapped transition and SQL/upload oracle when code and schema remain equivalent. |
 | B cache contention and final PR | `30a71c5e30307c2c4eb8f6379eeb1ebac04ffeb1` | Documentation and C build inputs change effective identities. Candidate checks must acquire and verify a new artifact. |
-| MAINT-01 business and DEV filesystem | `7b9c53dbc88338d3a964f0567f9044978a9d1cd8`, `7de5454f9e2b3f5139456396fc1a52cbd34bb8` | Review exact servicing, build/publish, test-harness and runtime deltas. Historical scope and original proof limits are recorded in the MAINT-01 closeout. |
+| MAINT-01 business and DEV filesystem | `7b9c53dbc88338d3a964f0567f9044978a9d1cd8`, `7de5454f9e2b3f513945d3224264dc0717c3089c` | Review exact servicing, build/publish, test-harness and runtime deltas. Historical scope and original proof limits are recorded in the MAINT-01 closeout. |
 
 Original evidence hashes and limits are in the [A](WHMS-DEV-02A-CLOSEOUT.md), [B](WHMS-DEV-02B-CLOSEOUT.md) and [MAINT-01 closeouts](WHMS-MAINT-01-CLOSEOUT.md). The external candidate archive will bind raw logs, effective build inputs, manifest hashes, and exact tested SHA/tree. A documentation-only delivery delta will be enumerated separately.
+
+## Review and remediation runs
+
+| Tested or planned revision | Impact disposition |
+|---|---|
+| `fee7a75e4396082532c6977b6605cd755e5b49bc` | Retain original C01 npm, cache/selection/timing and consumer-provenance checks. The later code preserves the locked npm helper and lockfiles. The interrupted fixed comparison remains a diagnostic attempt. |
+| `63406b31e13ce17424abb3fa095b4c1279efa6c4` | Retain the physical same-export C04 inventory comparison. The source delta to the subsequent candidate changes environment isolation/restoration and two regression fixtures. Verify fresh publications, compare asset and managed output, and rerun the browser selection where the prior clean-input guard failed. |
+| `9ca821af1b792842cc327314e554299bb836fbce` | Execute the generator, invalidation, TypeScript and no-build matrix and the build-driver timing/environment regression. Repeat the complete fixed cold/warm protocol in an exclusive publish cache and independent LocalDB instances. |
+| `c86e63c0b8d7356c2ba048edf5b0e1b7f7e28e56` | The only delta from `9ca821af` is the quick-loop test harness. It gives the transient SQL database explicit owned MDF/LDF paths. Execute C05 and the selected master-data browser suite on the new candidate. Neither fixed workload calls the quick-loop test. Keep their executed results on `9ca821af` and compare the candidate payloads. |
+
+The intermediate imports-task compile failure, Sergen rejection of a commented configuration, leftover process environment keys, browser clean-input guard and LocalDB default-path collision each have a separate failure receipt. The repeated comparison retains its own original observation identities. Keep its cache free of other suites' writes.

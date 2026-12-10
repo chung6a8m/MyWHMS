@@ -26,6 +26,10 @@ Seed cấp **All Warehouses** cho tài khoản quản trị đã đăng nhập n
 
 Dùng `-NoBrowser` để mở địa chỉ được in thủ công. Bấm **Save draft** trên chứng từ trước khi Stop. Sau khi khởi động lại, mở bản ghi đã lưu theo số chứng từ để tiếp tục. Trình duyệt có thể yêu cầu đăng nhập lại.
 
+### Vòng lặp sửa mã
+
+Dùng bộ Node/npm và .NET đã pin để chạy `dotnet restore MyWHMS.slnx --locked-mode`, rồi `dotnet build MyWHMS.slnx --no-restore` trong checkout phát triển. Build kiểm tra lại cây npm, mã do Sergen tạo và tệp frontend trước khi tái sử dụng. Có thể chạy `dotnet run --project src/MyWHMS.Web --no-build` với cấu hình và database phát triển riêng. Các lệnh này ghi vào checkout phát triển. `Start-Dev.ps1` khởi động bản phát hành đã xác minh trong workspace dùng thử. Để đưa mã nguồn đã commit vào workspace dùng thử, dùng quy trình cập nhật bên dưới.
+
 ## Thực hành nghiệp vụ
 
 Tên menu dưới đây theo giao diện tiếng Anh. Có thể chuyển ngôn ngữ trong menu tài khoản.
