@@ -59,4 +59,4 @@ Design approved; implementation PLANNED; G-DEPLOY NOT_VERIFIED.
 - [Owner decision](decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](engineering/LAPTOP_WORKFLOW.md)
 - [03A acceptance and Codex laptop prompt](acceptance/WHMS-DEV-03A.md) · [Implementation plan](superpowers/plans/2026-12-10-whms-dev-03a.md)
 
-DEV-03A is LOCAL_VERIFIED with Windows/LocalDB reuse and whole-task storage evidence recorded. Owner acceptance is pending. DEV-03B is PLANNED to separate current business checks from historical upgrade replay.
+DEV-03A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) on 2026-12-10. Windows/LocalDB reuse and storage evidence retain their original tested SHA; PR and main CI passed separately. [Owner-accepted closeout](acceptance/evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout). DEV-03B is PLANNED to separate current business checks from historical upgrade replay.

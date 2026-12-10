@@ -51,8 +51,52 @@ Snapshots started at 10:46:33 and 10:52:13 local time, before packaging and deli
 
 All four jobs passed at `473ce7252ac20d0126c7306ba8d1fbcaad6921ed`. Both workflows check out the PR head. The source and foundation workflows cover their own hosted environment. The Windows routing step and upload step passed, and 29 synthetic JSON reports were recovered from the uploaded routing artifact. Hosted CI is separate from the native candidate-only runs. [Windows and Linux source verification](https://github.com/chung6a8m/MyWHMS/actions/runs/48466073855) · [Windows and Linux foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48466073828)
 
-The delivery commit changes `AGENTS.md`, `docs/INDEX.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md`, `docs/acceptance/WHMS-DEV-03A.md`, this evidence record, `docs/roadmap/INCREMENTS.md` and `docs/roadmap/ROADMAP.md`. These status and evidence edits preserve the tested executable inputs. A later qualification uses its own source/key identity. The recorded CI jobs keep the original tested SHA, and the delivery-head CI attaches separately to the PR. Owner acceptance and main CI remain pending. [PR checks](https://github.com/chung6a8m/MyWHMS/pull/34/checks)
+The delivery commit changes `AGENTS.md`, `docs/INDEX.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md`, `docs/acceptance/WHMS-DEV-03A.md`, this evidence record, `docs/roadmap/INCREMENTS.md` and `docs/roadmap/ROADMAP.md`. These status and evidence edits preserve the tested executable inputs. A later qualification uses its own source/key identity. The recorded CI jobs keep the original tested SHA, and the delivery-head CI attaches separately to the PR. Final delivery-head PR CI and the subsequent Owner acceptance, merge and main CI are recorded separately in the [closeout](#owner-accepted-closeout). [PR checks](https://github.com/chung6a8m/MyWHMS/pull/34/checks)
 
 ## Evidence archive
 
 The local archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-DEV-03A/WHMS-DEV-03A-laptop-20261210.zip` (491,538 bytes). Its SHA-256 is `18bfe7280369c7973864c903f578f7af97d1dd6502973ac1ed73b0abf15ef5d8`. ZIP CRC and SHA-256 checks passed for all 148 payload files. The archive contains the plan, SHA-bound input and delta records, test logs, validation and runtime receipts, complete assertion lists, manifest and assembly hashes, CI metadata, cleanup snapshots and storage inventory. The cache and publish trees stay on the laptop.
+
+## Owner-accepted closeout
+
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** The Owner explicitly accepted the DEV-03A results, authorized [PR #34](https://github.com/chung6a8m/MyWHMS/pull/34) to merge, and requested main CI verification and closeout with each evidence's original SHA.
+
+DEV03-A01–A05 are **5/5 accepted within their documented scopes**. This accepts the coordinated workflow, shared defaults, selected candidate execution, verified cache reuse, evidence provenance and measured cleanup/storage observations. The original workflow-policy approval and this implementation acceptance are separate decisions. The acceptance includes the disclosed resource tradeoffs and measurement limits; it does not assert a disk-saving percentage or SSD-endurance improvement.
+
+### Evidence identities retained
+
+| Evidence | Actual source SHA | Git tree / scope |
+|---|---|---|
+| Cloud script verification | `02a96b6436ae1f96f985f1e7b80d5c3b69e406fd` | Tree `3b3bb06f85bd28e95e855084cfa3623966299f03`; 11 path checks, synthetic routing and 41 plan/provenance checks on Linux/PowerShell. Routing's platform flag remains a fixture simulation. |
+| Native laptop execution and its PR CI | `473ce7252ac20d0126c7306ba8d1fbcaad6921ed` | Tree `7f31e21a97a45d6ff2ddd57e061a4a38effb3c50`; two actual Windows/LocalDB runs, 37/37 assertions each, one candidate MISS followed by same-key HIT; separate hosted PR CI 4/4. |
+| Final reviewed PR delivery and PR CI | `a0956c26d7f0ca4a3ea4d7889568e3314ff5ac27` | Tree `04264ee2cdf41b386e93ba43d7f5b28b3871d565`; the seven-file Markdown delta enumerated above, with unchanged tested executable inputs; PR CI 4/4. |
+| Implementation merge and main push CI | `0c285c915c480b636eb8e0cbe95f34632415b918` | Tree `04264ee2cdf41b386e93ba43d7f5b28b3871d565`; identical to the reviewed delivery tree; main CI 4/4. |
+
+The merge parents are `5780473d7f13557de7cfe788c255d9ac7d5a348d` and `a0956c26d7f0ca4a3ea4d7889568e3314ff5ac27`. The reviewed-head-to-merge comparison contains zero changed paths. This establishes Git source equivalence, not a new laptop execution or independently rehashed binary equivalence. The expected-head merge preserved the reviewed candidate; no workflow, branch-control bypass or qualification waiver was introduced.
+
+Independent runtime, provenance and storage review of the supplied ZIP found no blocking issue. The review checked all 148 listed payload hashes, raw/normalized/composite receipt references, source/build identity and the declared input hashes. It inspected the recorded native results without re-executing Windows/LocalDB or independently rehashing the unpublished laptop binaries. The archive retains SHA-256 `18bfe7280369c7973864c903f578f7af97d1dd6502973ac1ed73b0abf15ef5d8` and size 491,538 bytes. The initial rejected-plan error remains a preserved transcription; its label is not upgraded to original raw console output.
+
+### PR CI and main CI
+
+The laptop-tested SHA's PR CI passed four jobs in [source run 48466073855](https://github.com/chung6a8m/MyWHMS/actions/runs/48466073855) and [foundation run 48466073828](https://github.com/chung6a8m/MyWHMS/actions/runs/48466073828).
+
+Required PR CI at the final reviewed SHA `a0956c26d7f0ca4a3ea4d7889568e3314ff5ac27` passed four jobs in [source run 48467940532](https://github.com/chung6a8m/MyWHMS/actions/runs/48467940532) and [foundation run 48467940541](https://github.com/chung6a8m/MyWHMS/actions/runs/48467940541).
+
+Main CI was independently observed as **PASS (4/4 jobs)** at exact implementation merge `0c285c915c480b636eb8e0cbe95f34632415b918`. Both workflows were `push` runs on `main` and reported that `head_sha`.
+
+| Main job | Run / job | Outcome |
+|---|---|---|
+| Verify source (ubuntu-latest) | [48472112048 / 148898654563](https://github.com/chung6a8m/MyWHMS/actions/runs/48472112048/job/148898654563) | PASS |
+| Verify source (windows-latest) | [48472112048 / 148898654722](https://github.com/chung6a8m/MyWHMS/actions/runs/48472112048/job/148898654722) | PASS |
+| Build and runtime (ubuntu-24.04) | [48472112112 / 148898654975](https://github.com/chung6a8m/MyWHMS/actions/runs/48472112112/job/148898654975) | PASS |
+| Build and runtime (windows-2025) | [48472112112 / 148898655259](https://github.com/chung6a8m/MyWHMS/actions/runs/48472112112/job/148898655259) | PASS |
+
+The Windows routing, runtime SQL and migration/scaffold steps succeeded. Linux runtime SQL succeeded; Windows-only routing/scaffold steps were skipped by their declared platform conditions. Hosted verification inspected live workflow, job and step outcomes; it did not download or independently rehash a new set of CI artifacts. This hosted evidence is distinct from the earlier review of the 148 laptop archive payloads.
+
+### Accepted limits and follow-up
+
+The observed retained logical increase was 842,075,423 bytes (about 803.07 MiB), chiefly the reusable cache and evidence. Snapshots cover identified roots before packaging/delivery, exclude reparse entries and can count hardlinks by filename. Allocated storage, peak use, host writes and SSD-endurance effects remain unmeasured. A cache HIT still performs runtime scratch copies, fixture compilation and disposable SQL work. The Owner-deleted wd2c/wd2r roots remain outside the new measurement; their manual removal is not attributed to DEV-03A.
+
+Earlier DEV-02 20/20 and G-DEV-EFFICIENCY acceptance retain their original evidence. DEV-03B current-business/history separation remains PLANNED. This closeout does not supply a new full business qualification, historical application execution, G-DEPLOY PASS or production go-live authorization.
+
+This follow-up changes only `AGENTS.md` and Markdown under `docs`: status/acceptance records, Owner decisions, roadmap/index, this closeout and the implementation-plan completion note. Application, harness, dependencies, generated assets and workflow inputs are unchanged. No runtime receipt is relabeled to the closeout documentation commit, and no CI outcome is asserted here for that later commit. Any later qualification or CI execution retains its own source/key and tested SHA.

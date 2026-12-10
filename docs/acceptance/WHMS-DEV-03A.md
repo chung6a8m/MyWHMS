@@ -1,6 +1,6 @@
 # WHMS-DEV-03A — Laptop workflow and candidate runtime selection
 
-**LOCAL_VERIFIED on 2026-12-10 (UTC+07).** Source and foundation PR CI passed 4/4 at the laptop-tested SHA. Owner implementation acceptance and main CI are pending. [Laptop evidence](evidence/WHMS-DEV-03A-LAPTOP.md) · [Decision](../decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](../engineering/LAPTOP_WORKFLOW.md) · [Implementation plan](../superpowers/plans/2026-12-10-whms-dev-03a.md)
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-10 (UTC+07).** The Owner accepted DEV-03A and authorized PR #34 to merge. Source and foundation PR CI passed 4/4 at the final reviewed head; main push CI passed 4/4 at the implementation merge. [Owner-accepted closeout](evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout). [Laptop evidence](evidence/WHMS-DEV-03A-LAPTOP.md) · [Decision](../decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](../engineering/LAPTOP_WORKFLOW.md) · [Implementation plan](../superpowers/plans/2026-12-10-whms-dev-03a.md)
 
 ## Scope and source mapping
 
@@ -30,7 +30,7 @@ Use the remaining laptop state as the starting measurement for DEV-03A. Pre-dele
 | DEV03-A04 | One actual Windows/LocalDB candidate-only run and one unchanged-input repeat; both have the existing named runtime assertions; second preparation HIT; no historical artifacts | LOCAL_VERIFIED at `473ce725`; both passed 37/37, observed MISS then HIT with the same key and only the candidate |
 | DEV03-A05 | Both run identities and proof hashes, all participating coordinator/subagent roots, retained bytes before/after this verification using the post-cleanup starting state, byte kind, cleanup and leftover reasons | LOCAL_VERIFIED; archive and hashes checked, disposable SQL and scratch cleaned, measured cache and evidence retained. Retirement of the Owner-deleted roots is not applicable |
 
-Cloud script execution, hosted CI, laptop runtime execution, Owner acceptance and main verification are distinct. Existing DEV-02 20/20 and G-DEV-EFFICIENCY acceptance remain on their historical scoped evidence. This increment does not create a new full WHMS-06A or G-DEPLOY PASS.
+The Owner accepted DEV03-A01–A05 on 2026-12-10 (UTC+07), within the evidence boundaries above. Cloud script execution, hosted CI, laptop runtime execution, Owner acceptance and main verification are distinct. Existing DEV-02 20/20 and G-DEV-EFFICIENCY acceptance remain on their historical scoped evidence. This increment does not create a new full WHMS-06A or G-DEPLOY PASS.
 
 [Cloud script evidence](evidence/WHMS-DEV-03A-CLOUD.md) records exact tested identity, raw outputs, failed attempts and execution limits.
 
@@ -70,4 +70,4 @@ The following prompt records the handoff used for this verification. See the com
 
 ## Completion record
 
-The handoff ran at `473ce7252ac20d0126c7306ba8d1fbcaad6921ed`, tree `7f31e21a97a45d6ff2ddd57e061a4a38effb3c50`. The [laptop verification record](evidence/WHMS-DEV-03A-LAPTOP.md) provides the full delivery delta, retained evidence and archive hash, cleanup and storage observations, original review scope and hosted CI links. Required delivery-head PR jobs are tracked separately from the recorded runtime and hosted evidence. The PR remains draft and open. Owner acceptance and main CI are pending. [PR #34 checks](https://github.com/chung6a8m/MyWHMS/pull/34/checks)
+The handoff ran at `473ce7252ac20d0126c7306ba8d1fbcaad6921ed`, tree `7f31e21a97a45d6ff2ddd57e061a4a38effb3c50`. The [laptop verification record](evidence/WHMS-DEV-03A-LAPTOP.md) provides the full delivery delta, retained evidence and archive hash, cleanup and storage observations, original review scope and hosted CI links. The final reviewed PR head was `a0956c26d7f0ca4a3ea4d7889568e3314ff5ac27`; its seven-file Markdown delta preserves the tested executable inputs. The Owner explicitly accepted DEV-03A and authorized merge. PR #34 merged at `0c285c915c480b636eb8e0cbe95f34632415b918`, whose tree equals the reviewed head. PR CI and main push CI passed separately, 4/4 jobs at each SHA. The [closeout](evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout) records exact identities, job links, independent review and limits. Later documentation commits do not acquire a new laptop execution or inherit a main-CI execution identity.

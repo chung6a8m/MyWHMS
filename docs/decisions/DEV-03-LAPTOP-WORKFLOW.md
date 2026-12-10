@@ -1,6 +1,6 @@
 # DEV-03 — Laptop workflow decision
 
-**Owner approved: 2026-12-10 (UTC+07). Implementation acceptance remains separate.**
+**Workflow policy approved: 2026-12-10 (UTC+07). The separate DEV-03A implementation acceptance is recorded below.**
 
 The Owner accepted the proposal to reduce repeated build/publish work and retained outputs after the PR #33 laptop inventory. The reported 29.68 GiB is retained allocated storage in two inspected roots, not SSD writes or a replacement for the narrower historical benchmark measurements.
 
@@ -24,3 +24,9 @@ WHMS-DEV-03B is planned separately to split current business checks from histori
 The existing G-DEV-EFFICIENCY acceptance remains on its DEV-02 evidence. No disk-reduction percentage, SSD endurance improvement, new full business qualification or production readiness is accepted by this decision.
 
 [Operating guide](../engineering/LAPTOP_WORKFLOW.md) · [03A acceptance and laptop handoff](../acceptance/WHMS-DEV-03A.md)
+
+## DEV-03A implementation acceptance — 2026-12-10
+
+The Owner explicitly accepted the reviewed DEV-03A results and authorized PR #34 to merge, requesting main CI verification and original-SHA closeout. DEV03-A01–A05 are accepted within their documented scopes. PR #34 merged at `0c285c915c480b636eb8e0cbe95f34632415b918`; the reviewed delivery and merge have identical Git trees, and separate PR/main CI each passed 4/4 jobs. DEV-03A is **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED)**. [Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout).
+
+The accepted result includes the observed cache reuse and the stated retention/measurement limits. The original laptop execution remains at `473ce7252ac20d0126c7306ba8d1fbcaad6921ed`; source equivalence and hosted CI do not relabel it. DEV-03B remains independently planned, and the upgrade-support, data-preservation and production boundaries above remain applicable.
