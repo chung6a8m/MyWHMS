@@ -1,4 +1,4 @@
-import { Authorization, confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
+import { Authorization, ColumnSelection, confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
 import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
@@ -51,7 +51,7 @@ export async function openPurchaseOrder(id: string | undefined, changed: () => v
 
         if (editable) {
             const [warehouseList, vendors, productList, units, taxes] = await Promise.all([
-                WarehouseService.List({ ColumnSelection: 1 }), VendorRow.getLookupAsync(), ProductRow.getLookupAsync(),
+                WarehouseService.List({ ColumnSelection: ColumnSelection.Lookup }), VendorRow.getLookupAsync(), ProductRow.getLookupAsync(),
                 UnitMeasureRow.getLookupAsync(), Authorization.hasPermission("Settings:Read")
                     ? TaxService.List({}) : Promise.resolve({ Entities: [] })
             ]);

@@ -1,4 +1,4 @@
-import { Authorization, confirmDialog, notifyError, resolveUrl } from "@serenity-is/corelib";
+import { Authorization, ColumnSelection, confirmDialog, notifyError, notifySuccess, resolveUrl } from "@serenity-is/corelib";
 import { appendAttachmentLink } from "../Attachments/DocumentAttachmentLink";
 import { appendDocumentDetailExcel } from "../Reports/WarehouseDocumentExcel";
 import { appendWarehouseDocumentPrintLink } from "../Reports/WarehouseDocumentPrintLink";
@@ -51,7 +51,7 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
 
         if (editable) {
             const [warehouseList, customers, productList, units, taxes] = await Promise.all([
-                WarehouseService.List({ ColumnSelection: 1 }), CustomerRow.getLookupAsync(), ProductRow.getLookupAsync(),
+                WarehouseService.List({ ColumnSelection: ColumnSelection.Lookup }), CustomerRow.getLookupAsync(), ProductRow.getLookupAsync(),
                 UnitMeasureRow.getLookupAsync(), Authorization.hasPermission("Settings:Read")
                     ? TaxService.List({}) : Promise.resolve({ Entities: [] })
             ]);
@@ -111,6 +111,8 @@ export async function openSalesOrder(id: string | undefined, changed: () => void
                 const save = order.Id ? SalesOrderService.Update : SalesOrderService.Create;
                 const response = await save({ Id: order.Id, Revision: order.Revision, WarehouseId: Number(warehouse.value),
                     CustomerId: Number(customer.value), OrderDate: date.value, TaxId: tax.value ? Number(tax.value) : undefined, Lines: lines });
+                if (response.Id && response.Revision)
+                    notifySuccess(text.DraftSavedSuccessfully);
                 await refresh(response.Id);
             }), true, order.Id ? "Update" : "Create"));
             content.replaceChildren(header, summary, table.wrapper, actions);

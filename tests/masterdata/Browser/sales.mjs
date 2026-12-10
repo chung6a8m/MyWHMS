@@ -107,6 +107,16 @@ try {
     assert.deepEqual(labels.options, projection);
     assert.ok(projection.every(([, name]) => name?.trim()));
     assert.ok(labels.width > 0 && parseFloat(labels.fontSize) > 0 && labels.color !== labels.background);
+    await warehouse.click();
+    await page.screenshot({ path: join(report, "draft-warehouse-dropdown.png") });
+    await warehouse.press("Escape");
+    // Chrome screenshots can omit the OS popup. Capture the same native options expanded in-page as well.
+    await warehouse.evaluate(select => select.size = select.options.length);
+    try {
+        await warehouse.screenshot({ path: join(report, "draft-warehouse-options.png") });
+    } finally {
+        await warehouse.evaluate(select => select.removeAttribute("size"));
+    }
     for (const [label, expected] of [[local.customer, "03B browser customer"], [local.product, "03B browser product"],
         [local.unit, "03B browser case"]]) {
         const editor = modal().getByLabel(label, { exact: true });
@@ -143,7 +153,7 @@ try {
     const quantity = modal().getByLabel("Quantity", { exact: true });
     await quantity.fill("0");
     await englishSave.click();
-    await page.locator(".toast-error").waitFor();
+    assert.equal(await quantity.evaluate(input => input.validity.customError), true);
     assert.equal(await success.count(), 0);
     assert.equal(await quantity.inputValue(), "0");
     assert.equal((await service(so, "Retrieve", { Id: order.Id })).Entity.Revision, moved.Revision);
@@ -254,6 +264,26 @@ try {
         partnerField: "CustomerId", partnerId: customerId, parentField: "SalesOrderId", lineField: "SalesOrderLineId",
         parentLabel: local.order, warehouseId, base, alternate, tax, product, otherProduct, accountId });
     evidence.sql = hardening.sql;
+    const grantsPath = "WarehouseSecurity/UserWarehouseGrant";
+    const grants = (await service(grantsPath, "List", {})).Entities;
+    const allWarehouses = grants.find(row => row.UserId === accountId && row.AllWarehouses);
+    assert.ok(allWarehouses);
+    const assignedGrant = await create(grantsPath, { UserId: accountId, WarehouseId: warehouseId, AllWarehouses: false });
+    try {
+        await service(grantsPath, "Delete", { EntityId: allWarehouses.Id });
+        await open(so, "vi-VN");
+        await page.locator(".add-button:visible").click();
+        await warehouse.waitFor();
+        const scopedOptions = await warehouse.evaluate(select =>
+            [...select.options].filter(option => option.value).map(option => [option.value, option.text]));
+        assert.deepEqual(scopedOptions, [[String(warehouseId), warehouseName]]);
+        pass("UX-06 the Sales Order picker displays only the assigned warehouse", { scopedOptions });
+    } finally {
+        const currentGrants = (await service(grantsPath, "List", {})).Entities;
+        if (!currentGrants.some(row => row.UserId === accountId && row.AllWarehouses))
+            await create(grantsPath, { UserId: accountId, AllWarehouses: true });
+        await service(grantsPath, "Delete", { EntityId: assignedGrant });
+    }
     assert.deepEqual(evidence.pageErrors, []);
     assert.deepEqual([...evidence.consoleErrors].sort(), hardening.expectedConsole.sort());
     evidence.status = "passed";

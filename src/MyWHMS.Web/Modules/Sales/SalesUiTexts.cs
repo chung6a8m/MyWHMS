@@ -41,6 +41,7 @@ public static class SalesUiTexts
     public static readonly LocalText UnitCost = "Warehouse unit cost";
     public static readonly LocalText CostAtPosting = "Delivery is valued at warehouse cost when it is posted.";
     public static readonly LocalText SaveDraft = "Save draft";
+    public static readonly LocalText DraftSavedSuccessfully = "Draft saved successfully.";
     public static readonly LocalText Confirm = "Confirm";
     public static readonly LocalText Post = "Post";
     public static readonly LocalText Cancel = "Cancel document";

@@ -58,6 +58,10 @@ try {
     await open(po, "vi-VN");
     await page.locator(".add-button:visible").click();
     await picker(local.warehouse, warehouseId);
+    const warehouse = modal().getByLabel(local.warehouse, { exact: true });
+    assert.equal(await warehouse.isVisible(), true);
+    assert.equal(await warehouse.locator("option:checked").textContent(), labels.warehouse);
+    pass("Purchase Order warehouse picker displays the selected warehouse name");
     await picker(local.vendor, vendorId);
     await picker(local.tax, tax);
     await picker(local.product, product);
