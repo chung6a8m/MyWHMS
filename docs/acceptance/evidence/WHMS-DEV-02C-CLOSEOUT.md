@@ -79,3 +79,11 @@ The external archive is `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-DEV-02C/WHMS-DEV-02
 | Quick loop and immutable trial restart | `quick-loop-c86e63c0/quick-loop.json` | `aaff15a2a54464082a96373491e5c3c34d7a0dc7552364bc98d051a564a813cb` |
 | Fixed A/B/C comparison | `benchmark/measurement-comparison-9ca821af.json` | `d4bbee0cbd072154f2c7b12532798689e39a44431d7eb5768f795b60be29532a` |
 | Original A/B archive and receipt verification | `benchmark/historical-originals-verified.json` | `0f1ebf5f5379445dcc9a69d3b4897e6073e01e5738b1aa742289147c6c7cf055` |
+
+## PR #33 Windows scaffold remediation
+
+At PR head `655444ec1a0e72d96f3fe9f4bd9d5e9978ed30c7`, both source jobs and the Linux build/runtime job passed. Windows passed build, publish and runtime smoke, then failed the separate WHMS-00C scaffold step on the missing imported MSBuild targets (`MSB4019`). [Original Windows job](https://github.com/chung6a8m/MyWHMS/actions/runs/48440691321/job/148791255462)
+
+The fixture-only remediation at `738298aead36f7f7c2ed4a8a3e8cdf29b36d3f97` (tree `6c37d5add835c617f1dca8319ea53a5433239d5d`) includes the four build files in the committed source export and invokes its archived type checker. Independent review found this fixture was the only selective app export. Local cleanup passed all three fault-path scenarios. Windows LocalDB practice passed the expected baseline rejection, then fresh, upgrade and repeat SQL checks, the 13-file scaffold with authorization attributes, final C#/TypeScript build and isolated cleanup. The fixture receipt reported `inputsMatchHead=true`. The [remediation impact](WHMS-DEV-02C-IMPACT.md#pr-33-windows-scaffold-fixture) preserves DEV02-C01–C06 at their original tested revisions.
+
+The supplemental archive `%LOCALAPPDATA%/MyWHMS/Evidence/WHMS-DEV-02C/WHMS-DEV-02C-CI-remediation-20261210.zip` has SHA-256 `72b7300d06dcfdc2006bbd506f632712c3b2b7228ddb7a2f7f602104bc86a48f` and 10 verified entries. Its `foundation-practice.json` SHA-256 is `afca42e87c392b6f0b5e1df3902211ce5ed8bbc86002869238c85ff55c5fa2c3`. The original laptop archive retains the original hashes and all seven laptop anchors. Required PR jobs at the final delivery SHA are tracked on [PR #33](https://github.com/chung6a8m/MyWHMS/pull/33/checks).
