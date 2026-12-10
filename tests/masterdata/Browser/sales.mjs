@@ -40,7 +40,10 @@ try {
     await page.locator('input[name="Username"]').fill("admin");
     await page.locator('input[name="Password"]').fill(password);
     await Promise.all([page.waitForURL(candidate => candidate.pathname === "/"), page.locator('#LoginPanel button[type="submit"]').click()]);
-    const warehouseId = await create("MasterData/Warehouse", { Name: "03B browser warehouse" });
+    const warehouseName = "Kho tổng";
+    const otherWarehouseName = "Kho hàng dự phòng";
+    const warehouseId = await create("MasterData/Warehouse", { Name: warehouseName });
+    const otherWarehouseId = await create("MasterData/Warehouse", { Name: otherWarehouseName });
     const base = await create("MasterData/UnitMeasure", { Name: "03B browser each" });
     const alternate = await create("MasterData/UnitMeasure", { Name: "03B browser case" });
     const group = await create("MasterData/ProductGroup", { Name: "03B browser group" });
@@ -71,6 +74,96 @@ try {
     const [saved, order] = await action(so, "Create", local.save);
     assert.equal(saved.Lines[0].Quantity, "2.000000");
     assert.equal(saved.Lines[0].UnitPrice, "100.000000");
+    const success = page.locator(".toast-success .toast-message");
+    const viToast = "Đã lưu chứng từ nháp thành công.";
+    const createToastVisible = await success.first().waitFor({ timeout: 2000 }).then(() => true, () => false);
+    const createToasts = await success.allTextContents();
+    if (createToastVisible) await page.screenshot({ path: join(report, "draft-save-toast.png") });
+
+    const draft = await service(so, "Retrieve", { Id: order.Id });
+    assert.equal(draft.Entity.WarehouseId, warehouseId);
+    assert.equal(draft.Entity.WarehouseName, warehouseName);
+    await open(so, "vi-VN");
+    const lookupResponse = page.waitForResponse(response => response.url().endsWith("/Services/MasterData/Warehouse/List"));
+    await reopen(draft.Entity.Number);
+    const warehouse = modal().getByLabel(local.warehouse, { exact: true });
+    await warehouse.waitFor();
+    const lookup = await lookupResponse;
+    const labels = await warehouse.evaluate(select => {
+        const style = getComputedStyle(select);
+        return { selected: select.selectedOptions[0]?.text, value: select.value, width: select.clientWidth,
+            color: style.color, background: style.backgroundColor, fontSize: style.fontSize,
+            options: [...select.options].filter(option => option.value).map(option => [option.value, option.text]) };
+    });
+    const projection = (await lookup.json()).Entities.map(row => [String(row.Id), row.Name ?? null]);
+    pass("Sales Order draft lookup and Save Draft observations", {
+        labels, projection, columnSelection: lookup.request().postDataJSON().ColumnSelection,
+        createToastVisible, createToasts, storedWarehouse: draft.Entity.WarehouseName
+    });
+    await page.screenshot({ path: join(report, "draft-selected-warehouse.png") });
+    assert.deepEqual({ selected: labels.selected, createToasts }, { selected: warehouseName, createToasts: [viToast] });
+    assert.equal(createToastVisible, true);
+    assert.equal(labels.value, String(warehouseId));
+    assert.deepEqual(labels.options, projection);
+    assert.ok(projection.every(([, name]) => name?.trim()));
+    assert.ok(labels.width > 0 && parseFloat(labels.fontSize) > 0 && labels.color !== labels.background);
+    for (const [label, expected] of [[local.customer, "03B browser customer"], [local.product, "03B browser product"],
+        [local.unit, "03B browser case"]]) {
+        const editor = modal().getByLabel(label, { exact: true });
+        assert.equal(await editor.isVisible(), true);
+        assert.equal(await editor.locator("option:checked").textContent(), expected);
+    }
+    pass("UX-01/02/05/07/12/13 Vietnamese labels, rendered create toast, and unchanged order editors");
+
+    const otherIndex = await warehouse.evaluate((select, value) =>
+        [...select.options].findIndex(option => option.value === value), String(otherWarehouseId));
+    assert.ok(otherIndex > 0);
+    await warehouse.press("Home");
+    for (let index = 0; index < otherIndex; index++) await warehouse.press("ArrowDown");
+    assert.equal(await warehouse.inputValue(), String(otherWarehouseId));
+    assert.equal(await warehouse.locator("option:checked").textContent(), otherWarehouseName);
+    const [, moved] = await action(so, "Update", local.save);
+    await success.first().waitFor();
+    assert.deepEqual(await success.allTextContents(), [viToast]);
+    const stored = await service(so, "Retrieve", { Id: order.Id });
+    assert.equal(stored.Entity.Revision, moved.Revision);
+    assert.equal(stored.Entity.WarehouseId, otherWarehouseId);
+    assert.equal(stored.Entity.WarehouseName, otherWarehouseName);
+    await open(so, "vi-VN");
+    await reopen(stored.Entity.Number);
+    assert.equal(await warehouse.inputValue(), String(otherWarehouseId));
+    assert.equal(await warehouse.locator("option:checked").textContent(), otherWarehouseName);
+    pass("UX-03/04/08 warehouse change saves, reopens, and produces one Update toast", { warehouseId: otherWarehouseId });
+
+    await culture("en-US");
+    await open(so, "en-US");
+    await reopen(stored.Entity.Number);
+    const englishWarehouse = modal().getByLabel("Warehouse", { exact: true });
+    const englishSave = modal().getByRole("button", { name: "Save draft", exact: true });
+    const quantity = modal().getByLabel("Quantity", { exact: true });
+    await quantity.fill("0");
+    await englishSave.click();
+    await page.locator(".toast-error").waitFor();
+    assert.equal(await success.count(), 0);
+    assert.equal(await quantity.inputValue(), "0");
+    assert.equal((await service(so, "Retrieve", { Id: order.Id })).Entity.Revision, moved.Revision);
+    pass("UX-10 invalid quantity leaves the draft unchanged and produces no success toast");
+    await quantity.fill("2");
+    await englishWarehouse.selectOption(String(warehouseId));
+    const englishToast = "Draft saved successfully.";
+    await action(so, "Update", "Save draft");
+    await success.first().waitFor();
+    assert.deepEqual(await success.allTextContents(), [englishToast]);
+    await englishSave.waitFor();
+    await action(so, "Update", "Save draft");
+    await success.nth(1).waitFor();
+    assert.deepEqual(await success.allTextContents(), [englishToast, englishToast]);
+    await success.first().waitFor({ state: "hidden", timeout: 10000 });
+    pass("UX-09/12 two successive saves show one English toast each and the toasts dismiss automatically");
+
+    await culture("vi-VN");
+    await open(so, "vi-VN");
+    await reopen(stored.Entity.Number);
     await action(so, "Confirm", local.confirm);
     await status("order", "Đã xác nhận");
     const initial = await service(so, "Retrieve", { Id: order.Id });
@@ -78,6 +171,7 @@ try {
     assert.equal(initial.Entity.TaxAmount, "20.000000");
     assert.equal(initial.Entity.Total, "220.000000");
     assert.equal(initial.Lines[0].ReservedQuantity, "6.000000");
+    pass("UX-14 saved order confirms using its latest revision and reserves stock");
     pass("03B-UI-01 Vietnamese confirmation freezes exact tax and reserves six base units", { tax: initial.Entity.TaxAmount });
     await documentLineWorkbook(page, "SalesOrder", order.Id, report);
 
