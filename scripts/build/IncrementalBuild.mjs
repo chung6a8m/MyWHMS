@@ -86,9 +86,15 @@ function hasKnownGeneratedLocations() {
         // This entry point uses the default Serenity esbuild output and npm copy locations.
         return /^import\s*\{\s*build\s*\}\s*from\s*["']@serenity-is\/tsbuild["'];\s*await\s+build\(\s*\{\s*\}\s*\);\s*$/.test(readFileSync('tsbuild.js', 'utf8'));
     }
-    const config = JSON.parse(readFileSync('sergen.json', 'utf8'));
-    return /^defaults@\d+\.\d+\.\d+$/.test(config.Extends) &&
-        !config.MVC?.OutDir && !config.ClientTypes?.OutDir && !config.ServerTypings?.Assemblies?.length;
+    try {
+        const config = JSON.parse(readFileSync('sergen.json', 'utf8'));
+        return config?.Extends === 'defaults@10.8.0' &&
+            Object.keys(config).every(key => ['Extends', 'RootNamespace', 'UpgradeInfo'].includes(key));
+    } catch (error) {
+        // Sergen owns JSON with comments and its other configuration forms.
+        if (error.code === 'ENOENT' || error instanceof SyntaxError) return false;
+        throw error;
+    }
 }
 
 if (command === 'complete') {
@@ -100,11 +106,12 @@ if (command === 'complete') {
     const path = join(stateDirectory, `${phase}.json`);
     const inputs = inputIdentity();
     const files = outputs.flatMap(outputInventory);
+    const knownLocations = hasKnownGeneratedLocations();
     const previous = readReceipt(path);
     const pendingPath = join(stateDirectory, `${phase}.pending.json`);
-    const receipt = { schemaVersion: 1, inputs, outputs: files };
+    const receipt = { schemaVersion: 1, inputs, reusable: knownLocations, outputs: files };
     if (command === 'check' || command === 'force') {
-        if (command === 'check' && hasKnownGeneratedLocations() && files.length && JSON.stringify(previous) === JSON.stringify(receipt)) {
+        if (command === 'check' && knownLocations && files.length && JSON.stringify(previous) === JSON.stringify(receipt)) {
             console.log('reuse');
         } else {
             rmSync(path, { force: true });
@@ -112,7 +119,7 @@ if (command === 'complete') {
             console.log('execute');
         }
     } else if (command === 'save') {
-        if (!files.length || readReceipt(pendingPath)?.inputs !== inputs) {
+        if ((knownLocations && !files.length) || readReceipt(pendingPath)?.inputs !== inputs) {
             throw new Error(`${phase} inputs changed during execution or generated outputs are missing.`);
         }
         writeReceipt(path, receipt);

@@ -103,6 +103,19 @@ try {
         Remove-Item -LiteralPath $page
         Invoke-Case 'recovered-build' $build @('Build succeeded')
         Invoke-Case 'recovered-no-op' $build @('mvct: reused', 'servertypings: reused', 'bundle: reused')
+
+        $complete = 'obj/Release/net10.0/whms-build/complete.json'
+        $completedHash = (Get-FileHash -LiteralPath $complete).Hash
+        Invoke-Case 'publish-no-build' @('publish', '-c', 'Release', '--no-build', '--no-restore', '-o', (Join-Path $scratch.path 'published')) @('published')
+        if ((Get-FileHash -LiteralPath $complete).Hash -ne $completedHash -or
+            (Select-String -LiteralPath (Join-Path $report 'publish-no-build.log') -Pattern 'Locked npm:|mvct:|servertypings:|bundle:' -Quiet)) {
+            throw 'Publish --no-build executed generation or modified the completed build receipt.'
+        }
+
+        $config = Get-Content -LiteralPath 'sergen.json' -Raw
+        Set-Content -LiteralPath 'sergen.json' ("// Generator configuration comment`n" + $config)
+        Invoke-Case 'generator-config-comment' $build @('mvct: executed', 'servertypings: executed', 'bundle: executed')
+        Invoke-Case 'conservative-generator-repeat' $build @('mvct: executed', 'servertypings: executed')
         $status = 'PASS'
     } finally { Pop-Location }
 } finally {

@@ -94,7 +94,7 @@
   <Target Name="_WhmsPrepareFrontend" DependsOnTargets="NpmInstall" Condition="'$(SkipTSBuild)' != 'true'" />
 
   <Target Name="TransformMvcClientTypes" AfterTargets="ResolveProjectReferences" DependsOnTargets="_WhmsPrepareFrontend;_WhmsGeneratorInputs"
-          Condition="'$(BuildingProject)' != 'false' And '$(DesignTimeBuild)' != 'true'">
+          Condition="'$(BuildingProject)' != 'false' And '$(DesignTimeBuild)' != 'true' And '$(NoBuild)' != 'true'">
     <ItemGroup>
       <_WhmsExcludedImports Include="Imports/**/*.cs" Exclude="@(Compile)" />
       <_WhmsRemovedImports Include="Imports/**/*.cs" />
