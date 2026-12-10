@@ -11,7 +11,9 @@ The Owner accepted the proposal to reduce repeated build/publish work and retain
 - Reuse the development workspace and useful dependency/build state. Prepare one qualified publish for each selected effective input set, and share it through the existing verified cache.
 - Completed DEV-02 qualification, C04 publish comparison, C06 cold/warm measurement and the full historical chain are selected by actual impact, not repeated for every PR or documentation-only closeout.
 - Keep accepted evidence and its original tested identities. Retire reproducible intermediate outputs after preserving required proof and failure diagnostics. Inventory every participating root.
-- Preserve trial releases, backup references, databases and recovery routes. This approval does not authorize blanket deletion of the existing wd2c/wd2r directories or change supported upgrade paths.
+- Preserve trial releases, backup references, databases and recovery routes. This approval does not authorize blanket deletion of Owner data or change supported upgrade paths.
+
+Owner update on 2026-12-10 (UTC+07): the Owner reported manually deleting C:\MyData\wd2c and C:\MyData\wd2r to reclaim disk space. Their retirement preview is no longer part of the laptop handoff. Measure DEV-03A from the remaining state, preserve the distinction between unavailable prior contents and current observations, and do not recreate old outputs for measurement. This manual deletion does not establish a measured DEV-03A resource saving.
 
 ## Delivery boundary
 
