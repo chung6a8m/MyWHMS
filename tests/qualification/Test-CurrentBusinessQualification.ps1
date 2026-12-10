@@ -111,11 +111,16 @@ $master = @{ Scope = 'current-business'; ApplicationDirectory = 'unused'; Report
 # without starting SQL or relying on the host being Windows.
 foreach ($case in @(@{ runner = 'tests/inventory-core/Invoke-InventoryAcceptance.ps1'; input = $inventory },
     @{ runner = 'tests/masterdata/Invoke-MasterDataAcceptance.ps1'; input = $master })) {
+    $platformBeforePreflight = $IsWindows
     $errorSeen = & {
-        Set-Variable IsWindows $false -Force
-        $arguments = $case.input
-        try { & (Join-Path $root $case.runner) @arguments } catch { $_.Exception.Message }
+        # IsWindows is AllScope: a child scriptblock alone does not isolate it.
+        try {
+            Set-Variable IsWindows $false -Force
+            $arguments = $case.input
+            try { & (Join-Path $root $case.runner) @arguments } catch { $_.Exception.Message }
+        } finally { Set-Variable IsWindows $platformBeforePreflight -Force }
     }
+    Assert-Test ($IsWindows -eq $platformBeforePreflight) 'Preflight simulation leaked the caller Windows platform state.'
     Assert-Test ($errorSeen -like '*require*Windows SQL Server*') "Valid current preflight failed before platform boundary: $errorSeen"
     Assert-Test (!(Test-Path -LiteralPath $report)) 'Current preflight created artifacts before platform validation.'
 }
