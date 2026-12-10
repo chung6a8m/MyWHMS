@@ -1,6 +1,6 @@
 # WHMS-DEV-02 — Efficient local build and incremental requalification
 
-**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02C is PLANNED. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md)
+**DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02B is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). DEV-02C is LOCAL VERIFIED on the laptop. G-DEV-EFFICIENCY is NOT_VERIFIED.** The Owner approved `OWN-WHMS-DEV02-01`. [Single current toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md) · [Acceptance cases](../acceptance/WHMS-DEV-02.md) · [Detailed roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) · [DEV-02A closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md) · [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md)
 
 ## Goal and boundaries
 
@@ -93,7 +93,7 @@ The current trial startup/recovery implementation still depends on each retained
 
 ## DEV-02C — Measured incremental build improvements
 
-Use the [implementation entry](WHMS-DEV-02C-ENTRY.md) after B closeout; retain the original measurement identities and qualify changed inputs by impact.
+The [implementation entry](WHMS-DEV-02C-ENTRY.md) defines the bounded scope. The [laptop closeout](../acceptance/evidence/WHMS-DEV-02C-CLOSEOUT.md) records the implemented phases, measurements and original tested identities.
 
 Change the build phases that 02A measurements show are material. Dependency reuse must be tied to exact package/lock files, tool versions, platform, install configuration and verified completeness. A failed or partial install cannot create a valid stamp; a changed lockfile or missing required dependency invalidates the reuse. Locked restore and package integrity remain required.
 

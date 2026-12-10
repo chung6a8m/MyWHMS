@@ -16,7 +16,8 @@ $report = [IO.Path]::GetFullPath($ReportDirectory)
 $scratch = $null
 $scratchScope = $null
 $buildContext = $null
-$originalTemp = @{}
+$originalEnvironment = [Collections.Generic.Dictionary[string,object]]::new(
+    $(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
 if (($BaselineRef -or $ToolchainSourceRef -or $ScratchRoot) -and !$Qualification) {
     throw 'BaselineRef, ToolchainSourceRef and ScratchRoot require Qualification.'
 }
@@ -164,8 +165,23 @@ try {
         $root = Join-Path $scratch 'source'
         $tempNames = @('TEMP', 'TMP') + @(if (!$IsWindows) { 'TMPDIR' })
         foreach ($name in $tempNames) {
-            $originalTemp[$name] = [Environment]::GetEnvironmentVariable($name)
+            $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
             [Environment]::SetEnvironmentVariable($name, $scratch)
+        }
+        # Ambient preferences are useful for quick builds. Verified publishes
+        # use the committed npm configuration and keep only the download cache.
+        foreach ($entry in Get-ChildItem Env:) {
+            if ($entry.Name -match '^(npm_config_(?!cache$).*|NODE_OPTIONS|NODE_PATH|NODE_ENV|ESBUILD_BINARY_PATH)$') {
+                $originalEnvironment[$entry.Name] = $entry.Value
+                Remove-Item -LiteralPath "Env:$($entry.Name)"
+            }
+        }
+        foreach ($scope in 'user', 'global') {
+            $name = "NPM_CONFIG_${scope}CONFIG".ToUpperInvariant()
+            if (!$originalEnvironment.ContainsKey($name)) { $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
+            $configFile = Join-Path $scratch "$scope.npmrc"
+            [IO.File]::WriteAllText($configFile, '')
+            [Environment]::SetEnvironmentVariable($name, $configFile)
         }
         Export-QualificationSource $checkout $qualificationHead $root
         $buildContext.sourceArchiveSha256 = (Get-FileHash -LiteralPath "$root.tar").Hash
@@ -272,6 +288,14 @@ try {
     Start-BuildPhase 'release-build'
     & $dotnet build $solution -c Release --no-restore --tl:off @properties @buildLogging
     Assert-NativeSuccess $LASTEXITCODE 'Release build'
+    $incrementalState = Join-Path $app 'obj/Release/net10.0/whms-build'
+    if (Test-Path -LiteralPath (Join-Path $buildScripts 'IncrementalBuild.targets')) {
+        $incrementalReport = New-Item -ItemType Directory -Path (Join-Path $report 'incremental-build') -Force
+        foreach ($phase in 'mvct', 'servertypings', 'bundle', 'complete') {
+            Copy-Item -LiteralPath (Join-Path $incrementalState "$phase.json") -Destination $incrementalReport.FullName
+        }
+        Copy-Item -LiteralPath (Join-Path $app 'node_modules/.whms-locked-npm.json') -Destination $incrementalReport.FullName
+    }
     $pinReceipt.buildRuntimeOptions = Read-WhmsPinnedRuntimeConfig $build $pins
     $buildOutput = @(Get-ArtifactPaths $build)
     $buildOutput | Set-Content -Encoding utf8 (Join-Path $report 'build-outputs.txt')
@@ -422,7 +446,13 @@ try {
                     Pop-Location
                     if ($scratchCreated) { Remove-QualificationScratch $scratchScope -AllowOwnedJunctions }
                 } finally {
-                    foreach ($name in $originalTemp.Keys) { [Environment]::SetEnvironmentVariable($name, $originalTemp[$name]) }
+                    foreach ($name in $originalEnvironment.Keys) {
+                        if ($null -eq $originalEnvironment[$name]) {
+                            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+                        } else {
+                            [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
+                        }
+                    }
                     if ($reservation) { $reservation.Dispose() }
                 }
             }

@@ -114,7 +114,10 @@ function Get-QualificationBuildIdentity([System.Collections.IDictionary]$Request
         sourceDeclaredPins = $resolvedOverlay.declared
         pins = $resolvedOverlay.effective
         toolVersions = [ordered]@{ node = $node; npm = $npm; powerShell = $PSVersionTable.PSVersion.ToString() }
-        buildProperties = [ordered]@{ configuration = 'Release'; lockedRestore = $true; frameworkDependent = $true; skipTSBuild = $false; isolationFiles = $isolationFiles }
+        buildProperties = [ordered]@{
+            configuration = 'Release'; lockedRestore = $true; frameworkDependent = $true; skipTSBuild = $false
+            isolationFiles = $isolationFiles; frontendEnvironment = 'committed-npmrc-with-empty-user-and-global-config'
+        }
         platform = [ordered]@{
             runtimeIdentifier = [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
             osArchitecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()

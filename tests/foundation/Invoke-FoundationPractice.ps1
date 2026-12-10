@@ -20,7 +20,8 @@ $project = Join-Path $app 'MyWHMS.Web.csproj'
 $assembly = Join-Path $app 'bin/Release/net10.0/MyWHMS.Web.dll'
 $migration = 'DefaultDB_20261207_0000_FoundationProbe.cs'
 $assertSql = Join-Path $PSScriptRoot 'Assert-FoundationProbe.sql'
-$typeCheck = Join-Path $root 'scripts/build/Test-TypeScript.ps1'
+$buildFiles = @('scripts/build/IncrementalBuild.targets', 'scripts/build/IncrementalBuild.mjs',
+    'scripts/build/RestoreLockedNpm.mjs', 'scripts/build/Test-LockedNuGetLinks.ps1', 'scripts/build/Test-TypeScript.ps1')
 $cleanupScript = Join-Path $PSScriptRoot 'Remove-FoundationPractice.ps1'
 . $cleanupScript
 $instanceCreated = $false
@@ -66,7 +67,9 @@ $null = New-Item -ItemType Directory -Path $scratch
 Push-Location $scratch
 try {
     $receipt.inputSha256 = [ordered]@{}
-    $paths = foreach ($file in $PSCommandPath, $assertSql, (Join-Path $PSScriptRoot $migration), $typeCheck, $cleanupScript) {
+    $harnessInputs = @($PSCommandPath, $assertSql, (Join-Path $PSScriptRoot $migration), $cleanupScript) +
+        @($buildFiles | ForEach-Object { Join-Path $root $_ })
+    $paths = foreach ($file in $harnessInputs) {
         $relative = [IO.Path]::GetRelativePath($root, $file).Replace('\', '/')
         $receipt.inputSha256[$relative] = (Get-FileHash -LiteralPath $file).Hash
         $relative
@@ -76,8 +79,8 @@ try {
     $receipt.inputsMatchHead = !$inputChanges
 
     $archive = Join-Path $scratch 'source.tar'
-    Invoke-Checked git @('-C', $root, 'archive', '--format=tar', "--output=$archive", $head,
-        '.node-version', 'global.json', 'NuGet.Config', 'MyWHMS.slnx', 'src/MyWHMS.Web')
+    Invoke-Checked git (@('-C', $root, 'archive', '--format=tar', "--output=$archive", $head,
+        '.node-version', 'global.json', 'NuGet.Config', 'MyWHMS.slnx', 'src/MyWHMS.Web') + $buildFiles)
     Invoke-Checked tar @('-xf', $archive)
     $receipt.sdk = dotnet --version
     $receipt.node = node --version
@@ -169,7 +172,7 @@ try {
             if (!(Test-Path -LiteralPath (Join-Path $generated $name) -PathType Leaf)) { throw "Missing ServerTypes file $name." }
         }
         Invoke-Checked dotnet $build
-        & $typeCheck -ProjectPath $project
+        & (Join-Path $scratch 'scripts/build/Test-TypeScript.ps1') -ProjectPath $project
         $receipt.checks.buildAndTypes = 'passed'
         $receipt.status = 'passed'
     } finally { Pop-Location }

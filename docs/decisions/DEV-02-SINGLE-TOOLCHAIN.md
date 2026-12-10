@@ -36,7 +36,7 @@ Some selected historical sources may need a new build; cache reuse cannot elimin
 | Owner policy and shared requalification guidance | Approved policy recorded; historical evidence unchanged |
 | DEV-02A: impact plan, aggregate receipt and resource baseline tooling | CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED); DEV02-A01–A06 accepted ([closeout](../acceptance/evidence/WHMS-DEV-02A-CLOSEOUT.md)) |
 | DEV-02B: selected execution, effective-toolchain cache and trial recovery transition | CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) ([Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md#owner-accepted-closeout)). |
-| DEV-02C: measured dependency/code-generation/build reuse | PLANNED; no performance result claimed |
+| DEV-02C: measured dependency/code-generation/build reuse | LOCAL VERIFIED on the laptop ([closeout](../acceptance/evidence/WHMS-DEV-02C-CLOSEOUT.md)) |
 | WHMS-06B / G-DEPLOY | Implementation PLANNED / NOT_VERIFIED; existing requirements unchanged |
 
 The [engineering contract](../engineering/WHMS-DEV-02.md), [acceptance cases](../acceptance/WHMS-DEV-02.md), [roadmap](../roadmap/WHMS-DEV-02-ROADMAP.md) and [implementation plan](../superpowers/plans/2026-12-09-whms-dev-02.md) define delivery. Use independent PRs and the normal evidence/review/Owner-closeout workflow. This documentation authorization is not automatic authorization to merge implementation PRs or activate production.
