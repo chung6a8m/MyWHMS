@@ -3,11 +3,14 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { release } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const project = realpathSync(process.cwd());
 const modules = join(project, "node_modules");
 const stampName = ".whms-locked-npm.json";
 const stampPath = join(modules, stampName);
+const nugetVerifier = fileURLToPath(new URL("./Test-LockedNuGetLinks.ps1", import.meta.url));
+const [assetsFile, targetFramework, sdkDirectory] = process.argv.slice(2);
 const windows = process.platform === "win32";
 const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^RestoreLockedMode$/i.test(name)));
 environment.RestoreLockedMode = "true";
@@ -47,6 +50,25 @@ function npm(args, action, capture = false) {
 function inside(root, path) {
     const name = relative(root, path);
     return name !== ".." && !name.startsWith(`..${sep}`) && !isAbsolute(name);
+}
+
+function verifyNuGetLinks() {
+    const result = spawnSync("pwsh", ["-NoProfile", "-File", nugetVerifier,
+        "-AssetsFile", assetsFile, "-TargetFramework", targetFramework, "-SdkDirectory", sdkDirectory],
+        { cwd: project, stdio: "inherit" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(`Locked NuGet link verification failed (${result.signal ?? result.status})`);
+}
+
+function nugetInputIdentity(links) {
+    const assets = JSON.parse(readFileSync(assetsFile, "utf8"));
+    const names = new Set(links.map(link => link.resolved.split("/").at(-1)));
+    const packages = Object.entries(assets.targets?.[targetFramework] ?? {})
+        .filter(([key]) => names.has(key.split("/")[0].toLowerCase()))
+        .sort(([left], [right]) => left.localeCompare(right, "en"))
+        .map(([key, target]) => [key, target, assets.libraries[key]?.path, assets.libraries[key]?.sha512]);
+    return [targetFramework, sdkDirectory, fileIdentity(nugetVerifier), fileIdentity("packages.lock.json"),
+        Object.keys(assets.packageFolders), packages];
 }
 
 function installedIdentity() {
@@ -107,6 +129,9 @@ function restore(previous) {
     const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
     if (lock.lockfileVersion !== 3 || !lock.packages?.[""] || lstatSync("npm-shrinkwrap.json", { throwIfNoEntry: false }))
         throw new Error("Locked npm requires a version 3 package-lock.json without npm-shrinkwrap.json");
+    const nugetLinks = Object.values(lock.packages).filter(entry => entry.link && entry.resolved?.startsWith("node_modules/.dotnet/"));
+    if (nugetLinks.length && (!assetsFile || !targetFramework || !sdkDirectory))
+        throw new Error("Locked Serenity links require the MSBuild NpmInstall target and its resolved NuGet inputs");
 
     const version = npm(["--version"], "Resolve npm version", true);
     if (process.versions.node !== pkg.engines?.node || version !== pkg.engines?.npm)
@@ -135,6 +160,7 @@ function restore(previous) {
             npmrc: fileIdentity(".npmrc", true),
             userConfig: fileIdentity(config.userconfig, true), globalConfig: fileIdentity(config.globalconfig, true),
             externalFiles: [config.cafile, ...localArchives].filter(Boolean).map(path => [path, fileIdentity(path)]),
+            nuget: nugetLinks.length ? nugetInputIdentity(nugetLinks) : null,
             node: process.versions, nodeExecutable: process.execPath, npm: version,
             platform: [process.platform, process.arch, release(), libc],
             config, environment: relevantEnvironment, installFlags
@@ -149,6 +175,7 @@ function restore(previous) {
             console.log(`Locked npm: installed tree requires repair (${error.code ?? error.message})`);
         }
         if (installed?.hash === previous.installed?.hash) {
+            if (nugetLinks.length) verifyNuGetLinks();
             console.log(`Locked npm: reused ${input} ${installed.hash} (${installed.files} files, ${installed.bytes} bytes, ${Math.round(performance.now() - started)} ms)`);
             return;
         }
@@ -161,6 +188,7 @@ function restore(previous) {
     if (!lstatSync(modules, { throwIfNoEntry: false })?.isDirectory())
         throw new Error("npm ci did not create an owned node_modules directory");
     validateRequiredPackages(lock, config, libc);
+    if (nugetLinks.length) verifyNuGetLinks();
     installed = installedIdentity();
     const temporaryPath = `${stampPath}.${process.pid}.tmp`;
     try {

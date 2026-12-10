@@ -62,7 +62,7 @@
   </Target>
 
   <Target Name="NpmInstall" DependsOnTargets="_WhmsBuildState;RestoreNodeTypes">
-    <Exec Command="node &quot;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs&quot;" EnvironmentVariables="RestoreLockedMode=true" />
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs&quot; &quot;$(ProjectAssetsFile)&quot; &quot;$(TargetFramework)&quot; &quot;$(MSBuildToolsPath)&quot;" EnvironmentVariables="RestoreLockedMode=true" />
   </Target>
 
   <Target Name="_WhmsBuildInputs" DependsOnTargets="_WhmsBuildState;SetSergenTransformArgs">
