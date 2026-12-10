@@ -21,13 +21,14 @@ if ($ValidateOnly) {
     Write-Host "Plan validated for $($receipt.candidateSha). No suites executed."
     return
 }
-if (!$CacheRoot -or !$ScratchRoot) { throw 'Selected execution requires CacheRoot and ScratchRoot.' }
 if (!$IsWindows) { throw 'The registered selected execution adapters require Windows SQL Server Express LocalDB.' }
 
+. (Join-Path $repository 'scripts/build/QualificationPaths.ps1')
 . (Join-Path $repository 'scripts/build/QualificationCache.ps1')
+$paths = Get-QualificationPaths -CacheRoot $CacheRoot -ScratchRoot $ScratchRoot
 $report = Get-QualificationPlainDirectory $ReportDirectory
-$cache = Get-QualificationPlainDirectory $CacheRoot
-$scratch = Get-QualificationPlainDirectory $ScratchRoot
+$cache = Get-QualificationPlainDirectory $paths.cacheRoot
+$scratch = Get-QualificationPlainDirectory $paths.scratchRoot
 Assert-QualificationDisjointDirectories @($repository, $report, $cache, $scratch)
 if (Test-Path -LiteralPath $report) { throw 'Use a fresh selected qualification report directory.' }
 
@@ -36,6 +37,7 @@ $selection = Assert-RequalificationPlan $document $repository $registryPath -Evi
 $runtimeRunner = 'scripts/build/runtime/Invoke-RuntimeSmoke.ps1'
 $browserRunner = 'tests/masterdata/Invoke-MasterDataAcceptance.ps1'
 $adapters = @{
+    'selected-runtime-candidate' = @{ runner = $runtimeRunner; artifacts = @('candidate') }
     'selected-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'runtime-baseline') }
     'selected-historical-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'historical-runtime-baseline') }
     'selected-masterdata-browser' = @{ runner = $browserRunner; artifacts = @('candidate', 'warehouse-sql-baseline') }
@@ -81,7 +83,7 @@ function Read-SelectedRawReceipt([string]$Path) {
     Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable
 }
 
-function Invoke-SelectedRuntimePair($Suite, [string]$SuiteReport, [string]$Log, $Logs, $Commands) {
+function Invoke-SelectedRuntime($Suite, [string]$SuiteReport, [string]$Log, $Logs, $Commands) {
     $passed = 0
     foreach ($id in $Suite.artifactIds) {
         $artifact = $prepared[$id]
@@ -148,6 +150,7 @@ function Invoke-SelectedMasterDataBrowser([string]$SuiteReport, [string]$Log, $L
 
 $null = New-Item -ItemType Directory -Path $report
 $run = [ordered]@{ schemaVersion = 1; candidateSha = $head; startedUtc = [DateTimeOffset]::UtcNow.ToString('o')
+    storageRoots = @{ report = $report; cache = $cache; scratch = $scratch }
     preparations = [ordered]@{}; scratch = $null; cleanup = $null }
 $prepared = @{}
 $byKey = @{}
@@ -221,7 +224,7 @@ try {
                 $logs.Add($reference)
             }
             $passed = if ($suite.runner -ceq $runtimeRunner) {
-                Invoke-SelectedRuntimePair $suite $suiteReport $log $logs $commands
+                Invoke-SelectedRuntime $suite $suiteReport $log $logs $commands
             } else { Invoke-SelectedMasterDataBrowser $suiteReport $log $logs $commands }
             $null = Assert-QualificationHead $repository $head
             $status = 'PASS'

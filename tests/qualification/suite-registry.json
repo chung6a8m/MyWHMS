@@ -8,6 +8,12 @@
       "publishManifestIds": ["candidate", "runtime-baseline"],
       "comparisonWorkload": "runtime-pair"
     },
+    "selected-runtime-candidate": {
+      "runner": "scripts/build/runtime/Invoke-RuntimeSmoke.ps1",
+      "arguments": {},
+      "artifactIds": ["candidate"],
+      "publishManifestIds": ["candidate"]
+    },
     "selected-runtime-pair": {
       "runner": "scripts/build/runtime/Invoke-RuntimeSmoke.ps1",
       "arguments": {},

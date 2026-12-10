@@ -33,6 +33,27 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .node-version
+      - name: Verify qualification paths and selected routing
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-qualification-routing'
+          New-Item -ItemType Directory -Force $report | Out-Null
+          & ./tests/qualification/Test-QualificationPaths.ps1 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'paths.log')
+          & ./tests/qualification/Test-SelectedQualification.ps1 -ReportDirectory (Join-Path $report 'fixture') 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'routing.log')
+      - name: Upload qualification routing logs
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qualification-routing-windows
+          path: |
+            ${{ runner.temp }}/mywhms-qualification-routing/*.log
+            ${{ runner.temp }}/mywhms-qualification-routing/fixture/*/selected-run.json
+            ${{ runner.temp }}/mywhms-qualification-routing/fixture/*/requalification.json
+            ${{ runner.temp }}/mywhms-qualification-routing/fixture/*/qualification.json
+          retention-days: 7
       - name: Verify build, publish, and vendor isolation
         shell: pwsh
         run: |

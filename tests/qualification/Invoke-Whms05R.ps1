@@ -3,25 +3,27 @@
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
     [string]$BuildsDirectory,
-    [string]$ScratchRoot = (Join-Path ([IO.Path]::GetTempPath()) 'wq'),
+    [string]$ScratchRoot,
     [ValidateSet('WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-05R'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $root 'scripts/build/QualificationPaths.ps1')
 . (Join-Path $root 'scripts/build/QualificationCache.ps1')
 $head = Assert-QualificationHead $root
 $report = Get-QualificationPlainDirectory $ReportDirectory
-if (!$BuildsDirectory) { $BuildsDirectory = "$report.build-cache" }
-$builds = Get-QualificationPlainDirectory $BuildsDirectory
-$scratch = Get-QualificationPlainDirectory $ScratchRoot
+$paths = Get-QualificationPaths -CacheRoot $BuildsDirectory -ScratchRoot $ScratchRoot
+$builds = Get-QualificationPlainDirectory $paths.cacheRoot
+$scratch = Get-QualificationPlainDirectory $paths.scratchRoot
 Assert-QualificationDisjointDirectories @($root, $report, $builds, $scratch)
 if ((Test-Path -LiteralPath $report) -and (Get-ChildItem -LiteralPath $report -Force | Select-Object -First 1)) {
     throw 'Use a new report directory so previous qualification evidence is retained.'
 }
 $null = New-Item -ItemType Directory -Path $report -Force
-$receipt = [ordered]@{ increment = $Increment; head = $head; status = 'FAILED'; checks = [ordered]@{} }
+$receipt = [ordered]@{ increment = $Increment; head = $head; status = 'FAILED'; checks = [ordered]@{}
+    storageRoots = @{ report = $report; cache = $builds; scratch = $scratch } }
 $qualifiedPublishes = @{}
 $effectiveContexts = @{}
 

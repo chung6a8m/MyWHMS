@@ -1,0 +1,65 @@
+# WHMS-DEV-03A — Laptop workflow and candidate runtime selection
+
+**IMPLEMENTED_CANDIDATE — laptop verification pending.** The Owner approved the workflow on 2026-12-10 (UTC+07); approval is not implementation acceptance. [Decision](../decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](../engineering/LAPTOP_WORKFLOW.md) · [Implementation plan](../superpowers/plans/2026-12-10-whms-dev-03a.md)
+
+## Scope and source mapping
+
+| Concern | Implementation |
+|---|---|
+| Shared default paths | scripts/build/QualificationPaths.ps1; selected and full qualification entry points |
+| Candidate-only runtime | selected-runtime-candidate in tests/qualification/suite-registry.json; existing runtime adapter and receipt checks in Invoke-Requalification.ps1 |
+| Complete routing/storage references | storageRoots in selected-run.json and full qualification.json |
+| Small regression checks | Test-QualificationPaths.ps1 and Test-SelectedQualification.ps1; existing Windows CI job |
+| Operating policy and retention | LAPTOP_WORKFLOW.md and the dated Owner decision |
+
+There is no application, migration, dependency, toolchain-pin or build-key schema change. Cache/provenance/SQL cleanup implementations remain unchanged. Coordinator scheduling and retirement are operating policy, not automatic global locks or quotas. Actual storage reduction and SSD writes are not established here. DEV-03B remains planned for current-business/historical-replay separation.
+
+## Acceptance cases
+
+| Case | Required result | Current evidence boundary |
+|---|---|---|
+| DEV03-A01 | Three modes, one heavy coordinator across agents, impact-triggered expensive checks, original evidence identities and protected trial/recovery data | Implemented documentation; independent review recorded in the PR |
+| DEV03-A02 | Shared selected/full defaults; explicit overrides win; invalid override fails without preparation; ValidateOnly creates no preparation roots; existing path/ownership checks remain | Script fixtures; actual laptop path/cleanup confirmation pending |
+| DEV03-A03 | Candidate-only prepares exactly the candidate, verifies the existing complete runtime proof, rejects missing/failed/mismatched evidence and extra artifacts; existing pair/browser/full routing remains | Synthetic routing fixtures; no real SQL/application execution implied |
+| DEV03-A04 | One actual Windows/LocalDB candidate-only run and one unchanged-input repeat; both have the existing named runtime assertions; second preparation HIT; no historical artifacts | NOT_VERIFIED until laptop receipts are supplied |
+| DEV03-A05 | Both run identities and proof hashes, all coordinator/subagent roots, measured retained bytes with byte kind, cleanup and leftover reasons; legacy cleanup inventory separate | NOT_VERIFIED until laptop evidence is reviewed |
+
+Cloud script execution, hosted CI, laptop runtime execution, Owner acceptance and main verification are distinct. Existing DEV-02 20/20 and G-DEV-EFFICIENCY acceptance remain on their historical scoped evidence. This increment does not create a new full WHMS-06A or G-DEPLOY PASS.
+
+## Impact and verification plan
+
+Base: 5780473d7f13557de7cfe788c255d9ac7d5a348d. At each tested candidate, record the complete base-to-candidate delta and exact helper/runner/registry/test hashes. Changed orchestration needs path and selection checks; changing the existing Windows job needs its actual CI outcome. Documentation needs consistency and link review. No old baseline preparation or cold/warm performance comparison is selected merely to verify this orchestration patch.
+
+The new runtime selection retains the original assertion and provenance logic. One actual candidate-only execution plus one unchanged-cache reuse check is the remaining laptop gate. This is a functional reuse check, not a new performance baseline. Reassess scope if review fixes touch additional inputs.
+
+## Codex laptop handoff
+
+Copy the following prompt into Codex on the laptop. Work on this PR's branch; do not restart implementation or create a separate clone per agent.
+
+> Continue WHMS-DEV-03A on branch codex/whms-dev-03a-laptop-workflow in the existing chung6a8m/MyWHMS checkout. Read AGENTS.md, tests/AGENTS.md, docs/engineering/LAPTOP_WORKFLOW.md and this acceptance record. Preserve user changes, record the full checked-out HEAD/tree and compare the actual PR delta with base 5780473d7f13557de7cfe788c255d9ac7d5a348d. Update the scoped impact note if the branch has advanced.
+>
+> Use one coordinator for all heavy work; subagents may review but do not independently restore, publish, create benchmark caches or prepare historical sources. Keep exact repository toolchain pins. Do not install old runtimes or change pins to obtain a PASS.
+>
+> First inventory the existing task/agent roots, active trial releases, backup references and any test leftovers. Capture logical or allocated byte counts with the measurement method and exclusions. Do not count overlapping roots/hardlinks twice in an allocated total. A logical-only measurement is acceptable when labelled. Optional SMART snapshots may be taken during this ordinary session if tooling already exists; do not run an SSD benchmark or infer writes/wear from directory size.
+>
+> Run tests/qualification/Test-QualificationPaths.ps1 and Test-SelectedQualification.ps1 with reports outside the checkout. These are synthetic routing tests and must be labelled separately from real runtime evidence. Use the existing hosted results if they cover unchanged code with valid provenance; still perform the actual laptop steps below.
+>
+> Create a valid v1 impact plan for the current HEAD with one EXECUTE obligation DEV03-A04, suite selected-runtime-candidate, and only the candidate Release artifact. Use the existing plan contract and validator. Record the full delta and the actual environment; do not invent inherited business PASS or count old runtime-pair evidence as a new single-candidate execution. Track the existing required Windows/Linux source and foundation jobs separately at their actual tested SHA.
+>
+> Choose one stable shared cache for this project. The default resolver uses LocalApplicationData/MyWHMS/QualificationCache and temp/wq. A process-only absolute WHMS_QUALIFICATION_ROOT may select a short suitable project root, such as C:\MyData\whms-q, with cache/scratch children. If a suitable existing verified cache is reused explicitly, record that choice and separately exercise the resolver's native Windows defaults. Do not purge caches to manufacture a cold run. Restore any process environment overrides when finished.
+>
+> Run Invoke-Requalification.ps1 -Plan <plan.json> -ReportDirectory <fresh-validation-report> -ValidateOnly. Verify no preparation occurred. Then run the same entry point without ValidateOnly, using a fresh report directory. Repeat once with the same HEAD, toolchain, effective inputs and shared cache but another fresh report directory. Make no source edits or commits between these two runs. Use the default roots unless the recorded path decision requires an explicit override.
+>
+> For each run verify the normalized receipt, raw runtime receipt, named assertion list/results, actual tested SHA, artifact source SHA, assembly hash, build key and publish manifest hash. Expect the existing 37 named runtime assertions for the current runtime runner; investigate any actual change to this set. Exactly one candidate artifact may be prepared; the second run must report HIT for the same effective key. Do not describe synthetic fixture counts as real SQL checks. Do not run the 13 historical inventory builds, full WHMS-06A, C04 or cold-plus-three-warm C06 unless a concrete newly discovered impact requires a documented expansion.
+>
+> Verify TEMP/TMP restoration, actual disposable SQL cleanup and removal of owned run scratch. Preserve failure receipts and required diagnostic inputs before retiring reproducible leftovers. Keep run reports, manifests and their hashes. Inventory all participating roots again, including the shared cache, reports, exports, subagent paths and relevant test SQL files. Distinguish retained bytes from an unmeasured peak, allocated bytes or SSD writes.
+>
+> For C:\MyData\wd2c and C:\MyData\wd2r, produce a fresh exact-path retirement preview with ownership/reference checks. Treat the earlier 16.52/19.65 GiB figures as estimates to recheck, not authorization for recursive deletion of both roots. Do not delete MDF/LDF, uploads, backups or trial releases because an instance is stopped. Use existing exact-entry cleanup guards for eligible cache entries. This handoff does not request blanket removal of existing Owner data; normal cleanup of disposable artifacts created by this verification remains part of the run.
+>
+> Deliver one compact evidence archive and update the PR acceptance record on this same branch. Include the plan and hash, full tested identities, environment, commands, raw and composite receipts, manifest/hash list, per-run assertions and preparation/HIT counts, all-root byte inventory, cleanup results, failures/retries and remaining limitations. Exclude complete source exports, bin/obj/node_modules, caches and all publish trees from the archive unless a specific unresolved finding requires them. Preserve original evidence and never relabel it with a new SHA.
+>
+> If a laptop finding needs a code fix, fix only that scope and rerun affected checks. Do not mark DEV03-A04/A05, the whole increment or a resource saving PASS until the corresponding observations exist. Do not merge the PR as part of this handoff.
+
+## Completion record to add after laptop verification
+
+Record the tested implementation SHA and any later documentation-only delta, PR CI SHAs/outcomes, separate main outcome if later merged, evidence/archive hashes, reviewer findings and actual Owner acceptance. Until then, 03A remains IMPLEMENTED_CANDIDATE and DEV03-A04/A05 remain NOT_VERIFIED.

@@ -53,3 +53,10 @@ DEV-02A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED). [DEV-02B](
 - [Codex implementation guide](engineering/WHMS-06B-IMPLEMENTATION.md)
 
 Design approved; implementation PLANNED; G-DEPLOY NOT_VERIFIED.
+
+## WHMS-DEV-03 — laptop workflow
+
+- [Owner decision](decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](engineering/LAPTOP_WORKFLOW.md)
+- [03A acceptance and Codex laptop prompt](acceptance/WHMS-DEV-03A.md) · [Implementation plan](superpowers/plans/2026-12-10-whms-dev-03a.md)
+
+DEV-03A is IMPLEMENTED_CANDIDATE; actual Windows/LocalDB reuse and whole-task storage evidence are pending. DEV-03B will separate current business checks from historical upgrade replay and is PLANNED; it does not block ordinary application development.
