@@ -1,6 +1,6 @@
 # WHMS-DEV-03B laptop evidence
 
-**IN PROGRESS — NATIVE CURRENT VERIFIED / OWNER ACCEPTANCE PENDING — 2026-12-10 (UTC+07).** Both current selections passed on Windows at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. The qualification used one existing checkout and one coordinator. [Acceptance](../WHMS-DEV-03B.md) · [Scope contract and historical state map](../../engineering/WHMS-DEV-03B.md) · [Draft PR #35](https://github.com/chung6a8m/MyWHMS/pull/35).
+**IN PROGRESS — NATIVE CURRENT VERIFIED / INDEPENDENT REVIEW COMPLETE / PR CI VERIFIED / OWNER ACCEPTANCE PENDING — 2026-12-10 (UTC+07).** Both current selections passed on Windows at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. The qualification used one existing checkout and one coordinator. Independent review found no blocking finding; the reviewed evidence delivery has separate hosted CI below. [Acceptance](../WHMS-DEV-03B.md) · [Scope contract and historical state map](../../engineering/WHMS-DEV-03B.md) · [Draft PR #35](https://github.com/chung6a8m/MyWHMS/pull/35).
 
 ## Tested identities and scope
 
@@ -70,13 +70,33 @@ Independent read-only native evidence review reproduced the archive digest and a
 
 ## Hosted CI and delivery delta
 
-The four required jobs passed on the earlier corrective `bb69d53` PR delivery. The archived hosted metadata keeps that exact SHA. The final native run's selected receipt records those job names as `NOT_VERIFIED` in the local CI field. GitHub records the evidence-delivery checks separately. [PR checks](https://github.com/chung6a8m/MyWHMS/pull/35/checks).
+The four required jobs passed on the earlier corrective `bb69d53` PR delivery. The archived hosted metadata keeps that exact SHA and the [original source](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699586) and [build/runtime](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699523) runs. The final native run's selected receipt records those job names as `NOT_VERIFIED` in the local CI field; that original receipt is unchanged. Live GitHub review separately confirmed all four jobs at evidence delivery `4dded153cb59463defcb5d56c05cc5d704904b4a`, tree `98e425ce66a61c3a2504ce7dea6c8e1a6f12a2dc`. [PR checks](https://github.com/chung6a8m/MyWHMS/pull/35/checks).
 
-| Required job at `bb69d53` | Observed result |
+| Required job at `4dded153cb59463defcb5d56c05cc5d704904b4a` | Observed result |
 | --- | --- |
-| Verify source (ubuntu-latest) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699586/job/148923942363) |
-| Verify source (windows-latest) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699586/job/148923942186) |
-| Build and runtime (ubuntu-24.04) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699523/job/148923942993) |
-| Build and runtime (windows-2025) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48479699523/job/148923942410) |
+| Verify source (ubuntu-latest) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48488136857/job/148952053701) |
+| Verify source (windows-latest) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48488136857/job/148952053288) |
+| Build and runtime (ubuntu-24.04) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48488136962/job/148952054034) |
+| Build and runtime (windows-2025) | [PASS](https://github.com/chung6a8m/MyWHMS/actions/runs/48488136962/job/148952054512), including qualification path/current-contract/selected-routing verification |
 
-The evidence delivery after `db8c727` changes `docs/INDEX.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md`, `docs/acceptance/WHMS-DEV-03B.md`, this evidence record, `docs/engineering/LAPTOP_WORKFLOW.md`, `docs/roadmap/INCREMENTS.md` and `docs/roadmap/ROADMAP.md`. These status and link updates preserve the tested application, fixtures, dependency locks, toolchain and workflow inputs. The native receipts retain `db8c727`. Owner acceptance remains pending and PR #35 remains draft.
+The evidence delivery `db8c727` to `4dded153` changes exactly `docs/INDEX.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md`, `docs/acceptance/WHMS-DEV-03B.md`, this evidence record, `docs/engineering/LAPTOP_WORKFLOW.md`, `docs/roadmap/INCREMENTS.md` and `docs/roadmap/ROADMAP.md`. These status and link updates preserve the tested application, fixtures, dependency locks, toolchain and workflow inputs. The native receipts retain `db8c727`.
+
+## Independent PR review — 2026-12-10
+
+**No blocking finding. DEV03-B01–B06 are technically ready for Owner acceptance within the documented current-business scope.** Three read-only review tracks covered inventory, browser/storage and provenance, with a separate check of the uploaded archive and live GitHub jobs. The review did not execute uploaded scripts or repeat native SQL/Chrome qualification.
+
+- Recomputed the uploaded archive's exact size and SHA-256 above and all 454 unique payload hashes. ZIP path, entry and CRC checks passed.
+- Recomputed all four file-plan and embedded-plan hashes; verified the candidate/base/tree identities and the complete Git delta path sets of 25, 27, 27 and 37 paths. Each attempt retains its own FAIL/PASS disposition and SHA.
+- Recomputed each candidate build key, source and effective-input inventory against Git. Verified preparation and both suite manifest copies agree. The final 567-file manifest, build key and recorded application DLL hash agree across the evidence.
+- Verified the final 313 inventory and 128 master-data indexed payloads inside their raw ZIPs, expanded originals where supplied, normalized raw references and aggregate receipt hashes. The two raw ZIPs contain 314 and 129 entries respectively, including their indexes.
+- Independently inspected all 19 inventory groups, 35 mutation cases and exact error numbers, 91 before/after fingerprint pairs, the 28-version vectors and current fixture output. The 14 inventory SQL oracle hashes and the remaining master-data guard/oracle hashes match the tested Git source.
+- Independently inspected all six master-data groups, twelve feature flags, twelve Chrome receipts and 198 named checks, preserved sentinels, PDF admission and 59 XLSX outputs. Expected purchasing/sales console failures remain checked against their exact expected lists.
+- Reviewed the native fixture corrections against `bb69d53`: explicit SQL transaction preconditions and dialog lifecycle synchronization retain the original business statements, expectations and assertions. Full orchestration and historical SQL branches remain; current execution is not new historical qualification.
+- Recomputed storage from the first-before and last-after raw snapshots. The retained increase is 3,382,127,431 logical bytes across all four attempts; 3,354,337,330 bytes (about 99.18%) are the four distinct candidate cache entries. It is not a per-run figure or a measurement of SSD writes. Final ZIP packaging occurs after those snapshots.
+- Verified unchanged observed LocalDB registrations/directories and recorded preexisting SQL-file metadata, empty owned scratch and restored process environment. These metadata comparisons do not constitute a content-hash audit of every preexisting database.
+
+The uploaded package deliberately excludes the cached application DLL and complete publish tree. This remote review verifies their recorded hashes, source/build provenance and receipt agreement; it does not independently rehash the live laptop binary or observe the original browser/SQL processes. The earlier cached-DLL rehash is a recorded laptop observation. Allocated bytes, peak occupancy and SSD host writes remain unavailable. There is no comparable full-history storage run from which to claim a measured saving or SSD-lifetime improvement.
+
+This review follow-up changes only `AGENTS.md`, `docs/engineering/WHMS-DEV-03B.md`, `docs/acceptance/WHMS-DEV-03B.md` and this record: status, fixture-impact explanation, evidence/CI identities and review limits. The complete native-to-review delta therefore contains the seven delivery documents above plus the two additional guidance files. No tested executable, dependency, toolchain, SQL oracle or CI input changes. Consistency, link and delta review applies; another native campaign is not required for these documentation changes. The PR records the review-delivery SHA and its own hosted CI separately, preserving both `db8c727` native execution and `4dded153` reviewed CI.
+
+Owner acceptance and merge authorization remain pending. PR #35 remains draft; no merge or main CI has occurred for DEV-03B, and the increment is not CLOSED. DEV-03A's existing acceptance is unchanged.

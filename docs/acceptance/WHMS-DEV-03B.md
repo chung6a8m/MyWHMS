@@ -1,6 +1,6 @@
 # WHMS-DEV-03B — acceptance and laptop handoff
 
-**IN PROGRESS — NATIVE CURRENT VERIFIED / OWNER ACCEPTANCE PENDING.** Both selected current suites passed on 2026-12-10 at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. Hosted CI has its own tested identities. [Engineering contract](../engineering/WHMS-DEV-03B.md) · [Script evidence](evidence/WHMS-DEV-03B-IMPLEMENTATION.md) · [Reviewed laptop evidence](evidence/WHMS-DEV-03B-LAPTOP.md).
+**IN PROGRESS — NATIVE CURRENT VERIFIED / INDEPENDENT REVIEW COMPLETE / PR CI VERIFIED / OWNER ACCEPTANCE PENDING.** Both selected current suites passed on 2026-12-10 at `db8c7270517fd04acbbbf60f932da7fc289e18dd`. Independent source and raw evidence review found no blocking finding; all four required hosted jobs passed at the reviewed delivery `4dded153cb59463defcb5d56c05cc5d704904b4a`. These are separate tested identities. [Engineering contract](../engineering/WHMS-DEV-03B.md) · [Script evidence](evidence/WHMS-DEV-03B-IMPLEMENTATION.md) · [Reviewed laptop evidence](evidence/WHMS-DEV-03B-LAPTOP.md#independent-pr-review--2026-12-10).
 
 | Case | Required evidence | Current state |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | DEV03-B03 | Current master-data/browser retains fresh/repeat, HTTP, contracts, warehouse security and all feature/browser scopes with independent migration expectations. | Native current SQL/HTTP/Chrome PASS. Six main groups and 198 checks across 12 Chrome receipts. |
 | DEV03-B04 | Existing full/default and baseline-probe semantics remain available; no old binary replacement, lost historical state, or narrowed supported upgrade path. | Source review and synthetic full routing VERIFIED; no new historical execution |
 | DEV03-B05 | Incomplete or mis-scoped proof, wrong provenance, missing browser data and cleanup failure cannot produce selected PASS. | Script regression VERIFIED. Passing native receipt identity, raw ZIP and cleanup proof verified. Three earlier aggregate FAIL receipts retained. |
-| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Native evidence independently verified. Hosted CI is tracked separately on PR #35. Owner acceptance pending. |
+| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Native evidence and complete delivery delta independently reviewed with no blocker; hosted PR CI 4/4 PASS at `4dded153`. The documentation review follow-up and its CI are recorded separately on PR #35. Owner acceptance pending. |
 
 Cloud routing/contract tests use synthetic external commands and must remain labeled as such. Native SQL, HTTP and Chrome assertions require actual laptop execution. A passing current plan leaves historical upgrade obligations explicitly NOT_EXECUTED unless separately covered by justified original evidence. Neither suite alone closes the full historical gates or G-DEPLOY.
 

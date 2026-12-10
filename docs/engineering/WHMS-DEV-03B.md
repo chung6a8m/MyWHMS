@@ -19,6 +19,8 @@ The runners expose `-Scope current-business`; the default remains `full`. Curren
 
 The unchanged fresh/current execution branches are shared by current and full routes. Current inventory still uses fixture mode `fresh`; `HistoricalInventoryContracts` is current-runtime immutability coverage and remains enabled. Current migration repeat, retry/replay and restart checks remain enabled. No historical application binary is replaced by current code pretending to be an earlier version.
 
+Native qualification required two bounded fixture corrections: rejected current SQL writes now open the transaction required by existing transaction-lock triggers, and Chrome message-dialog actions wait for Bootstrap's shown event and closure. The original SQL statements, expected errors, persisted-state checks and browser business assertions remain. The historical SQL branches are unchanged; optional historical commercial browser probes share only the dialog synchronization. The [laptop evidence and independent review](../acceptance/evidence/WHMS-DEV-03B-LAPTOP.md) retain all failed attempts, the passing fixture SHA and this impact analysis.
+
 The existing full inventory path preserves sequential old-binary transitions, direct upgrade, legacy return history and collaboration history states. The master-data full path preserves its baseline counterexample, sentinel upgrade and existing baseline probes. `Invoke-Whms05R.ps1` still requests all 15 distinct identities (candidate, 13 inventory baselines and warehouse SQL baseline). Existing selected suites retain their prior contracts.
 
 ## Evidence and resources
