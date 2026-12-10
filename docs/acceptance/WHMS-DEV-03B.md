@@ -1,6 +1,6 @@
 # WHMS-DEV-03B — acceptance and laptop handoff
 
-Status: **IN PROGRESS**. Implementation requested 2026-12-10; native business qualification and Owner acceptance are not yet recorded. [Engineering contract](../engineering/WHMS-DEV-03B.md).
+Status: **IN PROGRESS**. Implementation requested 2026-12-10; native business qualification and Owner acceptance are not yet recorded. [Engineering contract](../engineering/WHMS-DEV-03B.md) · [Exact implementation and script evidence](evidence/WHMS-DEV-03B-IMPLEMENTATION.md). Hosted CI is recorded separately in the PR.
 
 | Case | Required evidence | Current state |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Status: **IN PROGRESS**. Implementation requested 2026-12-10; native business qu
 | DEV03-B03 | Current master-data/browser retains fresh/repeat, HTTP, contracts, warehouse security and all feature/browser scopes with independent migration expectations. | Source/contract VERIFIED; native SQL/HTTP/Chrome NOT_VERIFIED |
 | DEV03-B04 | Existing full/default and baseline-probe semantics remain available; no old binary replacement, lost historical state, or narrowed supported upgrade path. | Source review and synthetic full routing VERIFIED; no new historical execution |
 | DEV03-B05 | Incomplete or mis-scoped proof, wrong provenance, missing browser data and cleanup failure cannot produce selected PASS. | Script regression VERIFIED; native receipts pending |
-| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Independent source review complete; laptop/CI evidence pending |
+| DEV03-B06 | Actual laptop execution, all participating storage roots and exact evidence identities are recorded; independent review and required PR CI pass. | Independent source review complete; laptop pending; hosted CI recorded separately in PR |
 
 Cloud routing/contract tests use synthetic external commands and must remain labeled as such. Native SQL, HTTP and Chrome assertions require actual laptop execution. A passing current plan leaves historical upgrade obligations explicitly NOT_EXECUTED unless separately covered by justified original evidence. Neither suite alone closes the full historical gates or G-DEPLOY.
 
@@ -29,7 +29,7 @@ Use this prompt against the DEV-03B PR branch. The PR records the implementation
 >
 > Use the same suitable project cache selected for DEV-03A, or the resolver's defaults. A process-only absolute WHMS_QUALIFICATION_ROOT may select a short root such as C:\MyData\whms-q. Cache and scratch must be disjoint from the checkout and report. Restore any process override afterwards. Inventory before the run and record the byte kind/method/exclusions. Do not purge caches to create a cold result.
 >
-> Run tests/qualification/Invoke-Requalification.ps1 -Plan <plan.json> -ReportDirectory <fresh-validation-report> -ValidateOnly, confirm no preparation, then the same entry point without ValidateOnly and a fresh execution report. Run the two suites sequentially through this one plan. Exactly one candidate preparation/manifest/build key may appear; HIT or MISS is recorded as observed. Do not repeat the native run solely to reproduce the DEV-03A cache-HIT proof. Fixture builds and per-suite candidate copies still occur and must not be described as zero disk writes.
+> Run tests/qualification/Invoke-Requalification.ps1 -Plan <plan.json> -ReportDirectory <fresh-validation-report> -ValidateOnly, confirm no preparation, then the same entry point without ValidateOnly and a fresh execution report. Run the two suites sequentially through this one plan. Exactly one prepared candidate source, build key and manifest hash may appear; per-suite copies of that same candidate manifest are expected. HIT or MISS is recorded as observed. Do not repeat the native run solely to reproduce the DEV-03A cache-HIT proof. Fixture builds and per-suite candidate copies still occur and must not be described as zero disk writes.
 >
 > For inventory require scope=current-business, historicalUpgrade=NOT_EXECUTED, WHMS-06A, exact candidate SHA/manifest/DLL, cleanup passed and all 19 current named groups. Check the real fresh/restart/count-hardening/returns/golden runs, all 35 corruption cases across nine groups, independent 28 migration versions in fresh/after-fixture/repeat and populated-data fingerprints. The legacy-named HistoricalInventoryContracts remains part of current behavior. Do not pass the new scope string as a fixture mode; the retained fixture mode is fresh.
 >

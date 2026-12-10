@@ -59,5 +59,6 @@ Design approved; implementation PLANNED; G-DEPLOY NOT_VERIFIED.
 - [Owner decision](decisions/DEV-03-LAPTOP-WORKFLOW.md) · [Operating guide](engineering/LAPTOP_WORKFLOW.md)
 - [03A acceptance and Codex laptop prompt](acceptance/WHMS-DEV-03A.md) · [Implementation plan](superpowers/plans/2026-12-10-whms-dev-03a.md)
 - [03B current-business/history contract](engineering/WHMS-DEV-03B.md) · [Acceptance and Codex laptop prompt](acceptance/WHMS-DEV-03B.md) · [Implementation plan](superpowers/plans/2026-12-10-whms-dev-03b.md)
+- [03B exact implementation and script evidence](acceptance/evidence/WHMS-DEV-03B-IMPLEMENTATION.md) — native business evidence remains pending.
 
 DEV-03A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) on 2026-12-10. Windows/LocalDB reuse and storage evidence retain their original tested SHA; PR and main CI passed separately. [Owner-accepted closeout](acceptance/evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout). DEV-03B is IN PROGRESS (SCRIPT VERIFIED / NATIVE PENDING), with candidate-only current-business routes and preserved full historical replay.
