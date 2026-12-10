@@ -16,7 +16,7 @@ $report = [IO.Path]::GetFullPath($ReportDirectory)
 $scratch = $null
 $scratchScope = $null
 $buildContext = $null
-$originalTemp = [Collections.Generic.Dictionary[string,string]]::new(
+$originalTemp = [Collections.Generic.Dictionary[string,object]]::new(
     $(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
 if (($BaselineRef -or $ToolchainSourceRef -or $ScratchRoot) -and !$Qualification) {
     throw 'BaselineRef, ToolchainSourceRef and ScratchRoot require Qualification.'
@@ -290,7 +290,7 @@ try {
     Assert-NativeSuccess $LASTEXITCODE 'Release build'
     $incrementalState = Join-Path $app 'obj/Release/net10.0/whms-build'
     if (Test-Path -LiteralPath (Join-Path $buildScripts 'IncrementalBuild.targets')) {
-        $incrementalReport = New-Item -ItemType Directory -Path (Join-Path $report 'incremental-build')
+        $incrementalReport = New-Item -ItemType Directory -Path (Join-Path $report 'incremental-build') -Force
         foreach ($phase in 'mvct', 'servertypings', 'bundle', 'complete') {
             Copy-Item -LiteralPath (Join-Path $incrementalState "$phase.json") -Destination $incrementalReport.FullName
         }

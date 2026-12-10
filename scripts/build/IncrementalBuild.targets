@@ -13,8 +13,9 @@
     <Task>
       <Using Namespace="System.IO" />
       <Using Namespace="System.Linq" />
-      <Using Namespace="Microsoft.Build.Evaluation" />
-      <Reference Include="$(MSBuildToolsPath)/Microsoft.Build.dll" />
+      <Using Namespace="System.Collections" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.Reflection" />
       <Code Type="Fragment" Language="cs"><![CDATA[
         var engine = (Microsoft.Build.Framework.IBuildEngine4)BuildEngine;
         var lifetime = Microsoft.Build.Framework.RegisteredTaskObjectLifetime.Build;
@@ -30,11 +31,20 @@
         }
 
         // MSBuildAllProjects omits transitive imports from several SDK targets.
+        // Use the host engine's evaluation assembly from the inline task's netstandard context.
         var globals = ((Microsoft.Build.Framework.IBuildEngine6)BuildEngine).GetGlobalProperties();
-        using (var projects = new ProjectCollection())
+        var evaluation = Assembly.Load("Microsoft.Build");
+        var collectionType = evaluation.GetType("Microsoft.Build.Evaluation.ProjectCollection", throwOnError: true);
+        using (var projects = (IDisposable)Activator.CreateInstance(collectionType))
         {
-            var project = projects.LoadProject(ProjectPath, globals.ToDictionary(item => item.Key, item => item.Value), null);
-            ImportedFiles = project.Imports.Select(import => import.ImportedProject.FullPath).Distinct().ToArray();
+            var loadProject = collectionType.GetMethod("LoadProject", new[] { typeof(string), typeof(IDictionary<string, string>), typeof(string) });
+            var project = loadProject.Invoke(projects, new object[] { ProjectPath, globals.ToDictionary(item => item.Key, item => item.Value), null });
+            var imports = (IEnumerable)project.GetType().GetProperty("Imports").GetValue(project);
+            ImportedFiles = imports.Cast<object>().Select(import =>
+            {
+                var file = import.GetType().GetProperty("ImportedProject").GetValue(import);
+                return (string)file.GetType().GetProperty("FullPath").GetValue(file);
+            }).Distinct().ToArray();
         }
       ]]></Code>
     </Task>
