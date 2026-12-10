@@ -7,6 +7,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not resolve HEAD for the build smoke tim
 
 $fixture = [IO.Directory]::CreateTempSubdirectory('mywhms-build-timing-')
 $original = @{ PATH = $env:PATH; TEMP = $env:TEMP; TMP = $env:TMP }
+foreach ($name in 'NPM_CONFIG_USERCONFIG', 'NPM_CONFIG_GLOBALCONFIG', 'NODE_ENV') {
+    $original[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 try {
     # Use an application on PATH so the driver's exact executable selection is exercised.
     $pinFailure = Join-Path $fixture.FullName $(if ($IsWindows) { 'dotnet.cmd' } else { 'dotnet' })
@@ -21,6 +24,10 @@ try {
     $env:TMP = Join-Path $fixture.FullName ('prior-tmp-' + ('b' * 80))
     $priorTemp = $env:TEMP
     $priorTmp = $env:TMP
+    Remove-Item -LiteralPath Env:NPM_CONFIG_USERCONFIG -ErrorAction SilentlyContinue
+    $env:NPM_CONFIG_GLOBALCONFIG = Join-Path $fixture.FullName 'fixture-global.npmrc'
+    $priorGlobalNpm = $env:NPM_CONFIG_GLOBALCONFIG
+    $env:NODE_ENV = 'production'
     $scratch = Join-Path $fixture.FullName 's'
     $timed = Join-Path $fixture.FullName 'timed'
     $untimed = Join-Path $fixture.FullName 'untimed'
@@ -34,6 +41,10 @@ try {
         }
         if ($env:TEMP -cne $priorTemp -or $env:TMP -cne $priorTmp -or (Get-ChildItem -LiteralPath $scratch -Force)) {
             throw 'The failed build did not restore process TEMP/TMP or clean its owned scratch child.'
+        }
+        if ((Test-Path -LiteralPath Env:NPM_CONFIG_USERCONFIG) -or
+            $env:NPM_CONFIG_GLOBALCONFIG -cne $priorGlobalNpm -or $env:NODE_ENV -cne 'production') {
+            throw 'The failed build did not restore exact frontend environment presence and values.'
         }
     }
 
@@ -58,6 +69,12 @@ try {
     if (Test-Path -LiteralPath (Join-Path $untimed 'build-phases.json')) { throw 'Untimed builds unexpectedly wrote a timing receipt.' }
     'Build smoke timing regression passed.'
 } finally {
-    foreach ($name in $original.Keys) { [Environment]::SetEnvironmentVariable($name, $original[$name]) }
+    foreach ($name in $original.Keys) {
+        if ($null -eq $original[$name]) {
+            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $original[$name])
+        }
+    }
     $fixture.Delete($true)
 }

@@ -113,9 +113,15 @@ try {
         }
 
         $config = Get-Content -LiteralPath 'sergen.json' -Raw
-        Set-Content -LiteralPath 'sergen.json' ("// Generator configuration comment`n" + $config)
-        Invoke-Case 'generator-config-comment' $build @('mvct: executed', 'servertypings: executed', 'bundle: executed')
+        $customConfig = $config | ConvertFrom-Json -AsHashtable
+        $customConfig['mvc'] = @{}
+        $customConfig | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath 'sergen.json'
+        Invoke-Case 'custom-generator-config' $build @('mvct: executed', 'servertypings: executed', 'bundle: executed')
         Invoke-Case 'conservative-generator-repeat' $build @('mvct: executed', 'servertypings: executed')
+
+        Set-Content -LiteralPath 'sergen.json' ("// Generator configuration comment`n" + $config)
+        Invoke-Case 'invalid-generator-config' $build @('invalid start of a value', 'MSB3073.*sergen mvct') -Failure
+        if (Test-Path -LiteralPath $complete) { throw 'An invalid generator configuration left a completed build receipt.' }
         $status = 'PASS'
     } finally { Pop-Location }
 } finally {

@@ -16,7 +16,7 @@ $report = [IO.Path]::GetFullPath($ReportDirectory)
 $scratch = $null
 $scratchScope = $null
 $buildContext = $null
-$originalTemp = [Collections.Generic.Dictionary[string,object]]::new(
+$originalEnvironment = [Collections.Generic.Dictionary[string,object]]::new(
     $(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
 if (($BaselineRef -or $ToolchainSourceRef -or $ScratchRoot) -and !$Qualification) {
     throw 'BaselineRef, ToolchainSourceRef and ScratchRoot require Qualification.'
@@ -165,20 +165,20 @@ try {
         $root = Join-Path $scratch 'source'
         $tempNames = @('TEMP', 'TMP') + @(if (!$IsWindows) { 'TMPDIR' })
         foreach ($name in $tempNames) {
-            $originalTemp[$name] = [Environment]::GetEnvironmentVariable($name)
+            $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
             [Environment]::SetEnvironmentVariable($name, $scratch)
         }
         # Ambient preferences are useful for quick builds. Verified publishes
         # use the committed npm configuration and keep only the download cache.
         foreach ($entry in Get-ChildItem Env:) {
             if ($entry.Name -match '^(npm_config_(?!cache$).*|NODE_OPTIONS|NODE_PATH|NODE_ENV|ESBUILD_BINARY_PATH)$') {
-                $originalTemp[$entry.Name] = $entry.Value
-                [Environment]::SetEnvironmentVariable($entry.Name, $null)
+                $originalEnvironment[$entry.Name] = $entry.Value
+                Remove-Item -LiteralPath "Env:$($entry.Name)"
             }
         }
         foreach ($scope in 'user', 'global') {
             $name = "NPM_CONFIG_${scope}CONFIG".ToUpperInvariant()
-            if (!$originalTemp.ContainsKey($name)) { $originalTemp[$name] = [Environment]::GetEnvironmentVariable($name) }
+            if (!$originalEnvironment.ContainsKey($name)) { $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
             $configFile = Join-Path $scratch "$scope.npmrc"
             [IO.File]::WriteAllText($configFile, '')
             [Environment]::SetEnvironmentVariable($name, $configFile)
@@ -446,7 +446,13 @@ try {
                     Pop-Location
                     if ($scratchCreated) { Remove-QualificationScratch $scratchScope -AllowOwnedJunctions }
                 } finally {
-                    foreach ($name in $originalTemp.Keys) { [Environment]::SetEnvironmentVariable($name, $originalTemp[$name]) }
+                    foreach ($name in $originalEnvironment.Keys) {
+                        if ($null -eq $originalEnvironment[$name]) {
+                            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+                        } else {
+                            [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
+                        }
+                    }
                     if ($reservation) { $reservation.Dispose() }
                 }
             }
