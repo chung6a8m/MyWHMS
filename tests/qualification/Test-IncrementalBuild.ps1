@@ -143,7 +143,7 @@ try {
         Set-Content -LiteralPath $externalPackage '{"type":"module"}'
         $externalConfig = $appConfig | ConvertFrom-Json -AsHashtable
         [void]$externalConfig.Remove('include')
-        [void]$externalConfig.compilerOptions.Remove('rootDir')
+        $externalConfig.compilerOptions.rootDir = '../..'
         $externalConfig.compilerOptions.module = 'Node16'
         $externalConfig.compilerOptions.moduleResolution = 'Node16'
         $externalConfig['files'] = @('../../ExternalTypeScript/probe.ts')
