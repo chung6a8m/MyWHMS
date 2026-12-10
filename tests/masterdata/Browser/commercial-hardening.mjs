@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { commercialReview } from "./commercial-review.mjs";
 import { commercialLegacyCollision } from "./commercial-legacy-collision.mjs";
+import { clickMessageButton, dismissAlert } from "./message-dialog.mjs";
 
 export async function commercialHardening(fixture) {
     const { page, modal, confirm, open, reopen, picker, service, orderPath, stockPath, local, pass,
@@ -166,8 +167,7 @@ export async function commercialHardening(fixture) {
     const dirtyMessage = () => page.getByText("Hãy lưu bản nháp hoặc tiếp tục chỉnh sửa.", { exact: true }).last();
     const dismissTransportError = async () => {
         await page.locator('.modal [aria-busy="false"]').waitFor();
-        const alert = page.locator(".s-AlertDialog.show .modal-footer button");
-        if (await alert.count()) await alert.click();
+        if (await page.locator(".s-AlertDialog.show").count()) await dismissAlert(page);
     };
     const otherWarehouse = (await service("MasterData/Warehouse", "Create", {
         Entity: { Name: `03R alternate draft warehouse ${orderPath}` }
@@ -240,7 +240,7 @@ export async function commercialHardening(fixture) {
         await confirm();
         assert.equal((await service(path, "Retrieve", { Id: editable.Id })).Entity.Revision, "1");
         await modal().locator(".modal-header .btn-close").click();
-        await modal().locator(".modal-footer button:not(.btn-primary)").first().click();
+        await clickMessageButton(page, "s-ConfirmDialog", "button:not(.btn-primary)");
         assert.equal(await qty().inputValue(), "0,500000");
         await picker(local.unit, base);
 
@@ -295,7 +295,7 @@ export async function commercialHardening(fixture) {
         await rejected(staleResponse, path === orderPath
             ? (path.startsWith("Sales") ? "SalesOrderRevisionConflict" : "PurchaseOrderRevisionConflict")
             : "InventoryDocumentRevisionConflict");
-        await modal().locator(".modal-footer .btn-danger").click();
+        await dismissAlert(page);
         assert.equal(await qty().inputValue(), "1,125000");
         const winning = await service(path, "Retrieve", { Id: editable.Id });
         assert.equal(winning.Entity.Revision, "3");
@@ -326,7 +326,7 @@ export async function commercialHardening(fixture) {
     await sourceOption().waitFor({ state: "attached" });
     await qty().fill("1,25");
     await picker(parentLabel, orderB.Id);
-    await modal().locator(".modal-footer button:not(.btn-primary)").first().click();
+    await clickMessageButton(page, "s-ConfirmDialog", "button:not(.btn-primary)");
     assert.equal(await modal().getByLabel(parentLabel, { exact: true }).inputValue(), orderA.Id);
     assert.equal(await qty().inputValue(), "1,25");
     await qty().fill("");
@@ -445,7 +445,7 @@ export async function commercialHardening(fixture) {
         const deniedInspection = response(stockPath, "InspectPost");
         await button("Kiểm tra kết quả").click();
         await rejected(await deniedInspection, "WarehouseScopeDenied");
-        await modal().locator(".modal-footer .btn-danger").click();
+        await dismissAlert(page);
         const list = response(stockPath, "List");
         await open(stockPath, "vi-VN");
         assert.deepEqual((await (await list).json()).Entities, []);
@@ -465,14 +465,12 @@ export async function commercialHardening(fixture) {
     const unavailableResponse = await unavailable;
     await rejected(unavailableResponse, "InventoryReplayConflict", [503]);
     assert.deepEqual(unavailableResponse.request().postDataJSON(), notReceived);
-    const transportAlert = page.locator(".s-AlertDialog");
-    await transportAlert.locator(".modal-footer .btn-danger:visible").click();
-    await transportAlert.waitFor({ state: "detached" });
+    await dismissAlert(page);
     await busy(false);
     assert.equal(await page.evaluate(key => sessionStorage.getItem(key), pendingEntry[0]), pendingEntry[1]);
     const [exact] = await Promise.all([response(stockPath, "Post"), (async () => {
         await button(local.retry).click();
-        await page.locator(".s-ConfirmDialog.show .modal-footer .btn-primary").click();
+        await confirm();
     })()]);
     assert.deepEqual(exact.request().postDataJSON(), notReceived);
     assert.equal((await exact.json()).OperationId, notReceived.OperationId);

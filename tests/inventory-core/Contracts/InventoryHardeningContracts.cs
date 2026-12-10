@@ -228,13 +228,13 @@ internal sealed class InventoryHardeningContracts
             "UPDATE dbo.InventoryDocument SET Revision=Revision+1 WHERE Id=@id;");
         Probe("confirmed currency edit", 51070, "UPDATE dbo.InventoryDocument SET ConfirmedCurrency='USD' WHERE Id=@id;");
         Probe("frozen quantity edit", 51061, changeLine);
-        RejectSql("F02-03 SQL rejects extending a posted document's ledger movement set", 51077, () => Execute(observer, """
+        RejectWrite("extending a posted document's ledger movement set", 51077, """
             INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
                 QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta)
             SELECT OperationId, LineId+1, WarehouseId, ProductId, BaseUnitMeasureId,
                 QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta
             FROM dbo.InventoryLedger WHERE OperationId=@operation;
-            """, ("@operation", posted.OperationId)));
+            """, ("@operation", posted.OperationId));
         Check("F02-03 rejected SQL preserves posted header, revision and historical movement",
             Persisted(posted.Id, 3, 3) && OperationCount(posted.OperationId!.Value) == 1 &&
             Execute(observer, "SELECT COUNT(*) FROM dbo.InventoryLedger WHERE OperationId=@operation;",
@@ -243,9 +243,9 @@ internal sealed class InventoryHardeningContracts
                 ("@id", posted.Id)) is 2m);
 
         var unsnapped = Commit(work => admin.Create(work, Draft("02R-UNSNAPPED")));
-        RejectSql("F02-03 SQL rejects confirmation without a complete snapshot", 51071, () => Execute(observer, """
+        RejectWrite("confirmation without a complete snapshot", 51071, """
             UPDATE dbo.InventoryDocument SET State=2, Revision=Revision+1, ConfirmedCurrency='VND' WHERE Id=@id;
-            """, ("@id", unsnapped.Id)));
+            """, ("@id", unsnapped.Id));
         RejectSql("F02-03 SQL rejects a forged base-unit factor even when the snapshot arithmetic agrees", 51071, () =>
         {
             using var connection = OpenConnection(connectionString);
@@ -262,22 +262,21 @@ internal sealed class InventoryHardeningContracts
 
         var draft = Draft("02R-FOREIGN-OP");
         var binding = Confirm(draft);
-        RejectSql("F02-03 SQL rejects changing a confirmed dependency during an otherwise legal cancellation", 51070,
-            () => Execute(observer, """
+        RejectWrite("changing a confirmed dependency during an otherwise legal cancellation", 51070, """
                 UPDATE dbo.InventoryDocument SET State=4, Revision=Revision+1, DependsOnDocumentId=@parent WHERE Id=@id;
-                """, ("@id", binding.Id), ("@parent", unsnapped.Id)));
+                """, ("@id", binding.Id), ("@parent", unsnapped.Id));
         Check("F02-03 denied cancellation preserves the confirmed dependency and revision",
             Persisted(binding.Id, 2, 2) && Dependency(binding.Id) is null);
         var external = new QuantityPost(Guid.NewGuid(), draft.DocumentType, binding.Id, SourceDate,
             [new(1, warehouse, draft.Lines[0].ProductId, unit, 2m, AcquisitionUnitCost: 3m)]);
         var quantityPosting = new QuantityPosting(adminContext);
         Commit(work => quantityPosting.Post(work, external));
-        RejectSql("F02-03 SQL rejects binding a matching external source to a managed document", 51072, () => Execute(observer, """
+        RejectWrite("binding a matching external source to a managed document", 51072, """
             UPDATE dbo.InventoryDocument SET State=3, Revision=Revision+1, PostedOperationId=@operation WHERE Id=@id;
-            """, ("@id", binding.Id), ("@operation", external.OperationId)));
-        RejectSql("F02-03 SQL rejects unrelated reversal binding", 51073, () => Execute(observer, """
+            """, ("@id", binding.Id), ("@operation", external.OperationId));
+        RejectWrite("unrelated reversal binding", 51073, """
             UPDATE dbo.InventoryDocument SET State=5, Revision=Revision+1, ReversalOperationId=@operation WHERE Id=@id;
-            """, ("@id", posted.Id), ("@operation", external.OperationId)));
+            """, ("@id", posted.Id), ("@operation", external.OperationId));
         var managed = Commit(work => admin.Post(work, binding.Id, binding.Revision, Guid.NewGuid()));
         Reject("F02-01 external posting cannot claim the managed operation GUID", ReplayConflict,
             () => Commit(work => quantityPosting.Post(work, external with { OperationId = managed.OperationId!.Value })));
@@ -286,7 +285,15 @@ internal sealed class InventoryHardeningContracts
             OperationCount(managed.OperationId!.Value) == 1 && Balance(observer, warehouse, draft.Lines[0].ProductId, unit) == 4m);
 
         void Probe(string name, int error, string sql) =>
-            RejectSql($"F02-03 SQL rejects {name}", error, () => Execute(observer, sql, ("@id", posted.Id)));
+            RejectWrite(name, error, sql, ("@id", posted.Id));
+
+        void RejectWrite(string name, int error, string sql, params (string Name, object? Value)[] parameters) =>
+            RejectSql($"F02-03 SQL rejects {name}", error, () =>
+            {
+                // Other triggers can check transaction-owned locks before the guard under test.
+                using var work = BusinessUnitOfWork.Begin(observer);
+                Execute(work.Connection, sql, parameters);
+            });
     }
 
     private void VerifyParentRace(bool update, bool rollback, bool baseline = false)

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -22,6 +23,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await observeMessageDialogs(page);
 page.on("console", message => {
     if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
         evidence.consoleErrors.push(message.text());
@@ -216,7 +218,7 @@ try {
 function modal() { return page.locator(".modal.show").last(); }
 function button(label) { return modal().getByRole("button", { name: label, exact: true }); }
 async function pick(label, value) { await modal().getByLabel(label, { exact: true }).selectOption(String(value)); }
-async function confirm() { await modal().locator(".modal-footer .btn-primary").click(); }
+function confirm() { return confirmMessage(page); }
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
 async function status(value, label) { await modal().locator(`[data-transfer-status="${value}"]:text-is("${label}")`).waitFor(); }
 
@@ -272,10 +274,13 @@ function pass(name, observed) {
 }
 
 async function action(endpoint, label, confirmation = false) {
-    const responseTask = page.waitForResponse(response => response.url().endsWith(`/Services/${path}/${endpoint}`));
-    await button(label).click();
-    if (confirmation) await confirm();
-    const response = await responseTask;
+    const [response] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith(`/Services/${path}/${endpoint}`)),
+        (async () => {
+            await button(label).click();
+            if (confirmation) await confirm();
+        })()
+    ]);
     const body = await response.json();
     assert.equal(body.Error ?? null, null, `${path}/${endpoint} ${JSON.stringify(body.Error)}`);
     assert.equal(response.status(), 200);

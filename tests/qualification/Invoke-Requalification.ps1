@@ -25,6 +25,7 @@ if (!$IsWindows) { throw 'The registered selected execution adapters require Win
 
 . (Join-Path $repository 'scripts/build/QualificationPaths.ps1')
 . (Join-Path $repository 'scripts/build/QualificationCache.ps1')
+. (Join-Path $repository 'scripts/build/CurrentBusinessContract.ps1')
 $paths = Get-QualificationPaths -CacheRoot $CacheRoot -ScratchRoot $ScratchRoot
 $report = Get-QualificationPlainDirectory $ReportDirectory
 $cache = Get-QualificationPlainDirectory $paths.cacheRoot
@@ -36,11 +37,14 @@ $registryPath = Join-Path $PSScriptRoot 'suite-registry.json'
 $selection = Assert-RequalificationPlan $document $repository $registryPath -EvidenceRoot $evidenceRoot -ExecutionEvidenceRoot $report
 $runtimeRunner = 'scripts/build/runtime/Invoke-RuntimeSmoke.ps1'
 $browserRunner = 'tests/masterdata/Invoke-MasterDataAcceptance.ps1'
+$inventoryRunner = 'tests/inventory-core/Invoke-InventoryAcceptance.ps1'
 $adapters = @{
     'selected-runtime-candidate' = @{ runner = $runtimeRunner; artifacts = @('candidate') }
     'selected-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'runtime-baseline') }
     'selected-historical-runtime-pair' = @{ runner = $runtimeRunner; artifacts = @('candidate', 'historical-runtime-baseline') }
     'selected-masterdata-browser' = @{ runner = $browserRunner; artifacts = @('candidate', 'warehouse-sql-baseline') }
+    'selected-inventory-current' = @{ runner = $inventoryRunner; artifacts = @('candidate') }
+    'selected-masterdata-current-browser' = @{ runner = $browserRunner; artifacts = @('candidate') }
 }
 foreach ($suite in $selection.suites.Values) {
     $adapter = $adapters[$suite.id]
@@ -122,7 +126,8 @@ function Invoke-SelectedMasterDataBrowser([string]$SuiteReport, [string]$Log, $L
     $path = Join-Path $destination 'master-data-acceptance.json'
     $raw = Read-SelectedRawReceipt $path
     $Logs.Add((Get-SelectedRawReference $path))
-    if ($raw.status -cne 'passed' -or $raw.cleanup -cne 'passed' -or $raw.head -cne $head -or !$raw.browser -or
+    if ($raw.scope -cne 'full' -or $raw.historicalUpgrade -cne 'INCLUDED' -or
+        $raw.status -cne 'passed' -or $raw.cleanup -cne 'passed' -or $raw.head -cne $head -or !$raw.browser -or
         $raw.publishProvenance.manifestSha256 -cne $artifact.manifestSha256 -or !$raw.inputsMatchHead -or
         $raw.baseline -cne $baselineHead -or $raw.baselinePublishProvenance.manifestSha256 -cne $baseline.manifestSha256) {
         throw 'The master-data SQL, HTTP and browser receipt is incomplete.'
@@ -145,6 +150,56 @@ function Invoke-SelectedMasterDataBrowser([string]$SuiteReport, [string]$Log, $L
         $Logs.Add((Get-SelectedRawReference $path))
         $passed += $browser.checks.Count
     }
+    $passed
+}
+
+function Invoke-SelectedCurrentBusiness($Suite, [string]$SuiteReport, [string]$Log, $Logs, $Commands) {
+    $artifact = $prepared['candidate']
+    $kind = if ($Suite.id -ceq 'selected-inventory-current') { 'inventory' } else { 'masterdata' }
+    $destination = Join-Path $SuiteReport $kind
+    $contract = Get-CurrentBusinessContract $kind
+    if ($kind -ceq 'inventory') {
+        $Commands.Add("$inventoryRunner -Scope current-business -Increment WHMS-06A -ApplicationDirectory <verified:candidate> -ExpectedBuildContexts <candidate:$($artifact.identity.key)> -ReportDirectory <raw:inventory>")
+        & (Join-Path $repository $inventoryRunner) -Scope current-business -Increment WHMS-06A `
+            -ApplicationDirectory $artifact.publishPath -ExpectedBuildContexts @{ $head = $artifact.identity } -ReportDirectory $destination *>> $Log
+        $receiptName = 'inventory-acceptance.json'
+    } else {
+        $migrations = @(3..23 | ForEach-Object { [long](20261207000000 + $_ * 10000) })
+        $Commands.Add("$browserRunner -Scope current-business -WarehouseSecurity -Browser -Purchasing -Sales -Transfers -Adjustments -Counts -Returns -Reports -Attachments -Todo -ParityCompletion -AdditionalMigration $($migrations -join ',') -ApplicationDirectory <verified:candidate> -ExpectedBuildContext $($artifact.identity.key) -ReportDirectory <raw:masterdata>")
+        & (Join-Path $repository $browserRunner) -Scope current-business -WarehouseSecurity -Browser -Purchasing -Sales `
+            -Transfers -Adjustments -Counts -Returns -Reports -Attachments -Todo -ParityCompletion -AdditionalMigration $migrations `
+            -ApplicationDirectory $artifact.publishPath -ExpectedBuildContext $artifact.identity -ReportDirectory $destination *>> $Log
+        $receiptName = 'master-data-acceptance.json'
+    }
+    $path = Join-Path $destination $receiptName
+    $raw = Read-SelectedRawReceipt $path
+    $Logs.Add((Get-SelectedRawReference $path))
+    $assembly = (Get-FileHash -LiteralPath (Join-Path $artifact.publishPath 'MyWHMS.Web.dll')).Hash
+    $passed = Assert-CurrentBusinessReceipt $kind $raw $head $artifact.manifestSha256 $assembly
+    Assert-SelectedEnvironment @{ dotnetSdk = $raw.sdk; sqlVersion = $raw.sqlVersion } @('dotnetSdk', 'sqlVersion')
+    if ($kind -ceq 'masterdata') { Assert-SelectedEnvironment @{ node = $raw.node; npm = $raw.npm } @('node', 'npm') }
+    foreach ($file in $contract.requiredLogs) {
+        if (!(Test-Path -LiteralPath (Join-Path $destination $file) -PathType Leaf)) { throw "Required current business log '$file' is missing." }
+    }
+    $chrome = $null
+    foreach ($file in $contract.browserFiles) {
+        $path = Join-Path $destination $file
+        $browser = Read-SelectedRawReceipt $path
+        $passed += Assert-CurrentBusinessBrowserReceipt $browser $file
+        if ($chrome -and $chrome -cne $browser.chrome) { throw 'Current browser receipts used different Chrome versions.' }
+        $chrome = $browser.chrome
+        Assert-SelectedEnvironment @{ chrome = $browser.chrome } @('chrome')
+    }
+    # Identical SQL output/empty stderr are diagnostics, not separate assertion evidence.
+    # Bind every original path and byte through one indexed archive; retain the files too.
+    $index = @{ schemaVersion = 1; testedSha = $head; suiteId = $Suite.id; files = @(
+        Get-ChildItem -LiteralPath $destination -Recurse -File | Sort-Object FullName | ForEach-Object {
+            @{ path = [IO.Path]::GetRelativePath($destination, $_.FullName); sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash }
+        }) }
+    $index | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $destination 'raw-files.json')
+    $archive = Join-Path $SuiteReport 'current-business-raw.zip'
+    [IO.Compression.ZipFile]::CreateFromDirectory($destination, $archive)
+    $Logs.Add((Get-SelectedRawReference $archive))
     $passed
 }
 
@@ -225,7 +280,11 @@ try {
             }
             $passed = if ($suite.runner -ceq $runtimeRunner) {
                 Invoke-SelectedRuntime $suite $suiteReport $log $logs $commands
-            } else { Invoke-SelectedMasterDataBrowser $suiteReport $log $logs $commands }
+            } elseif ($suite.id -ceq 'selected-masterdata-browser') {
+                Invoke-SelectedMasterDataBrowser $suiteReport $log $logs $commands
+            } elseif ($suite.id -cin @('selected-inventory-current', 'selected-masterdata-current-browser')) {
+                Invoke-SelectedCurrentBusiness $suite $suiteReport $log $logs $commands
+            } else { throw "Unsupported selected dispatch '$($suite.id)'." }
             $null = Assert-QualificationHead $repository $head
             $status = 'PASS'
         } catch {
@@ -239,7 +298,10 @@ try {
         $body = @{ schemaVersion = 1; evidenceId = $item.id; testedSha = $head; suiteId = $suite.id
             environment = $document.environment; status = $status
             counts = @{ passed = $passed; failed = [int]($status -ceq 'FAIL'); skipped = 0 }; failures = $failures
-            limitations = @('Counts describe runtime assertions or named accepted master-data and Chrome checks in the raw receipts.')
+            limitations = @('Counts describe runtime assertions or named inventory/master-data groups and Chrome checks in the raw receipts.') +
+                $(if ($suite.id -cin @('selected-inventory-current', 'selected-masterdata-current-browser')) {
+                    @('Historical upgrade replay was NOT_EXECUTED. Current business PASS does not establish full WHMS-06A, historical compatibility, Owner acceptance or production readiness.')
+                } else { @() })
             execution = @{ arguments = $suite.arguments; artifacts = $sources; commands = $commands.ToArray(); logs = $logs.ToArray()
                 startedUtc = $started; endedUtc = [DateTimeOffset]::UtcNow.ToString('o') } }
         $body | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $normalized

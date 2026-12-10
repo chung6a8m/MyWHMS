@@ -42,7 +42,7 @@ function Assert-AcceptanceRejected([string]$Name, [string]$Expected, $Context = 
 $null = New-Item -ItemType Directory -Path $scratch
 try {
     $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/QualificationProvenance.ps1', 'scripts/build/ToolchainPins.ps1',
-        'scripts/build/AcceptancePublish.ps1', 'scripts/build/QualificationCache.ps1', 'scripts/build/QualificationBuildIdentity.ps1',
+        'scripts/build/AcceptancePublish.ps1', 'scripts/build/CurrentBusinessContract.ps1', 'scripts/build/QualificationCache.ps1', 'scripts/build/QualificationBuildIdentity.ps1',
         'scripts/build/QualificationStorage.ps1', 'scripts/build/QualificationMetrics.ps1', 'global.json', 'src/MyWHMS.Web/MyWHMS.Web.csproj',
         'tests/masterdata/Invoke-MasterDataAcceptance.ps1', 'tests/inventory-core/Invoke-InventoryAcceptance.ps1',
         'tests/foundation/Remove-FoundationPractice.ps1')
@@ -113,6 +113,25 @@ try {
     $inventoryReceipt = Get-Content -LiteralPath (Join-Path $inventoryReport 'inventory-acceptance.json') -Raw | ConvertFrom-Json
     if ($inventoryReceipt.status -cne 'failed' -or (Test-Path -LiteralPath (Join-Path $inventoryReport 'localdb-create.log'))) {
         throw 'Inventory effective-input mismatch did not fail before SQL setup.'
+    }
+    $currentInventoryReport = Join-Path $scratch 'inventory-current-rejected-context'
+    Assert-Rejected 'current-inventory-wrong-effective-inputs' 'effective inputs differ' {
+        & $inventory -Scope current-business -Increment WHMS-06A -ApplicationDirectory $sample `
+            -ExpectedBuildContexts @{ $head = $wrongContext } -ReportDirectory $currentInventoryReport
+    }
+    $currentMasterReport = Join-Path $scratch 'masterdata-current-rejected-context'
+    Assert-Rejected 'current-masterdata-wrong-effective-inputs' 'effective inputs differ' {
+        & $acceptance -Scope current-business -ApplicationDirectory $sample -ExpectedBuildContext $wrongContext `
+            -WarehouseSecurity -Browser -Purchasing -Sales -Transfers -Adjustments -Counts -Returns -Reports -Attachments -Todo -ParityCompletion `
+            -AdditionalMigration @(3..23 | ForEach-Object { [long](20261207000000 + $_ * 10000) }) -ReportDirectory $currentMasterReport
+    }
+    foreach ($case in @(@{ report = $currentInventoryReport; file = 'inventory-acceptance.json' },
+        @{ report = $currentMasterReport; file = 'master-data-acceptance.json' })) {
+        $raw = Get-Content -LiteralPath (Join-Path $case.report $case.file) -Raw | ConvertFrom-Json
+        if ($raw.status -cne 'failed' -or $raw.scope -cne 'current-business' -or $raw.historicalUpgrade -cne 'NOT_EXECUTED' -or
+            $raw.sdk -or $raw.sqlVersion -or $raw.checks.PSObject.Properties.Name -or $raw.baseline -or $raw.previousHead) {
+            throw 'Current publish mismatch did not fail before historical preparation or SQL setup.'
+        }
     }
 
     $verifiedCopy = Join-Path $scratch 'verified'

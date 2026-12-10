@@ -38,6 +38,8 @@ Invoke-FixtureGit ($commit + 'Warehouse SQL baseline')
 $warehouseBaseline = Invoke-FixtureGit @('rev-parse', 'HEAD')
 
 Write-FixtureFile $driverPath (Get-Content -LiteralPath (Join-Path $root $driverPath) -Raw)
+Write-FixtureFile 'scripts/build/CurrentBusinessContract.ps1' (Get-Content -LiteralPath "$root/scripts/build/CurrentBusinessContract.ps1" -Raw)
+Write-FixtureFile 'tests/qualification/fixtures/CurrentBusinessReceipt.ps1' (Get-Content -LiteralPath "$root/tests/qualification/fixtures/CurrentBusinessReceipt.ps1" -Raw)
 Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
 Write-FixtureFile 'scripts/build/RequalificationPlan.ps1' (Get-Content -LiteralPath "$root/scripts/build/RequalificationPlan.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationPaths.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationPaths.ps1" -Raw)
@@ -126,10 +128,53 @@ switch ($env:WHMS_SELECTED_FIXTURE_MODE) {
 $body | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
 '@
 Write-FixtureFile 'tests/masterdata/Invoke-MasterDataAcceptance.ps1' @'
-param($ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, $BaselineApplicationDirectory, $ExpectedBaselineBuildContext,
+param($Scope, $ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, $BaselineApplicationDirectory, $ExpectedBaselineBuildContext,
     [switch]$WarehouseSecurity, [switch]$Browser,
     [switch]$ParityCompletion, [long[]]$AdditionalMigration, [switch]$Purchasing, [switch]$Sales, [switch]$Transfers,
     [switch]$Adjustments, [switch]$Counts, [switch]$Returns, [switch]$Reports, [switch]$Attachments, [switch]$Todo)
+if ($Scope -ceq 'current-business') {
+    if ($BaselineApplicationDirectory -or $ExpectedBaselineBuildContext -or !$ExpectedBuildContext -or
+        !($WarehouseSecurity -and $Browser -and $ParityCompletion -and $Purchasing -and $Sales -and $Transfers -and
+          $Adjustments -and $Counts -and $Returns -and $Reports -and $Attachments -and $Todo) -or $AdditionalMigration.Count -ne 21) {
+        throw 'The current browser adapter omitted feature coverage or received history.'
+    }
+    . (Join-Path $PSScriptRoot '../../scripts/build/CurrentBusinessContract.ps1')
+    . (Join-Path $PSScriptRoot '../qualification/fixtures/CurrentBusinessReceipt.ps1')
+    $head = git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD
+    $manifest = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $ApplicationDirectory) 'publish-provenance.json')).Hash
+    $raw = New-CurrentBusinessReceiptFixture masterdata $head $manifest (Get-FileHash -LiteralPath "$ApplicationDirectory/MyWHMS.Web.dll").Hash
+    $contract = Get-CurrentBusinessContract masterdata
+    $null = [IO.Directory]::CreateDirectory($ReportDirectory)
+    foreach ($file in $contract.requiredLogs) { Set-Content -LiteralPath (Join-Path $ReportDirectory $file) -Value 'Synthetic current log' }
+    foreach ($file in $contract.browserFiles) {
+        $path = Join-Path $ReportDirectory $file
+        $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+        $check = if ($file -like '*exact-decimal*') { @{ check = 'fixture'; status = 'passed' } }
+            elseif ($file -like '*master-grid-excel*') { 'fixture' } else { @{ name = 'fixture' } }
+        @{ status = 'passed'; chrome = 'fixture'; checks = @($check); pageErrors = @(); consoleErrors = @() } |
+            ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
+    }
+    switch ($env:WHMS_SELECTED_FIXTURE_MODE) {
+        'current-browser-wrong-scope' { $raw.scope = 'full' }
+        'current-browser-missing-group' { $raw.checks.Remove('warehouseContracts') }
+        'current-browser-failed-group' { $raw.checks.http = 'failed' }
+        'current-browser-wrong-source' { $raw.head = '0' * 40 }
+        'current-browser-wrong-manifest' { $raw.publishProvenance.manifestSha256 = '0' * 64 }
+        'current-browser-wrong-assembly' { $raw.assemblySha256 = '0' * 64 }
+        'current-browser-missing-feature' { $raw.transfers = $false }
+        'current-browser-cleanup-failure' { $raw.cleanup = 'failed' }
+        'current-browser-missing-json' { Remove-Item -LiteralPath (Join-Path $ReportDirectory 'browser/returns/browser.json') }
+        'current-browser-missing-log' { Remove-Item -LiteralPath (Join-Path $ReportDirectory 'master-data-http.log') }
+        'current-browser-failed-decimal' {
+            $path = Join-Path $ReportDirectory 'browser/exact-decimal-browser.json'
+            $body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+            $body.checks[0].status = 'failed'
+            $body | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
+        }
+    }
+    $raw | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $ReportDirectory 'master-data-acceptance.json')
+    return
+}
 if (!$WarehouseSecurity -or !$Browser -or !$ParityCompletion -or $AdditionalMigration.Count -ne 21 -or !$ExpectedBuildContext) {
     throw 'The existing master-data adapter switches are missing.'
 }
@@ -146,7 +191,7 @@ $null = [IO.Directory]::CreateDirectory($ReportDirectory)
 $checks = @{}
 foreach ($name in 'baseline', 'fresh', 'upgrade', 'repeat') { $checks[$name] = @{ status = 'passed' } }
 foreach ($name in 'http', 'browser', 'contracts', 'warehouseContracts') { $checks[$name] = 'passed' }
-@{ status = 'passed'; cleanup = 'passed'; inputsMatchHead = $true; head = (git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD)
+@{ status = 'passed'; scope = 'full'; historicalUpgrade = 'INCLUDED'; cleanup = 'passed'; inputsMatchHead = $true; head = (git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD)
     browser = $true; checks = $checks; sqlVersion = 'fixture'; baseline = $baselineHead
     publishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $ApplicationDirectory) 'publish-provenance.json')).Hash }
     baselinePublishProvenance = @{ manifestSha256 = (Get-FileHash -LiteralPath $baselineManifest).Hash }
@@ -162,10 +207,38 @@ foreach ($file in 'exact-decimal-browser.json', 'master-grid-excel/browser.json'
 '@
 Write-FixtureFile 'tests/inventory-core/Invoke-InventoryAcceptance.ps1' @'
 [CmdletBinding()]
-param($Increment, $ApplicationDirectory, $PreviousHead, $PreviousApplicationDirectory, $DocumentBaselineDirectory,
+param($Scope, $Increment, $ApplicationDirectory, $PreviousHead, $PreviousApplicationDirectory, $DocumentBaselineDirectory,
     $BindingBaselineDirectory, $PurchasingBaselineDirectory, $SalesBaselineDirectory, $CommercialBaselineDirectory,
     $TransferBaselineDirectory, $AdjustmentBaselineDirectory, $CountBaselineDirectory, $WarehouseBaselineDirectory,
     $ReturnBaselineDirectory, $ReturnHistoryBaselineDirectory, $CollaborationBaselineDirectory, $ReportDirectory, $ExpectedBuildContexts)
+if ($Scope -ceq 'current-business') {
+    if ($Increment -cne 'WHMS-06A' -or $ExpectedBuildContexts.Count -ne 1 -or $PreviousHead -or $PreviousApplicationDirectory -or
+        $DocumentBaselineDirectory -or $BindingBaselineDirectory -or $PurchasingBaselineDirectory -or $SalesBaselineDirectory -or
+        $CommercialBaselineDirectory -or $TransferBaselineDirectory -or $AdjustmentBaselineDirectory -or $CountBaselineDirectory -or
+        $WarehouseBaselineDirectory -or $ReturnBaselineDirectory -or $ReturnHistoryBaselineDirectory -or $CollaborationBaselineDirectory) {
+        throw 'The current inventory adapter received history or omitted its current contract.'
+    }
+    . (Join-Path $PSScriptRoot '../../scripts/build/CurrentBusinessContract.ps1')
+    . (Join-Path $PSScriptRoot '../qualification/fixtures/CurrentBusinessReceipt.ps1')
+    $head = git -C (Join-Path $PSScriptRoot '../..') rev-parse HEAD
+    if (!$ExpectedBuildContexts.Contains($head)) { throw 'The current inventory build identity is missing.' }
+    $manifest = (Get-FileHash -LiteralPath (Join-Path (Split-Path -Parent $ApplicationDirectory) 'publish-provenance.json')).Hash
+    $raw = New-CurrentBusinessReceiptFixture inventory $head $manifest (Get-FileHash -LiteralPath "$ApplicationDirectory/MyWHMS.Web.dll").Hash
+    $null = [IO.Directory]::CreateDirectory($ReportDirectory)
+    foreach ($file in (Get-CurrentBusinessContract inventory).requiredLogs) { Set-Content -LiteralPath (Join-Path $ReportDirectory $file) -Value 'Synthetic current log' }
+    switch ($env:WHMS_SELECTED_FIXTURE_MODE) {
+        'current-inventory-wrong-scope' { $raw.scope = 'full' }
+        'current-inventory-missing-group' { $raw.checks.Remove('fixture-warehouse-hardening') }
+        'current-inventory-failed-group' { $raw.checks.fixture.status = 'failed' }
+        'current-inventory-wrong-source' { $raw.head = '0' * 40 }
+        'current-inventory-wrong-manifest' { $raw.candidate.manifestSha256 = '0' * 64 }
+        'current-inventory-wrong-assembly' { $raw.candidate.assemblySha256 = '0' * 64 }
+        'current-inventory-cleanup-failure' { $raw.cleanup = 'failed' }
+        'current-inventory-missing-log' { Remove-Item -LiteralPath (Join-Path $ReportDirectory 'fixture-restart.stdout.log') }
+    }
+    $raw | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $ReportDirectory 'inventory-acceptance.json')
+    return
+}
 $publishes = @($ApplicationDirectory, $PreviousApplicationDirectory, $DocumentBaselineDirectory, $BindingBaselineDirectory,
     $PurchasingBaselineDirectory, $SalesBaselineDirectory, $CommercialBaselineDirectory, $TransferBaselineDirectory,
     $AdjustmentBaselineDirectory, $CountBaselineDirectory, $WarehouseBaselineDirectory, $ReturnBaselineDirectory,
@@ -269,6 +342,47 @@ $env:TEMP = $env:TMP = $callerTemp
 $env:WHMS_QUALIFICATION_ROOT = $defaultRoot
 try {
     $pairPlanJson = $plan | ConvertTo-Json -Depth 20
+    foreach ($kind in 'inventory', 'browser') {
+        $suite = if ($kind -eq 'inventory') { 'selected-inventory-current' } else { 'selected-masterdata-current-browser' }
+        $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
+        $plan.artifacts = @($plan.artifacts | Where-Object id -CEQ 'candidate')
+        $plan.suites = @(@{ id = $suite; evidenceIds = @('current'); arguments = @{}; artifactIds = @('candidate') })
+        $plan.evidence = @(@{ id = 'current'; disposition = 'EXECUTE'; gateIds = @('DEV03-B01'); suiteId = $suite
+            receiptPath = 'current.json'; rationale = 'Current scope routing fixture.' })
+        $current = Invoke-Case "current-$kind-success" ''
+        $summary = Get-Content -LiteralPath "$($current.directory)/requalification.json" -Raw | ConvertFrom-Json
+        $normalized = Get-Content -LiteralPath "$($current.directory)/current.json" -Raw | ConvertFrom-Json
+        $sources = @(Get-Content -LiteralPath "$($current.cache)/calls.log")
+        Assert-Test ($summary.localStatus -ceq 'PASS' -and $summary.executionSummary.passed -eq 1 -and
+            $sources.Count -eq 1 -and $sources[0] -ceq $head) 'Current selection did not prepare exactly the candidate.'
+        Assert-Test ($normalized.counts.passed -eq $(if ($kind -eq 'inventory') { 19 } else { 18 }) -and
+            ($normalized.limitations -join ' ') -like '*Historical upgrade*') 'Current proof count or historical boundary is missing.'
+        $archive = @($normalized.execution.logs | Where-Object path -Like '*current-business-raw.zip')
+        Assert-Test ($archive.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $current.directory $archive[0].path))) 'Current raw evidence archive is missing.'
+        $rawKind = if ($kind -eq 'inventory') { 'inventory' } else { 'masterdata' }
+        $index = Get-Content -LiteralPath "$($current.directory)/raw/$suite/$rawKind/raw-files.json" -Raw | ConvertFrom-Json
+        Assert-Test ($index.testedSha -ceq $head -and $index.files.Count -gt 10 -and
+            @($index.files | Where-Object path -Like '*stderr.log').Count -gt 0) 'Raw evidence lost original files with identical contents.'
+        $failures = @('wrong-scope', 'missing-group', 'failed-group', 'wrong-source', 'wrong-manifest', 'wrong-assembly', 'cleanup-failure', 'missing-log')
+        if ($kind -eq 'browser') { $failures += 'missing-feature', 'missing-json', 'failed-decimal' }
+        foreach ($failure in $failures) {
+            $bad = Invoke-Case "current-$kind-$failure" 'failed or unverified'
+            $summary = Get-Content -LiteralPath "$($bad.directory)/requalification.json" -Raw | ConvertFrom-Json
+            Assert-Test ($summary.localStatus -cne 'PASS') "Current $kind accepted $failure."
+        }
+        $plan.artifacts += @{ id = 'warehouse-sql-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $warehouseBaseline }
+        $extra = Invoke-Case "current-$kind-extra-baseline" 'Unexpected artifact'
+        Assert-Test (!(Test-Path -LiteralPath $extra.cache)) 'Current selection prepared an unselected baseline.'
+    }
+    $plan.artifacts = @($plan.artifacts | Where-Object id -CEQ 'candidate')
+    $plan.suites += @{ id = 'selected-inventory-current'; evidenceIds = @('inventory'); arguments = @{}; artifactIds = @('candidate') }
+    $plan.evidence += @{ id = 'inventory'; disposition = 'EXECUTE'; gateIds = @('DEV03-B01'); suiteId = 'selected-inventory-current'
+        receiptPath = 'inventory.json'; rationale = 'Both current suites share the candidate.' }
+    $bothCurrent = Invoke-Case 'current-both' ''
+    $sources = @(Get-Content -LiteralPath "$($bothCurrent.cache)/calls.log")
+    $summary = Get-Content -LiteralPath "$($bothCurrent.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.executionSummary.passed -eq 2 -and $sources.Count -eq 1) 'Both current suites did not share exactly one preparation.'
+    $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
     $plan.suites[0].id = 'selected-runtime-candidate'
     $plan.suites[0].artifactIds = @('candidate')
     $plan.evidence[0].id = 'candidate-runtime'

@@ -21,6 +21,8 @@ WHMS-DEV-03A supplies the operating guide, shared default paths, a candidate-onl
 
 WHMS-DEV-03B is planned separately to split current business checks from historical upgrade replay. Replacing old application behavior with fixtures requires an explicit equivalence argument. Narrowing upgrade support requires a separate decision after inventorying retained trial data and backups.
 
+Follow-up on 2026-12-10: the Owner requested continuation with DEV-03B. The [implementation contract](../engineering/WHMS-DEV-03B.md) keeps both existing full historical routes and introduces candidate-only current inventory and complete master-data/browser selections. Script regression and source review are distinct from the pending native run and Owner acceptance; the request does not authorize merge or accept an SSD saving.
+
 The existing G-DEV-EFFICIENCY acceptance remains on its DEV-02 evidence. No disk-reduction percentage, SSD endurance improvement, new full business qualification or production readiness is accepted by this decision.
 
 [Operating guide](../engineering/LAPTOP_WORKFLOW.md) · [03A acceptance and laptop handoff](../acceptance/WHMS-DEV-03A.md)

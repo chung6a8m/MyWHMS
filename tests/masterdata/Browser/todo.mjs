@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,6 +21,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await observeMessageDialogs(page);
 page.on("console", message => { if (message.type() === "error") evidence.consoleErrors.push(message.text()); });
 page.on("pageerror", error => evidence.pageErrors.push(error.message));
 
@@ -77,7 +79,7 @@ try {
     pass("06A browser downloads localized Todo list and saved checklist workbooks from their normal entry points");
     await command("Delete", async () => {
         await editor().locator("#PersonalTodoDelete").click();
-        await page.locator(".modal.show").last().locator(".modal-footer .btn-primary").click();
+        await confirmMessage(page);
     });
     await tile.waitFor({ state: "detached" });
     assert.equal(await list.getByText(fixture.AdminName).count(), 0);

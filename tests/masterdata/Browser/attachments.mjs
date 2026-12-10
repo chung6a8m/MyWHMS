@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,6 +21,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await observeMessageDialogs(page);
 page.on("console", message => { if (message.type() === "error") evidence.consoleErrors.push(message.text()); });
 page.on("pageerror", error => evidence.pageErrors.push(error.message));
 
@@ -83,7 +85,7 @@ try {
     assert.equal(denied.status(), 404);
     const pending = page.waitForResponse(reply => reply.url().endsWith(`/Services/${path}/Remove`));
     await row.locator('[data-action="remove"]').click();
-    await page.locator(".modal.show").last().locator(".modal-footer .btn-primary").click();
+    await confirmMessage(page);
     const removal = await pending;
     assert.equal(removal.status(), 200);
     await row.waitFor({ state: "detached" });

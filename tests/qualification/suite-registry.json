@@ -32,6 +32,18 @@
       "artifactIds": ["candidate", "warehouse-sql-baseline"],
       "publishManifestIds": ["candidate", "warehouse-sql-baseline"]
     },
+    "selected-inventory-current": {
+      "runner": "tests/inventory-core/Invoke-InventoryAcceptance.ps1",
+      "arguments": {},
+      "artifactIds": ["candidate"],
+      "publishManifestIds": ["candidate"]
+    },
+    "selected-masterdata-current-browser": {
+      "runner": "tests/masterdata/Invoke-MasterDataAcceptance.ps1",
+      "arguments": {},
+      "artifactIds": ["candidate"],
+      "publishManifestIds": ["candidate"]
+    },
     "release-noop": {
       "runner": "dotnet build",
       "arguments": {},

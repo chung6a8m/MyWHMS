@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { confirmMessage, observeMessageDialogs } from "./message-dialog.mjs";
 import { documentLineWorkbook, documentListWorkbook } from "./document-excel.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -21,6 +22,7 @@ evidence.chrome = browser.version();
 const context = await browser.newContext({ viewport: evidence.viewport });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+await observeMessageDialogs(page);
 page.on("console", message => {
     if (message.type() === "error" && message.text() !== "Failed to load resource: net::ERR_FAILED")
         evidence.consoleErrors.push(message.text());
@@ -138,7 +140,7 @@ function modal() { return page.locator(".modal.show").last(); }
 function button(name) { return modal().getByRole("button", { name, exact: true }); }
 function control(label) { return modal().getByLabel(label, { exact: true }); }
 async function pick(label, value) { await control(label).selectOption(String(value)); }
-async function confirm() { await modal().locator(".modal-footer .btn-primary").click(); }
+function confirm(options) { return confirmMessage(page, options); }
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
 async function status(value, label) { await modal().locator(`[data-return-status="${value}"]:text-is("${label}")`).waitFor(); }
 

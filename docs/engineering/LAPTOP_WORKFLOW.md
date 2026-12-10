@@ -22,7 +22,7 @@ Path resolution creates no directories. Existing disjoint-path, ownership, repar
 
 The new selected-runtime-candidate suite requires only the candidate artifact. It runs the existing runtime assertions, including their existing SQL migration scope, with the same receipt, environment, manifest and assembly checks. It is not coverage for the historical runtime pair, warehouse/browser suites or all business invariants. Select one runtime scope appropriate to the obligation; do not sum overlapping candidate and pair results as independent coverage.
 
-Current business and historical inventory replay are still coupled in the full runner. Their separation is DEV-03B work, not a capability delivered by 03A.
+DEV-03B adds `selected-inventory-current` and `selected-masterdata-current-browser`. Both require only the candidate and may share one preparation. The inventory selection keeps the existing WHMS-06A fresh inventory/current business sequence. The browser selection keeps fresh/repeat, HTTP/security/contracts and every current browser feature. The laptop receipts record historical replay as NOT_EXECUTED. The default full runners and existing historical selections retain their baseline requirements. [Scope contract](WHMS-DEV-03B.md) · [Reviewed laptop evidence](../acceptance/evidence/WHMS-DEV-03B-LAPTOP.md).
 
 ## Select expensive checks by impact
 

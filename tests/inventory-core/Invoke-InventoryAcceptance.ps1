@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$ApplicationDirectory,
-    [Parameter(Mandatory)][string]$PreviousApplicationDirectory,
+    [string]$PreviousApplicationDirectory,
     [string]$PreviousHead = 'HEAD^',
     [string]$DocumentBaselineDirectory,
     [string]$DocumentBaselineHead = 'b754950d4d03dec69b7fc19fc64f0a5d6ef77fe0',
@@ -25,11 +25,17 @@ param(
     [switch]$UpgradeSealBaseline,
     [System.Collections.IDictionary]$ExpectedBuildContexts = @{},
     [Parameter(Mandatory)][string]$ReportDirectory,
-    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A', 'WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-02A'
+    [ValidateSet('WHMS-02A', 'WHMS-02B', 'WHMS-02C', 'WHMS-02D', 'WHMS-02R', 'WHMS-03A', 'WHMS-03B', 'WHMS-03R', 'WHMS-04A', 'WHMS-04B', 'WHMS-04C', 'WHMS-04R', 'WHMS-05A', 'WHMS-05R', 'WHMS-06A')][string]$Increment = 'WHMS-02A',
+    [ValidateSet('full', 'current-business')][string]$Scope = 'full'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+. (Join-Path $repository 'scripts/build/CurrentBusinessContract.ps1')
+$Scope = $Scope.ToLowerInvariant()
+$currentBusiness = $Scope -ceq 'current-business'
+if ($currentBusiness) { Assert-CurrentBusinessOptions inventory $PSBoundParameters }
 if (!$IsWindows) { throw 'Inventory acceptance requires Windows SQL Server Express LocalDB.' }
 $Increment = $Increment.ToUpperInvariant()
 $withGolden = $Increment -eq 'WHMS-06A'
@@ -45,6 +51,8 @@ $withPurchasing = $Increment -eq 'WHMS-03A' -or $withSales
 $withHardening = $Increment -eq 'WHMS-02R' -or $withPurchasing
 if ($BaselineOnly -and $Increment -ne 'WHMS-02R') { throw 'BaselineOnly is available for WHMS-02R.' }
 if (!$BaselineOnly -and !$TerminalGuardBaseline -and !$ApplicationDirectory) { throw 'Provide the qualified candidate publish.' }
+if (!$currentBusiness) {
+if (!$PreviousApplicationDirectory) { throw 'Provide the qualified previous baseline publish.' }
 if ($withHardening -and !$DocumentBaselineDirectory) { throw 'Provide the qualified WHMS-02D baseline publish.' }
 if ($withHardening -and !$BaselineOnly -and !$BindingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0700 baseline publish.' }
 if ($withPurchasing -and !$PurchasingBaselineDirectory) { throw 'Provide the qualified WHMS-02R 0800 baseline publish.' }
@@ -57,6 +65,7 @@ if ($withWarehouseHardening -and !$WarehouseBaselineDirectory) { throw 'Provide 
 if ($withReturns -and !$ReturnBaselineDirectory) { throw 'Provide the qualified WHMS-04R closed baseline publish.' }
 if ($withCollaboration -and !$ReturnHistoryBaselineDirectory) { throw 'Provide the qualified WHMS-05B baseline publish.' }
 if ($withCollaboration -and !$CollaborationBaselineDirectory) { throw 'Provide the qualified WHMS-05C baseline publish.' }
+}
 if ($UpgradeSealBaseline -and ($TerminalGuardBaseline -or $BaselineOnly -or $Increment -ne 'WHMS-02A')) {
     throw 'Use UpgradeSealBaseline as a standalone probe with the 1100 publish and the reviewed candidate.'
 }
@@ -69,7 +78,6 @@ $returnBaselineHead = '61dc492ca130965227488af281c6c2f890c43ba7'
 $returnHistoryBaselineHead = 'e4853082c30ae82293109528b882a7d6b2413c4a'
 $collaborationBaselineHead = '4785f8ca2d2fb6867b29680bb3688e3b7273b831'
 
-$repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/AcceptancePublish.ps1')
 . (Join-Path $PSScriptRoot '../foundation/Remove-FoundationPractice.ps1')
 
@@ -137,6 +145,8 @@ $registered = $false
 $started = $false
 $receipt = [ordered]@{
     status = 'failed'
+    scope = $Scope
+    historicalUpgrade = if ($currentBusiness) { 'NOT_EXECUTED' } else { 'INCLUDED' }
     increment = $Increment
     inputsMatchHead = $false
     localDbInstance = $instance
@@ -205,7 +215,8 @@ function Read-Versions([string]$Database, [string]$Stage) {
     Read-Database $Database 'SELECT [Version] FROM dbo.VersionInfo ORDER BY [Version];' "$Stage-versions"
 }
 
-function Test-Schema([string]$Database, [string]$Stage, [string[]]$ExpectedVersions = ($baselineVersions + $candidateMigrations)) {
+function Test-Schema([string]$Database, [string]$Stage, [string[]]$ExpectedVersions = $(
+    if ($currentBusiness) { (Get-CurrentBusinessContract inventory).versions } else { $baselineVersions + $candidateMigrations })) {
     $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $oracle)) "$Stage-sql"
     if ($withReservations) {
         $null = Invoke-Logged sqlcmd ($sqlArgs + @('-d', $Database, '-i', $reservationOracle)) "$Stage-reservation-sql"
@@ -726,22 +737,25 @@ try {
         $receipt.status = 'baseline-counterexamples-verified'
         return
     }
+    if (!$currentBusiness) {
     $previous = (Invoke-Logged git @('-C', $repository, 'rev-parse', '--verify', '--end-of-options',
         "$PreviousHead^{commit}") 'previous-head').lines[0]
     if ($previous -ceq $receipt.head) { throw 'The previous publish must precede the qualification HEAD.' }
     $null = Invoke-Logged git @('-C', $repository, 'merge-base', '--is-ancestor', $previous, $receipt.head) 'previous-ancestor'
     $receipt.previousHead = $previous
+    }
 
     $null = New-Item -ItemType Directory -Path $scratch
     $application = Join-Path $scratch 'candidate'
     $baseline = Join-Path $scratch 'baseline'
-    $baselineInput = (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path
     if (!$BaselineOnly) {
         $candidateInput = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
         $receipt.candidate = Copy-InventoryPublish $candidateInput $application $receipt.head
         $receipt.candidate.applicationDirectory = $candidateInput
         $receipt.candidate.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $application 'MyWHMS.Web.dll')).Hash
     }
+    if (!$currentBusiness) {
+    $baselineInput = (Resolve-Path -LiteralPath $PreviousApplicationDirectory).Path
     $receipt.baseline = Copy-InventoryPublish $baselineInput $baseline $previous
     $receipt.baseline.applicationDirectory = $baselineInput
     $receipt.baseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $baseline 'MyWHMS.Web.dll')).Hash
@@ -834,6 +848,8 @@ try {
         $receipt.collaborationBaseline.assemblySha256 = (Get-FileHash -LiteralPath (Join-Path $collaborationBaseline 'MyWHMS.Web.dll')).Hash
     }
 
+    }
+
     $source = Join-Path $scratch 'source'
     Export-QualificationSource $repository $receipt.head $source
     $oracle = Join-Path $source 'tests/inventory-core/Assert-InventorySchema.sql'
@@ -901,6 +917,7 @@ try {
     $receipt.sqlEdition = Read-Database 'master' "SELECT CONVERT(varchar(100), SERVERPROPERTY('Edition'));" 'sql-edition'
     if ([version]$receipt.sqlVersion -lt [version]'15.0') { throw 'SQL Server 2019 or greater is required.' }
 
+    if (!$currentBusiness) {
     Invoke-Migration $baseline $upgradeDb 'baseline'
     $baselineVersions = @(Read-Versions $upgradeDb 'baseline')
     $coreBaselineVersions = $baselineVersions
@@ -1208,6 +1225,8 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE UsesAcquisiti
         $receipt.checks['after-05c-replay'].historicalFingerprintGroups = $after05CReplay.Count
     }
 
+    }
+
     Invoke-Migration $application $freshDb 'fresh'
     Test-Schema $freshDb 'fresh'
     if ($withWarehouseHardening) {
@@ -1299,9 +1318,12 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.InventoryDocument WHERE State = 5 AND
 } finally {
     if ($registered) {
         if ($started) {
-            $databases = @($freshDb, $upgradeDb)
-            if ($withHardening -and !$BaselineOnly) { $databases += $directUpgradeDb }
-            if ($withCollaboration) { $databases += $collaborationUpgradeDb }
+            $databases = @($freshDb)
+            if (!$currentBusiness) {
+                $databases += $upgradeDb
+                if ($withHardening -and !$BaselineOnly) { $databases += $directUpgradeDb }
+                if ($withCollaboration) { $databases += $collaborationUpgradeDb }
+            }
             foreach ($database in $databases) {
                 Invoke-CleanupStep $database {
                     $drop = "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;"

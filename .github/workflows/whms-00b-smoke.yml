@@ -41,6 +41,8 @@ jobs:
           New-Item -ItemType Directory -Force $report | Out-Null
           & ./tests/qualification/Test-QualificationPaths.ps1 2>&1 |
             Tee-Object -FilePath (Join-Path $report 'paths.log')
+          & ./tests/qualification/Test-CurrentBusinessQualification.ps1 2>&1 |
+            Tee-Object -FilePath (Join-Path $report 'current-contract.log')
           & ./tests/qualification/Test-SelectedQualification.ps1 -ReportDirectory (Join-Path $report 'fixture') 2>&1 |
             Tee-Object -FilePath (Join-Path $report 'routing.log')
       - name: Upload qualification routing logs
