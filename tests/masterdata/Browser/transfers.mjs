@@ -216,7 +216,13 @@ try {
 function modal() { return page.locator(".modal.show").last(); }
 function button(label) { return modal().getByRole("button", { name: label, exact: true }); }
 async function pick(label, value) { await modal().getByLabel(label, { exact: true }).selectOption(String(value)); }
-async function confirm() { await modal().locator(".modal-footer .btn-primary").click(); }
+async function confirm() {
+    const confirmation = page.locator(".modal.s-ConfirmDialog");
+    // Bootstrap activates the focus trap after showing the modal, when it can also close it.
+    await page.waitForFunction(() => Boolean(document.activeElement?.closest(".modal.show.s-ConfirmDialog")));
+    await confirmation.locator(".modal-footer .btn-primary").click();
+    await confirmation.waitFor({ state: "hidden" });
+}
 async function reopen(number) { await page.locator(".s-EditLink").filter({ hasText: number }).click(); }
 async function status(value, label) { await modal().locator(`[data-transfer-status="${value}"]:text-is("${label}")`).waitFor(); }
 

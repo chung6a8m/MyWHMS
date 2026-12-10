@@ -227,7 +227,12 @@ internal sealed class InventoryHardeningContracts
         Probe("revision bump without lifecycle transition", 51070,
             "UPDATE dbo.InventoryDocument SET Revision=Revision+1 WHERE Id=@id;");
         Probe("confirmed currency edit", 51070, "UPDATE dbo.InventoryDocument SET ConfirmedCurrency='USD' WHERE Id=@id;");
-        Probe("frozen quantity edit", 51061, changeLine);
+        RejectSql("F02-03 SQL rejects frozen quantity edit", 51061, () =>
+        {
+            // The newer line triggers can check transaction-owned locks before the frozen-line guard.
+            using var work = BusinessUnitOfWork.Begin(observer);
+            Execute(work.Connection, changeLine, ("@id", posted.Id));
+        });
         RejectSql("F02-03 SQL rejects extending a posted document's ledger movement set", 51077, () => Execute(observer, """
             INSERT dbo.InventoryLedger (OperationId, LineId, WarehouseId, ProductId, BaseUnitMeasureId,
                 QuantityDelta, AcquisitionUnitCost, UnitCost, ValueDelta)
