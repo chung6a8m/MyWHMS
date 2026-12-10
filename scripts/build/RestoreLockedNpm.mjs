@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { release } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,12 +63,19 @@ function verifyNuGetLinks() {
 function nugetInputIdentity(links) {
     const assets = JSON.parse(readFileSync(assetsFile, "utf8"));
     const names = new Set(links.map(link => link.resolved.split("/").at(-1)));
+    const folders = Object.keys(assets.packageFolders);
     const packages = Object.entries(assets.targets?.[targetFramework] ?? {})
         .filter(([key]) => names.has(key.split("/")[0].toLowerCase()))
         .sort(([left], [right]) => left.localeCompare(right, "en"))
-        .map(([key, target]) => [key, target, assets.libraries[key]?.path, assets.libraries[key]?.sha512]);
+        .map(([key, target]) => {
+            const library = assets.libraries[key];
+            // The nested npm preinstall restore can add unused fallback folders.
+            const packageDirectory = folders.map(folder => resolve(folder, library.path))
+                .find(directory => statSync(join(directory, ".nupkg.metadata"), { throwIfNoEntry: false })?.isFile());
+            return [key, target, library.path, library.sha512, packageDirectory];
+        });
     return [targetFramework, sdkDirectory, fileIdentity(nugetVerifier), fileIdentity("packages.lock.json"),
-        Object.keys(assets.packageFolders), packages];
+        packages];
 }
 
 function installedIdentity() {

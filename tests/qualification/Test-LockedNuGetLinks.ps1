@@ -54,7 +54,8 @@ try {
     Export-QualificationSource $repository $sha $source
     Push-Location (Join-Path $source 'src/MyWHMS.Web')
     try {
-        Invoke-Case 'isolated-restore' @('restore', '--locked-mode', '--source', $readOnlyFeed, '--packages', $isolated) 'Restored|up-to-date'
+        Invoke-Case 'isolated-restore' @('restore', '--locked-mode', '--configfile', '../../NuGet.Config',
+            '--source', $readOnlyFeed, '--packages', $isolated) 'Restored|up-to-date'
         $build = @('msbuild', '-nologo', '-t:NpmInstall', '-p:Configuration=Release')
         Invoke-Case 'cold-install' $build 'Locked npm: installed'
         Invoke-Case 'warm-install' $build 'Locked npm: reused'
