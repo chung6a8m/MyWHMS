@@ -4,6 +4,8 @@ Define increment scope, non-goals, gates and dependencies; create an independent
 
 ## Plan, execute and review
 
+Use the [laptop workflow](LAPTOP_WORKFLOW.md) to choose daily development, selected PR verification or extended qualification. One coordinator owns heavy work across all agents. Reuse useful build state and one publish per selected effective input set; resolve known edits before a formal run where practical. Track every participating output root and retire reproducible intermediates after preserving required proof.
+
 Before expensive verification, write the concrete impact plan described in [Impact-based Incremental Requalification](INCREMENTAL_REQUALIFICATION.md). Map all applicable gates to candidate execution or justified inherited evidence. Include each reused receipt's original tested SHA, the full delta to the candidate, affected shared inputs, required historical builds and evidence locations. Do not interpret final-HEAD verification as an automatic full-suite rerun.
 
 Review implementation, test scope and evidence independently. Fix findings and rerun checks affected by the fix on the final candidate. Recompute the delta and reuse decisions whenever HEAD or relevant inputs change. Verify executed checks against the actual candidate and artifact inventory; inherited evidence remains anchored to its original tested SHA. Record a composite acceptance receipt linking both to the final reviewed candidate, with explicit omissions and verification limits. Required PR CI must be checked at its actual SHA and remains independent of local evidence reuse.

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "SYNTHETIC_SCRIPT_VERIFICATION",
+  "testedSha": "02a96b6436ae1f96f985f1e7b80d5c3b69e406fd",
+  "testedTree": "3b3bb06f85bd28e95e855084cfa3623966299f03",
+  "baseSha": "5780473d7f13557de7cfe788c255d9ac7d5a348d",
+  "environment": {
+    "os": "Linux",
+    "powerShell": "7.4.13",
+    "routingPlatformSimulation": "IsWindows=true only in the separate synthetic fixture process; not native Windows execution"
+  },
+  "commands": [
+    {
+      "script": "tests/qualification/Test-QualificationPaths.ps1",
+      "exitCode": 0,
+      "checks": 11
+    },
+    {
+      "script": "tests/qualification/Test-SelectedQualification.ps1",
+      "exitCode": 0,
+      "scope": "synthetic candidate/defaults/negative/pair/browser/full routing"
+    },
+    {
+      "script": "tests/qualification/Test-RequalificationPlan.ps1",
+      "exitCode": 0,
+      "checks": 41
+    }
+  ],
+  "filesSha256": {
+    "scripts/build/QualificationPaths.ps1": "3e707d3de011776007abd517feb27142120cd5a0f1398a4976e4038b713ecb52",
+    "tests/qualification/Test-QualificationPaths.ps1": "303d3cbec418465aa6d2e0ae05858784e97ffea3fe82ac99e916b8b6c92f878a",
+    "tests/qualification/Invoke-Requalification.ps1": "d69e4946a7ac47f5030cb78f7f710a532897591328f1ebf21761da7503d12540",
+    "tests/qualification/Invoke-Whms05R.ps1": "6d43ef6cd0d16f4ef78dd1edf257aab33a4f1b6e12e54a16f5a435667381e709",
+    "tests/qualification/Test-SelectedQualification.ps1": "25faa3d790e06eab457bbdb0bbd2915c7393e5351177d95924a9df3166075b3f",
+    "tests/qualification/suite-registry.json": "37ad6e4e126de03eff7ddc3e7b4ebcd806c20d117d896cb40d00d26545913043",
+    "scripts/build/RequalificationPlan.ps1": "fd8060e46b4cea7e0c63ec4822a81c3ebac7324552aa3f41703a2548efc1ad1d",
+    ".github/workflows/whms-00b-smoke.yml": "ed618c2d56503c56756b6040ac6c55e0a4155911d621de36da0644f3ecc49182"
+  },
+  "logsSha256": {
+    "paths-final.log": "0375595f6b8d39815b734d9f4add34042b1e30d07d0d5c6beb16f70e669ea90f",
+    "routing-red.log": "52f0b7d567da28451f4e800ae203645de404e4472c3b493889c1ebac4a2c6cf8",
+    "routing-final.log": "7069825c166f7565690ae0edfd55abedcae92dfa5e9b8ecf89711969b87346c0",
+    "plan-missing-history.log": "39ead829b3f0464ff9719680658ab788ea474a240cbb43cb07c9c366cb6c7414",
+    "plan-final.log": "d7c992c9311c10857c6238fe6b0b327a4391bd96b96e8251777738741bbbc904"
+  },
+  "failuresAndRetries": [
+    "Path test initially failed because the helper did not exist; observed in tool output before implementation.",
+    "Candidate routing test failed with Unsupported suite before registry/adapter implementation; routing-red.log retained.",
+    "The initial plan regression could not resolve the MAINT-01 historical Git revision in a shallow clone; after fetching Git history only, 41 cases passed. No historical application was built."
+  ],
+  "independentReview": "No actionable finding in the reviewed code/tests/workflow/policy; reviewer read raw synthetic receipts, did not execute Windows/SQL.",
+  "notVerified": [
+    "Native laptop Windows/LocalDB selected runtime and unchanged-cache reuse",
+    "Whole-task retained/allocated bytes and peak storage",
+    "SSD host writes/endurance improvement",
+    "New application/business/production qualification",
+    "Hosted PR and main CI outcomes at the time this record was written"
+  ]
+}

@@ -1,0 +1,41 @@
+PASS multiple evidence deltas and exact merged tree 
+PASS review base does not cover earlier shared harness change Delta from '95d4996190c550aed274990b232e75c041e59c56' omits tests/SharedFixture.ps1.
+PASS identical toolchain change cannot have conflicting impact Inconsistent impact dispositions for identical Git change 'global.json' from '95d4996190c550aed274990b232e75c041e59c56' and '9b4c7eecb4c634a13fcef988d236989717006b95'.
+PASS a reused obligation cannot disappear from the same change disposition Inconsistent impact dispositions for identical Git change 'global.json' from '95d4996190c550aed274990b232e75c041e59c56' and '9b4c7eecb4c634a13fcef988d236989717006b95'.
+PASS identical change cannot have conflicting categories Inconsistent impact dispositions for identical Git change 'global.json' from '95d4996190c550aed274990b232e75c041e59c56' and '9b4c7eecb4c634a13fcef988d236989717006b95'.
+PASS a shared input must explicitly disposition each applicable obligation Incomplete or overlapping impact dispositions for 'global.json'.
+PASS same path with different blob changes may have different reviewed impacts 
+PASS different overlapping endpoints with divergent impact need review Missing or invalid reviewed overlap rationale for 'docs/notes.md' from '2248239d00bbce9c1c95d53f326f42d6f0ac12b2'.
+PASS unknown change category Unknown change category for 'tests/SharedFixture.ps1'.
+PASS reuse affected by shared harness Change 'tests/SharedFixture.ps1' affects reused evidence 'business'.
+PASS post-test code change requires re-execution Change 'global.json' affects reused evidence 'older-provenance'.
+PASS unknown suite ID Unsupported suite 'undefined'.
+PASS unknown suite prerequisite ID Suite 'guard' artifact list differs from registry requirements.
+PASS omitted baseline Missing required artifact 'previous'.
+PASS unsupported suite arguments Unsupported argument 'mode' for suite 'guard'.
+PASS duplicated evidence bytes Duplicate or invalid evidence receipt hash.
+PASS missing archive cannot become independently rehashed 
+PASS altered reused receipt leaves local acceptance unverified 
+PASS missing reused receipt leaves local acceptance unverified 
+PASS unresolved historical failure cannot be inherited 
+PASS validation alone cannot claim execution 
+PASS candidate execution and reuse remain separate with original metadata 
+PASS unexpected required skip is a coverage failure 
+PASS old execution cannot be reported as candidate 
+PASS execution must use the declared historical baseline 
+PASS raw evidence hash must match the execution manifest 
+PASS inherited raw bytes are checked with an intact receipt 
+PASS mandatory inherited raw log missing 
+PASS inherited receipt cannot use another suite 
+PASS inherited artifact must use original source identity 
+PASS an archive hash cannot fill missing mandatory execution metadata 
+PASS one archive contains independently sourced assertions 
+PASS two inherited envelopes cannot count the same assertions 
+PASS new and inherited envelopes cannot count the same assertions 
+PASS new envelopes cannot count the same assertions 
+PASS a shared raw log can support disjoint reviewed assertion scopes 
+PASS independent runs may produce identical raw bytes 
+PASS same logical invocation cannot be counted with a different log 
+PASS runtime manifest proof is distinct from published payload verification 
+PASS unknown revision or altered merge tree The merge tree differs from the candidate tree. Review the new merge delta.
+PASS MAINT-01 worked fixture preserves historical verification limits 

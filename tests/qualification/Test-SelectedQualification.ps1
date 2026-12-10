@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $report = (New-Item -ItemType Directory -Path $ReportDirectory).FullName
 $repository = Join-Path $report 'fixture'
 $scratchRoot = Join-Path $report 'scratch'
+$defaultRoot = Join-Path $report 'project-defaults'
 $planPath = Join-Path $report 'plan.json'
 $driverPath = 'tests/qualification/Invoke-Requalification.ps1'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -39,6 +40,7 @@ $warehouseBaseline = Invoke-FixtureGit @('rev-parse', 'HEAD')
 Write-FixtureFile $driverPath (Get-Content -LiteralPath (Join-Path $root $driverPath) -Raw)
 Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
 Write-FixtureFile 'scripts/build/RequalificationPlan.ps1' (Get-Content -LiteralPath "$root/scripts/build/RequalificationPlan.ps1" -Raw)
+Write-FixtureFile 'scripts/build/QualificationPaths.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationPaths.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationMetrics.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationMetrics.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationStorage.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationStorage.ps1" -Raw)
 Write-FixtureFile 'scripts/build/ToolchainPins.ps1' (Get-Content -LiteralPath "$root/scripts/build/ToolchainPins.ps1" -Raw)
@@ -106,7 +108,7 @@ function Get-VerifiedQualificationPublish($Request, $CacheRoot, $ScratchRoot, $R
 Write-FixtureFile 'scripts/build/runtime/Invoke-RuntimeSmoke.ps1' @'
 param($PublishDirectory, $ReportDirectory, $ExpectedPublishHead, $ExpectedBuildContext)
 if ($env:TEMP -notlike '*scratch*owned' -or !$ExpectedBuildContext -or !$ExpectedPublishHead) { throw 'Missing scoped environment or context.' }
-if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'missing-raw') { return }
+if ($env:WHMS_SELECTED_FIXTURE_MODE -in 'missing-raw', 'candidate-missing-raw') { return }
 $null = [IO.Directory]::CreateDirectory($ReportDirectory)
 @{ status = 'passed'; head = (git -C (Join-Path $PSScriptRoot '../../..') rev-parse HEAD)
     artifactSourceSha = $ExpectedPublishHead; coreRuntime = '10.0.16'; aspNetCoreRuntime = '10.0.16'; sqlVersion = 'fixture'
@@ -114,6 +116,14 @@ $null = [IO.Directory]::CreateDirectory($ReportDirectory)
     publishAssemblySha256 = (Get-FileHash -LiteralPath (Join-Path $PublishDirectory 'MyWHMS.Web.dll')).Hash
     assertions = @(1..37 | ForEach-Object { @{ name = "fixture-$_"; passed = $true } }) } | ConvertTo-Json -Depth 10 |
     Set-Content -LiteralPath (Join-Path $ReportDirectory 'runtime-smoke.json')
+$path = Join-Path $ReportDirectory 'runtime-smoke.json'
+$body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+switch ($env:WHMS_SELECTED_FIXTURE_MODE) {
+    'candidate-failed-assertion' { $body.assertions[0].passed = $false }
+    'candidate-wrong-manifest' { $body.publishProvenance.manifestSha256 = '0' * 64 }
+    'candidate-wrong-source' { $body.artifactSourceSha = '0' * 40 }
+}
+$body | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
 '@
 Write-FixtureFile 'tests/masterdata/Invoke-MasterDataAcceptance.ps1' @'
 param($ApplicationDirectory, $ReportDirectory, $ExpectedBuildContext, $BaselineApplicationDirectory, $ExpectedBaselineBuildContext,
@@ -199,13 +209,17 @@ $plan = @{
         @{ id = 'runtime-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $baseline })
 }
 
-function Invoke-Case([string]$Name, [string]$ExpectedError) {
+function Invoke-Case([string]$Name, [string]$ExpectedError, [switch]$UseDefaults) {
     $env:WHMS_SELECTED_FIXTURE_MODE = $Name
     $caseReport = Join-Path $report $Name
-    $cache = Join-Path $report "$Name-cache"
+    $cache = if ($UseDefaults) { Join-Path $defaultRoot 'cache' } else { Join-Path $report "$Name-cache" }
     $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $planPath
     $errorSeen = $null
-    try { & (Join-Path $repository $driverPath) -Plan $planPath -ReportDirectory $caseReport -CacheRoot $cache -ScratchRoot $scratchRoot }
+    try {
+        $arguments = @{ Plan = $planPath; ReportDirectory = $caseReport }
+        if (!$UseDefaults) { $arguments.CacheRoot = $cache; $arguments.ScratchRoot = $scratchRoot }
+        & (Join-Path $repository $driverPath) @arguments
+    }
     catch { $errorSeen = $_.Exception.Message }
     if ($ExpectedError) { Assert-Test ($errorSeen -like "*$ExpectedError*") "$Name returned: $errorSeen" }
     else { Assert-Test (!$errorSeen) "$Name returned: $errorSeen" }
@@ -213,18 +227,22 @@ function Invoke-Case([string]$Name, [string]$ExpectedError) {
     @{ directory = $caseReport; cache = $cache }
 }
 
-function Invoke-FullFixture([string]$Name, [bool]$ExpectFailure) {
+function Invoke-FullFixture([string]$Name, [bool]$ExpectFailure, [switch]$UseDefaults) {
     $env:WHMS_SELECTED_FIXTURE_MODE = $Name
     $caseReport = Join-Path $report $Name
-    $cache = Join-Path $report "$Name-cache"
+    $cache = if ($UseDefaults) { Join-Path $defaultRoot 'cache' } else { Join-Path $report "$Name-cache" }
+    $previousCalls = if (Test-Path -LiteralPath (Join-Path $cache 'calls.log')) { @(Get-Content -LiteralPath (Join-Path $cache 'calls.log')).Count } else { 0 }
     $errorSeen = $null
-    try { & "$repository/tests/qualification/Invoke-Whms05R.ps1" -Increment WHMS-06A -ReportDirectory $caseReport `
-        -BuildsDirectory $cache -ScratchRoot $scratchRoot }
+    try {
+        $arguments = @{ Increment = 'WHMS-06A'; ReportDirectory = $caseReport }
+        if (!$UseDefaults) { $arguments.BuildsDirectory = $cache; $arguments.ScratchRoot = $scratchRoot }
+        & "$repository/tests/qualification/Invoke-Whms05R.ps1" @arguments
+    }
     catch { $errorSeen = $_.Exception.Message }
     Assert-Test ($ExpectFailure -eq [bool]$errorSeen) "$Name returned: $errorSeen"
     Assert-Test ($env:TEMP -ceq $callerTemp -and $env:TMP -ceq $callerTemp) 'Full qualification leaked TEMP/TMP.'
     $raw = Get-Content -LiteralPath (Join-Path $caseReport 'qualification.json') -Raw | ConvertFrom-Json -AsHashtable
-    $sources = @(Get-Content -LiteralPath (Join-Path $cache 'calls.log'))
+    $sources = @(Get-Content -LiteralPath (Join-Path $cache 'calls.log') | Select-Object -Skip $previousCalls)
     Assert-Test ($sources.Count -eq 15 -and @($sources | Sort-Object -Unique).Count -eq 15 -and $sources[0] -ceq $head -and
         '05896fed439755dc45aa844f7d13783eb97f2d9d' -cin $sources) 'The full runner omitted the candidate, an inventory baseline, or the warehouse SQL baseline.'
     if ($Name -ceq 'full-warehouse-failure') {
@@ -245,9 +263,60 @@ function Invoke-FullFixture([string]$Name, [bool]$ExpectFailure) {
 $originalTemp = $env:TEMP
 $originalTmp = $env:TMP
 $originalMode = $env:WHMS_SELECTED_FIXTURE_MODE
+$originalProjectRoot = $env:WHMS_QUALIFICATION_ROOT
 $callerTemp = Join-Path $report ('unrelated-caller-temp-' + ('x' * 32))
 $env:TEMP = $env:TMP = $callerTemp
+$env:WHMS_QUALIFICATION_ROOT = $defaultRoot
 try {
+    $pairPlanJson = $plan | ConvertTo-Json -Depth 20
+    $plan.suites[0].id = 'selected-runtime-candidate'
+    $plan.suites[0].artifactIds = @('candidate')
+    $plan.evidence[0].id = 'candidate-runtime'
+    $plan.evidence[0].suiteId = 'selected-runtime-candidate'
+    $plan.evidence[0].receiptPath = 'candidate-runtime.json'
+    $plan.suites[0].evidenceIds = @('candidate-runtime')
+    $plan.artifacts = @($plan.artifacts | Where-Object id -CEQ 'candidate')
+
+    $single = Invoke-Case 'candidate-success' ''
+    $summary = Get-Content -LiteralPath "$($single.directory)/requalification.json" -Raw | ConvertFrom-Json
+    $normalized = Get-Content -LiteralPath "$($single.directory)/candidate-runtime.json" -Raw | ConvertFrom-Json
+    $actualSources = @(Get-Content -LiteralPath "$($single.cache)/calls.log")
+    Assert-Test ($summary.localStatus -ceq 'PASS' -and $summary.executionSummary.passed -eq 1) 'Candidate-only did not pass its one evidence obligation.'
+    Assert-Test ($actualSources.Count -eq 1 -and $actualSources[0] -ceq $head) 'Candidate-only prepared an unselected source.'
+    Assert-Test ($normalized.counts.passed -eq 37 -and $normalized.execution.artifacts.PSObject.Properties.Name.Count -eq 1) 'Candidate-only proof did not contain exactly its 37 synthetic runtime assertions.'
+    Assert-Test (!(Test-Path -LiteralPath (Join-Path $scratchRoot 'owned'))) 'Candidate-only scratch was retained.'
+
+    foreach ($failureCase in 'candidate-missing-raw', 'candidate-failed-assertion', 'candidate-wrong-manifest', 'candidate-wrong-source') {
+        $failedSingle = Invoke-Case $failureCase 'failed or unverified'
+        $failedSummary = Get-Content -LiteralPath "$($failedSingle.directory)/requalification.json" -Raw | ConvertFrom-Json
+        Assert-Test ($failedSummary.localStatus -cne 'PASS') "Candidate-only accepted invalid proof in $failureCase."
+    }
+
+    $plan.artifacts += @{ id = 'runtime-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $baseline }
+    $extra = Invoke-Case 'candidate-extra-baseline' 'Unexpected artifact'
+    Assert-Test (!(Test-Path -LiteralPath $extra.cache)) 'An unselected baseline started preparation.'
+    $plan.artifacts = @($plan.artifacts | Where-Object id -CEQ 'candidate')
+
+    $plan | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $planPath
+    $env:WHMS_QUALIFICATION_ROOT = 'invalid-relative-default'
+    $validationReport = Join-Path $report 'candidate-validate-only'
+    & (Join-Path $repository $driverPath) -Plan $planPath -ReportDirectory $validationReport -ValidateOnly
+    Assert-Test (!(Test-Path -LiteralPath $defaultRoot)) 'ValidateOnly created preparation roots.'
+    $env:WHMS_QUALIFICATION_ROOT = $defaultRoot
+    $defaultSingle = Invoke-Case 'candidate-defaults' '' -UseDefaults
+    $run = Get-Content -LiteralPath "$($defaultSingle.directory)/selected-run.json" -Raw | ConvertFrom-Json
+    Assert-Test ($run.storageRoots.cache -ceq (Join-Path $defaultRoot 'cache') -and $run.storageRoots.scratch -ceq (Join-Path $defaultRoot 'scratch')) 'Selected execution ignored the shared defaults.'
+    Assert-Test (!(Test-Path -LiteralPath (Join-Path $defaultRoot 'scratch/owned'))) 'Default scratch was not cleaned.'
+
+    $plan.suites += @{ id = 'selected-masterdata-browser'; evidenceIds = @('browser'); arguments = @{}; artifactIds = @('candidate', 'warehouse-sql-baseline') }
+    $plan.evidence += @{ id = 'browser'; disposition = 'EXECUTE'; gateIds = @('DEV02-B01'); suiteId = 'selected-masterdata-browser'; receiptPath = 'browser.json'; rationale = 'Candidate-only sharing with browser.' }
+    $plan.artifacts += @{ id = 'warehouse-sql-baseline'; role = 'baseline'; configuration = 'Release'; sourceSha = $warehouseBaseline }
+    $sharedSingle = Invoke-Case 'candidate-and-browser' ''
+    $actualSources = @(Get-Content -LiteralPath "$($sharedSingle.cache)/calls.log")
+    $summary = Get-Content -LiteralPath "$($sharedSingle.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.executionSummary.passed -eq 2 -and $actualSources.Count -eq 2 -and $head -cin $actualSources -and $warehouseBaseline -cin $actualSources -and $baseline -cnotin $actualSources) 'Candidate-only and browser did not share exactly the candidate plus warehouse baseline.'
+    $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
+
     $first = Invoke-Case 'success' ''
     $summary = Get-Content -LiteralPath "$($first.directory)/requalification.json" -Raw | ConvertFrom-Json
     Assert-Test ($summary.localStatus -ceq 'PASS' -and $summary.executionSummary.passed -eq 1) 'The selected run did not report its one passing group.'
@@ -277,6 +346,10 @@ try {
     Assert-Test ($summary.executionSummary.passed -eq 2 -and $actualSources.Count -eq 3 -and $warehouseBaseline -cin $actualSources) `
         'Two selected suites did not share a single candidate or include the declared warehouse SQL baseline.'
 
+    Invoke-FullFixture 'full-defaults' $false -UseDefaults
+    $defaultFull = Get-Content -LiteralPath (Join-Path $report 'full-defaults/qualification.json') -Raw | ConvertFrom-Json
+    Assert-Test ($defaultFull.storageRoots.cache -ceq $run.storageRoots.cache -and $defaultFull.storageRoots.scratch -ceq $run.storageRoots.scratch) 'Full and selected runners did not use the same shared roots.'
+    Assert-Test (!(Test-Path -LiteralPath (Join-Path $report 'full-defaults.build-cache'))) 'Full execution created a report-specific cache.'
     Invoke-FullFixture 'full-success' $false
     Invoke-FullFixture 'full-failure' $true
     Invoke-FullFixture 'full-warehouse-failure' $true
@@ -294,4 +367,5 @@ try {
     $env:TEMP = $originalTemp
     $env:TMP = $originalTmp
     $env:WHMS_SELECTED_FIXTURE_MODE = $originalMode
+    $env:WHMS_QUALIFICATION_ROOT = $originalProjectRoot
 }
