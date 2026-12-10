@@ -1,0 +1,159 @@
+<Project>
+  <PropertyGroup>
+    <_WhmsBuildScript>$(MSBuildThisFileDirectory)IncrementalBuild.mjs</_WhmsBuildScript>
+  </PropertyGroup>
+
+  <!-- Imports, ServerTypes and wwwroot are shared by Debug and Release. -->
+  <UsingTask TaskName="LockWhmsGeneratedOutputs" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <LockPath ParameterType="System.String" Required="true" />
+      <ProjectPath ParameterType="System.String" Required="true" />
+      <ImportedFiles ParameterType="System.String[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="Microsoft.Build.Evaluation" />
+      <Reference Include="$(MSBuildToolsPath)/Microsoft.Build.dll" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var engine = (Microsoft.Build.Framework.IBuildEngine4)BuildEngine;
+        var lifetime = Microsoft.Build.Framework.RegisteredTaskObjectLifetime.Build;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(LockPath));
+            var handle = new FileStream(LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            engine.RegisterTaskObject(LockPath, handle, lifetime, allowEarlyCollection: false);
+        }
+        catch (IOException ex)
+        {
+            Log.LogError("Unable to lock MyWHMS generated outputs for this build. {0}", ex.Message);
+        }
+
+        // MSBuildAllProjects omits transitive imports from several SDK targets.
+        var globals = ((Microsoft.Build.Framework.IBuildEngine6)BuildEngine).GetGlobalProperties();
+        using (var projects = new ProjectCollection())
+        {
+            var project = projects.LoadProject(ProjectPath, globals.ToDictionary(item => item.Key, item => item.Value), null);
+            ImportedFiles = project.Imports.Select(import => import.ImportedProject.FullPath).Distinct().ToArray();
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="_WhmsBuildState" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WhmsBuildStateDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'whms-build'))</_WhmsBuildStateDir>
+    </PropertyGroup>
+    <LockWhmsGeneratedOutputs LockPath="$(MSBuildProjectDirectory)/obj/whms-generated.lock" ProjectPath="$(MSBuildProjectFullPath)">
+      <Output TaskParameter="ImportedFiles" ItemName="_WhmsImportedFile" />
+    </LockWhmsGeneratedOutputs>
+    <MakeDir Directories="$(_WhmsBuildStateDir)" />
+    <Delete Files="$(_WhmsBuildStateDir)complete.json" />
+  </Target>
+
+  <Target Name="NpmInstall" DependsOnTargets="_WhmsBuildState;RestoreNodeTypes">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs&quot;" EnvironmentVariables="RestoreLockedMode=true" />
+  </Target>
+
+  <Target Name="_WhmsBuildInputs" DependsOnTargets="_WhmsBuildState;SetSergenTransformArgs">
+    <ItemGroup>
+      <_WhmsSharedInput Include="$(MSBuildProjectFullPath);@(_WhmsImportedFile);$(ProjectAssetsFile);packages.lock.json" />
+      <_WhmsSharedInput Include="../../global.json;../../NuGet.Config;../../.node-version;.config/dotnet-tools.json;sergen.json;tsconfig.json;package.json;package-lock.json;.npmrc" />
+      <_WhmsSharedInput Include="$(MSBuildThisFileDirectory)IncrementalBuild.*;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs;$(MSBuildThisFileDirectory)Test-TypeScript.ps1" />
+      <_WhmsSharedInput Include="node_modules/.whms-locked-npm.json" />
+      <_WhmsBuildSetting Include="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=$(RuntimeIdentifier);RuntimeFrameworkVersion=$(RuntimeFrameworkVersion);NETCoreSdkVersion=$(NETCoreSdkVersion);MSBuildToolsPath=$(MSBuildToolsPath);SkipTSBuild=$(SkipTSBuild)" />
+      <_WhmsBuildSetting Include="DotNetSergen=$(DotNetSergen);SergenTransformArgs=$(SergenTransformArgs);ProjectAssetsFile=$(ProjectAssetsFile)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WhmsBuildStateDir)settings.txt" Lines="@(_WhmsBuildSetting)" Overwrite="true" />
+    <WriteLinesToFile File="$(_WhmsBuildStateDir)shared.txt" Lines="@(_WhmsSharedInput->'%(FullPath)')" Overwrite="true" />
+  </Target>
+
+  <Target Name="_WhmsGeneratorInputs" DependsOnTargets="_WhmsBuildInputs">
+    <ItemGroup>
+      <_WhmsInstalledSergen Include="$(NuGetPackageRoot)sergen/*/tools/**/sergen.dll" />
+    </ItemGroup>
+    <Exec Command="dotnet tool restore" Condition="'@(_WhmsInstalledSergen)' == '' And '$(DotNetSergen)' == 'dotnet sergen'" />
+    <ItemGroup>
+      <_WhmsGeneratorInput Include="**/*.cshtml;**/*.ts;**/*.tsx;**/*.mts;**/*.json" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);Imports/**;Modules/ServerTypes/**;wwwroot/**;node_modules/**;App_Data/**;**/appsettings*.machine.json" />
+      <_WhmsGeneratorInput Include="node_modules/.dotnet/**/*;node_modules/@serenity-is/tsbuild/dist/**/*" />
+      <_WhmsGeneratorInput Include="$(NuGetPackageRoot)sergen/*/tools/**/*" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WhmsBuildStateDir)generator.txt" Lines="@(_WhmsGeneratorInput->'%(FullPath)')" Overwrite="true" />
+  </Target>
+
+  <Target Name="_WhmsPrepareFrontend" DependsOnTargets="NpmInstall" Condition="'$(SkipTSBuild)' != 'true'" />
+
+  <Target Name="TransformMvcClientTypes" AfterTargets="ResolveProjectReferences" DependsOnTargets="_WhmsPrepareFrontend;_WhmsGeneratorInputs"
+          Condition="'$(BuildingProject)' != 'false' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WhmsExcludedImports Include="Imports/**/*.cs" Exclude="@(Compile)" />
+      <_WhmsRemovedImports Include="Imports/**/*.cs" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WhmsMvcAction>check</_WhmsMvcAction>
+      <_WhmsMvcAction Condition="'$(DotNetSergen)' != 'dotnet sergen'">force</_WhmsMvcAction>
+      <_WhmsMvcArguments>mvct &quot;$(_WhmsBuildStateDir).&quot; &quot;$(_WhmsBuildStateDir)settings.txt&quot; &quot;$(_WhmsBuildStateDir)shared.txt&quot; &quot;$(_WhmsBuildStateDir)generator.txt&quot;</_WhmsMvcArguments>
+    </PropertyGroup>
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; $(_WhmsMvcAction) $(_WhmsMvcArguments)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WhmsMvcDisposition" />
+    </Exec>
+    <Exec Command="dotnet tool restore" Condition="'$(_WhmsMvcDisposition)' == 'execute' And '$(DotNetSergen)' == 'dotnet sergen'" />
+    <Exec Command="$(DotNetSergen) mvct $(SergenTransformArgs)" Condition="'$(_WhmsMvcDisposition)' == 'execute'" />
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; save $(_WhmsMvcArguments)" Condition="'$(_WhmsMvcDisposition)' == 'execute'" />
+    <Message Text="mvct: executed" Importance="high" Condition="'$(_WhmsMvcDisposition)' == 'execute'" />
+    <Message Text="mvct: reused" Importance="high" Condition="'$(_WhmsMvcDisposition)' == 'reuse'" />
+    <ItemGroup>
+      <_WhmsRemovedImports Remove="Imports/**/*.cs" />
+      <Compile Remove="@(_WhmsRemovedImports)" />
+      <Compile Include="Imports/**/*.cs" Exclude="@(Compile);@(_WhmsExcludedImports)" />
+    </ItemGroup>
+  </Target>
+
+
+  <Target Name="TransformServerTypings" AfterTargets="AfterBuild" DependsOnTargets="_WhmsGeneratorInputs"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WhmsServerInput Include="$(TargetPath);$(TargetDir)*.dll;$(TargetDir)$(AssemblyName).deps.json" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WhmsBuildStateDir)server.txt" Lines="@(_WhmsServerInput->'%(FullPath)')" Overwrite="true" />
+    <PropertyGroup>
+      <_WhmsServerAction>check</_WhmsServerAction>
+      <_WhmsServerAction Condition="'$(DotNetSergen)' != 'dotnet sergen'">force</_WhmsServerAction>
+      <_WhmsServerArguments>servertypings &quot;$(_WhmsBuildStateDir).&quot; &quot;$(_WhmsBuildStateDir)settings.txt&quot; &quot;$(_WhmsBuildStateDir)shared.txt&quot; &quot;$(_WhmsBuildStateDir)generator.txt&quot; &quot;$(_WhmsBuildStateDir)server.txt&quot;</_WhmsServerArguments>
+    </PropertyGroup>
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; $(_WhmsServerAction) $(_WhmsServerArguments)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WhmsServerDisposition" />
+    </Exec>
+    <Exec Command="$(DotNetSergen) servertypings $(SergenTransformArgs)" Condition="'$(_WhmsServerDisposition)' == 'execute'" />
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; save $(_WhmsServerArguments)" Condition="'$(_WhmsServerDisposition)' == 'execute'" />
+    <Message Text="servertypings: executed" Importance="high" Condition="'$(_WhmsServerDisposition)' == 'execute'" />
+    <Message Text="servertypings: reused" Importance="high" Condition="'$(_WhmsServerDisposition)' == 'reuse'" />
+  </Target>
+
+  <!-- Collect actual TS inputs only after the server generator has added and deleted files. -->
+  <Target Name="TransformRunTSBuild" AfterTargets="AfterBuild" DependsOnTargets="NpmInstall;TransformServerTypings;CollectTSBuildInputs"
+          Condition="'$(SkipTSBuild)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WhmsBundleInput Include="@(TSBuildInput);wwwroot/**/*" Exclude="wwwroot/esm/**;wwwroot/npm/**" />
+      <_WhmsBundleInput Remove="**/appsettings*.machine.json" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WhmsBuildStateDir)bundle.txt" Lines="@(_WhmsBundleInput->'%(FullPath)')" Overwrite="true" />
+    <PropertyGroup>
+      <_WhmsBundleArguments>bundle &quot;$(_WhmsBuildStateDir).&quot; &quot;$(_WhmsBuildStateDir)settings.txt&quot; &quot;$(_WhmsBuildStateDir)shared.txt&quot; &quot;$(_WhmsBuildStateDir)bundle.txt&quot;</_WhmsBundleArguments>
+    </PropertyGroup>
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; check $(_WhmsBundleArguments)" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WhmsBundleDisposition" />
+    </Exec>
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)Test-TypeScript.ps1&quot; -ProjectPath &quot;$(MSBuildProjectFullPath)&quot; -AssetsFile &quot;$(ProjectAssetsFile)&quot;" Condition="'$(_WhmsBundleDisposition)' == 'execute'" />
+    <RemoveDir Directories="wwwroot/npm" Condition="'$(_WhmsBundleDisposition)' == 'execute'" />
+    <Exec Command="node ./tsbuild.js" Condition="'$(_WhmsBundleDisposition)' == 'execute'" />
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; save $(_WhmsBundleArguments)" Condition="'$(_WhmsBundleDisposition)' == 'execute'" />
+    <Message Text="bundle: executed" Importance="high" Condition="'$(_WhmsBundleDisposition)' == 'execute'" />
+    <Message Text="bundle: reused" Importance="high" Condition="'$(_WhmsBundleDisposition)' == 'reuse'" />
+    <Exec Command="node &quot;$(_WhmsBuildScript)&quot; complete build &quot;$(_WhmsBuildStateDir).&quot;" />
+  </Target>
+
+  <Target Name="_WhmsCleanBuildState" BeforeTargets="CoreClean">
+    <RemoveDir Directories="$(IntermediateOutputPath)whms-build" />
+  </Target>
+</Project>

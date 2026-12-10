@@ -1,10 +1,12 @@
 param(
     [Parameter(Mandatory)][string]$ProjectPath,
+    [string]$AssetsFile,
     [switch]$ListFiles
 )
 $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent (Resolve-Path -LiteralPath $ProjectPath).Path
-$assets = Get-Content -Raw -LiteralPath (Join-Path $app 'obj/project.assets.json') | ConvertFrom-Json
+if (!$AssetsFile) { $AssetsFile = Join-Path $app 'obj/project.assets.json' }
+$assets = Get-Content -Raw -LiteralPath $AssetsFile | ConvertFrom-Json
 $package = $assets.libraries.PSObject.Properties |
     Where-Object Name -like 'Microsoft.TypeScript.MSBuild/*' | Select-Object -First 1
 if (-not $package) { throw 'The pinned TypeScript MSBuild package is missing. Restore the project first.' }

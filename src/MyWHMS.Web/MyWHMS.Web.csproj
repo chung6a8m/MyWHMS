@@ -7,7 +7,6 @@
     <RootNamespace>MyWHMS</RootNamespace>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
     <TypeScriptNoEmitOnError>false</TypeScriptNoEmitOnError>
-    <GenerateComputedBuildStaticWebAssetsDependsOn>RunTSBuild;$(GenerateComputedBuildStaticWebAssetsDependsOn)</GenerateComputedBuildStaticWebAssetsDependsOn>
     <CompressionExcludePatterns>$(CompressionExcludePatterns);**\*.map;**\*.txt</CompressionExcludePatterns>
     <Nullable>annotations</Nullable>
     <!-- Serenity packages / features use Serenity static assets, set to true if another package needs static web assets -->
@@ -45,45 +44,7 @@
     <PackageReference Include="Serenity.Extensions" Version="10.12.1.0" />
   </ItemGroup>
   <ItemGroup></ItemGroup>
-  <Target Name="NpmInstall" Condition="'$(Configuration)' == 'Release' Or !Exists('node_modules\@serenity-is\tsbuild\package.json')">
-    <Message Text="Restoring locked npm packages for $(ProjectName)..." Importance="high" />
-    <Exec Command="npm ci --engine-strict --registry=https://registry.npmjs.org/" EnvironmentVariables="RestoreLockedMode=true" />
-  </Target>
-  <Target Name="RunTSBuild" DependsOnTargets="RestoreNodeTypes;NpmInstall;CollectTSBuildInputs" BeforeTargets="ResolveProjectStaticWebAssets" AfterTargets="ResolveProjectReferences" Condition="'$(SkipTSBuild)' != 'true'" Inputs="@(TSBuildInput);$(TSBuildInputsFile)" Outputs="$(TSBuildStampFile)">
-    <Message Text="Executing TypeScript compiler for $(ProjectName)..." Importance="high" />
-    <ItemGroup>
-      <CleanedEsmFiles Include="wwwroot\esm\**" />
-    </ItemGroup>
-    <Exec Command="node ./tsbuild.js" />
-    <Touch Files="$(TSBuildStampFile)" AlwaysCreate="true" />
-    <ItemGroup>
-      <CleanedEsmFiles Remove="wwwroot\esm\**" />
-      <Content Remove="@(CleanedEsmFiles)" />
-      <Content Include="wwwroot\esm\**\*.js;wwwroot\esm\**\*.css;wwwroot\esm\**\*.map" Exclude="@(Content)" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    </ItemGroup>
-  </Target>
-  <Target Name="TransformMvcClientTypes" DependsOnTargets="SetSergenTransformArgs" AfterTargets="ResolveProjectReferences" Condition="'$(BuildingProject)' != 'false' And '$(DesignTimeBuild)' != 'true' ">
-    <ItemGroup>
-      <ExcludedImportsFiles Include="Imports\**\*.cs" Exclude="@(Compile)" />
-      <CleanedImportsFiles Include="Imports\**\*.cs" />
-    </ItemGroup>
-    <Exec Command="dotnet tool restore" Condition="'$(DotNetSergen)' == 'dotnet sergen'" />
-    <Exec Command="$(DotNetSergen) mvct $(SergenTransformArgs)" />
-    <ItemGroup>
-      <CleanedImportsFiles Remove="Imports\**\*.cs" />
-      <Compile Remove="@(CleanedImportsFiles)" />
-      <Compile Include="Imports\**\*.cs" Exclude="@(Compile);@(ExcludedImportsFiles)" />
-    </ItemGroup>
-  </Target>
-  <Target Name="TransformServerTypings" AfterTargets="AfterBuild" DependsOnTargets="SetSergenTransformArgs">
-    <Exec Command="$(DotNetSergen) servertypings $(SergenTransformArgs)" />
-  </Target>
-  <!-- Bundle the generated types even when a new file was absent from the pre-build input list. -->
-  <Target Name="TransformRunTSBuild" AfterTargets="AfterBuild" DependsOnTargets="RestoreNodeTypes;NpmInstall;TransformServerTypings;CollectTSBuildInputs" Condition="'$(SkipTSBuild)' != 'true'">
-    <Message Text="Executing TypeScript compiler for $(ProjectName)..." Importance="high" />
-    <Exec Command="node ./tsbuild.js" />
-    <Touch Files="$(TSBuildStampFile)" AlwaysCreate="true" />
-  </Target>
+  <Import Project="../../scripts/build/IncrementalBuild.targets" />
   <ProjectExtensions>
     <VisualStudio>
       <UserProperties NpmRestoreOnProjectOpen="True" />
