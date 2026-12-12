@@ -43,6 +43,7 @@ Write-FixtureFile 'tests/qualification/fixtures/CurrentBusinessReceipt.ps1' (Get
 Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
 Write-FixtureFile 'scripts/build/RequalificationPlan.ps1' (Get-Content -LiteralPath "$root/scripts/build/RequalificationPlan.ps1" -Raw)
 Write-FixtureFile 'scripts/build/BuildProfiles.ps1' (Get-Content -LiteralPath "$root/scripts/build/BuildProfiles.ps1" -Raw)
+Write-FixtureFile 'src/MyWHMS.Web/packages.lock.json' '{}'
 Write-FixtureFile 'src/MyWHMS.Web/packages.laptop-win-x64.lock.json' '{}'
 Write-FixtureFile 'scripts/build/QualificationPaths.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationPaths.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationMetrics.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationMetrics.ps1" -Raw)
@@ -406,6 +407,7 @@ try {
     $sources = @(Get-Content -LiteralPath "$($bothCurrent.cache)/calls.log")
     $summary = Get-Content -LiteralPath "$($bothCurrent.directory)/requalification.json" -Raw | ConvertFrom-Json
     Assert-Test ($summary.executionSummary.passed -eq 2 -and $sources.Count -eq 1) 'Both current suites did not share exactly one preparation.'
+    $plan.increment = 'WHMS-DEV-03C'
     $plan.schemaVersion = 2
     $plan.artifacts[0].buildProfile = 'LaptopWinX64'
     $plan.suites += @{ id = 'selected-runtime-candidate'; evidenceIds = @('runtime'); arguments = @{}; artifactIds = @('candidate') }
@@ -419,6 +421,13 @@ try {
     $wrongLock = Invoke-Case 'current-laptop-wrong-lock' 'failed or unverified'
     $summary = Get-Content -LiteralPath "$($wrongLock.directory)/requalification.json" -Raw | ConvertFrom-Json
     Assert-Test ($summary.localStatus -cne 'PASS' -and ($summary.unmetRequirements.reason -match 'committed profile lock')) 'Receipt accepted a foreign locked graph.'
+    $plan.artifacts[0].buildProfile = 'Default'
+    $defaultC06 = Invoke-Case 'c06-default-candidate' 'DEV03-C06 requires LaptopWinX64 on the selected candidate artifact.'
+    Assert-Test (!(Test-Path -LiteralPath $defaultC06.cache)) 'A Default C06 candidate started preparation.'
+    $plan.schemaVersion = 1
+    $plan.artifacts[0].Remove('buildProfile')
+    $legacyC06 = Invoke-Case 'c06-v1-plan' 'DEV03-C06 requires a v2 plan.'
+    Assert-Test (!(Test-Path -LiteralPath $legacyC06.cache)) 'A v1 C06 plan started preparation.'
     $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
     $plan.suites[0].id = 'selected-runtime-candidate'
     $plan.suites[0].artifactIds = @('candidate')

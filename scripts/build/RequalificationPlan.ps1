@@ -178,6 +178,12 @@ function Get-RequalificationOriginalInputs($Item, [hashtable]$Registry, [string]
     return $inputs
 }
 
+function Get-RequalificationC06CandidateId([string[]]$ArtifactIds, [hashtable]$Artifacts) {
+    $candidates = @($ArtifactIds | Where-Object { $Artifacts[$_].role -ceq 'candidate' })
+    if ($candidates.Count -ne 1) { throw 'DEV03-C06 requires exactly one candidate artifact for its evidence suite.' }
+    $candidates[0]
+}
+
 function Assert-RequalificationPlan {
     param([hashtable]$Plan, [string]$Repository, [string]$RegistryPath, [string]$EvidenceRoot = $Repository,
         [string]$ExecutionEvidenceRoot = $EvidenceRoot)
@@ -273,6 +279,9 @@ function Assert-RequalificationPlan {
             throw "Unsupported disposition '$($item.disposition)' for '$($item.id)'."
         }
         if ($item.disposition -cin 'EXECUTE', 'REUSE_EVIDENCE') {
+            if ('DEV03-C06' -in $item.gateIds -and $Plan.schemaVersion -ne 2) {
+                throw 'DEV03-C06 requires a v2 plan.'
+            }
             $receiptRoot = if ($item.disposition -ceq 'EXECUTE') { $ExecutionEvidenceRoot } else { $EvidenceRoot }
             if (!$receiptPaths.Add((Get-RequalificationEvidencePath $receiptRoot $item.receiptPath))) { throw 'Duplicate evidence receipt path.' }
         }
@@ -281,6 +290,12 @@ function Assert-RequalificationPlan {
             if ($item.id -cnotin $suites[$item.suiteId].evidenceIds) { throw "No selected execution suite for '$($item.id)'." }
             if (@('status', 'result', 'receiptSha256', 'testedSha') | Where-Object { $item.Contains($_) }) {
                 throw "The plan claims an existing result for candidate execution '$($item.id)'."
+            }
+            if ('DEV03-C06' -in $item.gateIds) {
+                $candidateId = Get-RequalificationC06CandidateId $suites[$item.suiteId].artifactIds $artifacts
+                if ($artifacts[$candidateId].buildProfile -cne 'LaptopWinX64') {
+                    throw 'DEV03-C06 requires LaptopWinX64 on the selected candidate artifact.'
+                }
             }
         }
         if ($item.disposition -ceq 'REUSE_EVIDENCE') {
@@ -391,7 +406,14 @@ function Assert-RequalificationPlan {
                 $profiles[$id] = (Get-WhmsBuildProfile $name).name
             }
             Assert-RequalificationExecutionProfiles $original.execution $original.schemaVersion $profiles
-            if ($Plan.increment -ceq 'WHMS-DEV-03C' -and $item.gateIds -cmatch '^DEV03-C0[1-9]$' -and
+            $manifestIds = @($registry.suites[$item.suiteId].publishManifestIds ?? @())
+            if ('DEV03-C06' -in $item.gateIds) {
+                $candidateId = Get-RequalificationC06CandidateId $inputs.artifacts.Keys $registry.artifacts
+                if ($original.schemaVersion -ne 2 -or $profiles[$candidateId] -cne 'LaptopWinX64') {
+                    throw 'DEV03-C06 requires v2 evidence with LaptopWinX64 on the original candidate artifact.'
+                }
+                if ($candidateId -cnotin $manifestIds) { $manifestIds += $candidateId }
+            } elseif ($Plan.increment -ceq 'WHMS-DEV-03C' -and $item.gateIds -cmatch '^DEV03-C0[1-9]$' -and
                 'LaptopWinX64' -cnotin $profiles.Values) {
                 throw 'Legacy Default evidence cannot satisfy DEV-03C profile obligations.'
             }
@@ -401,7 +423,6 @@ function Assert-RequalificationPlan {
             } else { $EvidenceRoot }
             $verified = Assert-RequalificationExecution $original.execution $inputs.arguments $inputs.artifacts $originalRoot $item.rawEvidenceCoverage
             $reference.rawEvidenceRehashed = $true
-            $manifestIds = $registry.suites[$item.suiteId].publishManifestIds
             $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot $profiles $original.schemaVersion $Repository)
             $comparison = $registry.suites[$item.suiteId].comparisonWorkload
             $reference.observationAssessments = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $original $comparison $verified.logs $reference.publishManifests $EvidenceRoot)
