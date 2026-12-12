@@ -41,7 +41,7 @@ function Assert-AcceptanceRejected([string]$Name, [string]$Expected, $Context = 
 
 $null = New-Item -ItemType Directory -Path $scratch
 try {
-    $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/QualificationProvenance.ps1', 'scripts/build/ToolchainPins.ps1',
+    $inputs = @('scripts/build/Invoke-BuildSmoke.ps1', 'scripts/build/BuildProfiles.ps1', 'scripts/build/QualificationProvenance.ps1', 'scripts/build/ToolchainPins.ps1',
         'scripts/build/AcceptancePublish.ps1', 'scripts/build/CurrentBusinessContract.ps1', 'scripts/build/QualificationCache.ps1', 'scripts/build/QualificationBuildIdentity.ps1',
         'scripts/build/QualificationStorage.ps1', 'scripts/build/QualificationMetrics.ps1', 'global.json', 'src/MyWHMS.Web/MyWHMS.Web.csproj',
         'tests/masterdata/Invoke-MasterDataAcceptance.ps1', 'tests/inventory-core/Invoke-InventoryAcceptance.ps1',
