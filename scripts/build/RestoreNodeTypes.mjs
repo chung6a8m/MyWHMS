@@ -13,6 +13,7 @@ if (invocation) {
         `-p:RuntimeIdentifier=${rid ?? ""}`, `-p:${selfContainedSetting}`,
         `-p:MSBuildProjectExtensionsPath=${dirname(resolve(assetsFile))}/`,
         `-p:ProjectAssetsFile=${resolve(assetsFile)}`, `-p:NuGetLockFilePath=${resolve(lockFile)}`];
+    console.log("RestoreNodeTypes locked projection:", JSON.stringify(["dotnet", ...args]));
 }
 
 const environment = { ...process.env };

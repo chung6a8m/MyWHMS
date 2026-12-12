@@ -119,6 +119,7 @@ function Assert-QualificationPublishProfile([System.Collections.IDictionary]$Bui
     }
     if ($profile.targetRuntimeIdentifier -and (
         $observed.restoredAssetsSha256 -cne $observed.finalAssetsSha256 -or
+        $observed.projectAssetsFile -ine (Join-Path $observed.restoreStateDirectory 'project.assets.json') -or
         $observed.outputPath -notmatch '[\\/]win-x64[\\/]?$' -or
         $observed.intermediateOutputPath -notmatch '[\\/]win-x64[\\/]?$' -or
         $observed.projectAssetsFile -notmatch '[\\/]whms-laptop-win-x64[\\/]project\.assets\.json$')) {

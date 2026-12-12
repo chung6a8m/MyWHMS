@@ -43,10 +43,12 @@ function Get-WhmsBuildProfileProperties([System.Collections.IDictionary]$Profile
     '-p:SelfContained=false'
     "-p:NuGetLockFilePath=$(Join-Path $SourceDirectory $Profile.lockFilePath)"
     '-p:BaseIntermediateOutputPath=obj/'
-    "-p:MSBuildProjectExtensionsPath=$(Join-Path $SourceDirectory 'src/MyWHMS.Web/obj/whms-laptop-win-x64')/"
+    $state = Join-Path $SourceDirectory 'src/MyWHMS.Web/obj/whms-laptop-win-x64'
+    "-p:MSBuildProjectExtensionsPath=$state/"
+    "-p:ProjectAssetsFile=$(Join-Path $state 'project.assets.json')"
 }
 
-function Read-WhmsProfileAssets([string]$AssetsFile, [string]$LockFile, [string]$Target) {
+function Read-WhmsProfileAssets([string]$AssetsFile, [string]$LockFile, [string]$Target, [string]$ExpectedProject) {
     if (!(Test-Path -LiteralPath $AssetsFile -PathType Leaf)) {
         throw "Missing assets for $Target. Run the matching locked restore first."
     }
@@ -58,9 +60,13 @@ function Read-WhmsProfileAssets([string]$AssetsFile, [string]$LockFile, [string]
         throw "The restored target graph and selected lock must contain $Target. Run the matching locked restore first."
     }
     $restore = $assets.project.restore
-    $restoreLock = $restore.restoreLockProperties.nuGetLockFilePath
+    $restoreLock = $restore.restoreLockProperties['nuGetLockFilePath']
     if (!$restoreLock) { $restoreLock = Join-Path (Split-Path -Parent $restore.projectPath) 'packages.lock.json' }
     $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    if (![IO.Path]::GetFullPath($AssetsFile).Equals([IO.Path]::GetFullPath((Join-Path $restore.outputPath 'project.assets.json')), $comparison) -or
+        ($ExpectedProject -and ![IO.Path]::GetFullPath($ExpectedProject).Equals([IO.Path]::GetFullPath($restore.projectPath), $comparison))) {
+        throw 'The assets file does not match its recorded restore directory or expected project.'
+    }
     if (![IO.Path]::GetFullPath($restoreLock).Equals([IO.Path]::GetFullPath($LockFile), $comparison) -or
         ($Target.Contains('/') -and !$restore.restoreLockProperties.restoreLockedMode) -or
         (!$Target.Contains('/') -and @($targets.Keys -like "$framework/*").Count)) {
@@ -92,7 +98,12 @@ function Read-WhmsPublishedTarget([string]$Directory, [System.Collections.IDicti
         throw "Output in '$Directory' lacks the observed $expect application target for $($Profile.name)."
     }
     $nativeAssets = @(foreach ($library in $deps.targets[$expect].Values) {
-        if ($library.native) { $library.native.Keys }
+        if ($library['native']) { $library['native'].Keys }
+        if ($library['runtimeTargets']) {
+            foreach ($asset in $library['runtimeTargets'].GetEnumerator()) {
+                if ($asset.Value.assetType -ceq 'native') { $asset.Key }
+            }
+        }
     })
     if ($Profile.targetRuntimeIdentifier) {
         foreach ($asset in $nativeAssets) {

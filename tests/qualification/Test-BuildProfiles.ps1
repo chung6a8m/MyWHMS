@@ -59,6 +59,10 @@ try {
             Assert-Rejected { Read-WhmsProfileAssets $defaultAssets $lock 'net10.0/win-x64' } 'locked restore|target graph' 'RID-less restore cannot satisfy laptop'
             Assert-Rejected { Read-WhmsProfileAssets $laptopAssets (Join-Path $repository $default.lockFilePath) 'net10.0/win-x64' } 'lock' 'Laptop restore cannot use the Default lock'
             Assert-Check ((Read-WhmsProfileAssets $laptopAssets $lock 'net10.0/win-x64').targets.Contains('net10.0/win-x64')) 'Actual isolated RID assets agree with selected lock'
+            $foreign = Join-Path $ReportDirectory 'project.assets.json'
+            Copy-Item -LiteralPath $laptopAssets -Destination $foreign
+            Assert-Rejected { Read-WhmsProfileAssets $foreign $lock 'net10.0/win-x64' } 'recorded restore directory' 'Actual graph copied to a foreign assets path fails'
+            Assert-Rejected { Read-WhmsProfileAssets $laptopAssets $lock 'net10.0/win-x64' (Join-Path $ReportDirectory 'wrong.csproj') } 'expected project' 'Graph cannot supply an unrelated project'
         }
         Cache {
             . (Join-Path $scripts 'QualificationBuildIdentity.ps1')

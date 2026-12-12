@@ -239,6 +239,11 @@ try {
         }
     }
     if ($isLaptop) {
+        foreach ($name in 'ProjectAssetsFile', 'MSBuildProjectExtensionsPath', 'NuGetLockFilePath') {
+            if ([Environment]::GetEnvironmentVariable($name)) {
+                throw "LaptopWinX64 rejects ambient $name. Remove it from this process before running the profile."
+            }
+        }
         $dotnetInfo = & $dotnet --info
         Assert-NativeSuccess $LASTEXITCODE 'Observe .NET host architecture'
         if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or
@@ -299,7 +304,13 @@ try {
     $build = [IO.Path]::GetFullPath($effective.OutputPath, $app)
     $intermediate = [IO.Path]::GetFullPath($effective.IntermediateOutputPath, $app)
     $assetsPath = [IO.Path]::GetFullPath($effective.ProjectAssetsFile, $app)
-    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target
+    $restoreState = [IO.Path]::GetFullPath($effective.MSBuildProjectExtensionsPath, $app)
+    if ($isLaptop -and (![IO.Path]::GetFullPath((Join-Path $app 'obj/whms-laptop-win-x64')).Equals(
+        [IO.Path]::TrimEndingDirectorySeparator($restoreState), [StringComparison]::OrdinalIgnoreCase) -or
+        $assetsPath -ine (Join-Path $restoreState 'project.assets.json'))) {
+        throw 'LaptopWinX64 did not evaluate the requested isolated restore directory and assets file.'
+    }
+    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target $project
     $restoreHash = (Get-FileHash -LiteralPath $assetsPath).Hash
     foreach ($fixture in $machineSettings.fixtures) {
         $path = [IO.Path]::GetFullPath((Join-Path $app $fixture.path))
@@ -352,7 +363,7 @@ try {
 
     $machineSettings.stage = 'publish'
     Start-BuildPhase 'publish'
-    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target
+    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target $project
     if (($isLaptop -and (Get-FileHash -LiteralPath $assetsPath).Hash -cne $restoreHash) -or
         (Get-FileHash -LiteralPath $selectedLock).Hash.ToLowerInvariant() -cne $selectedLockHash) {
         throw 'The selected locked restore changed during build or nested frontend activity.'
@@ -366,12 +377,19 @@ try {
         targetRuntimeIdentifier = $effective.RuntimeIdentifier; selfContained = $false
         lockFilePath = $profile.lockFilePath; lockSha256 = $selectedLockHash
         outputPath = $build; intermediateOutputPath = $intermediate; projectAssetsFile = $assetsPath
-        restoreStateDirectory = [IO.Path]::GetFullPath($effective.MSBuildProjectExtensionsPath, $app)
+        restoreStateDirectory = $restoreState
         restoredAssetsSha256 = $restoreHash; finalAssetsSha256 = (Get-FileHash -LiteralPath $assetsPath).Hash
         buildDepsTarget = $buildTarget.target; publishDepsTarget = $publishTarget.target
         publishNativeAssets = $publishTarget.nativeAssets
     }
     $profileObservation | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $report 'build-profile.json')
+    $resolvedPackages = @(foreach ($key in ($assets.targets[$target].Keys | Sort-Object -CaseSensitive)) {
+        if ($assets.libraries[$key].type -ceq 'package') {
+            [ordered]@{ package = $key; contentHash = $assets.libraries[$key].sha512 }
+        }
+    })
+    [ordered]@{ target = $target; assetsSha256 = $profileObservation.finalAssetsSha256; packages = $resolvedPackages } |
+        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'restored-packages.json')
     if ($buildContext) { $buildContext.observedProfile = $profileObservation }
     $publishInputs = Get-Content -LiteralPath (Join-Path $report 'publish.txt')
     $publishOutput = @(Get-ArtifactPaths $publish)
