@@ -21,7 +21,8 @@ $assembly = Join-Path $app 'bin/Release/net10.0/MyWHMS.Web.dll'
 $migration = 'DefaultDB_20261207_0000_FoundationProbe.cs'
 $assertSql = Join-Path $PSScriptRoot 'Assert-FoundationProbe.sql'
 $buildFiles = @('scripts/build/IncrementalBuild.targets', 'scripts/build/IncrementalBuild.mjs',
-    'scripts/build/RestoreLockedNpm.mjs', 'scripts/build/Test-LockedNuGetLinks.ps1', 'scripts/build/Test-TypeScript.ps1')
+    'scripts/build/BuildProfiles.ps1', 'scripts/build/RestoreLockedNpm.mjs', 'scripts/build/RestoreNodeTypes.mjs',
+    'scripts/build/Test-LockedNuGetLinks.ps1', 'scripts/build/Test-TypeScript.ps1')
 $cleanupScript = Join-Path $PSScriptRoot 'Remove-FoundationPractice.ps1'
 . $cleanupScript
 $instanceCreated = $false
