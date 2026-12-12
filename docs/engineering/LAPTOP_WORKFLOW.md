@@ -24,11 +24,15 @@ The new selected-runtime-candidate suite requires only the candidate artifact. I
 
 DEV-03B adds `selected-inventory-current` and `selected-masterdata-current-browser`. Both require only the candidate and may share one preparation. The inventory selection keeps the existing WHMS-06A fresh inventory/current business sequence. The browser selection keeps fresh/repeat, HTTP/security/contracts and every current browser feature. The laptop receipts record historical replay as NOT_EXECUTED. The default full runners and existing historical selections retain their baseline requirements. [Scope contract](WHMS-DEV-03B.md) · [Reviewed laptop evidence](../acceptance/evidence/WHMS-DEV-03B-LAPTOP.md).
 
-## Planned DEV-03C Release profile
+## DEV-03C Release profile
 
-[WHMS-DEV-03C](WHMS-DEV-03C.md) adds the planned explicit LaptopWinX64 profile for new current laptop Release artifacts: win-x64 with SelfContained=false, the current exact toolchain and a source/profile-specific locked graph. Shared runners and CI retain Default profile selection and workflow configuration. The Owner also requested shared removal of FluentMigrator.Runner.Firebird/MySql/Oracle and obsolete registrations; both profiles' locks and publications must reflect that cleanup without unrelated version drift. Profile selection must reach build/cache/observed artifact evidence; v2 plans prevent old runners silently ignoring it. The [acceptance handoff](../acceptance/WHMS-DEV-03C.md) is for the future implementation, not a command supported by this planning change.
+[WHMS-DEV-03C](WHMS-DEV-03C.md) adds explicit `LaptopWinX64` selection for Windows x64 laptop Release artifacts. It uses the pinned framework-dependent runtime, an isolated restore directory and a committed source-specific lock. Shared runners and CI default to `Default`. Both profiles use the dependency graph with the retired migration runners removed.
 
-Until implemented and qualified, use existing entrypoints without the new arguments. After delivery, choose LaptopWinX64 explicitly for new current laptop artifacts, reuse one compatible candidate across suites, and keep build-only work when no package is needed. Historical Default artifacts and the bounded Default-versus-laptop comparison are explicit impact-plan exceptions. Compare both profiles after provider cleanup; a separate provider-saving claim needs its own compatible evidence and does not require a third publication. Existing releases/backups retain their identities. DEV03-C01–C09 remain NOT_VERIFIED; prior G-DEV-EFFICIENCY acceptance does not prove a new profile saving.
+For selected qualification, use a v2 plan with `"buildProfile": "LaptopWinX64"` on the candidate artifact and reuse the shared cache across suites. A direct build smoke accepts `Invoke-BuildSmoke.ps1 -BuildProfile LaptopWinX64` with its existing report and qualification options. Keep ordinary build-only work when it meets the task.
+
+For a new trial use `Initialize-Dev.ps1 -BuildProfile LaptopWinX64` with the workspace and toolchain options. Add `-Update` to prepare a new release in an initialized workspace. `Start-Dev.ps1` reopens the recorded release. For a verified recovery replacement, `Prepare-DevRecoveryRelease.ps1 -BuildProfile LaptopWinX64` requires the matching committed lock in the backup's source. Select `Default` for approved historical sources that predate the laptop lock.
+
+The measured comparison used both post-cleanup profiles at one candidate SHA. Use the evidence record for publication sizes, trial and recovery scope, and the distinction between local proof, PR CI and Owner acceptance. [DEV-03C evidence](../acceptance/evidence/WHMS-DEV-03C-LAPTOP.md)
 
 ## Select expensive checks by impact
 

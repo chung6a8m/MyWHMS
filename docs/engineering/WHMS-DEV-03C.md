@@ -1,8 +1,8 @@
 # WHMS-DEV-03C — Laptop Windows x64 Release profile
 
-**PLANNED — 2026-12-12 (UTC+07).** The Owner requested adding this increment; no executable change or new verification result is recorded by this contract.
+**IMPLEMENTED CANDIDATE — 2026-12-12 (UTC+07).** See the laptop evidence for measured results and the acceptance record for verification and review status.
 
-[Owner decision](../decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Acceptance and future laptop handoff](../acceptance/WHMS-DEV-03C.md) · [Implementation plan](../superpowers/plans/2026-12-12-whms-dev-03c.md)
+[Owner decision](../decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Acceptance](../acceptance/WHMS-DEV-03C.md) · [Implementation plan](../superpowers/plans/2026-12-12-whms-dev-03c.md) · [Laptop evidence](../acceptance/evidence/WHMS-DEV-03C-LAPTOP.md)
 
 ## Goal and boundaries
 
