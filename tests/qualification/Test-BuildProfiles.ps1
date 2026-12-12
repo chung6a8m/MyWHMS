@@ -44,6 +44,84 @@ try {
             Assert-Check ($lock.sourceSha -ceq $base -and $lock.sha256 -cmatch '^[0-9a-f]{64}$') 'Historical Default uses its committed lock'
             Assert-Rejected { Get-WhmsProfileLockIdentity $repository $base $laptop } 'no committed.*lock' 'Historical Laptop fails without borrowing a lock'
         }
+        Pipeline {
+            $laptop = Get-WhmsBuildProfile LaptopWinX64
+            $default = Get-WhmsBuildProfile
+            $argsForLaptop = @(Get-WhmsBuildProfileProperties $laptop $repository)
+            Assert-Check ('-p:RuntimeIdentifier=win-x64' -cin $argsForLaptop -and
+                '-p:SelfContained=false' -cin $argsForLaptop -and
+                $argsForLaptop -cmatch '^-p:MSBuildProjectExtensionsPath=.*[\\/]whms-laptop-win-x64/$') 'Laptop explicitly isolates restore state and sets RID'
+            Assert-Check (@(Get-WhmsBuildProfileProperties $default $repository).Count -eq 0) 'Default CLI needs no new arguments'
+            $app = Join-Path $repository 'src/MyWHMS.Web'
+            $defaultAssets = Join-Path $app 'obj/project.assets.json'
+            $laptopAssets = Join-Path $app 'obj/whms-laptop-win-x64/project.assets.json'
+            $lock = Join-Path $repository $laptop.lockFilePath
+            Assert-Rejected { Read-WhmsProfileAssets $defaultAssets $lock 'net10.0/win-x64' } 'locked restore|target graph' 'RID-less restore cannot satisfy laptop'
+            Assert-Rejected { Read-WhmsProfileAssets $laptopAssets (Join-Path $repository $default.lockFilePath) 'net10.0/win-x64' } 'lock' 'Laptop restore cannot use the Default lock'
+            Assert-Check ((Read-WhmsProfileAssets $laptopAssets $lock 'net10.0/win-x64').targets.Contains('net10.0/win-x64')) 'Actual isolated RID assets agree with selected lock'
+        }
+        Cache {
+            . (Join-Path $scripts 'QualificationBuildIdentity.ps1')
+            . (Join-Path $PSScriptRoot 'QualificationPublishFixture.ps1')
+            $request = @{ Repository = $repository; SourceRef = 'HEAD'; ToolchainSourceRef = 'HEAD'; Configuration = 'Release' }
+            $default = Get-QualificationBuildIdentity $request
+            $request.BuildProfile = 'Default'
+            Assert-Check ((Get-QualificationBuildIdentity $request).key -ceq $default.key) 'Explicit Default shares its omitted cache identity'
+            $request.BuildProfile = 'LaptopWinX64'
+            $laptop = Get-QualificationBuildIdentity $request
+            Assert-Check ($laptop.key -cne $default.key -and $laptop.inputs.profileLock.sha256 -cne $default.inputs.profileLock.sha256) 'Profiles and source locks have different keys'
+            Assert-Check ($laptop.inputs.buildDrivers['BuildProfiles.ps1'] -cmatch '^[0-9a-f]{64}$') 'Active resolver is fingerprinted'
+            $publish = Join-Path $ReportDirectory 'published'
+            $null = New-Item -ItemType Directory -Path $publish
+            $runtime = @{ tfm = 'net10.0'; rollForward = 'Disable'; frameworks = @(
+                @{ name = 'Microsoft.NETCore.App'; version = $laptop.inputs.pins.runtime }
+                @{ name = 'Microsoft.AspNetCore.App'; version = $laptop.inputs.pins.runtime }
+            ) }
+            @{ runtimeOptions = $runtime } | ConvertTo-Json -Depth 8 |
+                Set-Content -LiteralPath (Join-Path $publish 'MyWHMS.Web.runtimeconfig.json')
+            Add-QualificationFixtureBuildObservation $laptop $publish
+            $ridless = @{ runtimeTarget = @{ name = '.NETCoreApp,Version=v10.0' }; targets = @{
+                '.NETCoreApp,Version=v10.0' = @{ 'MyWHMS.Web/1.0.0' = @{} }
+            } }
+            $ridless | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $publish 'MyWHMS.Web.deps.json')
+            $manifest = Join-Path $ReportDirectory 'publish-provenance.json'
+            Assert-Rejected { Write-PublishProvenance $manifest $laptop.inputs.sourceSha $publish $laptop } 'observed.*target' 'Laptop-labelled RID-less output is rejected'
+            Add-QualificationFixtureBuildObservation $laptop $publish
+            Write-PublishProvenance $manifest $laptop.inputs.sourceSha $publish $laptop
+            $null = Read-QualifiedPublish $publish $laptop.inputs.sourceSha $laptop
+            Assert-Rejected { Read-QualifiedPublish $publish $laptop.inputs.sourceSha $default } 'effective inputs' 'Foreign profile is rejected'
+        }
+        Plan {
+            . (Join-Path $scripts 'RequalificationPlan.ps1')
+            $path = Join-Path $ReportDirectory 'plan.json'
+            $plan = @{ schemaVersion = 2; artifacts = @(@{ id = 'candidate'; buildProfile = 'LaptopWinX64' }) }
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Check ((Read-RequalificationPlan $path).schemaVersion -eq 2) 'Profile-bearing plan uses schema v2'
+            $plan.schemaVersion = 1
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { Read-RequalificationPlan $path } 'v1.*buildProfile' 'Legacy plan cannot smuggle a profile'
+            $plan.schemaVersion = 2
+            $plan.artifacts[0].Remove('buildProfile')
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { Read-RequalificationPlan $path } 'v2.*buildProfile' 'Profile is mandatory in v2'
+            $plan.artifacts[0].buildProfile = 'laptopwinx64'
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { Read-RequalificationPlan $path } 'Unknown build profile' 'Plan rejects misspelled profile'
+            $expected = @{ candidate = 'LaptopWinX64' }
+            Assert-Rejected { Assert-RequalificationExecutionProfiles @{ artifacts = @{ candidate = 'sha' } } 2 $expected } 'profile' 'v2 receipt missing profile'
+            Assert-Rejected { Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = @{ candidate = 'Default' } } 2 $expected } 'profile' 'v2 receipt using foreign profile'
+            Assert-Rejected { Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = $expected } 1 $null } 'profile' 'v1 receipt cannot claim target profile'
+            Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = $expected } 2 $expected
+        }
+        Trial {
+            . (Join-Path $repository 'scripts/dev/DevRuntime.ps1')
+            Assert-Check ((Get-DevReleaseBuildProfile @{}).name -ceq 'Default') 'Legacy trial keeps Default semantics'
+            Assert-Check ((Get-DevReleaseBuildProfile @{ BuildContext = @{ inputs = @{} } }).name -ceq 'Default') 'Earlier effective build context retains Default'
+            $release = @{ BuildContext = @{ inputs = @{ buildProfile = (Get-WhmsBuildProfile LaptopWinX64) } } }
+            Assert-Check ((Get-DevReleaseBuildProfile $release).name -ceq 'LaptopWinX64') 'New trial launch uses its recorded profile'
+            $release.BuildContext.inputs.buildProfile.name = 'Foreign'
+            Assert-Rejected { Get-DevReleaseBuildProfile $release } 'Unknown build profile' 'Unrecognized release profile fails'
+        }
         default { throw "Test area '$Area' is pending implementation." }
     }
     $status = 'PASS'

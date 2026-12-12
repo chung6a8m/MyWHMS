@@ -34,3 +34,75 @@ function Get-WhmsProfileLockIdentity([string]$Repository, [string]$SourceSha, [S
         [ordered]@{ sourceSha = $SourceSha; path = $path; sha256 = $hash }
     } finally { $process.Dispose() }
 }
+
+function Get-WhmsBuildProfileProperties([System.Collections.IDictionary]$Profile, [string]$SourceDirectory) {
+    if ($Profile.name -ceq 'Default') { return }
+    "-p:Configuration=$($Profile.configuration)"
+    "-p:TargetFramework=$($Profile.targetFramework)"
+    "-p:RuntimeIdentifier=$($Profile.targetRuntimeIdentifier)"
+    '-p:SelfContained=false'
+    "-p:NuGetLockFilePath=$(Join-Path $SourceDirectory $Profile.lockFilePath)"
+    '-p:BaseIntermediateOutputPath=obj/'
+    "-p:MSBuildProjectExtensionsPath=$(Join-Path $SourceDirectory 'src/MyWHMS.Web/obj/whms-laptop-win-x64')/"
+}
+
+function Read-WhmsProfileAssets([string]$AssetsFile, [string]$LockFile, [string]$Target) {
+    if (!(Test-Path -LiteralPath $AssetsFile -PathType Leaf)) {
+        throw "Missing assets for $Target. Run the matching locked restore first."
+    }
+    $assets = Get-Content -LiteralPath $AssetsFile -Raw | ConvertFrom-Json -AsHashtable
+    $targets = $assets.targets
+    $framework = $Target.Split('/')[0]
+    $lock = (Get-Content -LiteralPath $LockFile -Raw | ConvertFrom-Json -AsHashtable).dependencies
+    if (!$targets[$Target] -or !$lock[$framework] -or ($Target.Contains('/') -and !$lock[$Target])) {
+        throw "The restored target graph and selected lock must contain $Target. Run the matching locked restore first."
+    }
+    $restore = $assets.project.restore
+    $restoreLock = $restore.restoreLockProperties.nuGetLockFilePath
+    if (!$restoreLock) { $restoreLock = Join-Path (Split-Path -Parent $restore.projectPath) 'packages.lock.json' }
+    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    if (![IO.Path]::GetFullPath($restoreLock).Equals([IO.Path]::GetFullPath($LockFile), $comparison) -or
+        ($Target.Contains('/') -and !$restore.restoreLockProperties.restoreLockedMode) -or
+        (!$Target.Contains('/') -and @($targets.Keys -like "$framework/*").Count)) {
+        throw "Restore state differs from the selected lock or target graph for $Target. Run the matching locked restore first."
+    }
+
+    $packages = @{}
+    foreach ($layer in @($framework, $Target) | Select-Object -Unique) {
+        foreach ($id in $lock[$layer].Keys) { $packages[$id] = $lock[$layer][$id] }
+    }
+    $resolved = @($targets[$Target].Keys | Where-Object { $assets.libraries[$_].type -ceq 'package' })
+    if ($resolved.Count -ne $packages.Count) { throw "Locked package inventory differs for $Target." }
+    foreach ($entry in $resolved) {
+        $id, $version = $entry.Split('/', 2)
+        if (!$packages[$id] -or $packages[$id].resolved -cne $version -or
+            $assets.libraries[$entry].sha512 -cne $packages[$id].contentHash) {
+            throw "NuGet assets differ from the selected lock for $id in $Target."
+        }
+    }
+    $assets
+}
+
+function Read-WhmsPublishedTarget([string]$Directory, [System.Collections.IDictionary]$Profile) {
+    $deps = Get-Content -LiteralPath (Join-Path $Directory 'MyWHMS.Web.deps.json') -Raw | ConvertFrom-Json -AsHashtable
+    $tfm = $Profile.targetFramework.Substring('net'.Length)
+    $expect = ".NETCoreApp,Version=v$tfm"
+    if ($Profile.targetRuntimeIdentifier) { $expect += '/' + $Profile.targetRuntimeIdentifier }
+    if ($deps.runtimeTarget.name -cne $expect -or !($deps.targets[$expect].Keys -clike 'MyWHMS.Web/*')) {
+        throw "Output in '$Directory' lacks the observed $expect application target for $($Profile.name)."
+    }
+    $nativeAssets = @(foreach ($library in $deps.targets[$expect].Values) {
+        if ($library.native) { $library.native.Keys }
+    })
+    if ($Profile.targetRuntimeIdentifier) {
+        foreach ($asset in $nativeAssets) {
+            if ($asset -cnotlike "runtimes/$($Profile.targetRuntimeIdentifier)/native/*") {
+                throw "The $($Profile.name) publication has a foreign native asset: $asset."
+            }
+            if ($asset -clike '*.dll' -and !(Test-Path -LiteralPath (Join-Path $Directory ([IO.Path]::GetFileName($asset))) -PathType Leaf)) {
+                throw "The $($Profile.name) publication is missing its selected native asset: $asset."
+            }
+        }
+    }
+    [ordered]@{ target = $deps.runtimeTarget.name; nativeAssets = @($nativeAssets | Sort-Object -CaseSensitive) }
+}

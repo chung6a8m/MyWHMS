@@ -136,12 +136,16 @@ try {
     }
 
     $phase = 'published runtime'
+    $nativeArguments = @()
+    if ($ExpectedBuildContext -and $ExpectedBuildContext.inputs.buildProfile.name -ceq 'LaptopWinX64') {
+        $nativeArguments = @('--laptop-win-x64')
+    }
     $helperReceipt = Join-Path $scratch 'fixture-receipt.json'
     $fixture = Join-Path $app 'RuntimeFixture.dll'
     Copy-Item -LiteralPath (Join-Path $scratch 'fixture/RuntimeFixture.dll') -Destination $fixture
     Push-Location $app
     try {
-        & dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json $fixture $helperReceipt $sqlTarget *> $null
+        & dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json $fixture $helperReceipt $sqlTarget @nativeArguments *> $null
         $fixtureExit = $LASTEXITCODE
     } finally {
         Pop-Location
@@ -149,7 +153,8 @@ try {
 
     if ((Test-Path -LiteralPath $helperReceipt -PathType Leaf) -and (Get-Item -LiteralPath $helperReceipt).Length -le 64KB) {
         $observed = Get-Content -LiteralPath $helperReceipt -Raw | ConvertFrom-Json -AsHashtable
-        foreach ($field in @('sqlVersion', 'framework', 'coreRuntime', 'aspNetCoreRuntime', 'versions', 'sql', 'assertions', 'errors')) {
+        foreach ($field in @('sqlVersion', 'framework', 'coreRuntime', 'aspNetCoreRuntime', 'processArchitecture',
+            'applicationExecutable', 'applicationCoreClr', 'versions', 'sql', 'assertions', 'errors')) {
             $receipt[$field] = $observed[$field]
         }
     }

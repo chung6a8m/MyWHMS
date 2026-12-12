@@ -1,8 +1,25 @@
 #Requires -Version 7.0
 
+. (Join-Path $PSScriptRoot 'BuildProfiles.ps1')
+
+function Assert-RequalificationProfileFields([hashtable]$Plan) {
+    if ($Plan.schemaVersion -cnotin 1, 2) { throw 'Unsupported requalification plan schema.' }
+    foreach ($artifact in $Plan.artifacts) {
+        if ($artifact -isnot [hashtable]) { throw 'Invalid requalification artifact.' }
+        if ($Plan.schemaVersion -eq 1 -and $artifact.Contains('buildProfile')) {
+            throw 'A v1 plan cannot declare buildProfile.'
+        }
+        if ($Plan.schemaVersion -eq 2) {
+            Assert-RequalificationText $artifact.buildProfile 'v2 artifact buildProfile'
+            $null = Get-WhmsBuildProfile $artifact.buildProfile
+        }
+    }
+}
+
 function Read-RequalificationPlan([string]$Path) {
     $document = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -AsHashtable -ErrorAction Stop
-    if ($document -isnot [hashtable] -or $document.schemaVersion -cne 1) { throw "Unsupported requalification plan schema in '$Path'." }
+    if ($document -isnot [hashtable]) { throw "Unsupported requalification plan schema in '$Path'." }
+    Assert-RequalificationProfileFields $document
     $document
 }
 
@@ -101,7 +118,7 @@ function Read-RequalificationEvidence([string]$Path, [string]$Sha256) {
 }
 
 function Assert-RequalificationEvidence([hashtable]$Receipt, [string]$Id, [string]$Sha, [hashtable]$Environment) {
-    if ($Receipt.schemaVersion -cne 1 -or $Receipt.evidenceId -cne $Id -or $Receipt.testedSha -cne $Sha -or
+    if ($Receipt.schemaVersion -cnotin 1, 2 -or $Receipt.evidenceId -cne $Id -or $Receipt.testedSha -cne $Sha -or
         !(Test-RequalificationValue $Environment $Receipt.environment)) {
         throw "Receipt identity or environment mismatch for '$Id'."
     }
@@ -163,7 +180,7 @@ function Assert-RequalificationPlan {
         [string]$ExecutionEvidenceRoot = $EvidenceRoot)
 
     $EvidenceRoot = [IO.Path]::GetFullPath($EvidenceRoot)
-    if ($Plan.schemaVersion -cne 1) { throw 'Unsupported requalification plan schema.' }
+    Assert-RequalificationProfileFields $Plan
     Assert-RequalificationText $Plan.increment 'increment'
     foreach ($field in 'environment', 'review', 'workload') { Assert-RequalificationField $Plan[$field] ([hashtable]) $field }
     if (!$Plan.environment.Count) { throw 'Record the expected environment.' }
@@ -231,6 +248,10 @@ function Assert-RequalificationPlan {
         $expected = if ($artifact.role -ceq 'candidate') { $Plan.candidateSha } else { $definition.sourceSha }
         if ($expected -and $artifact.sourceSha -cne $expected) { throw "Artifact '$($artifact.id)' source SHA differs from registry requirements." }
         $null = Get-RequalificationGitTree $Repository $artifact.sourceSha
+        if ($Plan.schemaVersion -eq 2) {
+            $profile = Get-WhmsBuildProfile $artifact.buildProfile
+            $null = Get-WhmsProfileLockIdentity $Repository $artifact.sourceSha $profile
+        }
         if ($artifact.role -ceq 'baseline') {
             if ($artifact.sourceSha -ceq $Plan.candidateSha) { throw "Baseline '$($artifact.id)' duplicates the candidate source." }
             $null = Invoke-RequalificationGit $Repository @('merge-base', '--is-ancestor', $artifact.sourceSha, $Plan.candidateSha)
@@ -361,13 +382,24 @@ function Assert-RequalificationPlan {
             }
             if (!$item.suiteId -or $original.suiteId -cne $item.suiteId) { throw 'Original suite identity mismatch.' }
             $inputs = Get-RequalificationOriginalInputs $item $registry $Repository
+            $profiles = @{}
+            foreach ($id in $inputs.artifacts.Keys) {
+                $name = if ($original.schemaVersion -eq 1) { 'Default' } else { $original.execution.artifactBuildProfiles[$id] }
+                $profiles[$id] = (Get-WhmsBuildProfile $name).name
+            }
+            Assert-RequalificationExecutionProfiles $original.execution $original.schemaVersion $profiles
+            if ($Plan.increment -ceq 'WHMS-DEV-03C' -and $item.gateIds -cmatch '^DEV03-C0[1-9]$' -and
+                'LaptopWinX64' -cnotin $profiles.Values) {
+                throw 'Legacy Default evidence cannot satisfy DEV-03C profile obligations.'
+            }
+            $reference.artifactBuildProfiles = $profiles
             $originalRoot = if ($item.Contains('originalEvidenceRoot')) {
                 Get-RequalificationEvidencePath $EvidenceRoot $item.originalEvidenceRoot
             } else { $EvidenceRoot }
             $verified = Assert-RequalificationExecution $original.execution $inputs.arguments $inputs.artifacts $originalRoot $item.rawEvidenceCoverage
             $reference.rawEvidenceRehashed = $true
             $manifestIds = $registry.suites[$item.suiteId].publishManifestIds
-            $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot)
+            $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot $profiles $original.schemaVersion)
             $comparison = $registry.suites[$item.suiteId].comparisonWorkload
             $reference.observationAssessments = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $original $comparison $verified.logs $reference.publishManifests $EvidenceRoot)
             Add-RequalificationEvidenceCoverage $item.id $verified $acceptedExecutions
@@ -379,6 +411,19 @@ function Assert-RequalificationPlan {
     }
     return @{ git = $git; suites = $resolvedSuites; artifacts = $artifacts; executionEligible = !$unmet.Count
         registrySha256 = $registryHash; acceptedExecutions = $acceptedExecutions; reusedEvidence = $reused.ToArray(); unmetRequirements = $unmet.ToArray() }
+}
+
+function Assert-RequalificationExecutionProfiles($Execution, [int]$SchemaVersion, [hashtable]$Expected) {
+    if ($SchemaVersion -eq 1) {
+        if ($Execution -is [System.Collections.IDictionary] -and $Execution.Contains('artifactBuildProfiles')) {
+            throw 'A legacy execution receipt cannot declare artifact build profiles.'
+        }
+        return
+    }
+    if ($Execution.artifactBuildProfiles -isnot [hashtable] -or
+        !(Test-RequalificationValue $Expected $Execution.artifactBuildProfiles)) {
+        throw 'The execution artifact build profiles differ from the reviewed profiles.'
+    }
 }
 
 function Get-RequalificationCiStatus([hashtable]$Plan, [object[]]$CiResults) {
@@ -485,7 +530,8 @@ function Add-RequalificationEvidenceCoverage([string]$Id, [hashtable]$Execution,
     $Accepted.Add($Execution)
 }
 
-function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredIds, [hashtable]$Artifacts, [array]$Logs, [string]$EvidenceRoot) {
+function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredIds, [hashtable]$Artifacts, [array]$Logs,
+    [string]$EvidenceRoot, [hashtable]$Profiles, [int]$ExecutionSchema) {
     if ($null -eq $Manifests -and !$RequiredIds.Count) { return }
     Assert-RequalificationField $Manifests ([hashtable]) 'publish manifest references'
     foreach ($id in $RequiredIds) {
@@ -499,20 +545,30 @@ function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredI
             throw "Publish manifest '$id' is not bound to the original raw evidence."
         }
         $manifest = Read-RequalificationEvidence $path $reference.sha256
-        if ($manifest.schemaVersion -cnotin 1, 2 -or $manifest.head -cne $Artifacts[$id] -or
+        if ($manifest.schemaVersion -cnotin 1, 2, 3 -or $manifest.head -cne $Artifacts[$id] -or
             $manifest.files -isnot [array] -or !$manifest.files.Count) {
             throw "Publish manifest '$id' has incorrect artifact source or inventory."
         }
-        if ($manifest.schemaVersion -ceq 2) {
+        $profileName = 'Default'
+        if ($manifest.schemaVersion -ge 2) {
             . (Join-Path $PSScriptRoot 'QualificationProvenance.ps1')
             . (Join-Path $PSScriptRoot 'ToolchainPins.ps1')
             Assert-QualificationBuildContext $manifest.buildContext
             Assert-QualificationBuildObservation $manifest.buildContext
             if ($manifest.buildContext.inputs.sourceSha -cne $manifest.head -or
-                ($reference.buildKey -and $manifest.buildContext.key -cne $reference.buildKey)) {
+                ($reference.buildKey -and $manifest.buildContext.key -cne $reference.buildKey) -or
+                $manifest.buildContext.schemaVersion -ne ($manifest.schemaVersion - 1)) {
                 throw "Publish manifest '$id' has incorrect effective build context."
             }
+            if ($manifest.schemaVersion -eq 3) {
+                Assert-QualificationPublishProfile $manifest.buildContext
+                $profileName = $manifest.buildContext.inputs.buildProfile.name
+            }
         } elseif ($reference.buildKey) { throw "Legacy publish manifest '$id' lacks effective build context." }
+        if (($ExecutionSchema -eq 2 -and $manifest.schemaVersion -ne 3) -or
+            ($Profiles -and $Profiles[$id] -cne $profileName)) {
+            throw "Publish manifest '$id' does not prove the required build profile."
+        }
         $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         foreach ($file in $manifest.files) {
             if ($file.path -isnot [string] -or $file.path -match '^\s*$|^[\\/]|:|(^|[\\/])\.{1,2}([\\/]|$)' -or
@@ -521,7 +577,7 @@ function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredI
             }
         }
         @{ artifactId = $id; path = $reference.path; sha256 = $reference.sha256; sourceSha = $manifest.head; files = $files.Count
-            schemaVersion = $manifest.schemaVersion; buildKey = $manifest.buildContext.key
+            schemaVersion = $manifest.schemaVersion; buildKey = $manifest.buildContext.key; buildProfile = $profileName
             manifestRehashed = $true; publishedPayloadRehashed = $false }
     }
 }
@@ -661,6 +717,7 @@ function Write-RequalificationReceipt {
     $usedHashes = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($item in $resolved.reusedEvidence) { $null = $usedHashes.Add($item.receiptSha256) }
     $executed = [Collections.Generic.List[object]]::new()
+    $executedProfiles = @{}
     $unmet = [Collections.Generic.List[object]]::new()
     foreach ($entry in $resolved.unmetRequirements) { $unmet.Add($entry) }
     foreach ($entry in $OperationalFailures) { $unmet.Add($entry) }
@@ -671,16 +728,25 @@ function Write-RequalificationReceipt {
             if (!$usedHashes.Add($result.receiptSha256)) { throw 'Duplicate execution receipt hash.' }
             $actual = Read-RequalificationEvidence (Get-RequalificationEvidencePath $ExecutionEvidenceRoot $item.receiptPath) $result.receiptSha256
             Assert-RequalificationEvidence $actual $item.id $Plan.candidateSha $Plan.environment
-            if ($actual.suiteId -cne $item.suiteId) { throw 'Execution suite identity mismatch.' }
+            if ($actual.suiteId -cne $item.suiteId -or $actual.schemaVersion -ne $Plan.schemaVersion) {
+                throw 'Execution suite identity or schema mismatch.'
+            }
             $suite = $resolved.suites[$item.suiteId]
             $sources = @{}
-            foreach ($id in $suite.artifactIds) { $sources[$id] = $resolved.artifacts[$id].sourceSha }
+            $profiles = @{}
+            foreach ($id in $suite.artifactIds) {
+                $sources[$id] = $resolved.artifacts[$id].sourceSha
+                $profiles[$id] = $resolved.artifacts[$id].buildProfile ?? 'Default'
+            }
+            Assert-RequalificationExecutionProfiles $actual.execution $actual.schemaVersion $profiles
             $verified = Assert-RequalificationExecution $actual.execution $suite.arguments $sources $ExecutionEvidenceRoot $item.rawEvidenceCoverage
-            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $suite.publishManifestIds $sources $verified.logs $ExecutionEvidenceRoot)
+            $requiredManifests = if ($actual.schemaVersion -eq 2) { $suite.artifactIds } else { $suite.publishManifestIds }
+            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $requiredManifests $sources $verified.logs $ExecutionEvidenceRoot $profiles $actual.schemaVersion)
             $observations = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $actual $suite.comparisonWorkload $verified.logs $manifests $ExecutionEvidenceRoot)
             Add-RequalificationEvidenceCoverage $item.id $verified $resolved.acceptedExecutions
             $executed.Add(@{ evidenceId = $item.id; receiptPath = $item.receiptPath; receiptSha256 = $result.receiptSha256; receipt = $actual
                 receiptRehashed = $true; rawEvidenceRehashed = $true; publishManifests = $manifests; publishedPayloadRehashed = $false; observationAssessments = $observations })
+            foreach ($manifest in $manifests) { $executedProfiles[$manifest.artifactId] = $manifest.buildProfile }
             if ($actual.status -cne 'PASS') { $unmet.Add(@{ evidenceId = $item.id; status = $actual.status; reason = 'Required execution did not pass.' }) }
         } catch {
             $unmet.Add(@{ evidenceId = $item.id; status = 'NOT_VERIFIED'; reason = $_.Exception.Message })
@@ -698,7 +764,7 @@ function Write-RequalificationReceipt {
         elseif (!$unmet.Count -and ($executed.Count -or $resolved.reusedEvidence.Count)) { $localStatus = 'PASS' }
     }
     $receipt = [ordered]@{
-        schemaVersion = 1; increment = $Plan.increment; candidateSha = $Plan.candidateSha; git = $resolved.git
+        schemaVersion = $Plan.schemaVersion; increment = $Plan.increment; candidateSha = $Plan.candidateSha; git = $resolved.git
         planSha256 = $planSha256; planHashFormat = 'utf8-embedded-plan-json'; planJson = $planJson
         registrySha256 = $resolved.registrySha256; environment = $Plan.environment
         runnerSha256 = (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '../../tests/qualification/Invoke-Requalification.ps1') -ErrorAction Stop).Hash
@@ -710,6 +776,7 @@ function Write-RequalificationReceipt {
         unmetRequirements = $unmet.ToArray(); exclusions = @($Plan.evidence | Where-Object disposition -CEQ 'NOT_APPLICABLE')
         limitations = @('Local evidence status is independent of hosted CI, independent review and Owner acceptance.')
     }
+    if ($Plan.schemaVersion -eq 2) { $receipt.execution = @{ artifactBuildProfiles = $executedProfiles } }
     if ($ValidateOnly) {
         $receipt.limitations += 'No candidate execution receipts were supplied. Plan validation does not execute a suite.'
     }

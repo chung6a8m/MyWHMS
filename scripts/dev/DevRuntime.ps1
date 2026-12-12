@@ -1,10 +1,21 @@
-function Assert-DotNetRuntime([string]$Version) {
+function Get-DevReleaseBuildProfile($Release) {
+    $context = $Release['BuildContext']
+    $name = if ($context -and $context.inputs['buildProfile']) { $context.inputs.buildProfile.name } else { 'Default' }
+    Get-WhmsBuildProfile $name
+}
+
+function Assert-DotNetRuntime([string]$Version, [string]$BuildProfile = 'Default') {
     $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
     $runtimes = Invoke-DevNative $dotnet @('--list-runtimes')
     foreach ($framework in 'Microsoft.NETCore.App', 'Microsoft.AspNetCore.App') {
         if (!($runtimes -match "^$([regex]::Escape($framework)) $([regex]::Escape($Version)) \[")) {
             throw "Install exact $framework runtime $Version."
         }
+    }
+    if ($BuildProfile -ceq 'LaptopWinX64' -and
+        (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or
+        !(Invoke-DevNative $dotnet @('--info') -match '^\s*Architecture:\s*x64\s*$'))) {
+        throw 'LaptopWinX64 trial requires Windows x64 and an x64 dotnet host.'
     }
     $dotnet
 }
@@ -23,7 +34,9 @@ function Get-DevSourceMigrations([string]$Head) {
     $migrations | Sort-Object
 }
 
-function New-DevRelease($Dev, [string]$NodeDirectory, [string]$SourceRef, [string]$CacheRoot, [string]$ScratchRoot) {
+function New-DevRelease($Dev, [string]$NodeDirectory, [string]$SourceRef, [string]$CacheRoot, [string]$ScratchRoot,
+    [string]$BuildProfile = 'Default') {
+    $profile = Get-WhmsBuildProfile $BuildProfile
     $originalPath = $env:PATH
     $artifact = $null
     try {
@@ -41,6 +54,7 @@ function New-DevRelease($Dev, [string]$NodeDirectory, [string]$SourceRef, [strin
         }
         if (!$SourceRef) { $SourceRef = $active }
         $head = Invoke-DevNative git @('-C', $script:Repository, 'rev-parse', '--verify', '--end-of-options', "$SourceRef^{commit}")
+        $null = Get-WhmsProfileLockIdentity $script:Repository $head $profile
         $migrations = @(Get-DevSourceMigrations $head)
         Assert-FreeSpace $Dev 2GB
         $localData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'MyWHMS'
@@ -56,6 +70,7 @@ function New-DevRelease($Dev, [string]$NodeDirectory, [string]$SourceRef, [strin
         }
         $request = @{
             Repository = $script:Repository; SourceRef = $head; ToolchainSourceRef = $active; Configuration = 'Release'
+            BuildProfile = $profile.name
         }
         $id = [guid]::NewGuid().ToString('N')
         $folder = Get-DevFolder $Dev "runtime/$id" -Create
@@ -184,7 +199,7 @@ function Test-DevHttp($Dev, $Process, [int]$Port) {
 
 function Get-TrialLaunch($Dev, $Database, $Release) {
     @{
-        FilePath = Assert-DotNetRuntime $Release.Toolchain.Runtime
+        FilePath = Assert-DotNetRuntime $Release.Toolchain.Runtime (Get-DevReleaseBuildProfile $Release).name
         WorkingDirectory = Get-ReleaseFolder $Dev $Release
         PassThru = $true
         WindowStyle = 'Hidden'

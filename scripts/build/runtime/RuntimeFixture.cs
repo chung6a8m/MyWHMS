@@ -6,7 +6,9 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using FluentMigrator.Runner;
+using ImageMagick;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +20,7 @@ using Serenity.Data;
 using Serenity.Extensions;
 using SkiaSharp;
 
-internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
+internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool laptop = false)
 {
     private static readonly long[] BaselineVersions = [20141103140000, 20141111113000, 20160515072600, 20161029130000];
     // Independent, reviewed migration oracle: update with every DefaultDB migration.
@@ -61,12 +63,13 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             try
             {
                 fixture.CheckMigrationProviders();
+                fixture.receipt.Status = "passed";
                 return 0;
             }
             finally { fixture.SaveReceipt(); }
         }
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        return await new RuntimeFixture(args[0], args[1]).Run(timeout.Token);
+        return await new RuntimeFixture(args[0], args[1], args.Length == 3 && args[2] == "--laptop-win-x64").Run(timeout.Token);
     }
 
     private void CheckMigrationProviders()
@@ -258,6 +261,11 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
                 image.SetPixel(0, 0, SKColors.Red);
                 Check("Linux published SkiaSharp creates bitmap and reads pixel", image.GetPixel(0, 0) == SKColors.Red);
             }
+            if (laptop)
+            {
+                phase = "Windows x64 native operations";
+                CheckLaptopNativeDependencies();
+            }
 
             receipt.Status = "passed";
         }
@@ -302,6 +310,32 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         }
 
         return receipt.Status == "passed" ? 0 : 1;
+    }
+
+    private void CheckLaptopNativeDependencies()
+    {
+        Check("published artifact runs under Windows x64 dotnet",
+            OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+        using var bitmap = new SKBitmap(2, 1);
+        bitmap.SetPixel(0, 0, SKColors.Red);
+        bitmap.SetPixel(1, 0, SKColors.Blue);
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        using var decoded = SKBitmap.Decode(png);
+        Check("Windows SkiaSharp encodes and decodes two distinct PNG pixels",
+            decoded.Width == 2 && decoded.Height == 1 &&
+            decoded.GetPixel(0, 0) == SKColors.Red && decoded.GetPixel(1, 0) == SKColors.Blue);
+
+        using var magick = new MagickImage(png.ToArray());
+        magick.Flop();
+        using var flipped = SKBitmap.Decode(magick.ToByteArray(MagickFormat.Png));
+        Check("Windows Magick.NET flips the PNG and preserves both colors",
+            flipped.GetPixel(0, 0) == SKColors.Blue && flipped.GetPixel(1, 0) == SKColors.Red);
+
+        using var sqlite = new SqliteConnection("Data Source=:memory:");
+        sqlite.Open();
+        using var command = sqlite.CreateCommand();
+        command.CommandText = "CREATE TABLE fixture (value integer); INSERT INTO fixture VALUES (37), (5); SELECT SUM(value) FROM fixture;";
+        Check("Windows SQLite native engine executes a disposable in-memory query", command.ExecuteScalar() is 42L);
     }
 
     private void CheckConfigurationPrecedence()
@@ -534,6 +568,18 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             };
 
             using var anonymous = await WaitForDashboard(client, process, token);
+            if (laptop)
+            {
+                receipt.ApplicationExecutable = process.MainModule?.FileName;
+                receipt.ApplicationCoreClr = process.Modules.Cast<ProcessModule>()
+                    .FirstOrDefault(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase))?.FileName;
+                using var fixtureProcess = Process.GetCurrentProcess();
+                var fixtureCoreClr = fixtureProcess.Modules.Cast<ProcessModule>()
+                    .First(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase)).FileName;
+                Check("HTTP application uses the same x64 dotnet host and exact CLR as the published runtime fixture",
+                    string.Equals(receipt.ApplicationExecutable, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(receipt.ApplicationCoreClr, fixtureCoreClr, StringComparison.OrdinalIgnoreCase));
+            }
             Check("anonymous dashboard redirects to sign-in", IsLoginRedirect(anonymous, client.BaseAddress), (int)anonymous.StatusCode);
             using var login = await client.GetAsync(LoginPath, token);
             Check("public sign-in page", login.StatusCode == HttpStatusCode.OK, (int)login.StatusCode);
@@ -696,6 +742,9 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         public string Status { get; set; } = "failed";
         public string Framework { get; } = RuntimeInformation.FrameworkDescription;
         public string CoreRuntime { get; } = Environment.Version.ToString();
+        public string ProcessArchitecture { get; } = RuntimeInformation.ProcessArchitecture.ToString();
+        public string? ApplicationExecutable { get; set; }
+        public string? ApplicationCoreClr { get; set; }
         public string? AspNetCoreRuntime { get; } = Path.GetFileName(Path.GetDirectoryName(
             typeof(Microsoft.AspNetCore.Builder.WebApplication).Assembly.Location));
         public string? SqlVersion { get; set; }

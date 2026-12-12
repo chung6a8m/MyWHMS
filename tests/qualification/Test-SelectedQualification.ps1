@@ -42,6 +42,8 @@ Write-FixtureFile 'scripts/build/CurrentBusinessContract.ps1' (Get-Content -Lite
 Write-FixtureFile 'tests/qualification/fixtures/CurrentBusinessReceipt.ps1' (Get-Content -LiteralPath "$root/tests/qualification/fixtures/CurrentBusinessReceipt.ps1" -Raw)
 Write-FixtureFile 'tests/qualification/Invoke-Whms05R.ps1' (Get-Content -LiteralPath "$root/tests/qualification/Invoke-Whms05R.ps1" -Raw)
 Write-FixtureFile 'scripts/build/RequalificationPlan.ps1' (Get-Content -LiteralPath "$root/scripts/build/RequalificationPlan.ps1" -Raw)
+Write-FixtureFile 'scripts/build/BuildProfiles.ps1' (Get-Content -LiteralPath "$root/scripts/build/BuildProfiles.ps1" -Raw)
+Write-FixtureFile 'src/MyWHMS.Web/packages.laptop-win-x64.lock.json' '{}'
 Write-FixtureFile 'scripts/build/QualificationPaths.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationPaths.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationMetrics.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationMetrics.ps1" -Raw)
 Write-FixtureFile 'scripts/build/QualificationStorage.ps1' (Get-Content -LiteralPath "$root/scripts/build/QualificationStorage.ps1" -Raw)
@@ -57,6 +59,9 @@ function Assert-QualificationBuildContext($Actual, $Expected) {
 }
 function Assert-QualificationBuildObservation($Actual) {
     if ($Actual.inputs.sourceSha -notmatch '^[0-9a-f]{40}$') { throw 'Missing fixture source identity.' }
+}
+function Assert-QualificationPublishProfile($Actual) {
+    if ($Actual.inputs.buildProfile.name -cne 'LaptopWinX64') { throw 'Wrong fixture publication profile.' }
 }
 function Read-QualifiedPublish($Candidate, $Head, $Context) {
     $manifest = Join-Path (Split-Path -Parent $Candidate) 'publish-provenance.json'
@@ -80,7 +85,12 @@ function Remove-QualificationScratch($Scratch) {
     [IO.Directory]::Delete($Scratch.path)
 }
 function Get-QualificationBuildIdentity($Request) {
-    @{ key = $Request.SourceRef.ToUpperInvariant().PadRight(64, '0'); inputs = @{ sourceSha = $Request.SourceRef } }
+    $identity = @{ schemaVersion = 1; key = $Request.SourceRef.ToUpperInvariant().PadRight(64, '0'); inputs = @{ sourceSha = $Request.SourceRef } }
+    if ($Request.BuildProfile) {
+        $identity.schemaVersion = 2
+        $identity.inputs.buildProfile = @{ name = $Request.BuildProfile }
+    }
+    $identity
 }
 function Get-VerifiedQualificationPublish($Request, $CacheRoot, $ScratchRoot, $ReportDirectory) {
     $null = [IO.Directory]::CreateDirectory($CacheRoot)
@@ -100,7 +110,7 @@ function Get-VerifiedQualificationPublish($Request, $CacheRoot, $ScratchRoot, $R
     $dll = Join-Path $publish 'MyWHMS.Web.dll'
     Set-Content -LiteralPath $dll -Value $Request.SourceRef
     $path = Join-Path $entry 'publish-provenance.json'
-    @{ schemaVersion = 2; head = $Request.SourceRef; buildContext = $identity; files = @(
+    @{ schemaVersion = (1 + $identity.schemaVersion); head = $Request.SourceRef; buildContext = $identity; files = @(
         @{ path = 'MyWHMS.Web.dll'; sha256 = (Get-FileHash -LiteralPath $dll).Hash }) } |
         ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $path
     @{ identity = $identity; entryDirectory = $entry; publishPath = $publish; manifestPath = $path
@@ -120,6 +130,18 @@ $null = [IO.Directory]::CreateDirectory($ReportDirectory)
     Set-Content -LiteralPath (Join-Path $ReportDirectory 'runtime-smoke.json')
 $path = Join-Path $ReportDirectory 'runtime-smoke.json'
 $body = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+if ($ExpectedBuildContext.inputs.buildProfile.name -ceq 'LaptopWinX64') {
+    $body.processArchitecture = 'X64'
+    $body.applicationExecutable = 'fixture-dotnet'
+    $body.applicationCoreClr = 'fixture-coreclr'
+    $body.assertions += @(
+        'published artifact runs under Windows x64 dotnet'
+        'HTTP application uses the same x64 dotnet host and exact CLR as the published runtime fixture'
+        'Windows SkiaSharp encodes and decodes two distinct PNG pixels'
+        'Windows Magick.NET flips the PNG and preserves both colors'
+        'Windows SQLite native engine executes a disposable in-memory query'
+    ) | ForEach-Object { @{ name = $_; passed = $true } }
+}
 switch ($env:WHMS_SELECTED_FIXTURE_MODE) {
     'candidate-failed-assertion' { $body.assertions[0].passed = $false }
     'candidate-wrong-manifest' { $body.publishProvenance.manifestSha256 = '0' * 64 }
@@ -382,6 +404,16 @@ try {
     $sources = @(Get-Content -LiteralPath "$($bothCurrent.cache)/calls.log")
     $summary = Get-Content -LiteralPath "$($bothCurrent.directory)/requalification.json" -Raw | ConvertFrom-Json
     Assert-Test ($summary.executionSummary.passed -eq 2 -and $sources.Count -eq 1) 'Both current suites did not share exactly one preparation.'
+    $plan.schemaVersion = 2
+    $plan.artifacts[0].buildProfile = 'LaptopWinX64'
+    $plan.suites += @{ id = 'selected-runtime-candidate'; evidenceIds = @('runtime'); arguments = @{}; artifactIds = @('candidate') }
+    $plan.evidence += @{ id = 'runtime'; disposition = 'EXECUTE'; gateIds = @('DEV03-C06'); suiteId = 'selected-runtime-candidate'
+        receiptPath = 'runtime.json'; rationale = 'All three current suites share the laptop candidate.' }
+    $laptopCurrent = Invoke-Case 'current-laptop-shared' ''
+    $summary = Get-Content -LiteralPath "$($laptopCurrent.directory)/requalification.json" -Raw | ConvertFrom-Json
+    $sources = @(Get-Content -LiteralPath "$($laptopCurrent.cache)/calls.log")
+    Assert-Test ($summary.schemaVersion -eq 2 -and $summary.executionSummary.passed -eq 3 -and $sources.Count -eq 1 -and
+        $summary.execution.artifactBuildProfiles.candidate -ceq 'LaptopWinX64') 'All current obligations did not share one profile-bound candidate.'
     $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
     $plan.suites[0].id = 'selected-runtime-candidate'
     $plan.suites[0].artifactIds = @('candidate')

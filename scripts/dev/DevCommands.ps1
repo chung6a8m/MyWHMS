@@ -59,6 +59,10 @@ function Initialize-DevWorkspaceState($Dev, [string]$Instance, [string]$Database
 }
 
 function Initialize-Workspace($Dev, $Options) {
+    $profile = Get-WhmsBuildProfile ($Options['BuildProfile'] ?? 'Default')
+    if ($Options.Specified.ContainsKey('BuildProfile') -and ($Options.Recover -or ($Dev.State -and $Dev.State.Release -and !$Options.Update))) {
+        throw 'BuildProfile selects a new trial release. Use -Update to prepare a new release in an initialized workspace.'
+    }
     if (!$Dev.State) {
         if ($Options.Recover) { throw 'There is no registered initialization to recover.' }
         Initialize-DevWorkspaceState $Dev $Options.Instance $Options.Database $Options.Port
@@ -76,7 +80,7 @@ function Initialize-Workspace($Dev, $Options) {
     Assert-PortFree $Dev.State.Port
     $node = $Options.NodeDirectory
     if (!$node -and $Dev.State.Release) { $node = (Get-Release $Dev $Dev.State.Release).Toolchain.NodeDirectory }
-    $release = New-DevRelease $Dev $node -CacheRoot $Options['CacheRoot'] -ScratchRoot $Options['ScratchRoot']
+    $release = New-DevRelease $Dev $node -CacheRoot $Options['CacheRoot'] -ScratchRoot $Options['ScratchRoot'] -BuildProfile $profile.name
     if ($Dev.State.Database) {
         Invoke-WithLocalOwner $Dev {
             $database = $Dev.State.Database
@@ -264,7 +268,7 @@ function Invoke-WorkspaceRestore($Dev, $Options) {
     }
     $release = if ($rebuilt) { Resolve-DevRecoveryRelease $Dev $metadata.Id $rebuilt } else { Get-Release $Dev $releaseId -Verify }
     if ($Options.UseBackupRelease -and $release.Commit -cne $metadata.Commit) { throw 'Backup release provenance does not match.' }
-    $null = Assert-DotNetRuntime $release.Toolchain.Runtime
+    $null = Assert-DotNetRuntime $release.Toolchain.Runtime (Get-DevReleaseBuildProfile $release).name
     Invoke-WithLocalOwner $Dev {
         $backup = Read-VerifiedBackup $Dev $Options.BackupId $release
         Stop-TrialProcess $Dev
