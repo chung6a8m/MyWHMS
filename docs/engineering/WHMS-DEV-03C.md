@@ -6,9 +6,9 @@
 
 ## Goal and boundaries
 
-Make current MyWHMS application Release artifacts used on the Windows x64 laptop smaller through explicit RID selection, while retaining the existing framework-dependent runtime contract, meaningful local evidence and current CI behavior. Use the existing shared cache and impact-based workflow.
+Make current MyWHMS application Release artifacts used on the Windows x64 laptop smaller through explicit RID selection and the Owner-requested removal of three migration provider packages, while retaining the existing framework-dependent runtime contract, meaningful local evidence and current CI configuration. Use the existing shared cache and impact-based workflow.
 
-The initial delivery covers current candidate publication, selected qualification and newly prepared trial releases. Existing historical/default routes stay supported. Historical profile conversion, dependency upgrades, AOT/trimming/single-file changes, new business features, database migrations, production deployment, automated quota/TTL and machine-wide environment changes are outside scope. Do not make this increment a blanket prerequisite for application work.
+The initial delivery covers current candidate publication, selected qualification, newly prepared trial releases and removal of `FluentMigrator.Runner.Firebird`, `FluentMigrator.Runner.MySql` and `FluentMigrator.Runner.Oracle` (currently 8.0.1). That cleanup applies to the shared application and both profiles, including CI publications. Existing historical/default routes stay supported with their own source/dependency provenance. Historical profile conversion, unrelated dependency upgrades/removals, AOT/trimming/single-file changes, new business features, database migrations, production deployment, automated quota/TTL and machine-wide environment changes are outside scope. Do not make this increment a blanket prerequisite for application work.
 
 The SDK/runtime are taken from the current approved pins, not duplicated as a second toolchain policy. At the design baseline they are SDK `10.0.405`, `net10.0`, shared runtimes `10.0.16`, with roll-forward disabled.
 
@@ -21,6 +21,8 @@ Baseline: [main `0d8cb43bbc07dc875db7d817b110c51c3c4730c4`](https://github.com/c
 | `scripts/build/ToolchainPins.ps1` and `src/MyWHMS.Web/MyWHMS.Web.csproj` | Framework-dependent runtime guards already exist. The pin parser rejects RID/self-contained property nodes in the project. Keep pins/project defaults; use the explicit profile at invocation. |
 | `scripts/build/Invoke-BuildSmoke.ps1` | Locked restore, Release build and no-build publish omit RID; build and incremental-receipt paths assume `net10.0` without RID. Resolve effective paths and pass one profile consistently, including evaluation/probes. |
 | `src/MyWHMS.Web/packages.lock.json` | Only `net10.0` is recorded. Qualify a separate laptop lock/target graph with the pinned SDK before enabling locked RID restore. |
+| `src/MyWHMS.Web/Modules/Common/AppServices/DataMigrations.cs` | Calls AddOracleManaged/AddFirebird/AddMySql5 directly, carries an unused isOracle flag and a Firebird culture workaround, and defaults other server types to SQL Server. Remove named-provider branches/workaround and reject unsupported selection before database creation/migration; retain SQL Server, Postgres and SQLite branches. |
+| `src/MyWHMS.Web/Initialization/Startup.cs` | Commented Firebird/MySQL enablement hints imply adding a driver is sufficient. Update those hints consistently with removal of the migration runners. |
 | `scripts/build/IncrementalBuild.targets`, `RestoreLockedNpm.mjs` | Build settings already include RuntimeIdentifier; account for self-contained mode and the selected lock/assets input. Preserve correct generation, vendor isolation and dependency reuse. |
 | `QualificationBuildIdentity.ps1`, `QualificationCache.ps1`, `QualificationProvenance.ps1`, `AcceptancePublish.ps1` | Current identity has frameworkDependent=true and host platform RID, but no explicit target profile. Extend requests, keys, observations and expected-context validation together. |
 | `scripts/build/RequalificationPlan.ps1`, `tests/qualification/Invoke-Requalification.ps1` | v1 artifact validation does not consume a profile, and preparation only forwards configuration. A new field on v1 can be silently ignored by the old runner. Use a versioned contract. |
@@ -36,7 +38,7 @@ Baseline: [main `0d8cb43bbc07dc875db7d817b110c51c3c4730c4`](https://github.com/c
 | Configuration / framework | Existing Release / net10.0 | Release / net10.0 |
 | Target RID | No additional RID argument; preserve existing behavior | `win-x64` |
 | Deployment | Existing framework-dependent behavior | Explicit `SelfContained=false` |
-| Lock | Existing default lock | Reviewed laptop lock for the selected source |
+| Lock | Default lock, deliberately updated for the authorized provider cleanup | Reviewed laptop lock for the same pruned selected-source graph |
 | Selection | Omitted profile on existing shared callers; legacy plans | Explicit `-BuildProfile LaptopWinX64` or v2 artifact field |
 | Native execution | Existing platform behavior | Windows x64 host with the approved shared runtimes |
 
@@ -48,11 +50,25 @@ For the laptop profile, restore, MSBuild evaluation, Release build, publish and 
 
 Observe the effective properties, `.deps.json` target/runtime assets, runtimeconfig and inventory. A request labeled LaptopWinX64 with RID-less output must fail validation even if the app starts. Reject incompatible host/process architecture or conflicting ambient inputs for laptop native qualification with an actionable reason; do not silently choose another profile or runtime.
 
+## Authorized migration-provider cleanup
+
+The Owner's 2026-12-12 follow-up adds exactly these removals from `src/MyWHMS.Web/MyWHMS.Web.csproj`: `FluentMigrator.Runner.Firebird`, `FluentMigrator.Runner.MySql`, `FluentMigrator.Runner.Oracle`, all currently 8.0.1. This is shared application cleanup, not a laptop-only conditional PackageReference or an asset-exclusion workaround. Keep `FluentMigrator.Runner.SqlServer`, `FluentMigrator.Runner.Postgres` and `FluentMigrator.Runner.SQLite`; retaining these packages is not a claim of newly qualified non-SQL-Server business behavior.
+
+Search application, configuration and fixtures for provider references before implementation. Remove the corresponding `AddOracleManaged()`, `AddFirebird()` and `AddMySql5()` registrations in DataMigrations, the unused isOracle flag, and the Firebird-specific culture switch/restoration. Keep the current migration timeout, tags, conventions, scan and SQL Server behavior. Replace implicit fallback with explicit supported-provider selection, preserving existing SQL Server dialect variants and SQLite/Postgres registration paths. Rejected provider selection must fail with an actionable non-secret error before EnsureDatabase/connection creation and before MigrateUp; the public AddMigratorServices entry also needs the guard. Do not retry using SQL Server. Remove/update obsolete Firebird/MySQL enablement comments in Startup. No schema/migration IDs or ledger behavior changes are authorized.
+
+Preserve historical migration bodies, including the IsFirebird branch in `Migrations/DefaultDB/DefaultDB_20261105_1200_NormalizedUsernameAndEmail.cs`; a retired-provider mention is not sufficient reason to rewrite an applied migration. Investigate a demonstrated compilation dependency separately before changing historical logic. The existing runtime fixture already covers fresh SQL migration, repeat migration/version preservation, baseline-to-current upgrade and HTTP. Reuse the affected selected/default obligations; add focused provider-selection proof without a new external-database matrix.
+
+Static reachability at the design baseline projects exactly six packages becoming unreachable: the three named runners plus `FirebirdSql.Data.FirebirdClient`, `FluentMigrator.Extensions.MySql` and `FluentMigrator.Extensions.Oracle`. That projection is not a successful restore or a disk measurement. Refresh it against the implementation base and confirm the actual resolved graph.
+
+Review the resolved graph after removing the direct references. Remove transitives only when no retained direct dependency still reaches them; retain shared dependencies and their versions/content hashes. Verify that the three named runner IDs and confirmed orphan closure are absent from both profile lock graphs, project.assets.json, application .deps.json and publication inventories. If another retained package still requires a named runner, record the dependency chain and resolve within the approved scope; deleting only the direct line is not a completed removal. Do not force absence by excluding runtime assets while leaving unresolved registrations. Do not purge global NuGet caches, rewrite historical locks or remove referenced old releases.
+
+DEV03-C09 supplies the targeted provider/graph checks; C06 and the unchanged hosted CI execution validate the retained SQL Server migration/runtime paths. Actual PostgreSQL/SQLite business qualification is not introduced by this cleanup. The CI workflow, matrix and profile flags stay unchanged, while their application dependency inventory intentionally changes.
+
 ## Locked dependencies
 
-Keep `src/MyWHMS.Web/packages.lock.json` and Default restore behavior intact. The intended current-source addition is `src/MyWHMS.Web/packages.laptop-win-x64.lock.json`, selected using `NuGetLockFilePath` only for LaptopWinX64. Its final validity must be demonstrated with the pinned SDK; this document does not assert a successful RID restore on the design baseline.
+Keep the Default lockfile path and locked restore behavior. Update `src/MyWHMS.Web/packages.lock.json` for the authorized provider removals and their unreachable dependency closure, with no other dependency drift. The intended current-source addition is `src/MyWHMS.Web/packages.laptop-win-x64.lock.json`, selected using `NuGetLockFilePath` only for LaptopWinX64 and derived from the same pruned source graph. Its final validity must be demonstrated with the pinned SDK; this document does not assert a successful RID restore on the design baseline.
 
-Generate/review the profile lock during implementation, then require locked mode for ordinary preparation. Compare shared resolved package versions and content hashes with the source's existing lock; explain every RID-specific closure change. Do not accept an incidental direct/transitive package upgrade. Preserve frontend lockfiles and the direct Linux dependency required by existing CI.
+Generate/review both lock changes during implementation, then require locked mode for ordinary preparation. Compare retained resolved package versions and content hashes against the pre-cleanup source lock, and compare shared packages between the two post-cleanup profiles. Explain authorized removals separately from RID-specific closure changes. Do not accept an incidental direct/transitive package upgrade. Preserve frontend lockfiles and the direct Linux dependency required by existing CI.
 
 Bind the selected lock path/content hash to effective input identity, restore arguments, dependency reuse and observed receipts. Do not mutate tracked lockfiles during verification. If a source lacks a compatible committed/reviewed profile graph, stop before publishing. Do not borrow a current candidate lock for an older source. Existing Default historical preparation remains available through an explicit impact-plan choice; do not rebuild or convert all historical sources to introduce this profile.
 
@@ -86,13 +102,15 @@ The native qualification uses one LaptopWinX64 candidate for `selected-runtime-c
 
 Resource comparison: build exactly one Default and one LaptopWinX64 publication on the same candidate and effective toolchain, with unchanged shared package versions/content hashes and only the reviewed RID-specific closure differences, using the final profile-aware drivers. Reuse these artifacts for applicable checks instead of creating a separate benchmark cache. Record Default as an explicit comparison exception to normal laptop selection. A valid existing exact-input cache entry can supply either artifact after validation; disclose HIT/MISS and cache state. Do not recreate retired directories or purge machine caches.
 
+Both comparison publications must include the provider cleanup. Their difference measures RID/profile selection after pruning; it does not measure bytes saved by the provider removals. Record removed graph/file entries separately. A numerical provider-saving claim needs a compatible pre-cleanup artifact and a reviewed source/toolchain delta; without one, mark that separate byte saving unmeasured. Do not add a mandatory third publication or historical rebuild just to obtain it.
+
 Measure publication file count/logical bytes and the changed large/native groups; separately measure cache entries and all participating retained roots, including development Release state, scratch, reports and trial copies. Retire only eligible comparison/intermediate outputs after keeping proof. Distinguish logical, allocated, transient/peak and SSD writes; unavailable observations stay unavailable. Different-profile output paths can coexist during transition, so per-publication reduction and net task retention are separate results.
 
 DEV03-C07 requires an observed smaller comparable laptop publication and honest task-retention accounting; no minimum percentage is invented. If reduction is absent, record FAIL for the resource objective and investigate the inventory. Do not remove required assets, weaken assertions or report a saving solely because measurement completed. A repeated full cold/three-warm campaign or full historical suite requires a concrete additional question under the existing workflow.
 
 ## Delivery
 
-Complete [DEV03-C01–C08](../acceptance/WHMS-DEV-03C.md), obtain independent review and retain each actual source/build/test/CI identity. CI workflow semantics stay unchanged; required PR CI is checked at its executed SHA and main CI only after an authorized merge. Record code, local verification, measured resource outcome and Owner acceptance separately. Planning/documentation checks do not qualify the future profile or change earlier gate statuses.
+Complete [DEV03-C01–C09](../acceptance/WHMS-DEV-03C.md), obtain independent review and retain each actual source/build/test/CI identity. CI workflow/profile semantics stay unchanged; the authorized shared dependency removal is verified by the current CI jobs. Required PR CI is checked at its executed SHA and main CI only after an authorized merge. Record code, local verification, measured resource outcome and Owner acceptance separately. Planning/documentation checks do not qualify the future profile or change earlier gate statuses.
 
 ## Primary references
 
