@@ -4,11 +4,15 @@ param(
     [string]$BaselineRef,
     [string]$ToolchainSourceRef,
     [string]$ScratchRoot,
-    [switch]$RecordPhaseTimings
+    [switch]$RecordPhaseTimings,
+    [string]$BuildProfile = 'Default'
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ToolchainPins.ps1')
+. (Join-Path $PSScriptRoot 'BuildProfiles.ps1')
+$profile = Get-WhmsBuildProfile $BuildProfile
+$isLaptop = $profile.name -ceq 'LaptopWinX64'
 $checkout = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $root = $checkout
 $report = [IO.Path]::GetFullPath($ReportDirectory)
@@ -158,6 +162,7 @@ try {
         Start-BuildPhase 'source-export'
         $buildContext = Get-QualificationBuildIdentity @{
             Repository = $checkout; SourceRef = $qualificationHead; ToolchainSourceRef = $ToolchainSourceRef; Configuration = 'Release'
+            BuildProfile = $BuildProfile
         }
         $scratchScope = New-QualificationScratch $ScratchRoot
         $scratch = $scratchScope.path
@@ -201,7 +206,15 @@ try {
     $app = Join-Path $root 'src/MyWHMS.Web'
     $project = Join-Path $app 'MyWHMS.Web.csproj'
     $solution = Join-Path $root 'MyWHMS.slnx'
-    $build = Join-Path $app 'bin/Release/net10.0'
+    $phaseProperties = @(Get-WhmsBuildProfileProperties $profile $root)
+    $buildEntry = if ($isLaptop) { $project } else { $solution }
+    $selectedLock = Join-Path $root $profile.lockFilePath
+    $selectedLockHash = (Get-FileHash -LiteralPath $selectedLock).Hash.ToLowerInvariant()
+    if ($buildContext -and $selectedLockHash -cne $buildContext.inputs.profileLock.sha256) {
+        throw 'Exported lock differs from the selected committed source lock.'
+    }
+    $target = $profile.targetFramework
+    if ($isLaptop) { $target += '/' + $profile.targetRuntimeIdentifier }
     $buildScripts = Join-Path $root 'scripts/build'
     $targets = Join-Path $buildScripts 'VendorIsolation.targets'
     $properties = @("-p:CustomAfterMicrosoftCommonTargets=$targets", "-p:MyWhmsVendorAuditPath=$report", '-p:SkipTSBuild=false')
@@ -212,7 +225,7 @@ try {
     $pinReceipt.head = $machineSettings.head
     $pins = Get-WhmsToolchainPins $root
     $pinReceipt.expected = $pins
-    if ($Qualification) { Assert-QualificationToolchainEnvironment }
+    if ($Qualification -or $isLaptop) { Assert-QualificationToolchainEnvironment }
     $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
     $pinReceipt.executable = $dotnet
     $pinReceipt.sdk = & $dotnet --version
@@ -224,6 +237,21 @@ try {
         if (!($pinReceipt.installedRuntimes -cmatch "^$([regex]::Escape($framework)) $([regex]::Escape($pins.runtime)) \[")) {
             throw "Install exact $framework runtime $($pins.runtime)."
         }
+    }
+    if ($isLaptop) {
+        foreach ($name in 'ProjectAssetsFile', 'MSBuildProjectExtensionsPath', 'NuGetLockFilePath') {
+            if ([Environment]::GetEnvironmentVariable($name)) {
+                throw "LaptopWinX64 rejects ambient $name. Remove it from this process before running the profile."
+            }
+        }
+        $dotnetInfo = & $dotnet --info
+        Assert-NativeSuccess $LASTEXITCODE 'Observe .NET host architecture'
+        if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or
+            [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64' -or
+            !($dotnetInfo -match '^\s*Architecture:\s*x64\s*$')) {
+            throw 'LaptopWinX64 qualification requires Windows x64, x64 PowerShell and an x64 dotnet host.'
+        }
+        $dotnetInfo | Set-Content -LiteralPath (Join-Path $report 'dotnet-info.txt')
     }
 
     Start-BuildPhase 'machine-settings-fixtures'
@@ -257,16 +285,33 @@ try {
 
     Start-BuildPhase 'locked-restore'
     $nugetArguments = @(if ($Qualification) { '--configfile'; Join-Path $root 'NuGet.Config' })
-    & $dotnet restore $solution --locked-mode @nugetArguments
+    & $dotnet restore $buildEntry --locked-mode @nugetArguments @phaseProperties
     Assert-NativeSuccess $LASTEXITCODE 'NuGet restore'
-    Start-BuildPhase 'generator-failure-probe'
-    & (Join-Path $buildScripts 'Test-ReleaseGeneratorFailure.ps1') -ProjectPath $project
     $machineSettings.stage = 'evaluate-content'
     Start-BuildPhase 'msbuild-evaluation'
-    $items = & $dotnet msbuild $project -nologo -p:Configuration=Release '-getItem:Compile,Content,None,EmbeddedResource,AdditionalFiles,ProjectReference'
+    $items = & $dotnet msbuild $project -nologo -p:Configuration=Release @phaseProperties `
+        '-getProperty:Configuration,TargetFramework,RuntimeIdentifier,SelfContained,NuGetLockFilePath,OutputPath,IntermediateOutputPath,ProjectAssetsFile,MSBuildProjectExtensionsPath' `
+        '-getItem:Compile,Content,None,EmbeddedResource,AdditionalFiles,ProjectReference'
     Assert-NativeSuccess $LASTEXITCODE 'MSBuild evaluation'
     $items | Set-Content -Encoding utf8 (Join-Path $report 'evaluated-inputs.json')
     $evaluated = $items | Out-String | ConvertFrom-Json
+    $effective = $evaluated.Properties
+    if ($effective.Configuration -cne $profile.configuration -or $effective.TargetFramework -cne $profile.targetFramework -or
+        $effective.RuntimeIdentifier -cne $profile.targetRuntimeIdentifier -or $effective.SelfContained -ne 'false' -or
+        ($isLaptop -and $effective.NuGetLockFilePath -cne $selectedLock)) {
+        throw "Effective MSBuild properties differ from $BuildProfile."
+    }
+    $build = Resolve-WhmsMSBuildPath $effective.OutputPath $app
+    $intermediate = Resolve-WhmsMSBuildPath $effective.IntermediateOutputPath $app
+    $assetsPath = Resolve-WhmsMSBuildPath $effective.ProjectAssetsFile $app
+    $restoreState = Resolve-WhmsMSBuildPath $effective.MSBuildProjectExtensionsPath $app
+    if ($isLaptop -and (![IO.Path]::GetFullPath((Join-Path $app 'obj/whms-laptop-win-x64')).Equals(
+        [IO.Path]::TrimEndingDirectorySeparator($restoreState), [StringComparison]::OrdinalIgnoreCase) -or
+        $assetsPath -ine (Join-Path $restoreState 'project.assets.json'))) {
+        throw 'LaptopWinX64 did not evaluate the requested isolated restore directory and assets file.'
+    }
+    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target $project
+    $restoreHash = (Get-FileHash -LiteralPath $assetsPath).Hash
     foreach ($fixture in $machineSettings.fixtures) {
         $path = [IO.Path]::GetFullPath((Join-Path $app $fixture.path))
         $content = @($evaluated.Items.Content | Where-Object FullPath -eq $path)
@@ -284,11 +329,15 @@ try {
         if ($vendorItems) { throw "Vendor path in evaluated $($group.Name) items" }
     }
 
+    Start-BuildPhase 'generator-failure-probe'
+    $generatorArguments = @{ ProjectPath = $project }
+    if ($isLaptop) { $generatorArguments.ProfileProperties = $phaseProperties }
+    & (Join-Path $buildScripts 'Test-ReleaseGeneratorFailure.ps1') @generatorArguments
     $machineSettings.stage = 'build'
     Start-BuildPhase 'release-build'
-    & $dotnet build $solution -c Release --no-restore --tl:off @properties @buildLogging
+    & $dotnet build $buildEntry -c Release --no-restore --tl:off @phaseProperties @properties @buildLogging
     Assert-NativeSuccess $LASTEXITCODE 'Release build'
-    $incrementalState = Join-Path $app 'obj/Release/net10.0/whms-build'
+    $incrementalState = Join-Path $intermediate 'whms-build'
     if (Test-Path -LiteralPath (Join-Path $buildScripts 'IncrementalBuild.targets')) {
         $incrementalReport = New-Item -ItemType Directory -Path (Join-Path $report 'incremental-build') -Force
         foreach ($phase in 'mvct', 'servertypings', 'bundle', 'complete') {
@@ -297,6 +346,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $app 'node_modules/.whms-locked-npm.json') -Destination $incrementalReport.FullName
     }
     $pinReceipt.buildRuntimeOptions = Read-WhmsPinnedRuntimeConfig $build $pins
+    $buildTarget = Read-WhmsPublishedTarget $build $profile
     $buildOutput = @(Get-ArtifactPaths $build)
     $buildOutput | Set-Content -Encoding utf8 (Join-Path $report 'build-outputs.txt')
     foreach ($fixture in $machineSettings.fixtures) {
@@ -306,14 +356,41 @@ try {
 
     $machineSettings.stage = 'typecheck'
     Start-BuildPhase 'typescript-validation'
-    & (Join-Path $buildScripts 'Test-TypeScript.ps1') -ProjectPath $project -ListFiles |
+    $typeScriptArguments = @{ ProjectPath = $project; ListFiles = $true }
+    if ($isLaptop) { $typeScriptArguments.AssetsFile = $assetsPath }
+    & (Join-Path $buildScripts 'Test-TypeScript.ps1') @typeScriptArguments |
         Set-Content -Encoding utf8 (Join-Path $report 'typescript-compiler.txt')
 
     $machineSettings.stage = 'publish'
     Start-BuildPhase 'publish'
-    & $dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @properties
+    $assets = Read-WhmsProfileAssets $assetsPath $selectedLock $target $project
+    if (($isLaptop -and (Get-FileHash -LiteralPath $assetsPath).Hash -cne $restoreHash) -or
+        (Get-FileHash -LiteralPath $selectedLock).Hash.ToLowerInvariant() -cne $selectedLockHash) {
+        throw 'The selected locked restore changed during build or nested frontend activity.'
+    }
+    & $dotnet publish $project -c Release --no-build --no-restore --tl:off -o $publish @phaseProperties @properties
     Assert-NativeSuccess $LASTEXITCODE 'Release publish'
     $pinReceipt.publishRuntimeOptions = Read-WhmsPinnedRuntimeConfig $publish $pins
+    $publishTarget = Read-WhmsPublishedTarget $publish $profile
+    $profileObservation = [ordered]@{
+        configuration = $effective.Configuration; targetFramework = $effective.TargetFramework
+        targetRuntimeIdentifier = $effective.RuntimeIdentifier; selfContained = $false
+        lockFilePath = $profile.lockFilePath; lockSha256 = $selectedLockHash
+        outputPath = $build; intermediateOutputPath = $intermediate; projectAssetsFile = $assetsPath
+        restoreStateDirectory = $restoreState
+        restoredAssetsSha256 = $restoreHash; finalAssetsSha256 = (Get-FileHash -LiteralPath $assetsPath).Hash
+        buildDepsTarget = $buildTarget.target; publishDepsTarget = $publishTarget.target
+        publishNativeAssets = $publishTarget.nativeAssets
+    }
+    $profileObservation | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $report 'build-profile.json')
+    $resolvedPackages = @(foreach ($key in ($assets.targets[$target].Keys | Sort-Object -CaseSensitive)) {
+        if ($assets.libraries[$key].type -ceq 'package') {
+            [ordered]@{ package = $key; contentHash = $assets.libraries[$key].sha512 }
+        }
+    })
+    [ordered]@{ target = $target; assetsSha256 = $profileObservation.finalAssetsSha256; packages = $resolvedPackages } |
+        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $report 'restored-packages.json')
+    if ($buildContext) { $buildContext.observedProfile = $profileObservation }
     $publishInputs = Get-Content -LiteralPath (Join-Path $report 'publish.txt')
     $publishOutput = @(Get-ArtifactPaths $publish)
     $publishOutput | Set-Content -Encoding utf8 (Join-Path $report 'publish-outputs.txt')
@@ -342,7 +419,6 @@ try {
     'Build and publish excluded both synthetic machine-local settings files and retained appsettings.json.'
 
     $allowedInputs = if ($Qualification) {
-        $assets = Get-Content -LiteralPath (Join-Path $app 'obj/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
         $dotnetRoot = Split-Path -Parent $dotnet
         $roots = @($root, (Join-Path $dotnetRoot 'sdk'), (Join-Path $dotnetRoot 'packs')) + @($assets.packageFolders.Keys)
         '^(?:' + (($roots | ForEach-Object { [regex]::Escape([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($_)).Replace('\', '/') + '/') }) -join '|') + ')'
@@ -388,7 +464,8 @@ try {
     if ($modules.Count -eq 0) { throw 'Publish is missing application ES modules' }
     "Published ES modules: $($modules.Count)"
 
-    $trackedOutputs = @('src/MyWHMS.Web/Imports', 'src/MyWHMS.Web/Modules/ServerTypes', 'src/MyWHMS.Web/package-lock.json', 'src/MyWHMS.Web/packages.lock.json')
+    $trackedOutputs = @('src/MyWHMS.Web/Imports', 'src/MyWHMS.Web/Modules/ServerTypes', 'src/MyWHMS.Web/package-lock.json', 'src/MyWHMS.Web/packages.lock.json',
+        'src/MyWHMS.Web/packages.laptop-win-x64.lock.json')
     if ($Qualification) {
         # A temporary index compares the archived build tree against its exact commit.
         $previousIndex = $env:GIT_INDEX_FILE

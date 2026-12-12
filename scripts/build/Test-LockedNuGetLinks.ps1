@@ -1,12 +1,15 @@
 param(
     [Parameter(Mandatory)][string]$AssetsFile,
     [Parameter(Mandatory)][string]$TargetFramework,
-    [Parameter(Mandatory)][string]$SdkDirectory
+    [Parameter(Mandatory)][string]$SdkDirectory,
+    [string]$LockFile = 'packages.lock.json'
 )
 
 $ErrorActionPreference = 'Stop'
-$assets = Get-Content -LiteralPath $AssetsFile -Raw | ConvertFrom-Json -AsHashtable
-$locked = (Get-Content -LiteralPath 'packages.lock.json' -Raw | ConvertFrom-Json -AsHashtable).dependencies[$TargetFramework]
+. (Join-Path $PSScriptRoot 'BuildProfiles.ps1')
+$assets = Read-WhmsProfileAssets $AssetsFile $LockFile $TargetFramework
+$lock = (Get-Content -LiteralPath $LockFile -Raw | ConvertFrom-Json -AsHashtable).dependencies
+$locked = $lock[$TargetFramework.Split('/')[0]]
 $npm = (Get-Content -LiteralPath 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable).packages
 $links = @($npm.GetEnumerator() | Where-Object { $_.Value.link -and $_.Value.resolved -clike 'node_modules/.dotnet/*' })
 

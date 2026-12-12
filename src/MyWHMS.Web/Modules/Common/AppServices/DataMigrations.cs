@@ -17,6 +17,14 @@ public class DataMigrations(ITypeSource typeSource,
     private static readonly string[] databaseKeys = [
         DefaultConnectionAttribute.Key,
     ];
+    private static readonly Dictionary<string, ServerType> migrationProviders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["System.Data.SqlClient"] = ServerType.SqlServer,
+        ["Microsoft.Data.SqlClient"] = ServerType.SqlServer,
+        ["Npgsql"] = ServerType.Postgres,
+        ["System.Data.SQLite"] = ServerType.Sqlite,
+        ["Microsoft.Data.Sqlite"] = ServerType.Sqlite
+    };
 
     private readonly ITypeSource typeSource = typeSource ?? throw new ArgumentNullException(nameof(typeSource));
     private readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
@@ -26,8 +34,11 @@ public class DataMigrations(ITypeSource typeSource,
     {
         foreach (var databaseKey in databaseKeys)
         {
+            var connection = sqlConnections.TryGetConnectionString(databaseKey) ??
+                throw new ArgumentOutOfRangeException(nameof(databaseKey));
+            ValidateProvider(connection);
             EnsureDatabase(databaseKey);
-            RunMigrations(databaseKey);
+            RunMigrations(databaseKey, connection);
         }
     }
 
@@ -50,8 +61,7 @@ public class DataMigrations(ITypeSource typeSource,
     /// <param name="cs">Connection string</param>
     public IServiceCollection AddMigratorServices(IServiceCollection collection, string databaseKey, IConnectionString cs)
     {
-        string serverType = cs.Dialect.ServerType;
-        bool isOracle = serverType.StartsWith("Oracle", StringComparison.OrdinalIgnoreCase);
+        var provider = ValidateProvider(cs);
 
         var conventionSet = new DefaultConventionSet(defaultSchemaName: null,
             Path.GetDirectoryName(typeof(DataMigrations).Assembly.Location));
@@ -75,15 +85,9 @@ public class DataMigrations(ITypeSource typeSource,
             })
             .ConfigureRunner(builder =>
             {
-                if (serverType == OracleDialect.Instance.ServerType)
-                    builder.AddOracleManaged();
-                else if (serverType == SqliteDialect.Instance.ServerType)
+                if (provider == ServerType.Sqlite)
                     builder.AddSQLite();
-                else if (serverType == FirebirdDialect.Instance.ServerType)
-                    builder.AddFirebird();
-                else if (serverType == MySqlDialect.Instance.ServerType)
-                    builder.AddMySql5();
-                else if (serverType == PostgresDialect.Instance.ServerType)
+                else if (provider == ServerType.Postgres)
                     builder.AddPostgres();
                 else
                     builder.AddSqlServer();
@@ -100,21 +104,21 @@ public class DataMigrations(ITypeSource typeSource,
             .Configure<UserEntityOptions>(options => options.AssignFrom(userEntityOptions));
     }
 
-    private void RunMigrations(string databaseKey)
+    private static ServerType ValidateProvider(IConnectionString connection)
     {
-        var cs = sqlConnections.TryGetConnectionString(databaseKey) ??
-            throw new ArgumentOutOfRangeException(nameof(databaseKey));
+        if (!migrationProviders.TryGetValue(connection.ProviderName ?? "", out var provider) ||
+            connection.Dialect.ServerType != provider.ToString())
+            throw new NotSupportedException(
+                "Unsupported migration provider or dialect. Configure a matching SQL Server, PostgreSQL, or SQLite provider and dialect.");
+        return provider;
+    }
 
-        var serviceProvider = AddMigratorServices(new ServiceCollection(), databaseKey, cs)
+    private void RunMigrations(string databaseKey, IConnectionString connection)
+    {
+        using var serviceProvider = AddMigratorServices(new ServiceCollection(), databaseKey, connection)
             .BuildServiceProvider();
-
-        bool isFirebird = cs.Dialect.ServerType.StartsWith("Firebird", StringComparison.OrdinalIgnoreCase);
-        var culture = CultureInfo.CurrentCulture;
         try
         {
-            if (isFirebird)
-                Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
-
             using var scope = serviceProvider.CreateScope();
             var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
             runner.MigrateUp();
@@ -122,11 +126,6 @@ public class DataMigrations(ITypeSource typeSource,
         catch (Exception ex)
         {
             throw new InvalidOperationException("Error executing migration!", ex);
-        }
-        finally
-        {
-            if (isFirebird)
-                Thread.CurrentThread.CurrentCulture = culture;
         }
     }
 }

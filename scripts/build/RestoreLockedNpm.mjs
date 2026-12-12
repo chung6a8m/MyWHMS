@@ -10,10 +10,12 @@ const modules = join(project, "node_modules");
 const stampName = ".whms-locked-npm.json";
 const stampPath = join(modules, stampName);
 const nugetVerifier = fileURLToPath(new URL("./Test-LockedNuGetLinks.ps1", import.meta.url));
-const [assetsFile, targetFramework, sdkDirectory] = process.argv.slice(2);
+const [assetsFile, targetGraph, sdkDirectory, lockFile, configuration, selfContainedSetting] = process.argv.slice(2);
 const windows = process.platform === "win32";
-const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^RestoreLockedMode$/i.test(name)));
+const environment = Object.fromEntries(Object.entries(process.env)
+    .filter(([name]) => !/^(RestoreLockedMode|WHMS_LOCKED_NPM_PROJECTION)$/i.test(name)));
 environment.RestoreLockedMode = "true";
+const projection = fileURLToPath(new URL("./RestoreNodeTypes.mjs", import.meta.url));
 const installFlags = [
     "--prefix=.", "--engine-strict", "--registry=https://registry.npmjs.org/",
     "--include=dev", "--include=optional", "--include=peer", "--bin-links=true",
@@ -34,8 +36,8 @@ function fileIdentity(path, optional = false) {
     }
 }
 
-function npm(args, action, capture = false) {
-    const options = { cwd: project, env: environment, stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit", encoding: "utf8" };
+function npm(args, action, capture = false, env = environment) {
+    const options = { cwd: project, env, stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit", encoding: "utf8" };
     // npm ships a .cmd shim on Windows. Pass only fixed arguments to the shell.
     const result = windows
         ? spawnSync(["npm", ...args].join(" "), { ...options, shell: true })
@@ -54,7 +56,7 @@ function inside(root, path) {
 
 function verifyNuGetLinks() {
     const result = spawnSync("pwsh", ["-NoProfile", "-File", nugetVerifier,
-        "-AssetsFile", assetsFile, "-TargetFramework", targetFramework, "-SdkDirectory", sdkDirectory],
+        "-AssetsFile", assetsFile, "-TargetFramework", targetGraph, "-SdkDirectory", sdkDirectory, "-LockFile", lockFile],
         { cwd: project, stdio: "inherit" });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`Locked NuGet link verification failed (${result.signal ?? result.status})`);
@@ -64,17 +66,18 @@ function nugetInputIdentity(links) {
     const assets = JSON.parse(readFileSync(assetsFile, "utf8"));
     const names = new Set(links.map(link => link.resolved.split("/").at(-1)));
     const folders = Object.keys(assets.packageFolders);
-    const packages = Object.entries(assets.targets?.[targetFramework] ?? {})
+    const target = assets.targets?.[targetGraph];
+    if (!target) throw new Error(`Restore state does not contain selected target ${targetGraph}`);
+    const packages = Object.entries(target)
         .filter(([key]) => names.has(key.split("/")[0].toLowerCase()))
         .sort(([left], [right]) => left.localeCompare(right, "en"))
         .map(([key, target]) => {
             const library = assets.libraries[key];
-            // The nested npm preinstall restore can add unused fallback folders.
             const packageDirectory = folders.map(folder => resolve(folder, library.path))
                 .find(directory => statSync(join(directory, ".nupkg.metadata"), { throwIfNoEntry: false })?.isFile());
             return [key, target, library.path, library.sha512, packageDirectory];
         });
-    return [targetFramework, sdkDirectory, fileIdentity(nugetVerifier), fileIdentity("packages.lock.json"),
+    return [targetGraph, sdkDirectory, fileIdentity(nugetVerifier), fileIdentity(projection), fileIdentity(lockFile),
         packages];
 }
 
@@ -137,8 +140,9 @@ function restore(previous) {
     if (lock.lockfileVersion !== 3 || !lock.packages?.[""] || lstatSync("npm-shrinkwrap.json", { throwIfNoEntry: false }))
         throw new Error("Locked npm requires a version 3 package-lock.json without npm-shrinkwrap.json");
     const nugetLinks = Object.values(lock.packages).filter(entry => entry.link && entry.resolved?.startsWith("node_modules/.dotnet/"));
-    if (nugetLinks.length && (!assetsFile || !targetFramework || !sdkDirectory))
+    if (nugetLinks.length && (!assetsFile || !targetGraph || !sdkDirectory || !lockFile || !configuration || !selfContainedSetting))
         throw new Error("Locked Serenity links require the MSBuild NpmInstall target and its resolved NuGet inputs");
+    if (nugetLinks.length) verifyNuGetLinks();
 
     const version = npm(["--version"], "Resolve npm version", true);
     if (process.versions.node !== pkg.engines?.node || version !== pkg.engines?.npm)
@@ -182,15 +186,19 @@ function restore(previous) {
             console.log(`Locked npm: installed tree requires repair (${error.code ?? error.message})`);
         }
         if (installed?.hash === previous.installed?.hash) {
-            if (nugetLinks.length) verifyNuGetLinks();
             console.log(`Locked npm: reused ${input} ${installed.hash} (${installed.files} files, ${installed.bytes} bytes, ${Math.round(performance.now() - started)} ms)`);
             return;
         }
     }
 
     rmSync(stampPath, { force: true });
-    npm(["ci", ...installFlags], "npm ci");
-    if (inputIdentity() !== input)
+    const assetsHash = nugetLinks.length ? fileIdentity(assetsFile) : null;
+    const installEnvironment = nugetLinks.length ? {
+        ...environment,
+        WHMS_LOCKED_NPM_PROJECTION: JSON.stringify({ assetsFile, targetGraph, lockFile, configuration, selfContainedSetting })
+    } : environment;
+    npm(["ci", ...installFlags], "npm ci", false, installEnvironment);
+    if ((nugetLinks.length && fileIdentity(assetsFile) !== assetsHash) || inputIdentity() !== input)
         throw new Error("Locked npm inputs changed during install");
     if (!lstatSync(modules, { throwIfNoEntry: false })?.isDirectory())
         throw new Error("npm ci did not create an owned node_modules directory");

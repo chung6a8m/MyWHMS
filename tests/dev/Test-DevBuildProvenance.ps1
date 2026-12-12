@@ -71,7 +71,9 @@ try {
     $releaseBytes = [IO.File]::ReadAllBytes($releaseFile)
     $releaseContext = [Text.Encoding]::UTF8.GetString($releaseBytes) | ConvertFrom-Json -AsHashtable
     $verified = Read-QualifiedPublish (Join-Path $releasePath 'published') $head $releaseContext.BuildContext
-    if ($verified.provenance.schemaVersion -ne 2) { throw 'A new trial publish requires version-2 provenance.' }
+    if ($verified.provenance.schemaVersion -ne 3 -or $verified.provenance.buildContext.inputs.buildProfile.name -cne 'Default') {
+        throw 'A new trial publish requires profile-aware provenance for the selected Default build.'
+    }
     try {
         $releaseContext.BuildContext.key = '0' * 64
         $releaseContext | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $releaseFile

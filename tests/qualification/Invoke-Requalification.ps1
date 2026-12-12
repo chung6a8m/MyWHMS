@@ -106,6 +106,19 @@ function Invoke-SelectedRuntime($Suite, [string]$SuiteReport, [string]$Log, $Log
             @($raw.assertions.name | Sort-Object -Unique).Count -ne $raw.assertions.Count) {
             throw "The runtime assertions or publish provenance for '$id' are incomplete."
         }
+        if ($artifact.identity.inputs.buildProfile.name -ceq 'LaptopWinX64') {
+            $required = @(
+                'published artifact runs under Windows x64 dotnet'
+                'HTTP application uses the same x64 dotnet host and exact CLR as the published runtime fixture'
+                'Windows SkiaSharp encodes and decodes two distinct PNG pixels'
+                'Windows Magick.NET flips the PNG and preserves both colors'
+                'Windows SQLite native engine executes a disposable in-memory query'
+            )
+            if ($raw.processArchitecture -cne 'X64' -or !$raw.applicationExecutable -or !$raw.applicationCoreClr -or
+                @($required | Where-Object { $_ -cnotin $raw.assertions.name }).Count) {
+                throw "The Windows x64 process or native-operation proof for '$id' is incomplete."
+            }
+        }
         Assert-SelectedEnvironment @{ dotnetSdk = $raw.dotnetSdk; dotnetRuntime = $raw.coreRuntime
             aspNetCoreRuntime = $raw.aspNetCoreRuntime; sqlVersion = $raw.sqlVersion } @('dotnetSdk', 'dotnetRuntime', 'aspNetCoreRuntime', 'sqlVersion')
         $passed += $raw.assertions.Count
@@ -227,6 +240,7 @@ try {
         try {
             $request = @{ Repository = $repository; SourceRef = $definition.sourceSha; ToolchainSourceRef = $head
                 Configuration = $definition.configuration }
+            if ($document.schemaVersion -eq 2) { $request.BuildProfile = $definition.buildProfile }
             $identity = Get-QualificationBuildIdentity $request
             $alreadyPrepared = $byKey.Contains($identity.key)
             if (!$alreadyPrepared) {
@@ -241,6 +255,7 @@ try {
             $run.preparations[$id] = @{ sourceSha = $definition.sourceSha; key = $identity.key
                 disposition = if ($alreadyPrepared) { 'SHARED' } else { $artifact.disposition }
                 manifestSha256 = $artifact.manifestSha256; elapsedMilliseconds = $timer.ElapsedMilliseconds }
+            if ($document.schemaVersion -eq 2) { $run.preparations[$id].buildProfile = $identity.inputs.buildProfile.name }
             if ($artifact.diagnosticsDirectory) {
                 $run.preparations[$id].diagnostics = [IO.Path]::GetRelativePath($report, $artifact.diagnosticsDirectory)
             }
@@ -261,6 +276,7 @@ try {
         $logs = [Collections.Generic.List[object]]::new()
         $commands = [Collections.Generic.List[string]]::new()
         $sources = @{}
+        $profiles = @{}
         $manifests = @{}
         $started = [DateTimeOffset]::UtcNow.ToString('o')
         $status = 'FAIL'
@@ -270,6 +286,7 @@ try {
             foreach ($id in $suite.artifactIds) {
                 $artifact = $prepared[$id]
                 $sources[$id] = $selection.artifacts[$id].sourceSha
+                if ($document.schemaVersion -eq 2) { $profiles[$id] = $artifact.identity.inputs.buildProfile.name }
                 $copy = Join-Path $suiteReport "$id-provenance.json"
                 Copy-Item -LiteralPath $artifact.manifestPath -Destination $copy
                 $reference = Get-SelectedRawReference $copy
@@ -295,7 +312,7 @@ try {
         $logs.Add((Get-SelectedRawReference $log))
         $normalized = Get-RequalificationEvidencePath $report $item.receiptPath
         $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $normalized))
-        $body = @{ schemaVersion = 1; evidenceId = $item.id; testedSha = $head; suiteId = $suite.id
+        $body = @{ schemaVersion = $document.schemaVersion; evidenceId = $item.id; testedSha = $head; suiteId = $suite.id
             environment = $document.environment; status = $status
             counts = @{ passed = $passed; failed = [int]($status -ceq 'FAIL'); skipped = 0 }; failures = $failures
             limitations = @('Counts describe runtime assertions or named inventory/master-data groups and Chrome checks in the raw receipts.') +
@@ -304,6 +321,7 @@ try {
                 } else { @() })
             execution = @{ arguments = $suite.arguments; artifacts = $sources; commands = $commands.ToArray(); logs = $logs.ToArray()
                 startedUtc = $started; endedUtc = [DateTimeOffset]::UtcNow.ToString('o') } }
+        if ($document.schemaVersion -eq 2) { $body.execution.artifactBuildProfiles = $profiles }
         $body | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $normalized
         $results.Add(@{ evidenceId = $item.id; receiptSha256 = (Get-FileHash -LiteralPath $normalized).Hash; publishManifests = $manifests })
     }

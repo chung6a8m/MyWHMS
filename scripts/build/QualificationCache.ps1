@@ -84,7 +84,7 @@ function Assert-QualificationCacheEntry([string]$EntryDirectory, [System.Collect
     }
     $manifest = Get-QualificationPlainFile (Join-Path $path 'publish-provenance.json')
     if (!$Identity) { $Identity = ([IO.File]::ReadAllText($manifest) | ConvertFrom-Json -AsHashtable).buildContext }
-    if (!$Identity -or $Identity.key -cne $EntryId) { throw "Qualification entry $EntryId lacks matching version-2 effective inputs." }
+    if (!$Identity -or $Identity.key -cne $EntryId) { throw "Qualification entry $EntryId lacks matching effective inputs." }
     $publish = Join-Path $path 'published'
     $receipt = Read-QualifiedPublish $publish $Identity.inputs.sourceSha $Identity
     if ($receipt.manifestSha256 -cne $entry.manifestSha256) { throw "Qualification cache manifest fingerprint mismatch at $manifest." }
@@ -170,7 +170,7 @@ function Get-VerifiedQualificationPublish([System.Collections.IDictionary]$Reque
                 }
                 & $script:QualificationCacheDriver -Qualification -BaselineRef $identity.inputs.sourceSha `
                     -ToolchainSourceRef $identity.activeToolchainSourceSha -ScratchRoot $ScratchRoot `
-                    -ReportDirectory $diagnostics -RecordPhaseTimings *> (Join-Path $diagnostics 'build.log')
+                    -ReportDirectory $diagnostics -RecordPhaseTimings -BuildProfile $identity.inputs.buildProfile.name *> (Join-Path $diagnostics 'build.log')
                 $published = Get-QualificationPlainDirectory (Join-Path $diagnostics 'published') -Existing
                 $manifest = Get-QualificationPlainFile (Join-Path $diagnostics 'publish-provenance.json')
                 $destination = Join-Path $stage 'published'

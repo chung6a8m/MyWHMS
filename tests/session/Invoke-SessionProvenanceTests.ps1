@@ -9,7 +9,7 @@ $gitFixture = Join-Path $report 'source'
 $app = Join-Path $report 'runtime/published'
 $null = New-Item -ItemType Directory -Path "$gitFixture/tests/session", "$gitFixture/scripts/build", $app
 Copy-Item -LiteralPath "$root/tests/session/Invoke-SessionHttp.ps1" -Destination "$gitFixture/tests/session/"
-foreach ($file in 'scripts/build/QualificationProvenance.ps1', 'scripts/build/AcceptancePublish.ps1', 'scripts/build/ToolchainPins.ps1',
+foreach ($file in 'scripts/build/QualificationProvenance.ps1', 'scripts/build/BuildProfiles.ps1', 'scripts/build/AcceptancePublish.ps1', 'scripts/build/ToolchainPins.ps1',
     'global.json', 'src/MyWHMS.Web/MyWHMS.Web.csproj') {
     $destination = Join-Path $gitFixture $file
     $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))

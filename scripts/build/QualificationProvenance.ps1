@@ -1,3 +1,5 @@
+. (Join-Path $PSScriptRoot 'BuildProfiles.ps1')
+
 function Assert-QualificationHead([string]$Repository, [string]$ExpectedHead) {
     $head = git -C $Repository rev-parse --verify HEAD
     if ($LASTEXITCODE -ne 0 -or !$head) { throw 'Could not resolve qualification HEAD.' }
@@ -72,7 +74,7 @@ function Get-PublishInventory([string]$Directory) {
 }
 
 function Assert-QualificationBuildContext([System.Collections.IDictionary]$Actual, [System.Collections.IDictionary]$Expected) {
-    if (!$Actual -or $Actual.schemaVersion -ne 1 -or $Actual.key -cnotmatch '^[0-9a-f]{64}$' -or
+    if (!$Actual -or $Actual.schemaVersion -cnotin 1, 2 -or $Actual.key -cnotmatch '^[0-9a-f]{64}$' -or
         $Actual.activeToolchainSourceSha -cnotmatch '^[0-9a-f]{40}$' -or !$Actual.inputs -or
         $Actual.inputs.sourceSha -cnotmatch '^[0-9a-f]{40}$' -or $Actual.inputs.sourceTree -cnotmatch '^[0-9a-f]{40}$' -or
         !$Actual.sourceInventory.Count -or (Get-QualificationValueHash $Actual.sourceInventory) -cne $Actual.inputs.sourceInventorySha256 -or
@@ -81,8 +83,59 @@ function Assert-QualificationBuildContext([System.Collections.IDictionary]$Actua
         (Get-QualificationValueHash $Actual.inputs) -cne $Actual.key) {
         throw 'Invalid qualification effective input context.'
     }
+    if ($Actual.schemaVersion -eq 2) {
+        $profile = Get-WhmsBuildProfile $Actual.inputs.buildProfile.name
+        $lock = $Actual.inputs.profileLock
+        if ((Get-QualificationValueHash $profile) -cne (Get-QualificationValueHash $Actual.inputs.buildProfile) -or
+            $lock.sourceSha -cne $Actual.inputs.sourceSha -or $lock.path -cne $profile.lockFilePath -or
+            $lock.sha256 -cnotmatch '^[0-9a-f]{64}$' -or $lock.path -cnotin $Actual.inputs.dependencyInputs.path -or
+            $Actual.inputs.buildDrivers['BuildProfiles.ps1'] -cnotmatch '^[0-9a-f]{64}$') {
+            throw 'Invalid qualification build profile or source-specific lock identity.'
+        }
+    } elseif ($Actual.inputs.Contains('buildProfile') -or $Actual.inputs.Contains('profileLock') -or $Actual.Contains('observedProfile')) {
+        throw 'Legacy qualification effective inputs cannot declare a build profile.'
+    }
     if ($Expected -and ($Expected.key -cne $Actual.key -or (Get-QualificationValueHash $Expected.inputs) -cne $Actual.key)) {
         throw 'Qualification effective inputs differ from the expected artifact.'
+    }
+}
+
+function Assert-QualificationPublishProfile([System.Collections.IDictionary]$BuildContext, [string]$Directory) {
+    if ($BuildContext.schemaVersion -eq 1) { return }
+    $profile = $BuildContext.inputs.buildProfile
+    $observed = $BuildContext.observedProfile
+    if (!$observed -or $observed.configuration -cne $profile.configuration -or
+        $observed.targetFramework -cne $profile.targetFramework -or
+        $observed.targetRuntimeIdentifier -cne $profile.targetRuntimeIdentifier -or
+        $observed.selfContained -isnot [bool] -or $observed.selfContained -or
+        $observed.lockFilePath -cne $profile.lockFilePath -or $observed.lockSha256 -cne $BuildContext.inputs.profileLock.sha256 -or
+        $observed.restoredAssetsSha256 -cnotmatch '^[0-9A-F]{64}$' -or $observed.finalAssetsSha256 -cnotmatch '^[0-9A-F]{64}$') {
+        throw 'Qualification publish lacks the observed effective profile and selected lock.'
+    }
+    foreach ($path in 'outputPath', 'intermediateOutputPath', 'projectAssetsFile', 'restoreStateDirectory') {
+        if ($observed[$path] -isnot [string] -or ![IO.Path]::IsPathFullyQualified($observed[$path])) {
+            throw "Qualification publish lacks the observed effective $path."
+        }
+    }
+    if ($profile.targetRuntimeIdentifier -and (
+        $observed.restoredAssetsSha256 -cne $observed.finalAssetsSha256 -or
+        $observed.projectAssetsFile -ine (Join-Path $observed.restoreStateDirectory 'project.assets.json') -or
+        $observed.outputPath -notmatch '[\\/]win-x64[\\/]?$' -or
+        $observed.intermediateOutputPath -notmatch '[\\/]win-x64[\\/]?$' -or
+        $observed.projectAssetsFile -notmatch '[\\/]whms-laptop-win-x64[\\/]project\.assets\.json$')) {
+        throw 'Laptop publication requires matching RID-specific output and isolated locked restore state.'
+    }
+    $target = '.NETCoreApp,Version=v' + $profile.targetFramework.Substring('net'.Length)
+    if ($profile.targetRuntimeIdentifier) { $target += '/' + $profile.targetRuntimeIdentifier }
+    if ($Directory) {
+        $published = Read-WhmsPublishedTarget $Directory $profile
+        if ((Get-QualificationValueHash $published.nativeAssets) -cne (Get-QualificationValueHash $observed.publishNativeAssets)) {
+            throw 'Published native assets differ from the observed deps inventory.'
+        }
+        $target = $published.target
+    }
+    if ($observed.buildDepsTarget -cne $target -or $observed.publishDepsTarget -cne $target) {
+        throw 'The actual publication differs from the observed build and publish deps target.'
     }
 }
 
@@ -112,8 +165,9 @@ function Write-PublishProvenance([string]$Manifest, [string]$Head, [string]$Dire
     if ($BuildContext) {
         Assert-QualificationBuildContext $BuildContext
         Assert-QualificationBuildObservation $BuildContext
+        Assert-QualificationPublishProfile $BuildContext $Directory
         if ($BuildContext.inputs.sourceSha -cne $Head) { throw 'Qualification publish source and effective input context differ.' }
-        $payload.schemaVersion = 2
+        $payload.schemaVersion = 1 + $BuildContext.schemaVersion
         $payload.buildContext = $BuildContext
     }
     $temporary = "$Manifest.$([guid]::NewGuid().ToString('N')).tmp"
@@ -140,12 +194,16 @@ function Read-QualifiedPublish([string]$Candidate, [string]$Head, [System.Collec
     if (!(Test-Path -LiteralPath $manifest -PathType Leaf)) { throw "Qualification publish manifest is missing at $manifest." }
     $bytes = [IO.File]::ReadAllBytes((Get-QualificationPlainFile $manifest))
     $provenance = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json -AsHashtable
-    if ($provenance.schemaVersion -cnotin 1, 2 -or !$provenance.files.Count) { throw 'Invalid qualification publish manifest.' }
+    if ($provenance.schemaVersion -cnotin 1, 2, 3 -or !$provenance.files.Count -or
+        ($provenance.schemaVersion -eq 1 -and $provenance.Contains('buildContext'))) {
+        throw 'Invalid qualification publish manifest.'
+    }
     if ($provenance.head -cne $Head) {
         throw "Publish provenance HEAD mismatch. Expected $Head and found $($provenance.head)."
     }
-    if ($provenance.schemaVersion -eq 2) {
-        if (!$ExpectedBuildContext) { throw 'A version-2 qualification publish requires expected effective context.' }
+    if ($provenance.schemaVersion -ge 2) {
+        if (!$ExpectedBuildContext) { throw 'A context-bearing qualification publish requires expected effective context.' }
+        if ($provenance.buildContext.schemaVersion -ne ($provenance.schemaVersion - 1)) { throw 'Publish manifest and context schemas differ.' }
         Assert-QualificationBuildContext $provenance.buildContext $ExpectedBuildContext
         Assert-QualificationBuildObservation $provenance.buildContext
         if ($provenance.buildContext.inputs.sourceSha -cne $Head) { throw 'Publish provenance HEAD and effective-input source differ.' }
@@ -153,7 +211,8 @@ function Read-QualifiedPublish([string]$Candidate, [string]$Head, [System.Collec
         throw 'A version-1 historical publish cannot satisfy the expected effective context.'
     }
     Assert-PublishInventory $Candidate $provenance.files
-    if ($provenance.schemaVersion -eq 2) {
+    if ($provenance.schemaVersion -ge 2) {
+        Assert-QualificationPublishProfile $provenance.buildContext $Candidate
         $runtimeOptions = Read-WhmsPinnedRuntimeConfig $Candidate $provenance.buildContext.inputs.pins
         if ((Get-QualificationValueHash $runtimeOptions) -cne (Get-QualificationValueHash $provenance.buildContext.observedToolchain.publishRuntimeOptions)) {
             throw 'Published runtime options differ from the observed build receipt.'

@@ -63,6 +63,8 @@ function Write-FixtureJson([string]$Path, [System.Collections.IDictionary]$Value
 
 try {
     $null = Invoke-FixtureGit @('init', '--quiet')
+    $null = Commit-Fixture 'src/MyWHMS.Web/packages.lock.json' '{}'
+    $null = Commit-Fixture 'src/MyWHMS.Web/packages.laptop-win-x64.lock.json' '{}'
     $original = Commit-Fixture 'src/original.cs' 'original'
     $base = Commit-Fixture 'tests/SharedFixture.ps1' 'shared fixture before review base'
     $tested = Commit-Fixture 'global.json' 'toolchain change requiring guard execution'
@@ -191,6 +193,67 @@ try {
         $resolved = Resolve-FixturePlan $plan
         Assert-Test ($resolved.executionEligible -and $resolved.suites.Count -eq 2 -and $resolved.artifacts.Count -eq 2) 'Expected both selected suites and artifacts.'
         Assert-Test ($resolved.git.candidateTree -eq $resolved.git.mergeTree) 'Expected actual Git tree identity.'
+    }
+    Test-Case 'C06 execution rejects a v1 Default plan' {
+        $bad = Copy-TestPlan
+        $bad.increment = 'WHMS-DEV-03C'
+        $bad.evidence[0].gateIds = @('DEV03-C06')
+        Resolve-FixturePlan $bad
+    } 'DEV03-C06.*v2'
+    Test-Case 'C06 execution rejects a Default candidate even when a baseline uses LaptopWinX64' {
+        $bad = Copy-TestPlan
+        $bad.increment = 'WHMS-DEV-03C'
+        $bad.schemaVersion = 2
+        $bad.evidence[0].gateIds = @('DEV03-C06')
+        $bad.artifacts[0].buildProfile = 'Default'
+        $bad.artifacts[1].buildProfile = 'LaptopWinX64'
+        Resolve-FixturePlan $bad
+    } 'DEV03-C06.*LaptopWinX64.*candidate'
+    Test-Case 'C06 execution allows a v2 LaptopWinX64 candidate with a Default baseline' {
+        $good = Copy-TestPlan
+        $good.increment = 'WHMS-DEV-03C'
+        $good.schemaVersion = 2
+        $good.evidence[0].gateIds = @('DEV03-C06')
+        $good.artifacts[0].buildProfile = 'LaptopWinX64'
+        $good.artifacts[1].buildProfile = 'Default'
+        Assert-Test (Resolve-FixturePlan $good).executionEligible 'Expected a profiled candidate and an independently selected Default baseline.'
+    }
+    Test-Case 'an unrelated execution still allows a v2 Default candidate' {
+        $good = Copy-TestPlan
+        $good.schemaVersion = 2
+        foreach ($artifact in $good.artifacts) { $artifact.buildProfile = 'Default' }
+        Assert-Test (Resolve-FixturePlan $good).executionEligible 'Expected Default to remain valid outside C06.'
+    }
+    foreach ($candidateProfile in 'Default', 'LaptopWinX64') {
+        Test-Case "C06 reuse rejects $candidateProfile without the required candidate proof" {
+            $prior = $guardReceipt | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable
+            $prior.schemaVersion = 2
+            $prior.testedSha = $tested
+            $prior.execution.artifacts.candidate = $tested
+            $prior.execution.artifactBuildProfiles = @{ candidate = $candidateProfile; previous = 'LaptopWinX64' }
+            $priorPath = "c06-reused-$candidateProfile.json"
+            $hash = Write-FixtureJson (Join-Path $report.FullName $priorPath) $prior
+            $reuse = Copy-TestPlan
+            $reuse.increment = 'WHMS-DEV-03C'
+            $reuse.schemaVersion = 2
+            $reuse.reviewedBaseSha = $tested
+            $reuse.artifacts = @()
+            $reuse.suites = @()
+            $reuse.changes = @($reuse.changes[2])
+            $reuse.changes[0].paths[0].affectedEvidenceIds = @()
+            $reuse.evidence = @(@{
+                id = 'guard'; suiteId = 'guard'; gateIds = @('DEV03-C06'); disposition = 'REUSE_EVIDENCE'
+                rationale = 'Synthetic receipt with a candidate and baseline and no candidate publish manifest.'
+                testedSha = $tested; deltaFrom = $tested; deltaTo = $candidate; environment = $environment
+                originalExecution = @{ arguments = $prior.execution.arguments; artifacts = $prior.execution.artifacts }
+                receiptPath = $priorPath; receiptSha256 = $hash; publishManifests = @{}
+            })
+            Set-FixtureUnaffectedIds $reuse
+            $result = Compose-Fixture $reuse "c06-reuse-$candidateProfile"
+            $pattern = if ($candidateProfile -ceq 'Default') { 'DEV03-C06.*LaptopWinX64.*candidate' } else { "manifest for 'candidate'.*missing" }
+            $rejected = $result.localStatus -ceq 'NOT_VERIFIED' -and $result.unmetRequirements[0].reason -match $pattern
+            Assert-Test $rejected 'The original candidate must prove LaptopWinX64 through its own manifest.'
+        }
     }
     Test-Case 'review base does not cover earlier shared harness change' {
         $bad = Copy-TestPlan

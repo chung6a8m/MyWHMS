@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$ReportDirectory,
     [Parameter(Mandatory)][string]$ScratchRoot,
-    [string]$SourceRef
+    [string]$SourceRef,
+    [string]$BuildProfile = 'Default'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,8 @@ $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $repository 'scripts/build/QualificationBuildIdentity.ps1')
 . (Join-Path $repository 'scripts/build/QualificationStorage.ps1')
 $sha = if ($SourceRef) { Resolve-QualificationCommit $repository $SourceRef } else { Assert-QualificationHead $repository }
+$profile = Get-WhmsBuildProfile $BuildProfile
+$null = Get-WhmsProfileLockIdentity $repository $sha $profile
 $report = Get-QualificationPlainDirectory $ReportDirectory
 Assert-QualificationDisjointDirectories @($repository, $report, $ScratchRoot)
 if (Test-Path -LiteralPath $report) { throw 'Choose a new report directory.' }
@@ -52,15 +55,19 @@ try {
     Assert-QualificationDisjointDirectories @($scratch.path, $readOnlyFeed)
     $env:NUGET_PACKAGES = $isolated
     Export-QualificationSource $repository $sha $source
+    $profileProperties = @(Get-WhmsBuildProfileProperties $profile $source)
     Push-Location (Join-Path $source 'src/MyWHMS.Web')
     try {
-        Invoke-Case 'isolated-restore' @('restore', '--locked-mode', '--configfile', '../../NuGet.Config',
-            '--source', $readOnlyFeed, '--packages', $isolated) 'Restored|up-to-date'
-        $build = @('msbuild', '-nologo', '-t:NpmInstall', '-p:Configuration=Release')
+        $restore = @('restore', '--locked-mode', '--configfile', '../../NuGet.Config',
+            '--source', $readOnlyFeed, '--packages', $isolated) + $profileProperties
+        Invoke-Case 'isolated-restore' $restore 'Restored|up-to-date'
+        $build = @('msbuild', '-nologo', '-t:NpmInstall', '-p:Configuration=Release') + $profileProperties
         Invoke-Case 'cold-install' $build 'Locked npm: installed'
         Invoke-Case 'warm-install' $build 'Locked npm: reused'
 
-        $assets = Get-Content -LiteralPath 'obj/project.assets.json' -Raw | ConvertFrom-Json -AsHashtable
+        $assetsPath = & dotnet msbuild -nologo '-getProperty:ProjectAssetsFile' @profileProperties
+        if ($LASTEXITCODE) { throw 'Could not evaluate the locked assets path.' }
+        $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json -AsHashtable
         $library = $assets.libraries.GetEnumerator() | Where-Object Key -Like 'Serenity.Corelib/*' | Select-Object -First 1
         if (!$library -or [IO.Path]::GetFullPath(@($assets.packageFolders.Keys)[0]).TrimEnd('\', '/') -ne $isolated) {
             throw 'The locked Serenity package must come from the owned package root.'
@@ -117,7 +124,7 @@ try {
 } finally {
     if ($null -eq $priorPackages) { Remove-Item -LiteralPath Env:NUGET_PACKAGES -ErrorAction SilentlyContinue }
     else { $env:NUGET_PACKAGES = $priorPackages }
-    [ordered]@{ sha = $sha; status = $status; steps = $steps.ToArray() } | ConvertTo-Json -Depth 8 |
+    [ordered]@{ sha = $sha; buildProfile = $profile.name; status = $status; steps = $steps.ToArray() } | ConvertTo-Json -Depth 8 |
         Set-Content -LiteralPath (Join-Path $report 'locked-nuget-links.json')
     Remove-QualificationScratch $scratch -AllowOwnedJunctions
 }

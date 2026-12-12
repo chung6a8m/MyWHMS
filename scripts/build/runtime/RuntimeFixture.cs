@@ -6,15 +6,21 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using FluentMigrator.Runner;
+using ImageMagick;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MyWHMS.Administration;
+using MyWHMS.AppServices;
+using Serenity.Abstractions;
 using Serenity.Data;
 using Serenity.Extensions;
 using SkiaSharp;
 
-internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
+internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool laptop = false, bool historical = false)
 {
     private static readonly long[] BaselineVersions = [20141103140000, 20141111113000, 20160515072600, 20161029130000];
     // Independent, reviewed migration oracle: update with every DefaultDB migration.
@@ -51,8 +57,91 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
 
     public static async Task<int> Main(string[] args)
     {
+        if (args is [var report, "--providers"])
+        {
+            var fixture = new RuntimeFixture(report, "");
+            try
+            {
+                fixture.CheckMigrationProviders();
+                fixture.receipt.Status = "passed";
+                return 0;
+            }
+            finally { fixture.SaveReceipt(); }
+        }
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        return await new RuntimeFixture(args[0], args[1]).Run(timeout.Token);
+        var options = args.Skip(2).ToArray();
+        return await new RuntimeFixture(args[0], args[1], options.Contains("--laptop-win-x64"),
+            options.Contains("--historical")).Run(timeout.Token);
+    }
+
+    private void CheckMigrationProviders()
+    {
+        using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
+        var services = host.Services;
+        var sql = new ProviderProbe();
+        var migrations = new DataMigrations(services.GetRequiredService<ITypeSource>(), sql,
+            services.GetRequiredService<IWebHostEnvironment>(), services.GetRequiredService<IOptions<UserEntityOptions>>());
+        foreach (var (dialect, provider, runner) in new (ISqlDialect, string, string)[]
+        {
+            (SqlServer2000Dialect.Instance, "System.Data.SqlClient", "SqlServer"),
+            (SqlServer2005Dialect.Instance, "System.Data.SqlClient", "SqlServer"),
+            (SqlServer2008Dialect.Instance, "Microsoft.Data.SqlClient", "SqlServer"),
+            (SqlServer2012Dialect.Instance, "Microsoft.Data.SqlClient", "SqlServer"),
+            (PostgresDialect.Instance, "Npgsql", "Postgres"),
+            (SqliteDialect.Instance, "Microsoft.Data.Sqlite", "SQLite"),
+            (SqliteDialect.Instance, "System.Data.SQLite", "SQLite"),
+        })
+        {
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", provider, dialect);
+            var registration = migrations.AddMigratorServices(new ServiceCollection(), "Default", sql.Connection);
+            Check($"{provider} with {dialect.GetType().Name} registers the {runner} runner",
+                registration.Any(item => !item.IsKeyedService &&
+                    item.ImplementationType?.Assembly.GetName().Name == "FluentMigrator.Runner." + runner));
+        }
+
+        foreach (var (dialect, provider) in new (ISqlDialect, string)[]
+        {
+            (FirebirdDialect.Instance, "FirebirdSql.Data.FirebirdClient"),
+            (MySqlDialect.Instance, "MySqlConnector"),
+            (OracleDialect.Instance, "Oracle.ManagedDataAccess.Client"),
+            (new UnknownDialect(), "Microsoft.Data.SqlClient"),
+            (SqlServer2012Dialect.Instance, "MyWHMS.Unregistered"),
+            (SqlServer2012Dialect.Instance, "MySqlConnector"),
+            (SqlServer2012Dialect.Instance, "Npgsql"),
+        })
+        {
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", provider, dialect);
+            Check($"{provider} with {dialect.ServerType} rejected before factory access",
+                Rejects(() => migrations.Initialize()));
+            var registration = new ServiceCollection();
+            Check($"{provider} with {dialect.ServerType} rejected before registering services",
+                Rejects(() => migrations.AddMigratorServices(registration, "Default", sql.Connection)) && registration.Count == 0);
+        }
+
+        static bool Rejects(Action action)
+        {
+            try { action(); }
+            catch (NotSupportedException ex) when (ex.Message.Contains("migration provider", StringComparison.Ordinal) &&
+                !ex.Message.Contains("fixture-only", StringComparison.Ordinal)) { return true; }
+            catch (ArgumentException) { return false; }
+            return false;
+        }
+    }
+
+    private sealed class UnknownDialect : SqlServer2012Dialect
+    {
+        public override string ServerType => "Unknown";
+    }
+
+    private sealed class ProviderProbe : ISqlConnections
+    {
+        public IConnectionString Connection { get; set; } = null!;
+        public IConnectionString? TryGetConnectionString(string connectionKey) => Connection;
+        public IEnumerable<IConnectionString> ListConnectionStrings() => [Connection];
+        public System.Data.IDbConnection New(string connectionString, string providerName, ISqlDialect dialect) =>
+            throw new InvalidOperationException("Unexpected database work.");
+        public System.Data.IDbConnection NewByKey(string connectionKey) =>
+            throw new InvalidOperationException("Unexpected database work.");
     }
 
     private async Task<int> Run(CancellationToken token)
@@ -78,6 +167,12 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         {
             phase = "configuration precedence";
             CheckConfigurationPrecedence();
+
+            if (!historical)
+            {
+                phase = "migration provider selection";
+                CheckMigrationProviders();
+            }
 
             if (useLocalDb)
             {
@@ -183,6 +278,11 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
                 image.SetPixel(0, 0, SKColors.Red);
                 Check("Linux published SkiaSharp creates bitmap and reads pixel", image.GetPixel(0, 0) == SKColors.Red);
             }
+            if (laptop)
+            {
+                phase = "Windows x64 native operations";
+                CheckLaptopNativeDependencies();
+            }
 
             receipt.Status = "passed";
         }
@@ -227,6 +327,32 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         }
 
         return receipt.Status == "passed" ? 0 : 1;
+    }
+
+    private void CheckLaptopNativeDependencies()
+    {
+        Check("published artifact runs under Windows x64 dotnet",
+            OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+        using var bitmap = new SKBitmap(2, 1);
+        bitmap.SetPixel(0, 0, SKColors.Red);
+        bitmap.SetPixel(1, 0, SKColors.Blue);
+        using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        using var decoded = SKBitmap.Decode(png);
+        Check("Windows SkiaSharp encodes and decodes two distinct PNG pixels",
+            decoded.Width == 2 && decoded.Height == 1 &&
+            decoded.GetPixel(0, 0) == SKColors.Red && decoded.GetPixel(1, 0) == SKColors.Blue);
+
+        using var magick = new MagickImage(png.ToArray());
+        magick.Flop();
+        using var flipped = SKBitmap.Decode(magick.ToByteArray(MagickFormat.Png));
+        Check("Windows Magick.NET flips the PNG and preserves both colors",
+            flipped.GetPixel(0, 0) == SKColors.Blue && flipped.GetPixel(1, 0) == SKColors.Red);
+
+        using var sqlite = new SqliteConnection("Data Source=:memory:");
+        sqlite.Open();
+        using var command = sqlite.CreateCommand();
+        command.CommandText = "CREATE TABLE fixture (value integer); INSERT INTO fixture VALUES (37), (5); SELECT SUM(value) FROM fixture;";
+        Check("Windows SQLite native engine executes a disposable in-memory query", command.ExecuteScalar() is 42L);
     }
 
     private void CheckConfigurationPrecedence()
@@ -459,6 +585,18 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
             };
 
             using var anonymous = await WaitForDashboard(client, process, token);
+            if (laptop)
+            {
+                receipt.ApplicationExecutable = process.MainModule?.FileName;
+                receipt.ApplicationCoreClr = process.Modules.Cast<ProcessModule>()
+                    .FirstOrDefault(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase))?.FileName;
+                using var fixtureProcess = Process.GetCurrentProcess();
+                var fixtureCoreClr = fixtureProcess.Modules.Cast<ProcessModule>()
+                    .First(module => module.ModuleName.Equals("coreclr.dll", StringComparison.OrdinalIgnoreCase)).FileName;
+                Check("HTTP application uses the same x64 dotnet host and exact CLR as the published runtime fixture",
+                    string.Equals(receipt.ApplicationExecutable, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(receipt.ApplicationCoreClr, fixtureCoreClr, StringComparison.OrdinalIgnoreCase));
+            }
             Check("anonymous dashboard redirects to sign-in", IsLoginRedirect(anonymous, client.BaseAddress), (int)anonymous.StatusCode);
             using var login = await client.GetAsync(LoginPath, token);
             Check("public sign-in page", login.StatusCode == HttpStatusCode.OK, (int)login.StatusCode);
@@ -621,6 +759,9 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         public string Status { get; set; } = "failed";
         public string Framework { get; } = RuntimeInformation.FrameworkDescription;
         public string CoreRuntime { get; } = Environment.Version.ToString();
+        public string ProcessArchitecture { get; } = RuntimeInformation.ProcessArchitecture.ToString();
+        public string? ApplicationExecutable { get; set; }
+        public string? ApplicationCoreClr { get; set; }
         public string? AspNetCoreRuntime { get; } = Path.GetFileName(Path.GetDirectoryName(
             typeof(Microsoft.AspNetCore.Builder.WebApplication).Assembly.Location));
         public string? SqlVersion { get; set; }

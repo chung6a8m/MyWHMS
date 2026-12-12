@@ -9,6 +9,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Reference Include="MyWHMS.Web" HintPath="$(SmokePublishDirectory)/MyWHMS.Web.dll" />
     <Reference Include="Microsoft.Data.SqlClient" HintPath="$(SmokePublishDirectory)/Microsoft.Data.SqlClient.dll" />
+    <Reference Include="Microsoft.Data.Sqlite" HintPath="$(SmokePublishDirectory)/Microsoft.Data.Sqlite.dll" />
+    <Reference Include="Magick.NET-Q8-AnyCPU" HintPath="$(SmokePublishDirectory)/Magick.NET-Q8-AnyCPU.dll" />
+    <Reference Include="Magick.NET.Core" HintPath="$(SmokePublishDirectory)/Magick.NET.Core.dll" />
     <Reference Include="FluentMigrator.Runner.Core" HintPath="$(SmokePublishDirectory)/FluentMigrator.Runner.Core.dll" />
     <Reference Include="Serenity.Extensions" HintPath="$(SmokePublishDirectory)/Serenity.Extensions.dll" />
     <Reference Include="Serenity.Net.Core" HintPath="$(SmokePublishDirectory)/Serenity.Net.Core.dll" />

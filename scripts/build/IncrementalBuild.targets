@@ -1,6 +1,10 @@
 <Project>
   <PropertyGroup>
     <_WhmsBuildScript>$(MSBuildThisFileDirectory)IncrementalBuild.mjs</_WhmsBuildScript>
+    <_WhmsNuGetLock Condition="'$(NuGetLockFilePath)' == ''">$(MSBuildProjectDirectory)/packages.lock.json</_WhmsNuGetLock>
+    <_WhmsNuGetLock Condition="'$(NuGetLockFilePath)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NuGetLockFilePath)'))</_WhmsNuGetLock>
+    <_WhmsNuGetTarget Condition="'$(RuntimeIdentifier)' == ''">$(TargetFramework)</_WhmsNuGetTarget>
+    <_WhmsNuGetTarget Condition="'$(RuntimeIdentifier)' != ''">$(TargetFramework)/$(RuntimeIdentifier)</_WhmsNuGetTarget>
   </PropertyGroup>
 
   <!-- Imports, ServerTypes and wwwroot are shared by Debug and Release. -->
@@ -62,16 +66,19 @@
   </Target>
 
   <Target Name="NpmInstall" DependsOnTargets="_WhmsBuildState;RestoreNodeTypes">
-    <Exec Command="node &quot;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs&quot; &quot;$(ProjectAssetsFile)&quot; &quot;$(TargetFramework)&quot; &quot;$(MSBuildToolsPath)&quot;" EnvironmentVariables="RestoreLockedMode=true" />
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs&quot; &quot;$(ProjectAssetsFile)&quot; &quot;$(_WhmsNuGetTarget)&quot; &quot;$(MSBuildToolsPath)&quot; &quot;$(_WhmsNuGetLock)&quot; &quot;$(Configuration)&quot; &quot;selfContained=$(SelfContained)&quot;" EnvironmentVariables="RestoreLockedMode=true" />
   </Target>
 
   <Target Name="_WhmsBuildInputs" DependsOnTargets="_WhmsBuildState;SetSergenTransformArgs">
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+      <SergenTransformArgs>$(SergenTransformArgs) -prop:RuntimeIdentifier=$(RuntimeIdentifier) -prop:SelfContained=$(SelfContained) -prop:NuGetLockFilePath=&quot;$(_WhmsNuGetLock)&quot; -prop:ProjectAssetsFile=&quot;$(ProjectAssetsFile)&quot; -prop:MSBuildProjectExtensionsPath=&quot;$(MSBuildProjectExtensionsPath)&quot;</SergenTransformArgs>
+    </PropertyGroup>
     <ItemGroup>
-      <_WhmsSharedInput Include="$(MSBuildProjectFullPath);@(_WhmsImportedFile);$(ProjectAssetsFile);packages.lock.json" />
+      <_WhmsSharedInput Include="$(MSBuildProjectFullPath);@(_WhmsImportedFile);$(ProjectAssetsFile);$(_WhmsNuGetLock)" />
       <_WhmsSharedInput Include="../../global.json;../../NuGet.Config;../../.node-version;.config/dotnet-tools.json;sergen.json;tsconfig.json;package.json;package-lock.json;.npmrc" />
-      <_WhmsSharedInput Include="$(MSBuildThisFileDirectory)IncrementalBuild.*;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs;$(MSBuildThisFileDirectory)Test-TypeScript.ps1" />
+      <_WhmsSharedInput Include="$(MSBuildThisFileDirectory)IncrementalBuild.*;$(MSBuildThisFileDirectory)RestoreLockedNpm.mjs;$(MSBuildThisFileDirectory)RestoreNodeTypes.mjs;$(MSBuildThisFileDirectory)Test-TypeScript.ps1" />
       <_WhmsSharedInput Include="node_modules/.whms-locked-npm.json" />
-      <_WhmsBuildSetting Include="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=$(RuntimeIdentifier);RuntimeFrameworkVersion=$(RuntimeFrameworkVersion);NETCoreSdkVersion=$(NETCoreSdkVersion);MSBuildToolsPath=$(MSBuildToolsPath);SkipTSBuild=$(SkipTSBuild)" />
+      <_WhmsBuildSetting Include="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);RuntimeFrameworkVersion=$(RuntimeFrameworkVersion);NETCoreSdkVersion=$(NETCoreSdkVersion);MSBuildToolsPath=$(MSBuildToolsPath);SkipTSBuild=$(SkipTSBuild)" />
       <_WhmsBuildSetting Include="DotNetSergen=$(DotNetSergen);SergenTransformArgs=$(SergenTransformArgs);ProjectAssetsFile=$(ProjectAssetsFile)" />
     </ItemGroup>
     <WriteLinesToFile File="$(_WhmsBuildStateDir)settings.txt" Lines="@(_WhmsBuildSetting)" Overwrite="true" />

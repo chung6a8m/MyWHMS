@@ -128,6 +128,7 @@ function Invoke-DevRecoveryProof($Dev, $Backup, $Replacement) {
 }
 
 function Prepare-WorkspaceRecoveryRelease($Dev, $Options) {
+    $profile = Get-WhmsBuildProfile ($Options['BuildProfile'] ?? 'Default')
     Assert-Initialized $Dev
     Assert-NoMigrationProcess $Dev
     if (Get-ManagedProcess $Dev) { throw 'Stop the trial application before preparing a recovery replacement.' }
@@ -135,6 +136,7 @@ function Prepare-WorkspaceRecoveryRelease($Dev, $Options) {
     $backup = Get-BackupMetadata $Dev $Options.BackupId
     $null = Assert-DevBackupFileInventory $Dev $backup
     $original = Get-Release $Dev $backup.Release
+    $null = Get-WhmsProfileLockIdentity $script:Repository $backup.Commit $profile
     $migrations = @(Get-DevSourceMigrations $backup.Commit)
     if ($original.Commit -cne $backup.Commit -or ($original.Migrations -join ',') -cne ($backup.Schema -join ',') -or
         ($migrations -join ',') -cne ($backup.Schema -join ',')) {
@@ -143,14 +145,17 @@ function Prepare-WorkspaceRecoveryRelease($Dev, $Options) {
     $existing = @($inventory.RecoveryMappings | Where-Object BackupId -CEQ $backup.Id | Sort-Object VerifiedUtc -Descending)
     foreach ($mapping in $existing) {
         try {
-            $null = Resolve-DevRecoveryRelease $Dev $backup.Id $mapping.ReplacementRelease
-            return $mapping
+            $retained = Get-Release $Dev $mapping.ReplacementRelease
+            if ((Get-DevReleaseBuildProfile $retained).name -ceq $profile.name) {
+                $null = Resolve-DevRecoveryRelease $Dev $backup.Id $mapping.ReplacementRelease
+                return $mapping
+            }
         } catch { Write-Warning $_.Exception.Message }
     }
     $node = if ($Options.NodeDirectory) { $Options.NodeDirectory } else { $original.Toolchain.NodeDirectory }
     $backupHash = (Get-FileHash -LiteralPath (Join-Path (Get-BackupFolder $Dev $backup.Id) 'backup.json')).Hash
     $originalHash = (Get-FileHash -LiteralPath (Get-DevFolder $Dev "runtime/$($original.Id)/release.json")).Hash
-    $replacement = New-DevRelease $Dev $node $backup.Commit $Options.CacheRoot $Options.ScratchRoot
+    $replacement = New-DevRelease $Dev $node $backup.Commit $Options.CacheRoot $Options.ScratchRoot -BuildProfile $profile.name
     $proof = Invoke-DevRecoveryProof $Dev $backup $replacement
     if ((Get-FileHash -LiteralPath (Join-Path (Get-BackupFolder $Dev $backup.Id) 'backup.json')).Hash -cne $backupHash -or
         (Get-FileHash -LiteralPath (Get-DevFolder $Dev "runtime/$($original.Id)/release.json")).Hash -cne $originalHash) {

@@ -80,11 +80,13 @@ function Get-QualificationBuildIdentity([System.Collections.IDictionary]$Request
     if (!$Request.SourceRef -or !$Request.ToolchainSourceRef) { throw 'Expected explicit source and active toolchain refs.' }
     if ($Request.Configuration -cne 'Release') { throw 'Qualification supports the Release configuration.' }
     foreach ($property in $Request.Keys) {
-        if ($property -cnotin 'Repository', 'SourceRef', 'ToolchainSourceRef', 'Configuration') {
+        if ($property -cnotin 'Repository', 'SourceRef', 'ToolchainSourceRef', 'Configuration', 'BuildProfile') {
             throw "Unsupported qualification build request property '$property'."
         }
     }
+    $profile = Get-WhmsBuildProfile ($Request['BuildProfile'] ?? 'Default')
     $sha = Resolve-QualificationCommit $repository $Request.SourceRef
+    $profileLock = Get-WhmsProfileLockIdentity $repository $sha $profile
     $active = Resolve-QualificationCommit $repository $Request.ToolchainSourceRef
     $sourceTree = (Read-QualificationGitText $repository @('rev-parse', '--verify', "$sha^{tree}")).Trim()
     $inventory = @(Get-QualificationSourceInventory $repository $sha)
@@ -92,11 +94,14 @@ function Get-QualificationBuildIdentity([System.Collections.IDictionary]$Request
     $resolvedOverlay = Get-QualificationOverlay $repository $sha $active
     $overlayHash = Get-QualificationValueHash $resolvedOverlay.overlay
     $drivers = [ordered]@{}
-    foreach ($name in 'Invoke-BuildSmoke.ps1', 'QualificationProvenance.ps1', 'QualificationBuildIdentity.ps1',
+    foreach ($name in 'Invoke-BuildSmoke.ps1', 'BuildProfiles.ps1', 'QualificationProvenance.ps1', 'QualificationBuildIdentity.ps1',
         'ToolchainPins.ps1', 'QualificationStorage.ps1', 'QualificationCache.ps1', 'QualificationMetrics.ps1') {
         $drivers[$name] = (Get-FileHash -LiteralPath (Join-Path $script:QualificationBuildDirectory $name)).Hash.ToLowerInvariant()
     }
-    $dependencyInputs = @($inventory | Where-Object path -Match '(?i)(^|/)(\.node-version|\.npmrc|nuget\.config|packages\.lock\.json|package(?:-lock)?\.json|dotnet-tools\.json|Directory\.(?:Build|Packages)\.(?:props|targets))$')
+    $dependencyInputs = @($inventory | Where-Object {
+        $_.path -ceq $profile.lockFilePath -or
+        $_.path -match '(?i)(^|/)(\.node-version|\.npmrc|nuget\.config|package(?:-lock)?\.json|dotnet-tools\.json|Directory\.(?:Build|Packages)\.(?:props|targets))$'
+    })
     $generatorInputs = @($inventory | Where-Object path -Match '(^|/)(sergen\.json|tsbuild\.[cm]?js|(?:ts|js)config(?:\.[^.]+)?\.json)$')
     $node = (Read-QualificationGitText $repository @('show', "${sha}:.node-version")).Trim()
     $npm = (Read-QualificationGitText $repository @('show', "${sha}:src/MyWHMS.Web/package.json") | ConvertFrom-Json -AsHashtable).engines.npm
@@ -109,6 +114,7 @@ function Get-QualificationBuildIdentity([System.Collections.IDictionary]$Request
     })
     $inputs = [ordered]@{
         sourceSha = $sha; sourceTree = $sourceTree; sourceInventorySha256 = $sourceInventoryHash
+        buildProfile = $profile; profileLock = $profileLock
         overlay = $resolvedOverlay.overlay; overlaySha256 = $overlayHash
         effectiveSourceSha256 = Get-QualificationValueHash ([ordered]@{ sourceInventorySha256 = $sourceInventoryHash; overlaySha256 = $overlayHash; isolationFiles = $isolationFiles })
         sourceDeclaredPins = $resolvedOverlay.declared
@@ -126,7 +132,7 @@ function Get-QualificationBuildIdentity([System.Collections.IDictionary]$Request
         buildDrivers = $drivers; dependencyInputs = $dependencyInputs; generatorInputs = $generatorInputs
     }
     [ordered]@{
-        schemaVersion = 1; key = Get-QualificationValueHash $inputs; inputs = $inputs
+        schemaVersion = 2; key = Get-QualificationValueHash $inputs; inputs = $inputs
         activeToolchainSourceSha = $active; sourceDeclaredPins = $resolvedOverlay.declared; sourceInventory = $inventory
     }
 }
