@@ -86,7 +86,7 @@ public partial class Startup
             o.Events.OnCheckSlidingExpiration = context =>
             {
                 var expectedAccount = Common.SessionRequestFilter.ExpectedAccount(context.Request);
-                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Membership.Pages.PassiveSessionCheckAttribute>() is not null ||
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Common.PassiveSessionCheckAttribute>() is not null ||
                     (expectedAccount is not null && !string.Equals(expectedAccount, context.Principal.GetIdentifier(), StringComparison.Ordinal)))
                     context.ShouldRenew = false;
                 return Task.CompletedTask;

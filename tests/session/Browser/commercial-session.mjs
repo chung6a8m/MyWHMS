@@ -212,8 +212,15 @@ export async function commercialSession({ page, context, root, report, control, 
             Lines: [{ LineId: "1", SalesOrderLineId: "1", UnitMeasureId: unit, Quantity: "2" }] });
         const confirmedSecondDelivery = await service(deliveryPath, "Confirm", { Id: secondDelivery.Id, Revision: secondDelivery.Revision });
         await service(deliveryPath, "Post", { Id: secondDelivery.Id, Revision: confirmedSecondDelivery.Revision, OperationId: randomUUID() });
+        const pricedProduct = await create("MasterData/Product", {
+            Name: "Session priced lookup", BaseUnitMeasureId: unit, ProductGroupId: productGroup,
+            UnitPriceText: "9999999999999.999999"
+        });
+        await create("MasterData/Product", {
+            Name: "Session nonphysical lookup", Physical: false, BaseUnitMeasureId: unit, ProductGroupId: productGroup
+        });
         return {
-            warehouse, secondWarehouse, customer, unit, product, date,
+            warehouse, secondWarehouse, customer, unit, product, pricedProduct, date, secondOrderId: secondOrder.Id,
             sources: [
                 { kind: "PurchaseReturn", first: receipt.Id, second: secondReceipt.Id },
                 { kind: "SalesReturn", first: delivery.Id, second: secondDelivery.Id }

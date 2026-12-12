@@ -14,6 +14,7 @@ using MyWHMS.Administration;
 
 const string login = "/Account/Login";
 const string status = "/Account/SessionStatus";
+const string bootstrap = "/Services/Mobile/V1/Bootstrap";
 const string list = "/Services/MasterData/UnitMeasure/List";
 const string create = "/Services/MasterData/UnitMeasure/Create";
 const string fixtureUnit = "Session HTTP oracle";
@@ -78,6 +79,11 @@ try
     var mutation = new { Entity = new { Name = fixtureUnit } };
 
     await Send("anonymous login view", HttpMethod.Get, login, expected: 200);
+    if (!baseline)
+    {
+        await Send("anonymous bootstrap", HttpMethod.Get, bootstrap, expected: 401, error: "NotLoggedIn");
+        await Send("unsupported mobile version", HttpMethod.Get, "/Services/Mobile/V2/Bootstrap", expected: 404);
+    }
     await Send("anonymous service with anonymous CSRF", HttpMethod.Post, list, new { },
         baseline ? 400 : 401, "NotLoggedIn");
     await SignIn();
@@ -100,6 +106,24 @@ try
     clock.Advance(TimeSpan.FromMinutes(16));
     if (!baseline)
     {
+        cookies.Remove("CSRF-TOKEN");
+        Require(!await Send("passive bootstrap after renewal threshold", HttpMethod.Get, bootstrap,
+            inspect: result =>
+            {
+                Require(result.GetProperty("SchemaVersion").GetInt32() == 1 &&
+                    result.GetProperty("ApiContractVersion").GetString() == "mobile-v1", "bootstrap version and casing");
+                Require(result.GetProperty("UserId").GetString() == account.ToString() &&
+                    result.GetProperty("Username").GetString() == "admin" &&
+                    result.GetProperty("DisplayName").ValueKind == JsonValueKind.String, "bootstrap identity");
+                var issued = result.GetProperty("IssuedUtc").GetDateTimeOffset();
+                var expires = result.GetProperty("ExpiresUtc").GetDateTimeOffset();
+                Require(expires - issued == TimeSpan.FromMinutes(30) &&
+                    Math.Abs((clock.GetUtcNow() - issued - TimeSpan.FromMinutes(16)).TotalSeconds) < 5,
+                    "bootstrap exposes the original ticket timestamps");
+            }), "bootstrap issued no replacement authentication cookie");
+        Require(cookies.ContainsKey("CSRF-TOKEN"), "bootstrap issued the authenticated CSRF cookie");
+        await Send("bootstrap rejects a different expected account", HttpMethod.Get, bootstrap,
+            expected: 409, error: "AccountChanged", expectedAccount: (account + 1).ToString());
         Require(!await Send("passive check after renewal threshold", HttpMethod.Get, status, expected: 200),
             "passive status did not issue an authentication cookie");
         Require(!await Send("passive context refresh after renewal threshold", HttpMethod.Get,
@@ -121,6 +145,8 @@ try
             "passive status did not renew the renewed ticket");
     clock.Advance(TimeSpan.FromMinutes(15));
     Require(cookies.ContainsKey(".AspNetAuth"), "expired ticket still present in HTTP cookie jar");
+    if (!baseline)
+        await Send("expired bootstrap", HttpMethod.Get, bootstrap, expected: 401, error: "NotLoggedIn");
     await Send("expired ticket with stale CSRF", HttpMethod.Post, create, mutation, baseline ? 400 : 401,
         baseline ? null : "NotLoggedIn");
     Require(await UnitCount() == before, "SQL unchanged after expired mutation");
@@ -384,11 +410,24 @@ try
             request.Headers.Add("X-MyWHMS-Account", expectedAccount);
         using var response = await session.SendAsync(request);
         var media = response.Content.Headers.ContentType?.MediaType;
+        if (path == bootstrap)
+        {
+            Require(response.Headers.CacheControl?.NoStore == true && media == "application/json",
+                "bootstrap response is uncached JSON");
+            if (error is not null)
+                Require(response.Headers.GetValues("X-MyWHMS-Session-Error").Single() == error &&
+                    (!response.Headers.TryGetValues("Set-Cookie", out var rejectedCookies) ||
+                        !rejectedCookies.Any(cookie => cookie.StartsWith("CSRF-TOKEN=", StringComparison.Ordinal))),
+                    "bootstrap rejection has session error metadata and issues no CSRF token");
+        }
         string? code = null;
         if (media == "application/json")
         {
             var json = await response.Content.ReadFromJsonAsync<JsonElement>();
             inspect?.Invoke(json);
+            if (path == bootstrap && error is not null)
+                Require(!json.TryGetProperty("UserId", out _) && !json.TryGetProperty("Warehouses", out _),
+                    "a rejected bootstrap returns no account context");
             if (json.TryGetProperty("Error", out var result) && result.TryGetProperty("Code", out var value))
                 code = value.GetString();
         }
