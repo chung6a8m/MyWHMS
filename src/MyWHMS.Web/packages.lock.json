@@ -2,39 +2,6 @@
   "version": 1,
   "dependencies": {
     "net10.0": {
-      "FluentMigrator.Runner.Firebird": {
-        "type": "Direct",
-        "requested": "[8.0.1, )",
-        "resolved": "8.0.1",
-        "contentHash": "h38O9ijla3JCOPwd50VFh0lb+zi7TcjpomMV22V1nB9s+Revz5fluYgUwx6wbJ6p0tUAmmmOo9ELFD/Sl9m08w==",
-        "dependencies": {
-          "FirebirdSql.Data.FirebirdClient": "10.3.3",
-          "FluentMigrator": "8.0.1",
-          "FluentMigrator.Runner.Core": "8.0.1"
-        }
-      },
-      "FluentMigrator.Runner.MySql": {
-        "type": "Direct",
-        "requested": "[8.0.1, )",
-        "resolved": "8.0.1",
-        "contentHash": "Jn9DABoQnUP41SYXBY4E8t0+cAg/ve2W4uUhASN3HAeBTVTlUDPYCFVoXRWExj6ezDELa/iqHlQ/k7nVzc6hfg==",
-        "dependencies": {
-          "FluentMigrator": "8.0.1",
-          "FluentMigrator.Extensions.MySql": "8.0.1",
-          "FluentMigrator.Runner.Core": "8.0.1"
-        }
-      },
-      "FluentMigrator.Runner.Oracle": {
-        "type": "Direct",
-        "requested": "[8.0.1, )",
-        "resolved": "8.0.1",
-        "contentHash": "ozX1iTTGM42KrwoqUPmCUEoDLgwGfZ6lSAyctbcHG8bzSdwxIB1DA9VdHDW5auS+Nfh3OxYZgDtK7DIHt/xmrQ==",
-        "dependencies": {
-          "FluentMigrator": "8.0.1",
-          "FluentMigrator.Extensions.Oracle": "8.0.1",
-          "FluentMigrator.Runner.Core": "8.0.1"
-        }
-      },
       "FluentMigrator.Runner.Postgres": {
         "type": "Direct",
         "requested": "[8.0.1, )",
@@ -229,11 +196,6 @@
         "resolved": "1.5.0",
         "contentHash": "Db80coUbys8VgmcrR9mxUR+EInTpweoLM0GFJXIBuj8+PTgqV+ygq+EOM3HME83tob1+RR9XlBcEkpfFyypdHg=="
       },
-      "FirebirdSql.Data.FirebirdClient": {
-        "type": "Transitive",
-        "resolved": "10.3.3",
-        "contentHash": "iAj21eY5u7obZumA3NAVZf8ynu7Z6lslkU3V4W8Mm9Mowa4gcadT2a+LIMwAovDIg8iS8RpCSzIzFdKFCdakTg=="
-      },
       "FluentMigrator": {
         "type": "Transitive",
         "resolved": "8.0.1",
@@ -249,22 +211,6 @@
         "dependencies": {
           "System.ComponentModel.Annotations": "5.0.0",
           "System.ValueTuple": "4.6.1"
-        }
-      },
-      "FluentMigrator.Extensions.MySql": {
-        "type": "Transitive",
-        "resolved": "8.0.1",
-        "contentHash": "yMxmFgPk7PIX1uZJi7uMChVACX8nI7veoZ6GNKRosH6UpOWmJwJesf29t5aD34wxm6MHxiKPTSjv5KHGFTUOZw==",
-        "dependencies": {
-          "FluentMigrator.Abstractions": "8.0.1"
-        }
-      },
-      "FluentMigrator.Extensions.Oracle": {
-        "type": "Transitive",
-        "resolved": "8.0.1",
-        "contentHash": "SudvMG26GdpxMZ3nydIMYZ0wu3ZPMLH3ENe3tF2ed9dONywbDFWUfDh3AIt10aGTFEnF9f1h3rFIivFsk/07Sw==",
-        "dependencies": {
-          "FluentMigrator.Abstractions": "8.0.1"
         }
       },
       "FluentMigrator.Extensions.Postgres": {

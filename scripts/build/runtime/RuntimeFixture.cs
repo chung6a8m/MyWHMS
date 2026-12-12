@@ -7,9 +7,13 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using FluentMigrator.Runner;
 using Microsoft.Data.SqlClient;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MyWHMS.Administration;
+using MyWHMS.AppServices;
+using Serenity.Abstractions;
 using Serenity.Data;
 using Serenity.Extensions;
 using SkiaSharp;
@@ -51,8 +55,76 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
 
     public static async Task<int> Main(string[] args)
     {
+        if (args is [var report, "--providers"])
+        {
+            var fixture = new RuntimeFixture(report, "");
+            try
+            {
+                fixture.CheckMigrationProviders();
+                return 0;
+            }
+            finally { fixture.SaveReceipt(); }
+        }
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         return await new RuntimeFixture(args[0], args[1]).Run(timeout.Token);
+    }
+
+    private void CheckMigrationProviders()
+    {
+        using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
+        var services = host.Services;
+        var sql = new ProviderProbe();
+        var migrations = new DataMigrations(services.GetRequiredService<ITypeSource>(), sql,
+            services.GetRequiredService<IWebHostEnvironment>(), services.GetRequiredService<IOptions<UserEntityOptions>>());
+        foreach (var (dialect, runner) in new (ISqlDialect, string)[]
+        {
+            (SqlServer2000Dialect.Instance, "SqlServer"), (SqlServer2005Dialect.Instance, "SqlServer"),
+            (SqlServer2008Dialect.Instance, "SqlServer"), (SqlServer2012Dialect.Instance, "SqlServer"),
+            (PostgresDialect.Instance, "Postgres"), (SqliteDialect.Instance, "SQLite"),
+        })
+        {
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", "MyWHMS.Unregistered", dialect);
+            var registration = migrations.AddMigratorServices(new ServiceCollection(), "Default", sql.Connection);
+            Check($"{dialect.GetType().Name} registers the {runner} runner",
+                registration.Any(item => !item.IsKeyedService &&
+                    item.ImplementationType?.Assembly.GetName().Name == "FluentMigrator.Runner." + runner));
+        }
+
+        foreach (var dialect in new ISqlDialect[] { FirebirdDialect.Instance, MySqlDialect.Instance,
+            OracleDialect.Instance, new UnknownDialect() })
+        {
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", "MyWHMS.Unregistered", dialect);
+            Check($"{dialect.ServerType} rejected before factory access",
+                Rejects(() => migrations.Initialize()));
+            var registration = new ServiceCollection();
+            Check($"{dialect.ServerType} rejected before registering services",
+                Rejects(() => migrations.AddMigratorServices(registration, "Default", sql.Connection)) && registration.Count == 0);
+        }
+
+        static bool Rejects(Action action)
+        {
+            try { action(); }
+            catch (NotSupportedException ex) when (ex.Message.Contains("migration provider", StringComparison.Ordinal) &&
+                !ex.Message.Contains("fixture-only", StringComparison.Ordinal)) { return true; }
+            catch (ArgumentException) { return false; }
+            return false;
+        }
+    }
+
+    private sealed class UnknownDialect : SqlServer2012Dialect
+    {
+        public override string ServerType => "Unknown";
+    }
+
+    private sealed class ProviderProbe : ISqlConnections
+    {
+        public IConnectionString Connection { get; set; } = null!;
+        public IConnectionString? TryGetConnectionString(string connectionKey) => Connection;
+        public IEnumerable<IConnectionString> ListConnectionStrings() => [Connection];
+        public System.Data.IDbConnection New(string connectionString, string providerName, ISqlDialect dialect) =>
+            throw new InvalidOperationException("Unexpected database work.");
+        public System.Data.IDbConnection NewByKey(string connectionKey) =>
+            throw new InvalidOperationException("Unexpected database work.");
     }
 
     private async Task<int> Run(CancellationToken token)
@@ -78,6 +150,9 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget)
         {
             phase = "configuration precedence";
             CheckConfigurationPrecedence();
+
+            phase = "migration provider selection";
+            CheckMigrationProviders();
 
             if (useLocalDb)
             {

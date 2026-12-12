@@ -21,9 +21,6 @@
     <InternalsVisibleTo Include="MasterDataHttp" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="FluentMigrator.Runner.Firebird" Version="8.0.1" />
-    <PackageReference Include="FluentMigrator.Runner.MySql" Version="8.0.1" />
-    <PackageReference Include="FluentMigrator.Runner.Oracle" Version="8.0.1" />
     <PackageReference Include="FluentMigrator.Runner.Postgres" Version="8.0.1" />
     <PackageReference Include="FluentMigrator.Runner.SQLite" Version="8.0.1" />
     <PackageReference Include="FluentMigrator.Runner.SqlServer" Version="8.0.1" />
