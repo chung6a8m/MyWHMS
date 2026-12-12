@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { commercialSession } from "./commercial-session.mjs";
 import { warehouseScopeSession } from "./warehouse-scope-session.mjs";
+import { bootstrapPath, readMobileBootstrap } from "./mobile.mjs";
 
 const pipe = createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
 const { address, password, viewerPassword } = JSON.parse((await pipe.next()).value);
@@ -168,6 +169,11 @@ try {
     assert.equal(staleWrite.status(), 409);
     assert.equal((await staleWrite.json()).Error.Code, "AccountChanged");
     assert.equal(await control("unit-count"), "1");
+    const staleBootstrap = await second.request.get(new URL(bootstrapPath, root).href, {
+        headers: { "X-MyWHMS-Account": oldAccount }
+    });
+    assert.equal(staleBootstrap.status(), 409);
+    assert.equal((await staleBootstrap.json()).UserId, undefined);
     await second.screenshot({ path: join(report, "05-account-changed.png") });
     pass("SES-08 a different account locks old tabs even when an older successful status response is delayed");
 
@@ -191,6 +197,11 @@ try {
     await reauthenticate(viewer, viewerPassword);
     await modal(viewer).waitFor({ state: "hidden" });
     assert.equal(await saveDraft.isDisabled(), true);
+    const viewerAccount = await viewer.locator('meta[name="whms-account"]').getAttribute("content");
+    const readOnly = await readMobileBootstrap(viewer, viewerAccount);
+    assert.deepEqual(readOnly.Capabilities, {
+        CanReadSalesDrafts: true, CanCreateSalesDraft: false, CanUpdateSalesDraft: false
+    });
     assert.equal(await draftDialog.getByLabel("Số lượng", { exact: true }).inputValue(), "1,234567");
     let dispatched = 0;
     viewer.on("request", request => {
@@ -222,12 +233,24 @@ try {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data: {}
     });
     assert.equal((await directDenial.json()).Error.Code, "AccessDenied");
+    const revoked = await readMobileBootstrap(viewer, viewerAccount);
+    assert.deepEqual(revoked.Permissions, []);
+    assert.deepEqual(revoked.Warehouses, []);
+    const authCookie = (await context.cookies(root.href)).find(cookie => cookie.name === ".AspNetAuth");
+    const inactiveTicket = `${authCookie.name}=${authCookie.value}`;
     assert.equal(await control("deactivate-viewer"), "deactivated");
     const inactive = await viewer.request.post(new URL("Services/MasterData/UnitMeasure/List", root).href, {
         headers: { "X-CSRF-TOKEN": decodeURIComponent(csrf.value) }, data: {}
     });
     assert.equal(inactive.status(), 401);
     assert.equal(inactive.headers()["x-mywhms-session-error"], "AccountInactive");
+    // Replay the now-inactive ticket from a separate cookie jar so each endpoint sees the inactive principal.
+    const inactiveBootstrap = await viewer.request.get(new URL(bootstrapPath, root).href, {
+        headers: { Cookie: inactiveTicket, "X-MyWHMS-Account": viewerAccount }
+    });
+    assert.equal(inactiveBootstrap.status(), 401);
+    assert.equal(inactiveBootstrap.headers()["x-mywhms-session-error"], "AccountInactive");
+    assert.deepEqual(Object.keys(await inactiveBootstrap.json()), ["Error"]);
     assert.equal(await control("unit-count"), "1");
     pass("SES-09 native functional and scope revocation and account deactivation stop access");
     assert.deepEqual(receipt.errors, []);

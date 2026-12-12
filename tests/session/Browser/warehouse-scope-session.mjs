@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { verifyMobileReads, readMobileBootstrap } from "./mobile.mjs";
 
 export async function warehouseScopeSession({
     browser, root, control, login, expire, reauthenticate, modal, triggerExpiry, pass, viewerPassword
-}, { warehouse, secondWarehouse, customer, unit, product, date, sources }) {
+}, fixture) {
+    const { warehouse, secondWarehouse, customer, unit, product, date, sources } = fixture;
     const context = await browser.newContext({ locale: "vi-VN" });
     const page = await context.newPage();
     page.setDefaultTimeout(12_000);
@@ -26,6 +28,8 @@ export async function warehouseScopeSession({
     try {
         await grant(String(warehouse));
         await login(page, "sessionviewer", viewerPassword);
+        const account = await page.locator('meta[name="whms-account"]').getAttribute("content");
+        await verifyMobileReads(page, account, fixture, pass);
         await openDraft(salesPath);
         await warehousePicker.selectOption(String(warehouse));
         await field("Khách hàng").selectOption(String(customer));
@@ -40,6 +44,8 @@ export async function warehouseScopeSession({
             await expireOn(salesPath);
             await grant(granted.join(","));
             await recover();
+            const bootstrap = await readMobileBootstrap(page, account);
+            assert.deepEqual(bootstrap.Warehouses.map(row => row.Id).sort(), granted.slice().sort());
             assert.equal(await hasWarehouse(secondWarehouse), granted.includes(secondWarehouse),
                 "Warehouse choices must reflect granted scope after re-authentication");
             if (granted.includes(secondWarehouse))
