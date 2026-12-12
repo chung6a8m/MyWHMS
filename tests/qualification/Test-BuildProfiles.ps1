@@ -53,6 +53,9 @@ try {
                 $argsForLaptop -cmatch '^-p:MSBuildProjectExtensionsPath=.*[\\/]whms-laptop-win-x64/$') 'Laptop explicitly isolates restore state and sets RID'
             Assert-Check (@(Get-WhmsBuildProfileProperties $default $repository).Count -eq 0) 'Default CLI needs no new arguments'
             $app = Join-Path $repository 'src/MyWHMS.Web'
+            $output = Resolve-WhmsMSBuildPath 'bin\Release/net10.0/' $app
+            $expected = Join-Path $app 'bin/Release/net10.0'
+            Assert-Check ([IO.Path]::GetRelativePath($expected, $output) -ceq '.') 'Mixed MSBuild separators resolve to the same output on Windows and Unix'
             $defaultAssets = Join-Path $app 'obj/project.assets.json'
             $laptopAssets = Join-Path $app 'obj/whms-laptop-win-x64/project.assets.json'
             $lock = Join-Path $repository $laptop.lockFilePath

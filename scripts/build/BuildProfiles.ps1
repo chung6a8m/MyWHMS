@@ -48,6 +48,12 @@ function Get-WhmsBuildProfileProperties([System.Collections.IDictionary]$Profile
     "-p:ProjectAssetsFile=$(Join-Path $state 'project.assets.json')"
 }
 
+function Resolve-WhmsMSBuildPath([string]$Path, [string]$ProjectDirectory) {
+    # MSBuild property values can contain Windows separators even on Unix.
+    if (!$IsWindows) { $Path = $Path.Replace('\', '/') }
+    [IO.Path]::GetFullPath($Path, $ProjectDirectory)
+}
+
 function Read-WhmsProfileAssets([string]$AssetsFile, [string]$LockFile, [string]$Target, [string]$ExpectedProject) {
     if (!(Test-Path -LiteralPath $AssetsFile -PathType Leaf)) {
         throw "Missing assets for $Target. Run the matching locked restore first."

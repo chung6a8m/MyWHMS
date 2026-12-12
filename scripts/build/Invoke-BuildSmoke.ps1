@@ -301,10 +301,10 @@ try {
         ($isLaptop -and $effective.NuGetLockFilePath -cne $selectedLock)) {
         throw "Effective MSBuild properties differ from $BuildProfile."
     }
-    $build = [IO.Path]::GetFullPath($effective.OutputPath, $app)
-    $intermediate = [IO.Path]::GetFullPath($effective.IntermediateOutputPath, $app)
-    $assetsPath = [IO.Path]::GetFullPath($effective.ProjectAssetsFile, $app)
-    $restoreState = [IO.Path]::GetFullPath($effective.MSBuildProjectExtensionsPath, $app)
+    $build = Resolve-WhmsMSBuildPath $effective.OutputPath $app
+    $intermediate = Resolve-WhmsMSBuildPath $effective.IntermediateOutputPath $app
+    $assetsPath = Resolve-WhmsMSBuildPath $effective.ProjectAssetsFile $app
+    $restoreState = Resolve-WhmsMSBuildPath $effective.MSBuildProjectExtensionsPath $app
     if ($isLaptop -and (![IO.Path]::GetFullPath((Join-Path $app 'obj/whms-laptop-win-x64')).Equals(
         [IO.Path]::TrimEndingDirectorySeparator($restoreState), [StringComparison]::OrdinalIgnoreCase) -or
         $assetsPath -ine (Join-Path $restoreState 'project.assets.json'))) {
