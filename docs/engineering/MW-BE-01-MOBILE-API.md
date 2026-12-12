@@ -60,3 +60,21 @@ Windows build 26300, .NET SDK 10.0.405 and runtime 10.0.16, Node 24.23.0 and npm
 The publish manifest SHA-256 is `04cff45d6b8e5c347ea2d2cb29002174afd6c3980fea1d5a7e97026ebace9975`. The MyWHMS.Web.dll hash is `417aa03de8b78b57343cdd03264a6c5c8001c860bae10de9b68a4200e77beebd` and the Chrome receipt hash is `d0a47f5095412d96414484e01e250d925f60bea5615b10bb2004e5d0f3d5f67b`. Backend npm lock hash `b5e9d8cc53c5eec278e59ffeca74cee58bb9ccb18aab92b620aaaea03e28981f`, NuGet lock hash `fa16cb4973d24bd1858163d4ff0b719bccd144781074df6f499c2820a8e4ff3a`.
 
 Backend portions of MW-G03/G04/G05 have local evidence. The full client gates still require live MobileWeb, Caddy/HTTPS and account cache verification. Hosted CI, Owner acceptance, real devices and production rollout are tracked separately.
+
+## Owner acceptance and merge — 2026-12-12
+
+**LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED / MERGED** for the backend companion and synthetic trial scope. Final CLOSED status requires Main CI confirmation. The Owner explicitly approved [PR #37](https://github.com/chung6a8m/MyWHMS/pull/37) at HEAD `cb902cd407144ff17666e4404b65ea8908c8bf04`; [Owner acceptance record](https://github.com/chung6a8m/MyWHMS/pull/37#issuecomment-7648658988). No blocking findings; E37-01 resolved. The PR was merged with the expected-head guard at `a4e97dcfbf9cece6e669bac209683628fe7c45a2`.
+
+| Evidence identity | Result |
+|---|---|
+| Laptop runtime and fixture tested SHA | `1940a1e12ce4689be72039897e8f76838dc3e082` |
+| Reviewed and approved PR HEAD | `cb902cd407144ff17666e4404b65ea8908c8bf04` |
+| Merge commit | `a4e97dcfbf9cece6e669bac209683628fe7c45a2` |
+| PR CI | [G-VENDOR](https://github.com/chung6a8m/MyWHMS/actions/runs/48951657989) and [Foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48951658089), 4/4 jobs PASS at approved HEAD |
+| Main CI at merge commit | [G-VENDOR](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532436) PASS; [Foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532473) IN_PROGRESS when recorded. Final Main CI result not yet verified. |
+
+Tested SHA to approved HEAD: only `docs/architecture/APPLICATION_ARCHITECTURE.md`, `docs/engineering/MW-BE-01-MOBILE-API.md` and `docs/roadmap/ROADMAP.md`. No runtime, harness, schema or toolchain changes. Approved HEAD to merge commit: no file delta. Preserve the original tested SHA; equivalent trees do not establish a new execution.
+
+Independent evidence review used the Owner-supplied `MW-BE-01-1940a1e.zip`, SHA-256 `ea4aa4679f25b7515c5877e3d541612570ecbf4a297ac37c337208d6c429d132`. ZIP integrity, publish manifest hash and Chrome receipt hash verified directly; DLL hash matches both qualification receipts and manifest, but the DLL bytes were not supplied and were not independently rehashed. Raw evidence recorded 13/13 passing build phases, passed native HTTP session qualification, 21 Chrome checks with no page errors, 5/5 session-state tests and successful SQL cleanup. The reviewer did not rerun the laptop tests. Raw logs remain with the Owner; do not commit secrets or unsanitized logs.
+
+MobileWeb [companion acceptance receipt](https://github.com/chung6a8m/MyWHMS.MobileWeb/blob/b6786c0eef05fdd1a08cbb666c42957c29374a5a/docs/acceptance/MW-BE-01.md) records backend-local portions of MW-G03/G04/G05 and evidence provenance without promoting full client gates. MW-01B is next after backend Main CI confirmation; live session, Caddy/HTTPS, account cache, real Sales authorization, real-device and production qualification remain NOT_VERIFIED. No approval to deploy or extend business scope.
