@@ -1,6 +1,6 @@
 # WHMS-DEV-03C — Laptop Windows x64 Release profile
 
-**IMPLEMENTED CANDIDATE — 2026-12-12 (UTC+07).** See the laptop evidence for measured results and the acceptance record for verification and review status.
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-12 (UTC+07).** See the [Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-03C-LAPTOP.md#owner-accepted-closeout) for measured results and original evidence identities.
 
 [Owner decision](../decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Acceptance](../acceptance/WHMS-DEV-03C.md) · [Implementation plan](../superpowers/plans/2026-12-12-whms-dev-03c.md) · [Laptop evidence](../acceptance/evidence/WHMS-DEV-03C-LAPTOP.md)
 

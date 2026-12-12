@@ -1,10 +1,10 @@
 # DEV-03C — Laptop Release profile decision
 
-**Roadmap addition requested by the Owner: 2026-12-12 (UTC+07). Implementation: PLANNED.**
+**Roadmap addition requested by the Owner: 2026-12-12 (UTC+07). Implementation: CLOSED (2026-12-12, UTC+07); see the separate Owner-accepted closeout below.**
 
 Decision ID: `OWN-WHMS-DEV03-02`.
 
-The Owner requested laptop .NET CLI Release work with `RuntimeIdentifier=win-x64` and `SelfContained=false`, while keeping CI unchanged, to reduce retained disk use and preserve meaningful LOCAL VERIFIED evidence. After reviewing the analysis, the Owner requested adding this increment to DEV-03. On 2026-12-12 the Owner also requested adding removal of `FluentMigrator.Runner.Firebird`, `FluentMigrator.Runner.MySql` and `FluentMigrator.Runner.Oracle`, each currently referenced at 8.0.1. This record authorizes the roadmap/design addition and that bounded dependency-removal scope. It records no implementation result, measured saving, acceptance or merge authorization.
+The Owner requested laptop .NET CLI Release work with `RuntimeIdentifier=win-x64` and `SelfContained=false`, while keeping CI unchanged, to reduce retained disk use and preserve meaningful LOCAL VERIFIED evidence. After reviewing the analysis, the Owner requested adding this increment to DEV-03. On 2026-12-12 the Owner also requested adding removal of `FluentMigrator.Runner.Firebird`, `FluentMigrator.Runner.MySql` and `FluentMigrator.Runner.Oracle`, each currently referenced at 8.0.1. This record authorizes the roadmap/design addition and that bounded dependency-removal scope. At entry, this decision recorded no implementation result, measured saving, acceptance or merge authorization. Subsequent acceptance is recorded separately below.
 
 ## Decision
 
@@ -32,3 +32,7 @@ The [DEV-03A laptop receipt](../acceptance/evidence/WHMS-DEV-03A-LAPTOP.md) reco
 - Application changes are limited to the named provider cleanup and explicit unsupported-provider rejection. Preserve SQL Server business/migration behavior, schema, retained dependency versions, supported historical upgrade paths, WinForms `net48`, MobileWeb tooling and WHMS-06B deployment scope. G-DEPLOY remains outside this acceptance.
 
 [DEV-03 workflow decision](DEV-03-LAPTOP-WORKFLOW.md) · [Laptop operating guide](../engineering/LAPTOP_WORKFLOW.md)
+
+## Subsequent implementation acceptance
+
+CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-12 (UTC+07). [Owner-accepted closeout](../acceptance/evidence/WHMS-DEV-03C-LAPTOP.md#owner-accepted-closeout) records 9/9 scoped cases, actual tested identities, measured publication-only reduction, retained-storage increase and verification limits. No change to the original policy or other gate acceptance.

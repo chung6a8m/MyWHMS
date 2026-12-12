@@ -26,7 +26,7 @@ DEV-03B adds `selected-inventory-current` and `selected-masterdata-current-brows
 
 ## DEV-03C Release profile
 
-[WHMS-DEV-03C](WHMS-DEV-03C.md) adds explicit `LaptopWinX64` selection for Windows x64 laptop Release artifacts. It uses the pinned framework-dependent runtime, an isolated restore directory and a committed source-specific lock. Shared runners and CI default to `Default`. Both profiles use the dependency graph with the retired migration runners removed.
+[WHMS-DEV-03C](WHMS-DEV-03C.md) is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED). It adds explicit `LaptopWinX64` selection for Windows x64 laptop Release artifacts. It uses the pinned framework-dependent runtime, an isolated restore directory and a committed source-specific lock. Shared runners and CI default to `Default`. Both profiles use the dependency graph with the retired migration runners removed.
 
 For selected qualification, use a v2 plan with `"buildProfile": "LaptopWinX64"` on the candidate artifact and reuse the shared cache across suites. A direct build smoke accepts `Invoke-BuildSmoke.ps1 -BuildProfile LaptopWinX64` with its existing report and qualification options. Keep ordinary build-only work when it meets the task.
 

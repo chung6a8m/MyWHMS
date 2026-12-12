@@ -47,10 +47,55 @@ The Owner review archive is `%LOCALAPPDATA%\MyWHMS\Evidence\WHMS-DEV-03C\WHMS-DE
 
 Independent static review identified historical provider-test routing, unsupported provider names paired with SQL Server, legacy workload schema handling, v2 manifest lock correlation, missing copies of profile drivers in isolated fixtures and effective restore-path validation. The fixes retained the existing workflow definitions. On `3c2fc05` the Ubuntu CI build produced the expected content but the audit misread a mixed-separator MSBuild path. The correction normalized Unix paths and was exercised by the final Ubuntu build/runtime job. The laptop campaign retained the earlier attempts, the focused negative checks and the trial logging retry.
 
-The four required jobs passed on the implementation head `ba56d4c3d5567539a3d11a830465cfb7c9591c0f`. The documentation delivery and any later authorized merge have separate identities. Owner acceptance is pending. [Source checks](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363644) · [Build and runtime checks](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363609)
+The four required jobs passed on the implementation head `ba56d4c3d5567539a3d11a830465cfb7c9591c0f`. The documentation delivery and any later authorized merge have separate identities. Owner acceptance was pending at that implementation stage; see the subsequent closeout below. [Source checks](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363644) · [Build and runtime checks](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363609)
 
 The original documentation delivery at `9558b91` updated only `AGENTS.md`, `docs/INDEX.md`, `docs/acceptance/ACCEPTANCE_MATRIX.md`, `docs/acceptance/WHMS-DEV-03C.md`, this evidence record, `docs/engineering/LAPTOP_WORKFLOW.md`, `docs/engineering/WHMS-DEV-03C.md`, `docs/roadmap/INCREMENTS.md` and `docs/roadmap/ROADMAP.md`. The local runtime, publication, dependency and harness inputs keep their executed SHA. [Current PR checks](https://github.com/chung6a8m/MyWHMS/pull/39/checks)
 
 ### F39-PROFILE-GATE review fix
 
 C06 now requires a v2 plan and a LaptopWinX64 candidate in the selected evidence suite. Reuse requires a v2 receipt and manifest for the original candidate role. The plan regression passed 47 cases, including rejection of a LaptopWinX64 baseline paired with a Default candidate. The validator rechecked all three archived plans and the original execution and reuse references. This was an evidence check, with zero new runtime or publication executions. The original ZIP and all 318 indexed payload hashes were rechecked. [Round 1 review](https://github.com/chung6a8m/MyWHMS/pull/39#pullrequestreview-6313556903)
+
+## Owner-accepted closeout
+
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-12 (UTC+07).** The Owner explicitly authorized merge and closeout of [PR #39](https://github.com/chung6a8m/MyWHMS/pull/39) at the exact reviewed HEAD:
+
+> Tôi phê duyệt merge PR #39 tại HEAD d3809aaa066b52702a50aaf2c5b2b41fc120f4c9 và closeout WHMS-DEV-03C trong phạm vi đã triển khai. Hãy ghi nhận Owner acceptance, kiểm tra CI trên main sau merge và cập nhật closeout với đúng SHA của từng bằng chứng.
+
+[Owner acceptance record](https://github.com/chung6a8m/MyWHMS/pull/39#issuecomment-7655204778) · [Independent review round 2](https://github.com/chung6a8m/MyWHMS/pull/39#pullrequestreview-6313925763). F39-PROFILE-GATE is FIXED; no actionable findings remain. **DEV03-C01–C09: 9/9 Owner accepted within their documented scope**, including the measured publication-only saving, retained-task growth and evidence limitations.
+
+### Actual evidence identities
+
+| Evidence stage | Actual source SHA | Scope / result |
+| --- | --- | --- |
+| Initial Windows native campaign | `21ee0834ac570f296e2cf9e87198b386220259bb` | Archived composite, three executed suites, no reused suites. |
+| Full Windows campaign before Unix normalization fix | `3c2fc05eb45800638da8b44b2bdb2b86a5619748` | Runtime 63, inventory 19 and master-data/browser 213 passing groups/assertions; latter two reused at original SHA. Earlier Ubuntu mixed-path failure remains recorded. |
+| Implementation / paired comparison / final native runtime | `ba56d4c3d5567539a3d11a830465cfb7c9591c0f` | Runtime 63/63, incremental build 32/32, Serenity projection seven phases, trial and recovery, paired publications. Composite: one executed and two reused, no unmet requirements. PR CI 4/4. |
+| Historical Default compatibility | Artifact `4609ccafcf424718c17a11169769c552f1392ed1`; fixture `ba56d4c3d5567539a3d11a830465cfb7c9591c0f` | 37/37; original artifact, not a full historical business replay. |
+| Documentation delivery | `9558b91e9c12c840458b8f683e7cd939cfffba00` | Nine Markdown files; PR CI 4/4. |
+| Accepted reviewed PR / profile-gate remediation | `d3809aaa066b52702a50aaf2c5b2b41fc120f4c9` | F39 fixed; synthetic routing confirmed by Windows PR CI, 47 plan cases and archived-plan revalidation reported in the fix record, not in the original ZIP. No new laptop/native execution claimed. PR CI 4/4. |
+| Implementation merge / main push CI | `225d2ad2787b8ba43047af642019e4124457fdc0` | Git tree `e1b1e44cbf3abbcb159b00226fca22be8ba54a70`, identical to reviewed HEAD; main CI PASS 4/4. |
+
+The expected-head merge has parents `acaed2dd4bbeb8b6230efeb66b47de4aafb3470b` and `d3809aaa066b52702a50aaf2c5b2b41fc120f4c9`. Git objects and compare establish **zero changed paths** from the reviewed candidate to merge. This is source equivalence, not a new Windows execution. The three earlier embedded plan SHA-256 values above remain unchanged. The final composite SHA-256 is `1BF1EC6345452EA3D9E106CA8D157D076877D48E2D2DD77E8A6B8BEA5E7527B6`. Normalized receipt SHA-256s: runtime `DA0B134154AE495972B199EDDB6D3E2A6F3271FA116F4D11C4D76921DF9ECDA1`, inventory `CBE748F082B6B1D3DA81825EE4A07A1192552720C698F7A480ECF58C937DEC1B`, master-data/browser `86A565432F7E143AB883184E73BD07B1E678B976C2F631507F5F2C436C7101BC`.
+
+The original Owner-supplied ZIP is 4,798,758 bytes, SHA-256 `3E354BAE83E0F004F62F05B37099ED1815D52966E6756A71869733A3B7609027`. Closeout rehashed all 318 indexed outer payloads and 313 inventory plus 132 master-data/browser indexed payloads, with no mismatch; embedded plan hashes recompute. Raw receipts are unchanged. Publication manifests support the 510/512 matching files; actual binaries and independent IL rerun were not supplied. No new laptop execution at the remediation, merge or closeout-documentation revision is claimed.
+
+### Separate hosted verification
+
+PR CI PASS 4/4 at implementation [48983363644](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363644) / [48983363609](https://github.com/chung6a8m/MyWHMS/actions/runs/48983363609), delivery [48984761050](https://github.com/chung6a8m/MyWHMS/actions/runs/48984761050) / [48984761086](https://github.com/chung6a8m/MyWHMS/actions/runs/48984761086), and final reviewed HEAD [48990779976](https://github.com/chung6a8m/MyWHMS/actions/runs/48990779976) / [48990779994](https://github.com/chung6a8m/MyWHMS/actions/runs/48990779994). Ready-for-review [source run 48995370058](https://github.com/chung6a8m/MyWHMS/actions/runs/48995370058) also passed both source jobs at the same reviewed SHA.
+
+Main CI is a separate push at exact merge SHA `225d2ad2787b8ba43047af642019e4124457fdc0`; both workflows passed all four jobs.
+
+| Main job | Run / job | Outcome |
+| --- | --- | --- |
+| Verify source (windows-latest) | [48995384738 / 150699216836](https://github.com/chung6a8m/MyWHMS/actions/runs/48995384738/job/150699216836) | PASS |
+| Verify source (ubuntu-latest) | [48995384738 / 150699216984](https://github.com/chung6a8m/MyWHMS/actions/runs/48995384738/job/150699216984) | PASS |
+| Build and runtime (ubuntu-24.04) | [48995384725 / 150699216827](https://github.com/chung6a8m/MyWHMS/actions/runs/48995384725/job/150699216827) | PASS |
+| Build and runtime (windows-2025) | [48995384725 / 150699217120](https://github.com/chung6a8m/MyWHMS/actions/runs/48995384725/job/150699217120) | PASS |
+
+Hosted verification checks live run/job outcomes, not independent rehashing of a new CI artifact set. The Windows routing step succeeded. CI retains Default semantics and the shared provider cleanup.
+
+### Accepted scope and limits
+
+LaptopWinX64 uses explicit win-x64, SelfContained=false, the source-specific lock and the pinned shared runtime. The same-candidate comparison is 836,863,297 vs 195,203,327 logical bytes (641,659,970 bytes / 76.67% saved per publication). Whole-task retained roots increased by 2,193,299,675 observed logical bytes; allocated size, transient peak, SSD writes and separate provider-pruning savings remain unmeasured. The three authorized runners and three unreachable transitives were removed, with 64 retained package versions/content hashes unchanged; PostgreSQL and SQLite routing does not qualify full business support on those engines. Existing trial release and backup/recovery references are preserved. Historical business upgrade remains NOT_EXECUTED in the current routes; no G-DEPLOY, production qualification or new broader gate PASS follows from this closeout.
+
+This authorized post-merge documentation-only closeout changes `AGENTS.md` and Markdown under `docs` (roadmap, acceptance, evidence, operating guidance, decision and plan status). No application, dependency lock, test/fixture, migration, generated-asset or CI-workflow changes. Any separate CI at the documentation delivery SHA is recorded separately on PR #39; the implementation main CI above remains anchored to `225d2ad2787b8ba43047af642019e4124457fdc0`.
