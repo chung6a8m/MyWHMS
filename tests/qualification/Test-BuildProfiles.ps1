@@ -71,6 +71,15 @@ try {
             $laptop = Get-QualificationBuildIdentity $request
             Assert-Check ($laptop.key -cne $default.key -and $laptop.inputs.profileLock.sha256 -cne $default.inputs.profileLock.sha256) 'Profiles and source locks have different keys'
             Assert-Check ($laptop.inputs.buildDrivers['BuildProfiles.ps1'] -cmatch '^[0-9a-f]{64}$') 'Active resolver is fingerprinted'
+            $drivers = Join-Path $ReportDirectory 'driver-fixture'
+            $null = New-Item -ItemType Directory -Path $drivers
+            foreach ($file in $laptop.inputs.buildDrivers.Keys) { Copy-Item -LiteralPath (Join-Path $scripts $file) -Destination $drivers }
+            $script:QualificationBuildDirectory = $drivers
+            try {
+                Assert-Check ((Get-QualificationBuildIdentity $request).key -ceq $laptop.key) 'Driver location alone does not change the cache key'
+                Add-Content -LiteralPath (Join-Path $drivers 'BuildProfiles.ps1') -Value '# fingerprint regression'
+                Assert-Check ((Get-QualificationBuildIdentity $request).key -cne $laptop.key) 'Changed active profile resolver invalidates the same source'
+            } finally { $script:QualificationBuildDirectory = $scripts }
             $publish = Join-Path $ReportDirectory 'published'
             $null = New-Item -ItemType Directory -Path $publish
             $runtime = @{ tfm = 'net10.0'; rollForward = 'Disable'; frameworks = @(
@@ -100,8 +109,14 @@ try {
             $plan.schemaVersion = 1
             $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
             Assert-Rejected { Read-RequalificationPlan $path } 'v1.*buildProfile' 'Legacy plan cannot smuggle a profile'
+            $plan.artifacts = @([ordered]@{ id = 'candidate'; BuildProfile = 'LaptopWinX64' })
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { Read-RequalificationPlan $path } 'v1.*buildProfile' 'Legacy plan rejects differently cased profile fields'
             $plan.schemaVersion = 2
-            $plan.artifacts[0].Remove('buildProfile')
+            $plan.artifacts = @(@{ id = 'candidate'; buildProfile = 'LaptopWinX64'; selfContained = $true })
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { Read-RequalificationPlan $path } 'Unsupported v2 artifact field' 'v2 rejects ignored override fields'
+            $plan.artifacts = @(@{ id = 'candidate' })
             $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
             Assert-Rejected { Read-RequalificationPlan $path } 'v2.*buildProfile' 'Profile is mandatory in v2'
             $plan.artifacts[0].buildProfile = 'laptopwinx64'
@@ -112,6 +127,12 @@ try {
             Assert-Rejected { Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = @{ candidate = 'Default' } } 2 $expected } 'profile' 'v2 receipt using foreign profile'
             Assert-Rejected { Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = $expected } 1 $null } 'profile' 'v1 receipt cannot claim target profile'
             Assert-RequalificationExecutionProfiles @{ artifactBuildProfiles = $expected } 2 $expected
+            $legacyReader = Join-Path $ReportDirectory 'legacy-plan-reader.ps1'
+            git -C $repository show 'acaed2dd4bbeb8b6230efeb66b47de4aafb3470b:scripts/build/RequalificationPlan.ps1' |
+                Set-Content -LiteralPath $legacyReader
+            $plan.artifacts[0].buildProfile = 'LaptopWinX64'
+            $plan | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $path
+            Assert-Rejected { . $legacyReader; Read-RequalificationPlan $path } 'Unsupported requalification plan schema' 'Original reader rejects v2'
         }
         Trial {
             . (Join-Path $repository 'scripts/dev/DevRuntime.ps1')

@@ -88,7 +88,9 @@ function Get-QualificationBuildIdentity($Request) {
     $identity = @{ schemaVersion = 1; key = $Request.SourceRef.ToUpperInvariant().PadRight(64, '0'); inputs = @{ sourceSha = $Request.SourceRef } }
     if ($Request.BuildProfile) {
         $identity.schemaVersion = 2
-        $identity.inputs.buildProfile = @{ name = $Request.BuildProfile }
+        $identity.inputs.buildProfile = Get-WhmsBuildProfile $Request.BuildProfile
+        $identity.inputs.profileLock = Get-WhmsProfileLockIdentity $Request.Repository $Request.SourceRef $identity.inputs.buildProfile
+        if ($env:WHMS_SELECTED_FIXTURE_MODE -eq 'current-laptop-wrong-lock') { $identity.inputs.profileLock.sha256 = '0' * 64 }
     }
     $identity
 }
@@ -414,6 +416,9 @@ try {
     $sources = @(Get-Content -LiteralPath "$($laptopCurrent.cache)/calls.log")
     Assert-Test ($summary.schemaVersion -eq 2 -and $summary.executionSummary.passed -eq 3 -and $sources.Count -eq 1 -and
         $summary.execution.artifactBuildProfiles.candidate -ceq 'LaptopWinX64') 'All current obligations did not share one profile-bound candidate.'
+    $wrongLock = Invoke-Case 'current-laptop-wrong-lock' 'failed or unverified'
+    $summary = Get-Content -LiteralPath "$($wrongLock.directory)/requalification.json" -Raw | ConvertFrom-Json
+    Assert-Test ($summary.localStatus -cne 'PASS' -and ($summary.unmetRequirements.reason -match 'committed profile lock')) 'Receipt accepted a foreign locked graph.'
     $plan = $pairPlanJson | ConvertFrom-Json -AsHashtable
     $plan.suites[0].id = 'selected-runtime-candidate'
     $plan.suites[0].artifactIds = @('candidate')

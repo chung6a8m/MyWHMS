@@ -17,6 +17,14 @@ public class DataMigrations(ITypeSource typeSource,
     private static readonly string[] databaseKeys = [
         DefaultConnectionAttribute.Key,
     ];
+    private static readonly Dictionary<string, ServerType> migrationProviders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["System.Data.SqlClient"] = ServerType.SqlServer,
+        ["Microsoft.Data.SqlClient"] = ServerType.SqlServer,
+        ["Npgsql"] = ServerType.Postgres,
+        ["System.Data.SQLite"] = ServerType.Sqlite,
+        ["Microsoft.Data.Sqlite"] = ServerType.Sqlite
+    };
 
     private readonly ITypeSource typeSource = typeSource ?? throw new ArgumentNullException(nameof(typeSource));
     private readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
@@ -96,15 +104,14 @@ public class DataMigrations(ITypeSource typeSource,
             .Configure<UserEntityOptions>(options => options.AssignFrom(userEntityOptions));
     }
 
-    private static ServerType ValidateProvider(IConnectionString connection) =>
-        connection.Dialect.ServerType switch
-        {
-            nameof(ServerType.SqlServer) => ServerType.SqlServer,
-            nameof(ServerType.Postgres) => ServerType.Postgres,
-            nameof(ServerType.Sqlite) => ServerType.Sqlite,
-            _ => throw new NotSupportedException(
-                "Unsupported migration provider. Configure a SQL Server, PostgreSQL, or SQLite dialect for the database.")
-        };
+    private static ServerType ValidateProvider(IConnectionString connection)
+    {
+        if (!migrationProviders.TryGetValue(connection.ProviderName ?? "", out var provider) ||
+            connection.Dialect.ServerType != provider.ToString())
+            throw new NotSupportedException(
+                "Unsupported migration provider or dialect. Configure a matching SQL Server, PostgreSQL, or SQLite provider and dialect.");
+        return provider;
+    }
 
     private void RunMigrations(string databaseKey, IConnectionString connection)
     {

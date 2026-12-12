@@ -6,10 +6,13 @@ function Assert-RequalificationProfileFields([hashtable]$Plan) {
     if ($Plan.schemaVersion -cnotin 1, 2) { throw 'Unsupported requalification plan schema.' }
     foreach ($artifact in $Plan.artifacts) {
         if ($artifact -isnot [hashtable]) { throw 'Invalid requalification artifact.' }
-        if ($Plan.schemaVersion -eq 1 -and $artifact.Contains('buildProfile')) {
+        if ($Plan.schemaVersion -eq 1 -and 'buildProfile' -in $artifact.Keys) {
             throw 'A v1 plan cannot declare buildProfile.'
         }
         if ($Plan.schemaVersion -eq 2) {
+            if (@($artifact.Keys | Where-Object { $_ -cnotin 'id', 'role', 'sourceSha', 'configuration', 'buildProfile' }).Count) {
+                throw 'Unsupported v2 artifact field.'
+            }
             Assert-RequalificationText $artifact.buildProfile 'v2 artifact buildProfile'
             $null = Get-WhmsBuildProfile $artifact.buildProfile
         }
@@ -399,7 +402,7 @@ function Assert-RequalificationPlan {
             $verified = Assert-RequalificationExecution $original.execution $inputs.arguments $inputs.artifacts $originalRoot $item.rawEvidenceCoverage
             $reference.rawEvidenceRehashed = $true
             $manifestIds = $registry.suites[$item.suiteId].publishManifestIds
-            $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot $profiles $original.schemaVersion)
+            $reference.publishManifests = @(Assert-RequalificationPublishManifests $item.publishManifests $manifestIds $inputs.artifacts $verified.logs $originalRoot $profiles $original.schemaVersion $Repository)
             $comparison = $registry.suites[$item.suiteId].comparisonWorkload
             $reference.observationAssessments = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $original $comparison $verified.logs $reference.publishManifests $EvidenceRoot)
             Add-RequalificationEvidenceCoverage $item.id $verified $acceptedExecutions
@@ -531,7 +534,7 @@ function Add-RequalificationEvidenceCoverage([string]$Id, [hashtable]$Execution,
 }
 
 function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredIds, [hashtable]$Artifacts, [array]$Logs,
-    [string]$EvidenceRoot, [hashtable]$Profiles, [int]$ExecutionSchema) {
+    [string]$EvidenceRoot, [hashtable]$Profiles, [int]$ExecutionSchema, [string]$Repository) {
     if ($null -eq $Manifests -and !$RequiredIds.Count) { return }
     Assert-RequalificationField $Manifests ([hashtable]) 'publish manifest references'
     foreach ($id in $RequiredIds) {
@@ -563,6 +566,10 @@ function Assert-RequalificationPublishManifests($Manifests, [string[]]$RequiredI
             if ($manifest.schemaVersion -eq 3) {
                 Assert-QualificationPublishProfile $manifest.buildContext
                 $profileName = $manifest.buildContext.inputs.buildProfile.name
+                $committedLock = Get-WhmsProfileLockIdentity $Repository $manifest.head (Get-WhmsBuildProfile $profileName)
+                if ($committedLock.sha256 -cne $manifest.buildContext.inputs.profileLock.sha256) {
+                    throw "Publish manifest '$id' does not match the committed profile lock."
+                }
             }
         } elseif ($reference.buildKey) { throw "Legacy publish manifest '$id' lacks effective build context." }
         if (($ExecutionSchema -eq 2 -and $manifest.schemaVersion -ne 3) -or
@@ -741,7 +748,7 @@ function Write-RequalificationReceipt {
             Assert-RequalificationExecutionProfiles $actual.execution $actual.schemaVersion $profiles
             $verified = Assert-RequalificationExecution $actual.execution $suite.arguments $sources $ExecutionEvidenceRoot $item.rawEvidenceCoverage
             $requiredManifests = if ($actual.schemaVersion -eq 2) { $suite.artifactIds } else { $suite.publishManifestIds }
-            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $requiredManifests $sources $verified.logs $ExecutionEvidenceRoot $profiles $actual.schemaVersion)
+            $manifests = @(Assert-RequalificationPublishManifests $result.publishManifests $requiredManifests $sources $verified.logs $ExecutionEvidenceRoot $profiles $actual.schemaVersion $Repository)
             $observations = @(Assert-RequalificationWorkloadMeasurements $Plan.workload $actual $suite.comparisonWorkload $verified.logs $manifests $ExecutionEvidenceRoot)
             Add-RequalificationEvidenceCoverage $item.id $verified $resolved.acceptedExecutions
             $executed.Add(@{ evidenceId = $item.id; receiptPath = $item.receiptPath; receiptSha256 = $result.receiptSha256; receipt = $actual

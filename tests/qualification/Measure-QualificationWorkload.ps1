@@ -21,6 +21,7 @@ $planPath = (Resolve-Path -LiteralPath $Plan).Path
 $registryPath = Join-Path $PSScriptRoot 'suite-registry.json'
 $planHash = (Get-FileHash -LiteralPath $planPath).Hash
 $request = Read-RequalificationPlan $planPath
+if ($request.schemaVersion -ne 1) { throw 'The DEV-02 Default workload comparison requires a v1 plan.' }
 $selection = Assert-RequalificationPlan $request $repository $registryPath -EvidenceRoot (Split-Path -Parent $planPath)
 if (!$selection.executionEligible -or !$selection.suites.Contains('runtime-smoke-pair') -or
     !$selection.suites.Contains('release-noop') -or $selection.suites['runtime-smoke-pair'].arguments.Count -or

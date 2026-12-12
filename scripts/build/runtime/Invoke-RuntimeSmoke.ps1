@@ -137,8 +137,9 @@ try {
 
     $phase = 'published runtime'
     $nativeArguments = @()
+    if ($ExpectedPublishHead -and $ExpectedPublishHead -cne $head) { $nativeArguments += '--historical' }
     if ($ExpectedBuildContext -and $ExpectedBuildContext.inputs.buildProfile.name -ceq 'LaptopWinX64') {
-        $nativeArguments = @('--laptop-win-x64')
+        $nativeArguments += '--laptop-win-x64'
     }
     $helperReceipt = Join-Path $scratch 'fixture-receipt.json'
     $fixture = Join-Path $app 'RuntimeFixture.dll'

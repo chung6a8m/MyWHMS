@@ -20,7 +20,7 @@ using Serenity.Data;
 using Serenity.Extensions;
 using SkiaSharp;
 
-internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool laptop = false)
+internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool laptop = false, bool historical = false)
 {
     private static readonly long[] BaselineVersions = [20141103140000, 20141111113000, 20160515072600, 20161029130000];
     // Independent, reviewed migration oracle: update with every DefaultDB migration.
@@ -69,7 +69,9 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
             finally { fixture.SaveReceipt(); }
         }
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        return await new RuntimeFixture(args[0], args[1], args.Length == 3 && args[2] == "--laptop-win-x64").Run(timeout.Token);
+        var options = args.Skip(2).ToArray();
+        return await new RuntimeFixture(args[0], args[1], options.Contains("--laptop-win-x64"),
+            options.Contains("--historical")).Run(timeout.Token);
     }
 
     private void CheckMigrationProviders()
@@ -79,28 +81,40 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
         var sql = new ProviderProbe();
         var migrations = new DataMigrations(services.GetRequiredService<ITypeSource>(), sql,
             services.GetRequiredService<IWebHostEnvironment>(), services.GetRequiredService<IOptions<UserEntityOptions>>());
-        foreach (var (dialect, runner) in new (ISqlDialect, string)[]
+        foreach (var (dialect, provider, runner) in new (ISqlDialect, string, string)[]
         {
-            (SqlServer2000Dialect.Instance, "SqlServer"), (SqlServer2005Dialect.Instance, "SqlServer"),
-            (SqlServer2008Dialect.Instance, "SqlServer"), (SqlServer2012Dialect.Instance, "SqlServer"),
-            (PostgresDialect.Instance, "Postgres"), (SqliteDialect.Instance, "SQLite"),
+            (SqlServer2000Dialect.Instance, "System.Data.SqlClient", "SqlServer"),
+            (SqlServer2005Dialect.Instance, "System.Data.SqlClient", "SqlServer"),
+            (SqlServer2008Dialect.Instance, "Microsoft.Data.SqlClient", "SqlServer"),
+            (SqlServer2012Dialect.Instance, "Microsoft.Data.SqlClient", "SqlServer"),
+            (PostgresDialect.Instance, "Npgsql", "Postgres"),
+            (SqliteDialect.Instance, "Microsoft.Data.Sqlite", "SQLite"),
+            (SqliteDialect.Instance, "System.Data.SQLite", "SQLite"),
         })
         {
-            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", "MyWHMS.Unregistered", dialect);
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", provider, dialect);
             var registration = migrations.AddMigratorServices(new ServiceCollection(), "Default", sql.Connection);
-            Check($"{dialect.GetType().Name} registers the {runner} runner",
+            Check($"{provider} with {dialect.GetType().Name} registers the {runner} runner",
                 registration.Any(item => !item.IsKeyedService &&
                     item.ImplementationType?.Assembly.GetName().Name == "FluentMigrator.Runner." + runner));
         }
 
-        foreach (var dialect in new ISqlDialect[] { FirebirdDialect.Instance, MySqlDialect.Instance,
-            OracleDialect.Instance, new UnknownDialect() })
+        foreach (var (dialect, provider) in new (ISqlDialect, string)[]
         {
-            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", "MyWHMS.Unregistered", dialect);
-            Check($"{dialect.ServerType} rejected before factory access",
+            (FirebirdDialect.Instance, "FirebirdSql.Data.FirebirdClient"),
+            (MySqlDialect.Instance, "MySqlConnector"),
+            (OracleDialect.Instance, "Oracle.ManagedDataAccess.Client"),
+            (new UnknownDialect(), "Microsoft.Data.SqlClient"),
+            (SqlServer2012Dialect.Instance, "MyWHMS.Unregistered"),
+            (SqlServer2012Dialect.Instance, "MySqlConnector"),
+            (SqlServer2012Dialect.Instance, "Npgsql"),
+        })
+        {
+            sql.Connection = new ConnectionStringInfo("Default", "fixture-only", provider, dialect);
+            Check($"{provider} with {dialect.ServerType} rejected before factory access",
                 Rejects(() => migrations.Initialize()));
             var registration = new ServiceCollection();
-            Check($"{dialect.ServerType} rejected before registering services",
+            Check($"{provider} with {dialect.ServerType} rejected before registering services",
                 Rejects(() => migrations.AddMigratorServices(registration, "Default", sql.Connection)) && registration.Count == 0);
         }
 
@@ -154,8 +168,11 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
             phase = "configuration precedence";
             CheckConfigurationPrecedence();
 
-            phase = "migration provider selection";
-            CheckMigrationProviders();
+            if (!historical)
+            {
+                phase = "migration provider selection";
+                CheckMigrationProviders();
+            }
 
             if (useLocalDb)
             {
