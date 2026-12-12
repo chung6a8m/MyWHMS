@@ -63,3 +63,7 @@ Design approved; implementation PLANNED; G-DEPLOY NOT_VERIFIED.
 - [03B exact implementation and script evidence](acceptance/evidence/WHMS-DEV-03B-IMPLEMENTATION.md) · [Owner-accepted 03B closeout](acceptance/evidence/WHMS-DEV-03B-LAPTOP.md#owner-accepted-closeout)
 
 DEV-03A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) on 2026-12-10. Windows/LocalDB reuse and storage evidence retain their original tested SHA. PR and main CI passed separately. [Owner-accepted closeout](acceptance/evidence/WHMS-DEV-03A-LAPTOP.md#owner-accepted-closeout). DEV-03B is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) on 2026-12-10, with DEV03-B01–B06 accepted, candidate-only current-business routes and preserved full historical replay. Its native execution, final PR CI and merge/main CI retain separate SHAs.
+
+- [03C laptop Release decision](decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Engineering contract](engineering/WHMS-DEV-03C.md) · [Acceptance and future laptop handoff](acceptance/WHMS-DEV-03C.md) · [Implementation plan](superpowers/plans/2026-12-12-whms-dev-03c.md)
+
+**DEV-03C: PLANNED (roadmap addition requested 2026-12-12, UTC+07).** Explicit laptop win-x64/framework-dependent publication, source/profile-specific locked restore, profile-bound cache/evidence and measured storage reduction, with existing CI behavior retained. DEV03-C01–C08 are NOT_VERIFIED. This planning entry does not activate new script parameters or change DEV-02/03A/03B closeouts.

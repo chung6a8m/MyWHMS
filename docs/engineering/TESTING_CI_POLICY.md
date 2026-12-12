@@ -20,6 +20,12 @@ Verify PR CI at its actual tested SHA and main CI after merge; keep these distin
 
 For preproduction `net10.0` historical builds, follow the [single-toolchain decision](../decisions/DEV-02-SINGLE-TOOLCHAIN.md). The effective current toolchain remains exactly pinned and validated. A rebuilt historical source produces new artifact provenance and new execution evidence; it does not change an old receipt or make an old binary compatible automatically. DEV-02 implementation and qualification are tracked separately in its [contract](WHMS-DEV-02.md).
 
+## Planned laptop profile qualification
+
+[WHMS-DEV-03C](WHMS-DEV-03C.md) is a planned build/harness change. Its [DEV03-C01–C08 cases](../acceptance/WHMS-DEV-03C.md) require explicit profile propagation, source/profile-specific locked restore, observed target/native/runtime identity, compatible cache/evidence, affected current behavior and comparable storage measurements. A v2 plan is required for future profile-bearing execution; original v1 plans/receipts retain their Default meaning. Profile metadata alone does not prove a win-x64 publication, and a Windows startup alone does not verify native image behavior.
+
+The planning addition supplies no new LOCAL VERIFIED or CI result. Existing CI workflow behavior and prior acceptance remain unchanged. The implementation impact plan retains all affected obligations, explicit historical dispositions and original evidence identities; C07 must demonstrate the resource objective rather than report PASS solely because bytes were measured.
+
 ## Foundation runtime migration oracle maintenance
 
 Every PR that adds or changes a DefaultDB migration must review and update the explicit `ExpectedVersions` in `scripts/build/runtime/RuntimeFixture.cs` in the same PR. Review the migration IDs against the committed source independently; do not generate the expected set from the assembly or database being tested. Preserve the four-version legacy baseline, fresh/repeat/upgrade checks, full exact count and ordered IDs, earlier applied timestamps/descriptions and legacy user backfill. The SQL receipt includes all expected rows (and up to one additional row, with the total count), so a missing, extra or duplicated migration cannot pass silently. A green foundation smoke is not a substitute for business qualification or production evidence.

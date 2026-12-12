@@ -24,6 +24,12 @@ The new selected-runtime-candidate suite requires only the candidate artifact. I
 
 DEV-03B adds `selected-inventory-current` and `selected-masterdata-current-browser`. Both require only the candidate and may share one preparation. The inventory selection keeps the existing WHMS-06A fresh inventory/current business sequence. The browser selection keeps fresh/repeat, HTTP/security/contracts and every current browser feature. The laptop receipts record historical replay as NOT_EXECUTED. The default full runners and existing historical selections retain their baseline requirements. [Scope contract](WHMS-DEV-03B.md) · [Reviewed laptop evidence](../acceptance/evidence/WHMS-DEV-03B-LAPTOP.md).
 
+## Planned DEV-03C Release profile
+
+[WHMS-DEV-03C](WHMS-DEV-03C.md) adds the planned explicit LaptopWinX64 profile for new current laptop Release artifacts: win-x64 with SelfContained=false, the current exact toolchain and a source/profile-specific locked graph. Shared runners and CI retain Default behavior. Profile selection must reach build/cache/observed artifact evidence; v2 plans prevent old runners silently ignoring it. The [acceptance handoff](../acceptance/WHMS-DEV-03C.md) is for the future implementation, not a command supported by this planning change.
+
+Until implemented and qualified, use existing entrypoints without the new arguments. After delivery, choose LaptopWinX64 explicitly for new current laptop artifacts, reuse one compatible candidate across suites, and keep build-only work when no package is needed. Historical Default artifacts and the bounded before/after comparison are explicit impact-plan exceptions. Existing releases/backups retain their identities. DEV03-C01–C08 remain NOT_VERIFIED; prior G-DEV-EFFICIENCY acceptance does not prove a new profile saving.
+
 ## Select expensive checks by impact
 
 | Check | Trigger |

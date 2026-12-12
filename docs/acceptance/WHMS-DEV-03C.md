@@ -1,0 +1,59 @@
+# WHMS-DEV-03C — acceptance and future laptop handoff
+
+**PLANNED — 2026-12-12 (UTC+07). DEV03-C01–C08: NOT_VERIFIED; no implementation or native execution claimed.** The Owner requested adding the increment to the roadmap. The planning PR supplies documentation; it does not establish a disk saving, LOCAL VERIFIED, implementation acceptance or merge authorization.
+
+[Owner decision](../decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Engineering contract](../engineering/WHMS-DEV-03C.md) · [Implementation plan](../superpowers/plans/2026-12-12-whms-dev-03c.md)
+
+## Acceptance cases
+
+| Case | Required evidence | Current state |
+| --- | --- | --- |
+| DEV03-C01 | Explicit `LaptopWinX64` resolves to Release / net10.0 / win-x64 / SelfContained=false. Omitted profile remains `Default`, including on Windows CI. Unknown profiles fail before preparation. Existing CI arguments, matrix, triggers and required checks retain their behavior. | NOT_VERIFIED |
+| DEV03-C02 | Pinned-SDK locked restore succeeds for the source-specific laptop lock; Default retains its original lock and restore behavior. Shared resolved package versions/content hashes remain consistent; all RID closure differences are reviewed. A missing/mismatched historical profile lock fails without borrowing the candidate lock, mutating tracked files or disabling locked mode. | NOT_VERIFIED |
+| DEV03-C03 | Restore, evaluation, build, publish and applicable probes receive the same effective profile/lock. RID-aware output and intermediate paths are observed. Stale RID-less output cannot satisfy the laptop build. Incremental generation, compiler/generator failures, vendor isolation and content exclusions retain their existing assertions. | NOT_VERIFIED |
+| DEV03-C04 | Target profile, selected lock and actual effective/output observations are bound to the build key and manifest. Host RID remains distinct. Same compatible inputs can HIT/share; different profiles/locks cannot. Foreign-profile cache entries, altered hashes and LaptopWinX64 metadata paired with RID-less output are rejected before acceptance. | NOT_VERIFIED |
+| DEV03-C05 | Plan v2 requires an explicit valid `buildProfile` for every artifact and passes it through preparation to v2 normalized/composite receipts. ValidateOnly performs no preparation. Original v1 plans/evidence retain Default semantics; new readers reject profile fields on v1, while old readers reject v2. Missing/mismatched execution profile or manifest proof cannot produce PASS. | NOT_VERIFIED |
+| DEV03-C06 | The actual LaptopWinX64 artifact runs on Windows with an x64 dotnet process and exact approved shared runtimes. Candidate runtime, current inventory and complete current master-data/browser suites retain existing assertions and independent migration vectors while sharing one candidate. Actual SQL connectivity and affected native operations are exercised; missing coverage is added as a bounded meaningful Windows check. | NOT_VERIFIED |
+| DEV03-C07 | One valid Default and one LaptopWinX64 publication are compared on the same candidate, final drivers and toolchain, with unchanged shared package versions/content hashes and reviewed RID-specific closure differences. Laptop publication logical bytes are smaller; native/file differences explain the result. Cache and whole-task retained roots, comparison exceptions, cleanup and measurement limits are recorded separately. No reduction is a FAIL for this resource objective. | NOT_VERIFIED |
+| DEV03-C08 | New trial release start/stop/reopen works with the chosen profile; reopening an existing release does not rebuild or relabel it. Historical Default routes and protected release/backup identities remain supported, with additional recovery execution selected by impact. Independent review, actual PR CI and later authorized merge/main CI/Owner acceptance keep their separate identities and stages. | NOT_VERIFIED |
+
+All required execution results need actual receipts. Synthetic routing and metadata tests establish only their stated harness behavior; they cannot establish Windows/native/SQL/browser PASS. LOCAL VERIFIED is scoped to the produced Windows x64 artifact and executed obligations. Prior DEV-02/03A/03B acceptance remains on its original evidence, and G-DEPLOY is outside this increment.
+
+Reused proof retains its original artifact profile, including Default for legacy v1 evidence. A bounded reuse disposition can establish applicability of earlier behavior; it cannot satisfy the new LaptopWinX64 packaging/native obligations or rewrite the original execution profile.
+
+## Evidence required for review
+
+- Candidate and reviewed-base SHAs, Git tree/input cleanliness, complete changes and each reused receipt's original tested-SHA delta; reviewed impact plan and hash.
+- Exact SDK/shared runtimes, actual dotnet executable/process architecture, OS/PowerShell/Node/npm/SQL/browser versions; resolved roots and before/after task storage inventory.
+- Profile/lock selection, commands and effective MSBuild properties, deps/runtimeconfig observations, build keys, manifest/inventory and application hashes; negative profile/lock/provenance results and observed cache disposition.
+- Original raw runtime/SQL/browser/native receipts and indexed child archives, linked to the actual candidate profile; original failures/retries and cleanup results.
+- Comparable Default/LaptopWinX64 publication sizes and file differences, cache-entry sizes, retained task totals and retirement decisions. Label logical versus allocated bytes, peak/transient occupancy and SSD writes; unavailable measurements stay unavailable.
+- Trial/history compatibility disposition, independent review, actual PR CI SHA/outcome, and any later main CI/Owner acceptance. Do not rewrite a tested SHA to match a later documentation commit.
+
+The primary reduction comparison is publication logical bytes, with valid artifacts on both sides. An initial task can retain more disk while both profiles coexist; disclose that independently. Do not invent a percentage threshold or use the historical approximately 800 MiB cache entry as a direct before measurement. Absent reduction requires an explicit FAIL/disposition for C07 and review of the cause; it cannot be hidden by deleting required assets or altering assertions.
+
+C08's pre-merge technical review covers compatibility, independent review and PR CI. Main CI is recorded only after a separately authorized merge; Owner acceptance and final closeout are separate from that technical readiness. An implementation PR must not claim those future stages completed.
+
+## Future Codex laptop prompt
+
+**Use after the increment is assigned for implementation and its profile-aware scripts are available.** The schema/profile options below are planned interfaces, not commands supported by the design-baseline HEAD. This retained handoff does not itself start a laptop campaign or grant merge authorization.
+
+> Implement or qualify WHMS-DEV-03C in chung6a8m/MyWHMS under its assigned implementation scope. Read AGENTS.md, tests/AGENTS.md, the engineering contract, Owner decision, implementation plan and this acceptance file. Refresh the design-baseline-to-candidate mapping. Keep CI's existing Default build/publish behavior, workflows and required checks.
+>
+> Use one heavy-work coordinator, the existing checkout, shared cache and scratch roots. Other agents can review and edit assigned files without independently restoring/publishing or starting SQL/browser campaigns. Preserve active trial releases, uploads, backups, database files and original evidence. Do not recreate the previously retired wd2c/wd2r roots or purge dependency caches.
+>
+> Before expensive execution, record the exact candidate/base, clean qualification inputs, environment, source-specific lock hashes and all participating storage roots. Review the complete delta for any reused proof. Verify the script regression results for explicit profiles, locked restore, output paths, observed provenance, cache separation and v1/v2 plan handling at their actual tested revision.
+>
+> Prepare a schemaVersion=2 impact plan with one candidate artifact at the candidate SHA, configuration=Release and buildProfile=LaptopWinX64. Select the existing selected-runtime-candidate, selected-inventory-current and selected-masterdata-current-browser suites, with their unchanged registry arguments and artifact requirements. Add only obligations justified by the impact plan. Require v2 normalized/composite execution.artifactBuildProfiles to agree with the plan and manifests. Do not put profile fields in a v1 plan or add an unregistered comparison artifact to the selected suite plan.
+>
+> Run the implemented Invoke-Requalification.ps1 ValidateOnly path in a fresh report directory, confirm no restore/publish/cache preparation, then execute the reviewed plan in a fresh execution report. Share the same qualified LaptopWinX64 candidate across all three suites; fixture builds and per-suite copies remain real storage work. Check actual source/build/manifest/assembly identities, complete native SQL/HTTP/browser assertions and current-only historicalUpgrade=NOT_EXECUTED boundaries. Observe the x64 application process and exact shared runtimes, not just the shell architecture or installed SDK list.
+>
+> Exercise actual Windows native dependency behavior affected by RID asset selection. If the current suites do not exercise a dependency, use the bounded meaningful native test delivered by this increment and retain its input/output assertions. Startup/login or file presence alone is insufficient evidence for image/document processing. Preserve failures and all raw indexed child receipts.
+>
+> Record one Default comparison publication as a separate reviewed comparison exception, using the same candidate, final drivers and toolchain, unchanged shared package versions/content hashes and only reviewed RID-specific closure differences. Reuse the already prepared laptop publication and any validated exact-input Default cache entry. Keep the default lock separate from the laptop lock. Record every HIT/MISS, effective property set, file inventory and logical size; do not create an extra benchmark cache or rebuild historical sources for a number. The new laptop publication must be smaller to pass C07. Report absent reduction honestly and investigate it within the agreed scope.
+>
+> On a disposable trial, prepare a new LaptopWinX64 release through the implemented explicit option, start it, stop it and reopen the same recorded release. Verify identity and retained state. Confirm existing releases and backup references remain readable/protected. Select actual recovery transitions or historical pairs only where the impact plan requires them; a historical source without a compatible laptop lock must stop clearly, with no silent profile fallback or use of the candidate lock.
+>
+> Inventory all participating roots after execution and scoped retirement. Keep required proof and failure diagnostics before removing eligible intermediate outputs. Separate publication reduction from net retained-task change, and logical bytes from unavailable allocation/peak/SSD-write measurements. Preserve process-environment restoration, cache leases and disposable SQL cleanup evidence.
+>
+> Deliver a compact evidence archive with the plan/hash, commands, environment, actual tested identities, v2 receipts, raw/indexed child evidence, profile/lock/manifest observations, measured inventories, trial compatibility, failures/retries and cleanup. Exclude entire source exports, publish/cache trees, bin/obj/node_modules and Owner databases. Record independent review and PR CI separately. Keep unmet cases NOT_VERIFIED/BLOCKED/FAIL as appropriate; update LOCAL VERIFIED only for demonstrated scope. Merge and final Owner acceptance require their own authorization and evidence.

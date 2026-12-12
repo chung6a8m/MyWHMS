@@ -143,3 +143,9 @@ MAINT-01/02/03/06 and targeted MAINT-05 executed on final HEAD; MAINT-04 and una
 ## WHMS-DEV-03B
 
 **CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) — 2026-12-10.** DEV03-B01–B06 are **6/6 accepted** within their documented scopes. At `db8c7270517fd04acbbbf60f932da7fc289e18dd`, both selected routes shared one preparation; inventory passed 19 groups and 35 mutations, and master data passed six groups and 198 Chrome checks. B04 remains source review and synthetic full routing, with historical replay NOT_EXECUTED by the new routes. Final PR CI passed 4/4 at `db363a75fc234195dc0c32d0148c232f304a14c3`; separate main push CI is 4/4 PASS at merge `3965ff87f9a80b60052ab1d50b5ea56588804ad6`. Prior accepted evidence retains its original identity. [Acceptance cases](WHMS-DEV-03B.md) · [Owner-accepted closeout](evidence/WHMS-DEV-03B-LAPTOP.md#owner-accepted-closeout).
+
+## WHMS-DEV-03C — Laptop Windows x64 Release profile
+
+**PLANNED — 2026-12-12 (UTC+07).** DEV03-C01–C08 are **NOT_VERIFIED**. The Owner requested adding this increment; no implementation or native/resource execution has occurred for it. The cases cover explicit profile/CI-default selection, source-specific locked restore, consistent pipeline/output paths, observed profile/cache provenance, versioned plan/receipt propagation, real Windows/native/current behavior, comparable disk reduction and trial/history/delivery compatibility. [Decision](../decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Contract](../engineering/WHMS-DEV-03C.md) · [Acceptance and future handoff](WHMS-DEV-03C.md).
+
+Existing DEV-02 G-DEV-EFFICIENCY PASS and DEV-03A/03B closeouts remain bound to their original evidence. They do not supply a DEV-03C PASS or a measured win-x64 saving. Required CI, local evidence, main verification after authorized merge and Owner acceptance remain separate.
