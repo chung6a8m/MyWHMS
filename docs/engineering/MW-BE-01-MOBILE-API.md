@@ -63,7 +63,7 @@ Backend portions of MW-G03/G04/G05 have local evidence. The full client gates st
 
 ## Owner acceptance and merge — 2026-12-12
 
-**LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED / MERGED** for the backend companion and synthetic trial scope. Final CLOSED status requires Main CI confirmation. The Owner explicitly approved [PR #37](https://github.com/chung6a8m/MyWHMS/pull/37) at HEAD `cb902cd407144ff17666e4404b65ea8908c8bf04`; [Owner acceptance record](https://github.com/chung6a8m/MyWHMS/pull/37#issuecomment-7648658988). No blocking findings; E37-01 resolved. The PR was merged with the expected-head guard at `a4e97dcfbf9cece6e669bac209683628fe7c45a2`.
+**CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED)** for the backend companion and synthetic trial scope. The Owner explicitly approved [PR #37](https://github.com/chung6a8m/MyWHMS/pull/37) at HEAD `cb902cd407144ff17666e4404b65ea8908c8bf04`; [Owner acceptance record](https://github.com/chung6a8m/MyWHMS/pull/37#issuecomment-7648658988). No blocking findings; E37-01 resolved. The PR was merged with the expected-head guard at `a4e97dcfbf9cece6e669bac209683628fe7c45a2`.
 
 | Evidence identity | Result |
 |---|---|
@@ -71,10 +71,12 @@ Backend portions of MW-G03/G04/G05 have local evidence. The full client gates st
 | Reviewed and approved PR HEAD | `cb902cd407144ff17666e4404b65ea8908c8bf04` |
 | Merge commit | `a4e97dcfbf9cece6e669bac209683628fe7c45a2` |
 | PR CI | [G-VENDOR](https://github.com/chung6a8m/MyWHMS/actions/runs/48951657989) and [Foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48951658089), 4/4 jobs PASS at approved HEAD |
-| Main CI at merge commit | [G-VENDOR](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532436) PASS; [Foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532473) IN_PROGRESS when recorded. Final Main CI result not yet verified. |
+| Main CI at merge commit | [G-VENDOR](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532436) PASS 2/2; [Foundation](https://github.com/chung6a8m/MyWHMS/actions/runs/48954532473) PASS 2/2. All four jobs completed successfully at the merge SHA. |
 
 Tested SHA to approved HEAD: only `docs/architecture/APPLICATION_ARCHITECTURE.md`, `docs/engineering/MW-BE-01-MOBILE-API.md` and `docs/roadmap/ROADMAP.md`. No runtime, harness, schema or toolchain changes. Approved HEAD to merge commit: no file delta. Preserve the original tested SHA; equivalent trees do not establish a new execution.
 
 Independent evidence review used the Owner-supplied `MW-BE-01-1940a1e.zip`, SHA-256 `ea4aa4679f25b7515c5877e3d541612570ecbf4a297ac37c337208d6c429d132`. ZIP integrity, publish manifest hash and Chrome receipt hash verified directly; DLL hash matches both qualification receipts and manifest, but the DLL bytes were not supplied and were not independently rehashed. Raw evidence recorded 13/13 passing build phases, passed native HTTP session qualification, 21 Chrome checks with no page errors, 5/5 session-state tests and successful SQL cleanup. The reviewer did not rerun the laptop tests. Raw logs remain with the Owner; do not commit secrets or unsanitized logs.
 
-MobileWeb [companion acceptance receipt](https://github.com/chung6a8m/MyWHMS.MobileWeb/blob/b6786c0eef05fdd1a08cbb666c42957c29374a5a/docs/acceptance/MW-BE-01.md) records backend-local portions of MW-G03/G04/G05 and evidence provenance without promoting full client gates. MW-01B is next after backend Main CI confirmation; live session, Caddy/HTTPS, account cache, real Sales authorization, real-device and production qualification remain NOT_VERIFIED. No approval to deploy or extend business scope.
+MobileWeb [companion acceptance receipt](https://github.com/chung6a8m/MyWHMS.MobileWeb/blob/main/docs/acceptance/MW-BE-01.md) records backend-local portions of MW-G03/G04/G05 and evidence provenance without promoting full client gates. MW-01B is the next planned client increment; the backend companion dependency is closed. Live session, Caddy/HTTPS, account cache, real Sales authorization, real-device and production qualification remain NOT_VERIFIED. No approval to deploy or extend business scope.
+
+The post-merge closeout changes documentation only; it is not an additional runtime qualification. Main CI above refers to the implementation merge, not this documentation commit.
