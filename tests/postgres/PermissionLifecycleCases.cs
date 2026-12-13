@@ -134,7 +134,8 @@ internal static class PermissionLifecycleCases
                         else predecessorLifetime.Dispose();
                         // Record completion before Begin can recycle a provider transaction object.
                         // Transaction object allocation is not a unit-of-work lifetime contract.
-                        var completedBeforeSuccessor = previousTransaction?.Connection == null && connection.GetCurrentActualTransaction() == null;
+                        var completedBeforeSuccessor = connection.GetCurrentActualTransaction() == null &&
+                            predecessorCommits == (completion == "commit" ? 1 : 0) && predecessorRollbacks == (completion == "dispose" ? 1 : 0);
 
                         using var successor = BusinessUnitOfWork.Begin(connection);
                         var successorTransaction = connection.GetCurrentActualTransaction();
