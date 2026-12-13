@@ -164,6 +164,26 @@ the case transitions through real HTTP on PostgreSQL and the current SQL Server
 candidate. This rule does not change collation, schema, historical migrations or
 catalog-name equality policy.
 
+On PostgreSQL, both full-set Update paths first acquire a transaction-held
+`FOR UPDATE` lock on their existing Users or Roles parent, then run GetExisting
+as a separate statement. The actual native transaction must be active and use
+ReadCommitted; a historical HasStartedTransaction flag does not prove liveness.
+Unsupported isolation is explicitly rejected, since a waited lock does not
+refresh a RepeatableRead snapshot. Empty and case-only no-op replacements acquire
+the same lock. Native request commit/rollback and cache invalidation keep their
+existing ownership; a missing parent retains native empty/no-op or FK-failure
+behavior. SQL Server follows its existing path without this PostgreSQL lock or
+isolation guard.
+
+This protocol serializes cooperating user/role permission replacement APIs from
+a clean state, preserving first stored spelling and the final replacement's
+grant. It does not normalize arbitrary keys, impose casefold uniqueness on
+direct SQL, repair preexisting variants or detect stale browser edits. PG01-07
+uses independent native connections to observe actual same-parent blocking,
+unrelated-owner progress, committed replacement, rollback release and rejected
+unsupported/completed units of work. Future alternative writers must join this
+protocol before a broader API guarantee is claimed.
+
 ## Transaction and business portability
 
 PG-03 owns provider-specific equivalents for transaction-scoped locks, deterministic lock ordering, first-row contention, savepoints, rollback after statement failure, constraint errors, deadlocks and serialization failures. Map SQL Server `sp_getapplock`, lock hints, `SAVE TRANSACTION` and `XACT_STATE()` to reviewed PostgreSQL behavior; lexical translation cannot establish equivalence. Keep one active Serenity `BusinessUnitOfWork` across scope validation and all command effects. Bound retries and reuse the original operation identity; do not retry only a fragment of an atomic business command.

@@ -18,6 +18,9 @@ jobs:
     name: PostgreSQL foundation (ubuntu-24.04)
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      POWERSHELL_TELEMETRY_OPTOUT: '1'
     services:
       postgres:
         image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35

@@ -12,6 +12,7 @@ public class RolePermissionRepository(IRequestContext context) : BaseRepository(
         ArgumentNullException.ThrowIfNull(request.Permissions);
 
         var roleID = request.RoleID.Value;
+        PermissionUpdateLock.Role(uow, roleID);
         var oldList = new HashSet<string>(
             GetExisting(uow.Connection, roleID)
             .Select(x => x.PermissionKey!), StringComparer.OrdinalIgnoreCase);

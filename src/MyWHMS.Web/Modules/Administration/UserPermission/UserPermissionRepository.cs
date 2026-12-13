@@ -11,6 +11,7 @@ public class UserPermissionRepository(IRequestContext context) : BaseRepository(
         ArgumentNullException.ThrowIfNull(request);
 
         var userID = ArgumentChecks.NotNull(request.UserID);
+        PermissionUpdateLock.User(uow, userID);
         var oldList = new Dictionary<string, MyRow>(StringComparer.OrdinalIgnoreCase);
         var fld = MyRow.Fields;
         foreach (var p in GetExisting(uow.Connection, userID))

@@ -44,6 +44,17 @@ while historical fixtures retain their original expectations. Keep native
 affected-row validation; no collation or catalog-name equivalence change is part
 of this correction. [Functional compatibility rule](../engineering/WHMS-PG.md#permission-key-mutation-compatibility).
 
+The PostgreSQL portion also uses two real native-unit-of-work connections for
+each user/role replacement path. Observe the second request blocked by the
+parent lock, then prove a single case-insensitive API entry after commit or
+rollback release, full-set replacement, empty and case-only no-op serialization,
+and independent progress for another owner. Record actual ReadCommitted
+isolation. RepeatableRead/Serializable and transactionless/completed units of
+work must fail before mutation, including empty requests. Keep the inherited
+missing-parent empty response and SQL Server path. These cases establish the
+bounded API protocol, not direct-SQL casefold uniqueness or generalized SQL
+Server concurrency qualification.
+
 ## Expected foundation schema
 
 The initial ordered applied migration vector is exactly:

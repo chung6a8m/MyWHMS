@@ -7,6 +7,8 @@ driver graph. The PowerShell adapter reuses the existing qualification identity,
 inventory, exact-toolchain and guarded-scratch helpers.
 
 ```powershell
+# Set both in the parent process before launching pwsh/dotnet.
+# POWERSHELL_TELEMETRY_OPTOUT=1; DOTNET_CLI_TELEMETRY_OPTOUT=1
 $head = git rev-parse HEAD
 $build = '/absolute/fresh/build-report'
 ./scripts/build/Invoke-BuildSmoke.ps1 -Qualification -BuildProfile Default -ReportDirectory $build
@@ -73,3 +75,11 @@ rendered dependencies and real authentication, not browser execution, full
 session recovery, business parity, production qualification or Owner acceptance.
 Fixture-only numeric/date probes use `pg_fixture`, outside the `dbo` application
 schema. Historical SQL Server source and all historical fixture paths are kept.
+
+`PermissionConcurrencyCases` exercises the native repositories with independent
+native wrapped connections and units of work. It observes actual server blocking
+through `pg_blocking_pids`, then tests additions, replacements, empty/case-only
+no-ops, commit/rollback release, another owner's independent progress, and
+unsupported/completed-transaction rejection. This is the cooperating PostgreSQL
+permission-update API protocol at ReadCommitted; it does not claim direct-SQL
+casefold uniqueness or broaden the current SQL Server sequential regression.
