@@ -84,7 +84,7 @@ unsupported/completed-transaction rejection. This is the cooperating PostgreSQL
 permission-update API protocol at ReadCommitted; it does not claim direct-SQL
 casefold uniqueness or broaden the current SQL Server sequential regression.
 
-`PermissionLifecycleCases` adds 40 required normal-run assertions for FR-I1.
+`PermissionLifecycleCases` adds 44 required normal-run assertions for FR-I1.
 Both user and role run all combinations of native/bound predecessor,
 commit/dispose and empty/replacement, always completing the predecessor before
 its first-ever permission repository call and starting a successor on the same
@@ -95,8 +95,15 @@ rollback preserves rows and caches. Fresh request contexts resolve the actual
 native permission services, so request-local memoization cannot hide missing
 invalidation. Role changes cover both role and user permission generations.
 Native async filters on the two actual endpoint classes additionally prove
-creation binding and native-owned success/failure completion. Fresh unbound
-native callers are rejected. The full required vector is 136 assertions, including
+creation binding and native-owned success/failure completion. Each native completion
+callback starts a same-connection successor before the endpoint closes its
+connection, checks the completed adapter's rejection and preserved rows, then
+mutates and rolls the successor back. This distinguishes constructor-bound native
+completion tracking from a flag set only by wrapper Commit/Dispose methods.
+Npgsql's provider transaction object may be recycled; the fixture records native
+completion before starting the successor and observes reuse without requiring a
+particular allocation policy or reading a disposed transaction property. Fresh unbound
+native callers are rejected. The full required vector is 140 assertions, including
 the original 96; this file adds no optional selector. The existing real HTTP
 user/role mutation cases remain required.
 

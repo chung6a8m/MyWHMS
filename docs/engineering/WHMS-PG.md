@@ -173,7 +173,11 @@ as a separate statement. The caller must carry the existing `BusinessUnitOfWork`
 adapter's transaction identity, established when its native unit of work is
 created. Both permission endpoints inherit `BusinessServiceEndpoint`, which
 binds the fresh native owner before invoking the action; non-HTTP callers use
-`BusinessUnitOfWork.Begin`. The actual captured transaction must remain active,
+`BusinessUnitOfWork.Begin`. The adapter also records native OnCommit/OnRollback
+completion through nonthrowing handlers subscribed before it is exposed. This
+completed flag is checked before any provider transaction property: Npgsql can
+recycle the same provider transaction object for a later unit of work, so reference
+identity alone cannot establish lifetime. The actual captured transaction must remain active,
 be the connection's current transaction, and use ReadCommitted. An unbound native
 caller or a completed native/bound predecessor rejects before mutation, including
 when a successor transaction is active on that same connection. Neither the
@@ -199,7 +203,13 @@ successors. Native permission-service reads and actual cache generations prove
 successor commit invalidation and unchanged rollback caches; the role path must
 invalidate both role and user permission generations. Direct execution of the
 real endpoint's async filter proves native commit/rollback ownership in addition
-to the full fixture's real HTTP mutations. Future alternative writers must join this
+to the full fixture's real HTTP mutations. A consumer completion callback starts
+a same-connection successor before the native endpoint closes the connection,
+then verifies stale-owner rejection and usable successor rollback; marking only
+the wrapper's own Commit/Dispose calls cannot satisfy that check. The bounded
+current SQL Server fixture separately uses the actual DocumentNumberAllocator
+business guard for active and completed/successor lifetimes, with synchronous
+and asynchronous commit/disposal. Future alternative writers must join this
 protocol before a broader API guarantee is claimed.
 
 ## Transaction and business portability

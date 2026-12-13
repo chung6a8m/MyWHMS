@@ -10,7 +10,7 @@
 
 **Scope:** real PostgreSQL foundation capability, separate from business parity, PostgreSQL upgrades, production qualification, merge authorization and Owner implementation acceptance.
 
-**FR-I1 correction:** the 96/96 results and table statuses below describe the original executions at their recorded sources. The completed-predecessor/active-successor defect was reproduced against the unchanged old qualified application. The correction expands the normal local vector to **136** required assertions (**67** in PG01-07), with fixed-source local/hosted qualification and scoped re-review pending until recorded in the [final-fix evidence](evidence/WHMS-PG-01-FINAL-FIX.md). Prior CI_VERIFIED does not qualify the new ownership behavior.
+**FR-I1 correction:** the 96/96 results and table statuses below describe the original executions at their recorded sources. The completed-predecessor/active-successor defect was reproduced against the unchanged old qualified application. The correction expands the normal local vector to **140** required assertions (**71** in PG01-07), with fixed-source local/hosted qualification and scoped re-review pending until recorded in the [final-fix evidence](evidence/WHMS-PG-01-FINAL-FIX.md). Prior CI_VERIFIED does not qualify the new ownership behavior.
 
 ## Inputs and execution
 
@@ -67,9 +67,19 @@ changes, and each successor must remain usable. Native permission-service reads
 and the real cache generation keys must show no precommit invalidation, correct
 successor commit invalidation, and unchanged rollback caches. Role updates expire
 both RolePermissions and UserPermissions generations. Cover fresh-unbound caller
-rejection plus both real endpoint async filters' native commit and rollback. These
-40 new checks are required in every full normal run; no optional selector can
+rejection plus both real endpoint async filters' native commit and rollback. Their
+consumer completion callbacks must reject the completed adapter while a new
+same-connection successor is active and remains usable. These
+44 new checks are required in every full normal run; no optional selector can
 omit them from a foundation PASS. The existing 96 checks remain required.
+
+The shared completion flag also requires a bounded current-only SQL Server
+business-guard matrix in the existing runtime fixture: actual DocumentNumberAllocator
+allocates once for an active successor, rejects its committed/disposed predecessor,
+and preserves exact sequence values and native callback ownership for synchronous
+and asynchronous commit/rollback. That matrix uses the fixture-owned fresh database;
+public application APIs are resolved only in current mode, preserving historical
+compilation and execution without expanding the runner's references or target guards.
 
 ## Expected foundation schema
 

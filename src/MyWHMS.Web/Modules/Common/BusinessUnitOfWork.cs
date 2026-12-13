@@ -8,6 +8,7 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
 {
     private readonly UnitOfWork inner;
     private readonly IDbTransaction transaction;
+    private bool completed;
 
     // Called only when the native unit of work has just been created, before it is handed to a handler.
     internal BusinessUnitOfWork(UnitOfWork inner)
@@ -19,7 +20,13 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
             throw new InvalidOperationException("A business unit of work requires an active Serenity transaction.");
 
         transaction = current;
+        // Native endpoints complete the inner owner directly. Record its lifetime before
+        // any consumer callback can start a successor that reuses the provider transaction.
+        inner.OnCommit += MarkCompleted;
+        inner.OnRollback += MarkCompleted;
     }
+
+    private void MarkCompleted() => completed = true;
 
     /// <summary>Starts a unit of work on the caller's wrapped Serenity connection.</summary>
     public static BusinessUnitOfWork Begin(IDbConnection connection, IsolationLevel isolationLevel = IsolationLevel.Unspecified)
@@ -40,6 +47,7 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         if (unitOfWork is not BusinessUnitOfWork bound ||
+            bound.completed ||
             bound.Connection.State != ConnectionState.Open ||
             bound.transaction.Connection is null ||
             !ReferenceEquals(bound.transaction, bound.Connection.GetCurrentActualTransaction()))

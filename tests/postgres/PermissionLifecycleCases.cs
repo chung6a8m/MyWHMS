@@ -221,6 +221,10 @@ internal static class PermissionLifecycleCases
                 var commits = 0; var rollbacks = 0; var bound = false; var noEarlyEvents = false;
                 PermissionRow[] pending = []; PermissionRow[] visiblePending = [];
                 CachedPermissions? pendingCache = null;
+                var callbackRan = false; var callbackSuccessorUsable = false; var callbackSameConnection = false;
+                var callbackSuccessorRollbacks = 0; var callbackTransactionReused = false;
+                PermissionRow[] callbackBefore = []; PermissionRow[] callbackAfterRejected = []; PermissionRow[] callbackPending = []; PermissionRow[] callbackAfterRollback = [];
+                Receipt.Failure? callbackError = null;
                 var failure = commit ? null : new InvalidOperationException("Fixture action failed after its permission update.");
                 ActionExecutedContext? executed = null;
                 await endpoint.OnActionExecutionAsync(executing, () =>
@@ -229,6 +233,30 @@ internal static class PermissionLifecycleCases
                     bound = supplied is BusinessUnitOfWork;
                     supplied.OnCommit += () => commits++;
                     supplied.OnRollback += () => rollbacks++;
+                    var originalTransaction = supplied.Connection.GetCurrentActualTransaction();
+                    void DuringNativeCompletion()
+                    {
+                        // The native endpoint owns completion and has not yet closed its connection.
+                        // A wrapper-only Commit/Dispose flag cannot satisfy this callback's rejection.
+                        callbackRan = true;
+                        using var successor = BusinessUnitOfWork.Begin(supplied.Connection);
+                        successor.OnRollback += () => callbackSuccessorRollbacks++;
+                        callbackSameConnection = ReferenceEquals(supplied.Connection, successor.Connection);
+                        callbackTransactionReused = ReferenceEquals(originalTransaction, successor.Connection.GetCurrentActualTransaction());
+                        callbackBefore = Rows(successor.Connection, owner);
+                        try { Update(scope.ServiceProvider, supplied, owner, []); }
+                        catch (InvalidOperationException ex) when (ex.Message == OwnershipError) { callbackError = Receipt.Failure.From(ex); }
+                        callbackAfterRejected = Rows(successor.Connection, owner);
+                        var next = commit ? OriginalKey : ReplacementKey;
+                        Update(scope.ServiceProvider, successor, owner, [next]);
+                        callbackPending = Rows(successor.Connection, owner);
+                        successor.Dispose();
+                        callbackAfterRollback = Rows(supplied.Connection, owner);
+                        callbackSuccessorUsable = callbackPending.Length == 1 && callbackPending[0].Key == next && callbackPending[0].Granted &&
+                            callbackBefore.SequenceEqual(callbackAfterRollback) && callbackSuccessorRollbacks == 1;
+                    }
+                    if (commit) supplied.OnCommit += DuringNativeCompletion;
+                    else supplied.OnRollback += DuringNativeCompletion;
                     SaveResponse response = role ? ((RolePermissionEndpoint)endpoint).Update(supplied, new() { RoleID = owner.Id, Permissions = [ReplacementKey] }) :
                         ((UserPermissionEndpoint)endpoint).Update(supplied, new() { UserID = owner.Id, Permissions = [new() { PermissionKey = ReplacementKey, Granted = true }] });
                     pending = Rows(supplied.Connection, owner);
@@ -249,6 +277,13 @@ internal static class PermissionLifecycleCases
                     "Actual permission endpoint/filter supplies a creation-bound adapter and its native async completion owns rows, callbacks and real cache generations",
                     new { bound, completion, commits, rollbacks, noEarlyEvents, before, pending, visiblePending, persisted,
                         beforeCache = cached.Values, finalCache = finalCache.Values, beforeGenerations = cached.Generations, completionGenerations, afterGenerations = finalCache.Generations });
+                receipt.Check("PG01-07", "permission-lifecycle/" + kind + "/endpoint/" + completion + "-callback",
+                    callbackRan && callbackSameConnection && callbackError != null && callbackBefore.Length == 1 &&
+                    callbackBefore[0].Key == (commit ? ReplacementKey : OriginalKey) && callbackBefore[0].Granted &&
+                    callbackBefore.SequenceEqual(callbackAfterRejected) && callbackSuccessorUsable,
+                    "Native completion marks the adapter before consumer callbacks: completed supplied owner rejects, rows remain unchanged, and a same-connection successor mutates/rolls back normally",
+                    new { callbackRan, callbackSameConnection, callbackTransactionReused, callbackError, callbackBefore, callbackAfterRejected,
+                        callbackPending, callbackAfterRollback, callbackSuccessorUsable, callbackSuccessorRollbacks });
             }
         }
     }

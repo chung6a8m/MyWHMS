@@ -98,7 +98,7 @@ internal static class FoundationContract
             .. new[] { "user", "role" }.SelectMany(kind => new[] { "native", "bound" }.SelectMany(binding => new[] { "commit", "dispose" }.SelectMany(completion =>
                 new[] { "empty/rejected", "empty/successor-commit", "replacement/rejected", "replacement/successor-rollback" }
                     .Select(check => "permission-lifecycle/" + kind + "/" + binding + "/" + completion + "/" + check)))),
-            .. new[] { "user", "role" }.SelectMany(kind => new[] { "unbound/empty", "unbound/replacement", "endpoint/commit", "endpoint/rollback" }
+            .. new[] { "user", "role" }.SelectMany(kind => new[] { "unbound/empty", "unbound/replacement", "endpoint/commit", "endpoint/commit-callback", "endpoint/rollback", "endpoint/rollback-callback" }
                 .Select(check => "permission-lifecycle/" + kind + "/" + check))],
         ["PG01-08"] = ["probe-schema", "numeric", "date-time", "bigint-uuid-boolean", "timezone", "numeric-overflow", "inherited-timestamp"],
         ["PG01-09"] = ["cleanup-guard", "command-failure", "deliberate-failure", "receipt-completeness", "cleanup-main", "processes-stopped", "primary-process-cleanup", "stalled-drain-bound"]

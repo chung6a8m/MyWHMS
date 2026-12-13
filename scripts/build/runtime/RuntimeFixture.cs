@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.Data;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using FluentMigrator.Runner;
@@ -133,6 +136,111 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
         public override string ServerType => "Unknown";
     }
 
+    // Resolve only public current-application APIs inside the !historical branch.
+    // Older publications need neither these types nor an additional fixture assembly reference.
+    private async Task CheckCurrentBusinessUnitOfWork(string connectionString, CancellationToken token)
+    {
+        using var host = MyWHMS.Program.CreateHostBuilder([
+            "--environment", "Production", "--contentRoot", Directory.GetCurrentDirectory(),
+            "--Data:Default:ConnectionString", connectionString,
+            "--Data:Default:ProviderName", "Microsoft.Data.SqlClient",
+            "--Logging:LogLevel:Default", "None"
+        ]).Build();
+        var assembly = typeof(MyWHMS.Program).Assembly;
+        var workType = assembly.GetType("MyWHMS.Common.BusinessUnitOfWork", throwOnError: true)!;
+        var allocatorType = assembly.GetType("MyWHMS.MasterData.DocumentNumberAllocator", throwOnError: true)!;
+        var begin = workType.GetMethod("Begin", [typeof(IDbConnection), typeof(IsolationLevel)]) ?? throw new MissingMethodException(workType.FullName, "Begin");
+        var commitMethod = workType.GetMethod("Commit", Type.EmptyTypes) ?? throw new MissingMethodException(workType.FullName, "Commit");
+        var commitAsync = workType.GetMethod("CommitAsync", [typeof(CancellationToken)]) ?? throw new MissingMethodException(workType.FullName, "CommitAsync");
+        var connectionProperty = workType.GetProperty("Connection") ?? throw new MissingMemberException(workType.FullName, "Connection");
+        var startedProperty = workType.GetProperty("HasStartedTransaction") ?? throw new MissingMemberException(workType.FullName, "HasStartedTransaction");
+        var committedEvent = workType.GetEvent("OnCommit") ?? throw new MissingMemberException(workType.FullName, "OnCommit");
+        var rollbackEvent = workType.GetEvent("OnRollback") ?? throw new MissingMemberException(workType.FullName, "OnRollback");
+        var next = allocatorType.GetMethod("Next") ?? throw new MissingMethodException(allocatorType.FullName, "Next");
+
+        static object? Invoke(MethodInfo method, object? target, params object?[] arguments)
+        {
+            try { return method.Invoke(target, arguments); }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+        }
+        async Task Complete(object work, bool asynchronous, bool commit)
+        {
+            if (commit)
+            {
+                if (asynchronous) await (Task)Invoke(commitAsync, work, token)!;
+                else Invoke(commitMethod, work);
+            }
+            else if (asynchronous) await ((IAsyncDisposable)work).DisposeAsync();
+            else ((IDisposable)work).Dispose();
+        }
+        static int Number(IDbConnection connection, string key)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandTimeout = 5;
+            command.CommandText = "SELECT LastValue FROM dbo.NumberSequence WHERE SequenceKey=@key";
+            var parameter = command.CreateParameter(); parameter.ParameterName = "@key"; parameter.Value = key;
+            command.Parameters.Add(parameter);
+            return command.ExecuteScalar() is int value ? value : throw new InvalidOperationException("Owned business UOW fixture sequence is missing.");
+        }
+
+        using var observer = Open(connectionString);
+        var index = 0;
+        foreach (var asynchronous in new[] { false, true })
+            foreach (var commit in new[] { true, false })
+            {
+                var mode = (asynchronous ? "async-" : "sync-") + (commit ? "commit" : "dispose");
+                var key = "PG01FinalFix_" + mode;
+                var prefix = "PGLC" + (char)('A' + index++);
+                using (var seed = new SqlCommand("INSERT dbo.NumberSequence (SequenceKey,Prefix,LastValue) VALUES (@key,@prefix,0)", observer))
+                {
+                    seed.Parameters.AddWithValue("@key", key); seed.Parameters.AddWithValue("@prefix", prefix);
+                    seed.ExecuteNonQuery();
+                }
+                using var connection = host.Services.GetRequiredService<ISqlConnections>().NewByKey("Default");
+                var predecessor = Invoke(begin, null, connection, IsolationLevel.ReadCommitted)!;
+                using var predecessorLifetime = (IDisposable)predecessor;
+                var predecessorCommits = 0; var predecessorRollbacks = 0;
+                committedEvent.AddEventHandler(predecessor, (Action)(() => predecessorCommits++));
+                rollbackEvent.AddEventHandler(predecessor, (Action)(() => predecessorRollbacks++));
+                await Complete(predecessor, asynchronous, commit);
+                var successor = Invoke(begin, null, connection, IsolationLevel.ReadCommitted)!;
+                using var successorLifetime = (IDisposable)successor;
+                var successorCommits = 0; var successorRollbacks = 0;
+                committedEvent.AddEventHandler(successor, (Action)(() => successorCommits++));
+                rollbackEvent.AddEventHandler(successor, (Action)(() => successorRollbacks++));
+                var before = Number(connection, key);
+                string? rejection = null;
+                try { Invoke(next, null, predecessor, key, null); }
+                catch (InvalidOperationException ex) when (ex.Message == "This operation requires the active transaction of a business unit of work.") { rejection = ex.Message; }
+                var afterRejected = Number(connection, key);
+                var number = (string?)Invoke(next, null, successor, key, null);
+                var pending = Number(connection, key);
+                var noEarlyCompletion = successorCommits == 0 && successorRollbacks == 0;
+                var sameConnection = ReferenceEquals(connectionProperty.GetValue(predecessor), connection) &&
+                    ReferenceEquals(connectionProperty.GetValue(successor), connection);
+                var predecessorStarted = startedProperty.GetValue(predecessor) is true;
+                await Complete(successor, asynchronous, commit);
+                var persisted = Number(observer, key);
+                var expectedNumber = prefix + "-000001";
+                var observation = new UnitOfWorkObservation(mode, expectedNumber, number, commit ? 1 : 0, before, afterRejected, pending, persisted,
+                    sameConnection, predecessorStarted, rejection, noEarlyCompletion, predecessorCommits, predecessorRollbacks, successorCommits, successorRollbacks);
+                receipt.Sql.UnitOfWorkLifecycle.Add(observation);
+                Check("current SQLServer business UOW " + mode + " rejects completed owner and preserves successor lifetime",
+                    rejection != null && sameConnection && predecessorStarted && before == 0 && afterRejected == 0 && pending == 1 &&
+                    number == expectedNumber && persisted == (commit ? 1 : 0) && noEarlyCompletion &&
+                    predecessorCommits == (commit ? 1 : 0) && predecessorRollbacks == (commit ? 0 : 1) &&
+                    successorCommits == (commit ? 1 : 0) && successorRollbacks == (commit ? 0 : 1));
+                using var remove = new SqlCommand("DELETE dbo.NumberSequence WHERE SequenceKey=@key", observer);
+                remove.Parameters.AddWithValue("@key", key);
+                if (remove.ExecuteNonQuery() != 1) throw new InvalidOperationException("Owned business UOW fixture sequence cleanup failed.");
+            }
+        Check("current SQLServer business UOW lifecycle matrix is complete", receipt.Sql.UnitOfWorkLifecycle.Count == 4);
+    }
+
     private sealed class ProviderProbe : ISqlConnections
     {
         public IConnectionString Connection { get; set; } = null!;
@@ -197,6 +305,11 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
             }
             await Migrate(fresh, token);
             var freshVersions = CheckDatabase(fresh, "fresh");
+            if (!historical)
+            {
+                phase = "current business unit-of-work lifecycle";
+                await CheckCurrentBusinessUnitOfWork(fresh, token);
+            }
 
             phase = "repeat migration";
             await Migrate(fresh, token);
@@ -862,7 +975,12 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
         public Dictionary<string, VersionObservation> VersionInfo { get; } = [];
         public Dictionary<string, SchemaObservation> Schema { get; } = [];
         public Dictionary<string, FixtureObservation> UpgradeFixture { get; } = [];
+        public List<UnitOfWorkObservation> UnitOfWorkLifecycle { get; } = [];
     }
+
+    private sealed record UnitOfWorkObservation(string Completion, string ExpectedNumber, string? ActualNumber, int ExpectedPersisted,
+        int Before, int AfterRejected, int Pending, int Persisted, bool SameConnection, bool PredecessorStarted, string? OwnershipRejection,
+        bool NoEarlyCompletion, int PredecessorCommits, int PredecessorRollbacks, int SuccessorCommits, int SuccessorRollbacks);
 
     private sealed class VersionObservation(long[] expected, string? preservedFrom)
     {
