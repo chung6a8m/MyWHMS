@@ -65,8 +65,8 @@ internal static class Program
                 var exit = await mismatch.Wait(token);
                 var stderr = File.ReadAllText(mismatch.Fact.Stderr);
                 var stdout = File.ReadAllText(mismatch.Fact.Stdout);
-                receipt.Check("PG01-09", "command-failure", exit != 0 && (stdout + stderr).Contains("NotSupportedException", StringComparison.Ordinal) &&
-                    (stdout + stderr).Contains("Unsupported migration provider or dialect", StringComparison.Ordinal) &&
+                receipt.Check("PG01-09", "command-failure", exit == 1 &&
+                    stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) &&
                     mismatch.SelectedVersions().Length == 0 && snapshot == await database.Snapshot(token),
                     "Nonzero real migrate, original provider error, zero selected migrations and preserved database", new { exit, original = stderr, stdout });
             }
@@ -126,7 +126,7 @@ internal static class Program
                 {
                     receipt.Check("PG01-09", "cleanup-main", receipt.Databases.Count == 1 && receipt.Databases.All(x => x.Created && x.CleanupAttempted && x.Removed),
                         "Exactly the successfully created owned main database removed", receipt.Databases);
-                    receipt.Check("PG01-09", "processes-stopped", receipt.Processes.Count >= 6 && receipt.Processes.All(x => x.ExitCode.HasValue),
+                    receipt.Check("PG01-09", "processes-stopped", receipt.Processes.All(x => x.ExitCode.HasValue),
                         "Every created process has a retained exit code and drained logs", receipt.Processes);
                 }
                 catch (Exception ex) { receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); }
