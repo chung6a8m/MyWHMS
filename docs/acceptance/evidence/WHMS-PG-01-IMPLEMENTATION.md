@@ -2,7 +2,7 @@
 
 **Record date:** 2026-12-13. **Branch:** `v2`. **Authority:** [OWN-WHMS-PG-01](../../decisions/PG-01-POSTGRESQL-CI-FIRST.md).
 
-**Current disposition: IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED for foundation scope.** PG01-01–PG01-12 technical evidence is **PASS**: the final local fixture and actual hosted PostgreSQL fixture each passed **96/96 required assertions**, and all **five required hosted jobs** succeeded at the recorded published source. The coordinator's terminal reconciliation passed **53 checks**. Task 1–3 independent reviews are approved after their recorded fixes; independent Task 4 documentation and whole-branch review remain **PENDING**. Owner implementation acceptance is **NOT_RECORDED**; PG-01 is not OWNER_ACCEPTED or CLOSED, and PG-02–PG-06 remain **PLANNED / NOT_VERIFIED**.
+**Current disposition: IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED for foundation scope.** PG01-01–PG01-12 technical evidence is **PASS**: the final local fixture and actual hosted PostgreSQL fixture each passed **96/96 required assertions**, and all **five required hosted jobs** succeeded at the recorded published source. The coordinator's terminal reconciliation passed **53 checks**. Task 1–3 independent reviews are approved after their recorded fixes. Independent Task 4 documentation review is **Spec compliant / Approved** for `93b46ae..779c5fa`; its Minor M1 warning disposition is recorded below. Whole-branch review remains **PENDING**. Owner implementation acceptance is **NOT_RECORDED**; PG-01 is not OWNER_ACCEPTED or CLOSED, and PG-02–PG-06 remain **PLANNED / NOT_VERIFIED**.
 
 [Acceptance vector](../WHMS-PG-01.md) · [Engineering contract](../../engineering/WHMS-PG.md) · [Roadmap](../../roadmap/WHMS-PG-ROADMAP.md) · [Composite receipt](WHMS-PG-01-COMPOSITE.json) · [Raw evidence archive](WHMS-PG-01-RAW-EVIDENCE.tar.gz) · [Exact member/hash manifest](WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json).
 
@@ -31,7 +31,8 @@ The final fixture correction rejects unexpected expression indexes instead of om
 | Original local handoff | `36154e4f9cf2eee39faadfbb19aa8a694c9cdf8b` | Task 3 plus documentation-only handoff |
 | Published hosted source / Task 4 base | `93b46aec2478f480b28567d1da62a8d4fc71cd73` | Actual `v2` push workflow source; different commit metadata, identical handoff tree |
 | Common original/published handoff tree | `5dd0998d0089d65443fbc2b668a8a785caf3a471` | Source content equality, not a new local execution |
-| Evidence documentation revision | The first Git commit containing this record; exact commit retained in the Task 4 report and repository history | Documentation-only delta from `93b46ae`; a containing commit cannot embed its own SHA; never a relabeled runtime execution |
+| Original evidence documentation / Task 4 reviewed head | `779c5fa08830ee8999995b5d6c6a4e65e2655537` | Independent Task 4 review Approved for `93b46aec2478f480b28567d1da62a8d4fc71cd73..779c5fa08830ee8999995b5d6c6a4e65e2655537`; documentation-only, with no execution at this SHA claimed |
+| Minor M1 documentation closeout | Later containing Git commit, recorded in `task-4-minor-m1-report.md` and repository history | Warning clarification, review status and immutable Task 4 report/review retention; no new runtime execution or whole-branch review claim |
 
 Direct CLI push failed because no GitHub username credential was configured. It did not mutate the remote and was not an automatic approval-review rejection. The coordinator used the already authorized connected GitHub Git-data API to publish all 20 commits in sequence. Each created tree was compared with the original local tree before publication; the update was fast-forward-only from the expected baseline with `force=false`. Changed commit metadata gives new SHAs without changing source bytes. The preserved backup ref is `local/pg-foundation-reviewed-36154e4`.
 
@@ -78,7 +79,7 @@ The final local full run is `local/pg-task3/attempt-08-e40588a/`. Both adapter a
 | PG01-09 | 8 / 8 | Cleanup ownership, real command failure, original SQL error, closed ledger, process exit/drain accounting and bounded combined failure |
 | PG01-10 | PASS — CI_VERIFIED | Actual PostgreSQL job, healthy pinned image, qualified artifact, complete 96-assertion ledger and successful evidence upload |
 | PG01-11 | PASS — CI_VERIFIED | All four retained jobs; actual SQL Server fresh/repeat/upgrade and bounded HTTP regression on both OS entries; storage and Windows practice |
-| PG01-12 | PASS — technical evidence | Local/hosted/source/artifact/required-case/ZIP digest/portable archive reconciliation complete; independent documentation/whole-branch review remains separate |
+| PG01-12 | PASS — technical evidence | Local/hosted/source/artifact/required-case/ZIP digest/portable archive reconciliation complete; independent Task 4 documentation review Approved; whole-branch review remains pending |
 
 The applied PostgreSQL versions are exactly `20141103140000`, `20141111113000`, `20160515072600`, `20161029130000`, `20261105120000`. Pinned FluentMigrator 8.0.1 uses the Postgres15 generator and Postgres10 column implementation: observed identity columns are **GENERATED ALWAYS AS IDENTITY**, not the initially hypothesized serial/bigserial form. The schema oracle was corrected before its implementation. `LanguageName` is NOT NULL; `VersionInfo.Version` is bigint/NOT NULL with unique `UC_Version`, no primary key, nullable `AppliedOn` and nullable `Description(1024)`.
 
@@ -172,7 +173,22 @@ No failed or stale receipt was overwritten. Raw archived statuses are intentiona
 | Task 3 run07, `9016b7b` | Original 93/93 PASS with completed-stream hashes. Independent review then found I1 expression-index omission and I2 primary-error/drain-bound defects. | `attempt-07-9016b7b/`, `reviews/task-3-review.md` |
 | Task 3 fix, `e40588a` | I1/I2 resolved; full 96/96 and focused 26/26 PASS. Scoped re-review Approved with no new findings. | `attempt-08-e40588a/`, `review-r1-focused-e40588a/`, `reviews/task-3-review-fix-1.md` |
 
-The portable integrity record also preserves stale own-stream hashes in the earlier already-failed run04/run05 receipts (stdout/stderr) as well as run06 stdout. Their actual member hashes are correct in the archive manifest. None is used as final integrity evidence. Review reports retain their original scope and chronology: Task 1 Approved; Task 2 initial Needs fixes then F1/F2/F3 Approved; Task 3 initial Needs fixes then I1/I2 Approved. Independent Task 4 documentation and whole-branch review remain root-owned and pending.
+The portable integrity record also preserves stale own-stream hashes in the earlier already-failed run04/run05 receipts (stdout/stderr) as well as run06 stdout. Their actual member hashes are correct in the archive manifest. None is used as final integrity evidence. Review reports retain their original scope and chronology: Task 1 Approved; Task 2 initial Needs fixes then F1/F2/F3 Approved; Task 3 initial Needs fixes then I1/I2 Approved. Independent Task 4 documentation review is Spec compliant / Approved for `93b46ae..779c5fa`, with no Critical or Important findings. Minor M1 is documented in this follow-up; whole-branch review remains root-owned and pending.
+
+### Task 4 review and build-warning disposition
+
+The independent Task 4 review of `93b46aec2478f480b28567d1da62a8d4fc71cd73..779c5fa08830ee8999995b5d6c6a4e65e2655537` is **Spec compliant / Approved**, with no Critical or Important findings and one Minor, **M1**. Its unchanged review and the original implementation report are retained as `reviews/task-4-review.md` and `reviews/task-4-report.md`. M1 is addressed here as an evidence clarification. Whole-branch review remains pending; this follow-up does not expand the original independent approval's range.
+
+The successful local and hosted application builds report **0 Warning(s), 0 Error(s) in their C# compiler/MSBuild summaries**. Their complete logs also retain npm's **nonfatal install-scripts advisory for `esbuild@0.28.2`**, identifying `postinstall: node install.js` as not yet covered by `allowScripts`. The archived Task 3 report's zero-warnings statement describes the compiler summary. The advisory remains a distinct observed diagnostic in every original log below; no dependency or script policy was changed for this disposition. Successful build/job results and the foundation PASS remain as recorded, with no runtime rerun.
+
+| Original archived log | npm advisory lines | Compiler summary lines |
+|---|---|---|
+| `local/pg-task3/build-6295ce3.stdout.log` | 17–20 | 63–64: zero warnings/errors |
+| `hosted/artifacts/16672275446/build.stdout.log` | 17–20 | 68–69: zero warnings/errors |
+| `hosted/artifacts/16672086303/build-smoke.log` | 17–20 | 68–69: zero warnings/errors |
+| `hosted/artifacts/16671544646/build-smoke.log` | 17–20 | 53–54: zero warnings/errors |
+
+These logs and the original Task 3/4 reports retain their exact bytes. The composite's `buildDiagnostics` gives their archive-member hashes and the bounded disposition.
 
 ## Recorded scope rulings
 
@@ -201,15 +217,17 @@ The archive uses sorted ordinary-file members with deterministic metadata. `MANI
 
 | Portable package fact | Exact value |
 |---|---|
-| Compressed archive | 2,502,764 bytes; 552 ordinary-file members including internal manifest |
-| Archive SHA-256 | `1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e` |
-| Internal/external manifest SHA-256 | `2a73b33b489961c0b33091a586ada83fe79f1317d677e9b3f981e4018a6d2c4a` |
+| Compressed archive | 2,510,586 bytes; 554 ordinary-file members including internal manifest |
+| Archive SHA-256 | `8284d93a67765e620bcdbb529ea73341752f935c51d370830c4ccb56c8c9d0a4` |
+| Internal/external manifest SHA-256 | `13addd150821a3de0a77c8e08b3df27e776bb3631fe777f15fcaaac3ae397037` |
 | Original GitHub artifact bytes | Nine ZIPs, 533,260 bytes total; all nine API digests matched |
 | ZIP member coverage | All 160 original members preserved inside ZIPs; 159 selected extracted members independently byte-matched; synthetic login HTML retained only in its original ZIP |
 
+The Minor M1 closeout adds only the immutable Task 4 report and independent review to the previous package: all **551 existing payload members remain byte-identical**, and the manifest is regenerated for **553 payloads plus itself**. The original Task 4 archive at `779c5fa` had 552 members, SHA-256 `1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e`. The two added reports describe that original revision and keep its historical hashes, counts and then-pending statuses; the current package facts are the table above and the outer composite. The original twelve-ruling progress snapshot is unchanged.
+
 Included data covers baseline diagnostics; Task 2/3 failed and final receipts/logs; original qualified inventory/profile/effective inputs/toolchain/cleanup; focused storage and provider evidence; task reports/reviews and the original rulings; the source publication map and original-history bundle; terminal hosted run/job metadata/logs, all nine original ZIPs and selected matching extractions, both coordinator reconciliation records and read-only integrity checks. Application publications, caches, `obj`/`node_modules`, database files, credential/environment files and data-protection keys are excluded. No standalone captured HTML is copied; original hosted ZIP bytes retain their uploaded synthetic login HTML unchanged. The archive is a review/diagnostic package, not a runnable app backup.
 
-Evidence preparation performs only read-only source/receipt/hash reconciliation and documentation checks. It does not rerun builds, migrations, database fixtures, browser flows or historical suites. Original `vendor` and `Migrations/DefaultDB` content matches baseline. Markdown file/heading links, composite references, current-status consistency and the complete documentation-only delta are validated separately from runtime execution. Exact validation counts are in the task report; archive/manifest hashes and source/receipt identities are retained in the composite.
+Evidence preparation performs only read-only source/receipt/hash reconciliation and documentation checks. It does not rerun builds, migrations, database fixtures, browser flows or historical suites. Original `vendor` and `Migrations/DefaultDB` content matches baseline. Markdown file/heading links, composite references, current-status consistency and the complete documentation-only delta are validated separately from runtime execution. Original Task 4 validation counts remain in its unchanged archived report. Minor M1 closeout counts are recorded separately in the composite and `task-4-minor-m1-report.md`; archive/manifest hashes and source/receipt identities remain in the composite.
 
 ## Limits and next increment
 

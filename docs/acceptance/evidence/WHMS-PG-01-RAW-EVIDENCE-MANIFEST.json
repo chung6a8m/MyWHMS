@@ -1,7 +1,7 @@
 {
   "schemaVersion": "whms-pg01-raw-manifest-v1",
   "hashAlgorithm": "SHA-256",
-  "memberCountExcludingManifest": 551,
+  "memberCountExcludingManifest": 553,
   "manifestSelfHash": "Excluded to avoid self-reference; exact MANIFEST.json hash is recorded in WHMS-PG-01-COMPOSITE.json.",
   "members": [
     {
@@ -3285,6 +3285,18 @@
       "bytes": 9931,
       "sha256": "9554fea695a93361cefeedcae296379b65f9dcfa88d8381f3194431f0de8f7fa",
       "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-4-context.md"
+    },
+    {
+      "path": "reviews/task-4-report.md",
+      "bytes": 11920,
+      "sha256": "e21eac98d5e007eb3f8c83372372dee68f69a44818f34451767ee38adce0d8f9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-4-report.md"
+    },
+    {
+      "path": "reviews/task-4-review.md",
+      "bytes": 12957,
+      "sha256": "c4bb642916808f61d9ae520a845d2e17be4487948381dcef6fdb8c7eb26f18fb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-4-review.md"
     },
     {
       "path": "source/local-review-36154e4.bundle",

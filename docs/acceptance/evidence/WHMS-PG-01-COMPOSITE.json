@@ -18,8 +18,8 @@
     "hostedSourceAndDocumentationBase": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
     "commonHandoffTree": "5dd0998d0089d65443fbc2b668a8a785caf3a471",
     "documentationRevision": {
-      "sha": null,
-      "locator": "The first Git commit containing this evidence record, recorded in task-4-report.md and repository history. A containing commit cannot embed its own SHA.",
+      "sha": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+      "locator": "Original Task 4 documentation commit; its unchanged task-4-report.md and independent task-4-review.md are retained in the archive. This is distinct from the later M1 documentation closeout and from every runtime source.",
       "executionClaim": false,
       "base": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
       "scope": "Documentation, status reconciliation and portable evidence only.",
@@ -41,7 +41,15 @@
         "docs/superpowers/plans/2026-12-13-whms-pg-foundation.md"
       ]
     },
-    "wholeChangeReviewedSource": null
+    "wholeChangeReviewedSource": null,
+    "documentationMinorCloseout": {
+      "base": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+      "sha": null,
+      "locator": "The later Git commit containing this M1 closeout; exact identity is recorded in task-4-minor-m1-report.md and repository history. A containing commit cannot embed its own SHA.",
+      "scope": "M1 warning disposition, original Task 4 review approval/status and two immutable report snapshots only.",
+      "executionClaim": false,
+      "independentWholeBranchReview": "PENDING_ROOT_REVIEW"
+    }
   },
   "toolchain": {
     "sdk": "10.0.405",
@@ -980,6 +988,33 @@
         "bytes": 8048
       }
     },
+    "task4": {
+      "status": "APPROVED",
+      "specCompliance": "COMPLIANT",
+      "base": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+      "head": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+      "criticalFindings": 0,
+      "importantFindings": 0,
+      "minorFindings": [
+        {
+          "id": "M1",
+          "status": "DOCUMENTED_IN_FOLLOWUP",
+          "subject": "Distinguish C# compiler zero warnings from the retained nonfatal npm install-scripts advisory for esbuild@0.28.2.",
+          "runtimeRerunRequired": false,
+          "disposition": "The current implementation record and buildDiagnostics retain the advisory and clarify the original Task 3 compiler-summary wording. The review approval applies to its original range; this follow-up does not self-certify whole-branch review."
+        }
+      ],
+      "implementationReport": {
+        "archiveMember": "reviews/task-4-report.md",
+        "sha256": "e21eac98d5e007eb3f8c83372372dee68f69a44818f34451767ee38adce0d8f9",
+        "bytes": 11920
+      },
+      "review": {
+        "archiveMember": "reviews/task-4-review.md",
+        "sha256": "c4bb642916808f61d9ae520a845d2e17be4487948381dcef6fdb8c7eb26f18fb",
+        "bytes": 12957
+      }
+    },
     "wholeChange": {
       "status": "PENDING_ROOT_REVIEW",
       "reviewedSha": null
@@ -1166,7 +1201,8 @@
       "requiredAcceptanceTextUnchanged": true,
       "allowedDocumentationPaths": 15,
       "sourceWorkflowRuntimeChanges": 0,
-      "independentReview": "Not performed by this validation; root-owned reviews remain pending."
+      "independentReview": "Not performed by this validation. Subsequent independent Task 4 review is Approved for 93b46ae..779c5fa; whole-branch review remains pending.",
+      "scope": "Original Task 4 documentation validation at 779c5fa; counts retained as historical results."
     },
     "newBuildOrDatabaseExecutionInDocumentationTask": false,
     "hostedValidationMember": "validation/hosted-integrity.json",
@@ -1209,16 +1245,42 @@
       }
     ],
     "originalHostedZipsApiDigestVerified": 9,
-    "separatelyExtractedHostedMembersMatchedZip": 159
+    "separatelyExtractedHostedMembersMatchedZip": 159,
+    "minorM1DocumentationCloseoutChecks": {
+      "status": "PASS",
+      "base": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+      "changedDocumentationEvidencePaths": 14,
+      "markdownFiles": 11,
+      "localLinksChecked": 347,
+      "fragmentsChecked": 39,
+      "unresolvedLinks": 0,
+      "compositeArchiveReferencesReconciled": 68,
+      "archiveMembersIncludingManifest": 554,
+      "memberHashesChecked": 553,
+      "existingPayloadMembersByteIdentical": 551,
+      "newImmutableReportMembers": 2,
+      "originalManifestEntriesUnchanged": 551,
+      "originalZipBytes": 533260,
+      "advisoryAndCompilerSummaryLogsChecked": 4,
+      "all12RulingsAndHistoricalEvidenceUnchanged": true,
+      "requiredAcceptanceTextUnchanged": true,
+      "runtimeMetadataAndSourceIdentitiesUnchanged": true,
+      "task4Review": "APPROVED: 93b46ae..779c5fa",
+      "wholeBranchReview": "PENDING_ROOT_REVIEW",
+      "ownerImplementationAcceptance": "NOT_RECORDED",
+      "sourceWorkflowRuntimeChangedPaths": [],
+      "gitDiffCheckExit": 0,
+      "scope": "Minor M1 documentation/status/archive-extension verification only; no runtime, build, database, network, source review or whole-branch review execution."
+    }
   },
   "archive": {
     "file": "WHMS-PG-01-RAW-EVIDENCE.tar.gz",
-    "sha256": "1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e",
-    "bytes": 2502764,
-    "membersIncludingManifest": 552,
+    "sha256": "8284d93a67765e620bcdbb529ea73341752f935c51d370830c4ccb56c8c9d0a4",
+    "bytes": 2510586,
+    "membersIncludingManifest": 554,
     "manifest": "WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json",
     "manifestArchiveMember": "MANIFEST.json",
-    "manifestSha256": "2a73b33b489961c0b33091a586ada83fe79f1317d677e9b3f981e4018a6d2c4a",
+    "manifestSha256": "13addd150821a3de0a77c8e08b3df27e776bb3631fe777f15fcaaac3ae397037",
     "portablePathsMember": "PORTABLE-PATHS.json",
     "allMembersRehashedAfterArchiveWrite": true,
     "rawRecordsRewritten": false,
@@ -1232,7 +1294,21 @@
       "separately extracted captured login HTML; immutable original hosted ZIP includes its synthetic HTML unchanged"
     ],
     "originalHostedZipCount": 9,
-    "signedDownloadUrlsStored": false
+    "signedDownloadUrlsStored": false,
+    "minorM1Extension": {
+      "previousDocumentationCommit": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+      "previousArchiveSha256": "1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e",
+      "previousArchiveBytes": 2502764,
+      "previousMembersIncludingManifest": 552,
+      "previousManifestSha256": "2a73b33b489961c0b33091a586ada83fe79f1317d677e9b3f981e4018a6d2c4a",
+      "existingPayloadMembersPreservedByteForByte": 551,
+      "existingPayloadMembersChanged": 0,
+      "addedMembers": [
+        "reviews/task-4-report.md",
+        "reviews/task-4-review.md"
+      ],
+      "historicalReportScope": "The added immutable report and review describe 93b46ae..779c5fa and its original 552-member archive. Their historical archive hashes, counts and pending statuses remain unchanged. Current package facts are in the outer composite and implementation record."
+    }
   },
   "rulings": {
     "count": 12,
@@ -1240,7 +1316,7 @@
     "reasonAndCostRecord": "WHMS-PG-01-IMPLEMENTATION.md#recorded-scope-rulings"
   },
   "pending": [
-    "Independent Task 4 documentation review and whole-branch review, with their exact source identities; root-owned.",
+    "Independent whole-branch review with its exact reviewed source identity; root-owned. Task 4 documentation review is Approved for 93b46ae..779c5fa.",
     "Owner implementation acceptance remains separate and NOT_RECORDED; no closure, main merge or production authorization."
   ],
   "nextIncrement": {
@@ -1262,5 +1338,68 @@
     "main merge",
     "Owner implementation acceptance"
   ],
-  "scope": "PG01-01..12 foundation execution/provenance evidence. Independent Task 4 and whole-branch review remain pending; no Owner acceptance or closure claim."
+  "scope": "PG01-01..12 foundation execution/provenance evidence. Independent Task 4 documentation review Approved at 93b46ae..779c5fa; whole-branch review remains pending. No Owner acceptance or closure claim.",
+  "buildDiagnostics": {
+    "scope": "Final successful local qualified application build and the retained PostgreSQL, Ubuntu foundation and Windows foundation hosted build logs.",
+    "compilerSummary": {
+      "warnings": 0,
+      "errors": 0,
+      "meaning": "C# compiler/MSBuild summary; it does not summarize every npm diagnostic in the complete build output."
+    },
+    "npmInstallScripts": {
+      "status": "NONFATAL_ADVISORY_RETAINED",
+      "package": "esbuild@0.28.2",
+      "script": "postinstall: node install.js",
+      "message": "1 package has install scripts not yet covered by allowScripts",
+      "disposition": "Observed in all four successful build logs. M1 is addressed by evidence clarification; no dependency or script policy was changed and no runtime rerun was performed. The recorded foundation PASS remains unchanged."
+    },
+    "logs": [
+      {
+        "archiveMember": "local/pg-task3/build-6295ce3.stdout.log",
+        "sha256": "c60656d7dcaa83fa9ece66c653338c852c454ed3c64c154508cdd4d8d86d83c9",
+        "bytes": 5293,
+        "advisoryLines": [
+          17,
+          20
+        ],
+        "compilerWarningSummaryLine": 63
+      },
+      {
+        "archiveMember": "hosted/artifacts/16672275446/build.stdout.log",
+        "sha256": "a0957f8f397808eda45d0feeaa42ff635e67df97bafea6609ee670d3274a28b2",
+        "bytes": 5461,
+        "advisoryLines": [
+          17,
+          20
+        ],
+        "compilerWarningSummaryLine": 68
+      },
+      {
+        "archiveMember": "hosted/artifacts/16672086303/build-smoke.log",
+        "sha256": "eaecc6d57db87cf4c358809a8d6029fa5cdea4401af5b49229cb2af99308f8a2",
+        "bytes": 5322,
+        "advisoryLines": [
+          17,
+          20
+        ],
+        "compilerWarningSummaryLine": 68
+      },
+      {
+        "archiveMember": "hosted/artifacts/16671544646/build-smoke.log",
+        "sha256": "60377ad3fe2f85daa2c96db35929aed5a71a183e30d733313089d0ff9e7f992d",
+        "bytes": 3525,
+        "advisoryLines": [
+          17,
+          20
+        ],
+        "compilerWarningSummaryLine": 53
+      }
+    ],
+    "originalTask3Report": {
+      "archiveMember": "reviews/task-3-report.md",
+      "sha256": "5ab02964022f00305017a9f690de4b7d393d2596b5fd7445ddf0c6c768808434",
+      "bytes": 47863
+    },
+    "originalReportInterpretation": "The original Task 3 report is preserved byte-for-byte. Its zero-warnings statement describes the compiler summary; the complete logs also retain the nonfatal npm advisory."
+  }
 }

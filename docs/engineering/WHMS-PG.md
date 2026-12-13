@@ -2,7 +2,7 @@
 
 **Authority:** [OWN-WHMS-PG-01](../decisions/PG-01-POSTGRESQL-CI-FIRST.md), approved 2026-12-13 (UTC+07).
 
-**Branch:** `v2`; PG-00 documentation/static review LOCAL_VERIFIED. PG-01 is IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (96/96 local and 96/96 hosted assertions; five hosted jobs successful). Independent Task 4 documentation and whole-branch review remain PENDING. [Implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md). Owner implementation acceptance is NOT_RECORDED; PG-02–PG-06 remain PLANNED.
+**Branch:** `v2`; PG-00 documentation/static review LOCAL_VERIFIED. PG-01 is IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (96/96 local and 96/96 hosted assertions; five hosted jobs successful). Independent Task 4 documentation review is Approved for `93b46ae..779c5fa`; whole-branch review remains PENDING. [Implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md). Owner implementation acceptance is NOT_RECORDED; PG-02–PG-06 remain PLANNED.
 
 **Scope:** additional PostgreSQL support with continued SQL Server support, one Serenity application and unchanged business policy. [Roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Audited source map](WHMS-PG-SOURCE-MAP.md).
 
