@@ -1,4 +1,5 @@
 using System.Data;
+using MyWHMS.Common;
 
 namespace MyWHMS.Administration;
 
@@ -17,9 +18,10 @@ internal static class PermissionUpdateLock
         if (connection.GetDialect().ServerType != "Postgres")
             return;
 
-        var transaction = connection.GetCurrentActualTransaction();
-        if (!uow.HasStartedTransaction || connection.State != ConnectionState.Open || transaction?.Connection is null)
-            throw new InvalidOperationException("PostgreSQL permission replacement requires an active native transaction.");
+        // Ownership must have been bound at creation, before a completed predecessor can
+        // encounter another unit of work's transaction on the same wrapped connection.
+        connection = BusinessUnitOfWork.RequireActiveConnection(uow);
+        var transaction = connection.GetCurrentActualTransaction()!;
         if (transaction.IsolationLevel != IsolationLevel.ReadCommitted)
             throw new NotSupportedException("PostgreSQL permission replacement requires ReadCommitted isolation.");
 

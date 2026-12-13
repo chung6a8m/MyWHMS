@@ -28,4 +28,8 @@ Retain RED and GREEN beneath `/workspace/scratch/10409cdfdd6e/runtime/pg-final-f
 
 ## Execution status
 
-Regression and correction: **PENDING**. Fixed-source local qualification, hosted PG/SQL Server, composite reconciliation and scoped re-review: **PENDING**. Owner implementation acceptance: **NOT_RECORDED**.
+Regression commit: `4009d0f25782b4801481623b85202fbb32bcf539`. The actual old-application run is **RED** at `runtime/pg-final-fix/red-4009d0f-app6295ce3/receipt`: compilation succeeded with zero warnings/errors; the process exited 1 at `PG01-07/permission-lifecycle/user/native/commit/empty/rejected`. It had 47 observed assertions (46 PASS, one FAIL) against 136 required; the incomplete remainder is explicitly recorded. The completed native predecessor's first permission update raised no rejection (`error=null`) while `HasStartedTransaction=true`, successor `active=true`, and `sameConnection=true`. Its empty request removed the original `Administration:Security` row inside the successor, while the independent observer still saw the original committed row. This directly reproduces FR-I1 before any application fix. Main database removal, process cleanup and guarded scratch removal succeeded; no cleanup failure. Original receipt SHA-256: `91d650e9192caa3b998ec4d114fe370b6da44cb63b2be9544afb87ab808cd08b`.
+
+The correction changes only the PG ownership guard and the two endpoint base classes; both common adapters and repository algorithms remain unchanged. Existing valid direct PostgreSQL concurrency callers now use `BusinessUnitOfWork.Begin`; their original ledger and native unsupported-isolation/missing-parent/completed rejection assertions remain intact.
+
+Correction: **IMPLEMENTED_CANDIDATE**. Fixed-source local qualification, hosted PG/SQL Server, composite reconciliation and scoped re-review: **PENDING**. Owner implementation acceptance: **NOT_RECORDED**.

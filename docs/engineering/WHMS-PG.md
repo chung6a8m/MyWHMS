@@ -6,6 +6,8 @@
 
 **Scope:** additional PostgreSQL support with continued SQL Server support, one Serenity application and unchanged business policy. [Roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Audited source map](WHMS-PG-SOURCE-MAP.md).
 
+**Final-review correction FR-I1:** the 96-assertion local/hosted results above are historical executions. The integrated review identified a completed permission unit of work being accepted when a successor owns its connection. The [scoped correction record](../acceptance/evidence/WHMS-PG-01-FINAL-FIX.md) preserves the actual old-application RED and the new candidate's separate qualification. Fixed-source local/hosted qualification and scoped re-review are pending until explicitly recorded there; the original CI_VERIFIED status does not qualify this correction.
+
 ## Operating boundaries
 
 Use fresh, disposable PostgreSQL databases and synthetic data. CI is the primary reproducible qualification route; a laptop PostgreSQL installation is optional. Do not run destructive fixture operations against an Owner database. Preserve failures and diagnostics before fixture cleanup. A missing environment leaves a case NOT_VERIFIED or BLOCKED, never silently skipped or converted to PASS.
@@ -167,8 +169,16 @@ catalog-name equality policy.
 
 On PostgreSQL, both full-set Update paths first acquire a transaction-held
 `FOR UPDATE` lock on their existing Users or Roles parent, then run GetExisting
-as a separate statement. The actual native transaction must be active and use
-ReadCommitted; a historical HasStartedTransaction flag does not prove liveness.
+as a separate statement. The caller must carry the existing `BusinessUnitOfWork`
+adapter's transaction identity, established when its native unit of work is
+created. Both permission endpoints inherit `BusinessServiceEndpoint`, which
+binds the fresh native owner before invoking the action; non-HTTP callers use
+`BusinessUnitOfWork.Begin`. The actual captured transaction must remain active,
+be the connection's current transaction, and use ReadCommitted. An unbound native
+caller or a completed native/bound predecessor rejects before mutation, including
+when a successor transaction is active on that same connection. Neither the
+historical HasStartedTransaction flag nor a transaction first observed during
+permission acquisition establishes ownership.
 Unsupported isolation is explicitly rejected, since a waited lock does not
 refresh a RepeatableRead snapshot. Empty and case-only no-op replacements acquire
 the same lock. Native request commit/rollback and cache invalidation keep their
@@ -182,7 +192,14 @@ grant. It does not normalize arbitrary keys, impose casefold uniqueness on
 direct SQL, repair preexisting variants or detect stale browser edits. PG01-07
 uses independent native connections to observe actual same-parent blocking,
 unrelated-owner progress, committed replacement, rollback release and rejected
-unsupported/completed units of work. Future alternative writers must join this
+unsupported/completed units of work. The normal required vector also covers
+native and bound committed/disposed predecessors before their first permission
+use, empty/replacing requests with an active successor, preserved rows and usable
+successors. Native permission-service reads and actual cache generations prove
+successor commit invalidation and unchanged rollback caches; the role path must
+invalidate both role and user permission generations. Direct execution of the
+real endpoint's async filter proves native commit/rollback ownership in addition
+to the full fixture's real HTTP mutations. Future alternative writers must join this
 protocol before a broader API guarantee is claimed.
 
 ## Transaction and business portability

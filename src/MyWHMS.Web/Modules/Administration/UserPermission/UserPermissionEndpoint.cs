@@ -1,3 +1,4 @@
+using MyWHMS.Common;
 using MyRepository = MyWHMS.Administration.Repositories.UserPermissionRepository;
 using MyRow = MyWHMS.Administration.UserPermissionRow;
 
@@ -5,7 +6,7 @@ namespace MyWHMS.Administration.Endpoints;
 
 [Route("Services/Administration/UserPermission/[action]")]
 [ConnectionKey(typeof(MyRow)), ServiceAuthorize(typeof(MyRow))]
-public class UserPermissionEndpoint : ServiceEndpoint
+public class UserPermissionEndpoint : BusinessServiceEndpoint
 {
     [HttpPost, AuthorizeUpdate(typeof(MyRow))]
     public SaveResponse Update(IUnitOfWork uow, UserPermissionUpdateRequest request)

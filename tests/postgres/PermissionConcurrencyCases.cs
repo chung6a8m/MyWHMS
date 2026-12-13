@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.Extensions.DependencyInjection;
 using MyWHMS.Administration;
 using MyWHMS.Administration.Repositories;
+using MyWHMS.Common;
 using Serenity.Data;
 using Serenity.Services;
 
@@ -62,13 +63,13 @@ internal static class PermissionConcurrencyCases
                 var owner = await Owner(role, kind + "_" + scenario.Replace('-', '_'));
                 using var scopeA = services.CreateScope(); using var connectionA = connections.NewByKey("Default");
                 connectionA.SetCommandTimeout(10);
-                using var first = new UnitOfWork(connectionA);
+                using var first = BusinessUnitOfWork.Begin(connectionA);
                 var actualIsolation = connectionA.GetCurrentActualTransaction()?.IsolationLevel;
                 if (scenario is "replacement" or "case-no-op")
                 {
                     Update(scopeA.ServiceProvider, first, role, owner, [scenario == "replacement" ? "Administration:Security" : "Administration:Translation"]); first.Commit();
                 }
-                using var replacement = scenario is "replacement" or "case-no-op" ? new UnitOfWork(connectionA) : null;
+                using var replacement = scenario is "replacement" or "case-no-op" ? BusinessUnitOfWork.Begin(connectionA) : null;
                 var active = replacement ?? first;
                 Update(scopeA.ServiceProvider, active, role, owner, scenario == "empty-no-op" ? [] : [scenario == "case-no-op" ? "administration:translation" : "Administration:Translation"]);
                 var holder = Backend(connectionA);
@@ -78,7 +79,7 @@ internal static class PermissionConcurrencyCases
                     try
                     {
                         using var scope = services.CreateScope(); using var connection = connections.NewByKey("Default"); connection.SetCommandTimeout(10);
-                        using var uow = new UnitOfWork(connection);
+                        using var uow = BusinessUnitOfWork.Begin(connection);
                         started.SetResult(Backend(connection));
                         Update(scope.ServiceProvider, uow, role, owner, ["administration:translation"], granted: false);
                         uow.Commit();
@@ -92,7 +93,7 @@ internal static class PermissionConcurrencyCases
                     blocked = await Blocked(waiter, holder, second);
                     // The same-owner request is waiting while another owner completes normally.
                     using var scopeOther = services.CreateScope(); using var connectionOther = connections.NewByKey("Default"); connectionOther.SetCommandTimeout(3);
-                    using var otherUow = new UnitOfWork(connectionOther);
+                    using var otherUow = BusinessUnitOfWork.Begin(connectionOther);
                     Update(scopeOther.ServiceProvider, otherUow, role, other, ["Administration:Security"]); otherUow.Commit();
                     unrelated = (await Rows(role, other)).SequenceEqual(["Administration:Security|true"]) && connectionA.GetCurrentActualTransaction()?.Connection != null;
                 }
@@ -114,7 +115,7 @@ internal static class PermissionConcurrencyCases
             foreach (var isolation in new[] { IsolationLevel.RepeatableRead, IsolationLevel.Serializable })
             {
                 using var scope = services.CreateScope(); using var connection = connections.NewByKey("Default");
-                using var uow = new UnitOfWork(connection, isolation);
+                using var uow = BusinessUnitOfWork.Begin(connection, isolation);
                 var actual = connection.GetCurrentActualTransaction()?.IsolationLevel;
                 bool rejected = false;
                 try { Update(scope.ServiceProvider, uow, role, isolatedOwner, []); }
@@ -132,13 +133,13 @@ internal static class PermissionConcurrencyCases
                 if (completed == "dispose") native!.Dispose();
                 bool rejected = false;
                 try { Update(scope.ServiceProvider, uow, role, isolatedOwner, []); }
-                catch (InvalidOperationException ex) when (ex.Message == "PostgreSQL permission replacement requires an active native transaction.")
+                catch (InvalidOperationException ex) when (ex.Message == "This operation requires the active transaction of a business unit of work.")
                 { rejected = true; rejections.Add(new { completed, uow.HasStartedTransaction, active = connection.GetCurrentActualTransaction()?.Connection != null, error = Receipt.Failure.From(ex) }); }
                 rejectedAll &= rejected;
             }
             using (var scope = services.CreateScope())
             using (var connection = connections.NewByKey("Default"))
-            using (var uow = new UnitOfWork(connection))
+            using (var uow = BusinessUnitOfWork.Begin(connection))
             {
                 // Missing parent + empty replacement retains the preexisting no-op contract.
                 Update(scope.ServiceProvider, uow, role, int.MaxValue, []); uow.Commit();

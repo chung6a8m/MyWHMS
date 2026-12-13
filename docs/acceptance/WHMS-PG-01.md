@@ -10,6 +10,8 @@
 
 **Scope:** real PostgreSQL foundation capability, separate from business parity, PostgreSQL upgrades, production qualification, merge authorization and Owner implementation acceptance.
 
+**FR-I1 correction:** the 96/96 results and table statuses below describe the original executions at their recorded sources. The completed-predecessor/active-successor defect was reproduced against the unchanged old qualified application. The correction expands the normal local vector to **136** required assertions (**67** in PG01-07), with fixed-source local/hosted qualification and scoped re-review pending until recorded in the [final-fix evidence](evidence/WHMS-PG-01-FINAL-FIX.md). Prior CI_VERIFIED does not qualify the new ownership behavior.
+
 ## Inputs and execution
 
 Use the [engineering contract](../engineering/WHMS-PG.md), [source map](../engineering/WHMS-PG-SOURCE-MAP.md) and a reviewed [impact plan](../engineering/INCREMENTAL_REQUALIFICATION.md). The candidate uses the approved exact toolchain, Npgsql 10.0.3, PostgreSQL 18.7 and a Default-profile publication in CI. Regenerate and verify both application lockfiles; optional LaptopWinX64 publication is not a required PostgreSQL CI path.
@@ -18,7 +20,7 @@ The fixture creates uniquely named databases on an explicitly disposable server,
 
 ## Required cases
 
-| Case | Required assertions and observations | Current evidence status |
+| Case | Required assertions and observations | Original execution evidence status |
 |---|---|---|
 | **PG01-01 — Provider registration and rejection** | Registered Npgsql 10.0.3 opens a real PostgreSQL connection with Postgres dialect. Retained SQL Server registration remains valid. Unknown, retired and mismatched provider/dialect pairs fail before database creation/factory access; include Npgsql with SQL Server dialect and SQL Server provider with Postgres dialect. Record expected exception/error and prove forbidden database work did not occur. | PASS — 5/5 local and hosted assertions |
 | **PG01-02 — Exact migration selection** | Observe the selected types/ordered IDs before execution; they equal the independent five-ID foundation vector below. No historical `20261207_*` business migration is selected. SQL Server still selects its original 28 IDs. A mismatched selection/provider fails before execution. | PASS — 3/3 local and hosted assertions |
@@ -56,6 +58,18 @@ work must fail before mutation, including empty requests. Keep the inherited
 missing-parent empty response and SQL Server path. These cases establish the
 bounded API protocol, not direct-SQL casefold uniqueness or generalized SQL
 Server concurrency qualification.
+
+FR-I1 additionally requires creation-bound ownership established before repository
+use. For both user and role, test native and bound predecessors completed by commit
+or disposal before their first permission update, with a valid successor on the
+same wrapped connection. Empty and replacing requests must reject without row
+changes, and each successor must remain usable. Native permission-service reads
+and the real cache generation keys must show no precommit invalidation, correct
+successor commit invalidation, and unchanged rollback caches. Role updates expire
+both RolePermissions and UserPermissions generations. Cover fresh-unbound caller
+rejection plus both real endpoint async filters' native commit and rollback. These
+40 new checks are required in every full normal run; no optional selector can
+omit them from a foundation PASS. The existing 96 checks remain required.
 
 ## Expected foundation schema
 

@@ -77,12 +77,28 @@ Fixture-only numeric/date probes use `whms_fixture`, outside the `dbo` applicati
 schema. Historical SQL Server source and all historical fixture paths are kept.
 
 `PermissionConcurrencyCases` exercises the native repositories with independent
-native wrapped connections and units of work. It observes actual server blocking
+native wrapped connections and creation-bound `BusinessUnitOfWork` adapters. It observes actual server blocking
 through `pg_blocking_pids`, then tests additions, replacements, empty/case-only
 no-ops, commit/rollback release, another owner's independent progress, and
 unsupported/completed-transaction rejection. This is the cooperating PostgreSQL
 permission-update API protocol at ReadCommitted; it does not claim direct-SQL
 casefold uniqueness or broaden the current SQL Server sequential regression.
+
+`PermissionLifecycleCases` adds 40 required normal-run assertions for FR-I1.
+Both user and role run all combinations of native/bound predecessor,
+commit/dispose and empty/replacement, always completing the predecessor before
+its first-ever permission repository call and starting a successor on the same
+wrapped connection. Rejection checks compare full stored row IDs/keys/grants
+inside the successor and through an independent observer. Each successor then
+performs a valid mutation: commit expires the real relevant native cache groups;
+rollback preserves rows and caches. Fresh request contexts resolve the actual
+native permission services, so request-local memoization cannot hide missing
+invalidation. Role changes cover both role and user permission generations.
+Native async filters on the two actual endpoint classes additionally prove
+creation binding and native-owned success/failure completion. Fresh unbound
+native callers are rejected. The full required vector is 136 assertions, including
+the original 96; this file adds no optional selector. The existing real HTTP
+user/role mutation cases remain required.
 
 `FixtureRegressionCases` covers the schema/process review findings. The index
 observation starts from every non-primary index, including expression-only
