@@ -6,7 +6,9 @@
 
 **Source audit baseline:** `03f70f882282daaafd5065207a0a6017d27d3df5`.
 
-**Implementation status:** PG-00 documentation candidate; PG-01 IN_PROGRESS; PG-02–PG-06 PLANNED. PostgreSQL runtime, CI, business parity and production qualification are NOT_VERIFIED at this decision record.
+**Historical status at this decision:** PG-00 documentation candidate; PG-01 IN_PROGRESS; PG-02–PG-06 PLANNED. PostgreSQL runtime, CI, business parity and production qualification were NOT_VERIFIED when this decision was recorded.
+
+**Current implementation evidence:** PG-00 documentation/static review LOCAL_VERIFIED; PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED with 96/96 local and hosted assertions and five successful jobs. Independent documentation/whole-branch review remains PENDING. [Foundation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) retains every original reviewed/tested SHA, failed attempt and publication identity. Owner implementation acceptance is NOT_RECORDED; PG-02–PG-06 remain PLANNED.
 
 ## Authority and scope
 

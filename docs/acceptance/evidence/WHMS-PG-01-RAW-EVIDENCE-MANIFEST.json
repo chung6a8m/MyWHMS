@@ -1,0 +1,3314 @@
+{
+  "schemaVersion": "whms-pg01-raw-manifest-v1",
+  "hashAlgorithm": "SHA-256",
+  "memberCountExcludingManifest": 551,
+  "manifestSelfHash": "Excluded to avoid self-reference; exact MANIFEST.json hash is recorded in WHMS-PG-01-COMPOSITE.json.",
+  "members": [
+    {
+      "path": "PORTABLE-PATHS.json",
+      "bytes": 2548,
+      "sha256": "442c734db281408955c2495a5be0634d737b466048b76d7c072928d94b7dae52",
+      "originalPath": null
+    },
+    {
+      "path": "README.md",
+      "bytes": 2455,
+      "sha256": "82ba3d3bf0b82cc3705e88a7e34ead2250c15548f465087aabab30567b485d73",
+      "originalPath": null
+    },
+    {
+      "path": "hosted/49103618971/artifacts.json",
+      "bytes": 22,
+      "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618971/artifacts.json"
+    },
+    {
+      "path": "hosted/49103618971/jobs.json",
+      "bytes": 3004,
+      "sha256": "7124c30aebd4110d8cca3f262825891d0dc8327a1e898cfb23adea9456dcd8d5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618971/jobs.json"
+    },
+    {
+      "path": "hosted/49103618971/run.json",
+      "bytes": 13294,
+      "sha256": "4ca56e990f6d2b5dd06c3f7f3a4a47aaeee101c0df87698e01cb8bfafcf58262",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618971/run.json"
+    },
+    {
+      "path": "hosted/49103618986/artifacts.json",
+      "bytes": 6387,
+      "sha256": "71816a2ffc5ab671a29cac65d6702017b88208b8518a6feed83f346149f78938",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618986/artifacts.json"
+    },
+    {
+      "path": "hosted/49103618986/jobs.json",
+      "bytes": 6885,
+      "sha256": "4cfd3f18b712ee19fb777fcfaf94c4f7049e02ba83dad0bd9d39af5576567621",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618986/jobs.json"
+    },
+    {
+      "path": "hosted/49103618986/run.json",
+      "bytes": 13311,
+      "sha256": "6a710b218d80c1c8f7c47d874777c30488edf179388860e8cc99c2c1e633820f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103618986/run.json"
+    },
+    {
+      "path": "hosted/49103619032/artifacts.json",
+      "bytes": 867,
+      "sha256": "ef32dc617866445d84d5bc5cb5d6901ccecd9d3159c75acacac1eb97b64d8f63",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103619032/artifacts.json"
+    },
+    {
+      "path": "hosted/49103619032/jobs.json",
+      "bytes": 2874,
+      "sha256": "64eb88a3d35b964d3578cd9f900ed2487e8d74854ff2ae388c9f3bfe91806864",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103619032/jobs.json"
+    },
+    {
+      "path": "hosted/49103619032/run.json",
+      "bytes": 13295,
+      "sha256": "b4bee0425626d0d70d14ba5e022e99060894d097402b2bf4c190ece03d940fbf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/49103619032/run.json"
+    },
+    {
+      "path": "hosted/artifacts/16670879939.zip",
+      "bytes": 3062,
+      "sha256": "dc41aa5b3957a4964a9af114b0e71bbb4e00370c9c7f0acef98a73e441ee760b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16670879939.zip"
+    },
+    {
+      "path": "hosted/artifacts/16670879939/cleanup.log",
+      "bytes": 47,
+      "sha256": "d1c40577d7649fe41fe61cb97a1043912994aa9c45658690f5d1253e0c006ca0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16670879939/cleanup.log"
+    },
+    {
+      "path": "hosted/artifacts/16670879939/cleanup/cache-cleanup.json",
+      "bytes": 11670,
+      "sha256": "fbe71233800cb917b97e0171180c606cd93e8017878fc541dbef14740d741bee",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16670879939/cleanup/cache-cleanup.json"
+    },
+    {
+      "path": "hosted/artifacts/16670879939/download-verification.json",
+      "bytes": 394,
+      "sha256": "4c4066e4410604b8727efe58839b7766037e2a903954391c6759f29465aced9a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16670879939/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16670879939/metrics/report.json",
+      "bytes": 2309,
+      "sha256": "6b8c65864a4d649c5b32b9a31f3ab3a4ab28072b1e18ca952e056109b5851512",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16670879939/metrics/report.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646.zip",
+      "bytes": 59274,
+      "sha256": "68498e145f841726389b2fdd69739840f43d6cc3959e9e91c5ae417fd0688066",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646.zip"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/build-outputs.txt",
+      "bytes": 5301,
+      "sha256": "ee9f7c2dce14080b9a2ca1429ca640305e5e77008b4c0ef58cb98a3cb7298ba3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/build-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/build-profile.json",
+      "bytes": 3889,
+      "sha256": "59cbb71ea98d578ec6d5746acf167a87f644f6894ccbda62bd4945d7a9bfbb86",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/build-profile.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/build-smoke.log",
+      "bytes": 3525,
+      "sha256": "60377ad3fe2f85daa2c96db35929aed5a71a183e30d733313089d0ff9e7f992d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/build-smoke.log"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/compiler.txt",
+      "bytes": 121795,
+      "sha256": "6e0031f74239411879091aece8f4fce2991edc759c794c675cf87a097ffd8742",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/download-verification.json",
+      "bytes": 636,
+      "sha256": "8449969e80061098cd83ec7df1d9f5f917d7bb0586120f47384784df7af91906",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/evaluated-inputs.json",
+      "bytes": 874547,
+      "sha256": "e2c79c5528564cd821a5c8466f9c2c5e16dddc6518085a6c11913f52513802b1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/evaluated-inputs.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/machine-settings.json",
+      "bytes": 1063,
+      "sha256": "6ad56965b4ec6f04c554daffb2ce7f2814047a69fee3a8254362127e1c3d3073",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/machine-settings.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/publish-outputs.txt",
+      "bytes": 28965,
+      "sha256": "1840d7dafdf5326508ae4a0babc1bbc968a582ba01bf096640b5a07d8d43cf03",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/publish-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/publish.txt",
+      "bytes": 109145,
+      "sha256": "103ba5c9008981844d0143ec146895722deeee3df78dead35b9215c2de7adf74",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/publish.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/restored-packages.json",
+      "bytes": 11849,
+      "sha256": "02104a8303b44e0e9c476abe430cce7ee528d04f97d5c458e1134794e3fde6c3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/restored-packages.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/toolchain-pins.json",
+      "bytes": 4427,
+      "sha256": "5fe20f852fdd6e0f4e071334068fd92a6f4e961da580c4b0ca4e12f0e50db65e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/toolchain-pins.json"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/toolchain.txt",
+      "bytes": 2870,
+      "sha256": "664770c9be5114c302bd306c1c06577cd39caaac8744b51e3be672ab284ba268",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/toolchain.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/typescript-compiler.txt",
+      "bytes": 41876,
+      "sha256": "d28031c3b5033e6d345d70a65a02988e85a2f033e7a1e2687e8107cfc52e4517",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/typescript-compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671544646/typescript.txt",
+      "bytes": 57862,
+      "sha256": "fb7516949c15289ea911bdf9cf81aa6c1748993b85ea20161f4e2df3f8d36c1c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671544646/typescript.txt"
+    },
+    {
+      "path": "hosted/artifacts/16671788568.zip",
+      "bytes": 4036,
+      "sha256": "17bce10de2e7c70ddac36d407fc6bec856af5663a5cfb67e7e4c45ad1707d8e7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671788568.zip"
+    },
+    {
+      "path": "hosted/artifacts/16671788568/download-verification.json",
+      "bytes": 330,
+      "sha256": "5a68dce3c7c1a9a7332da9404d8eb94e667e3532fb144dbedffa731ea8ce7382",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671788568/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16671788568/runtime-smoke.json",
+      "bytes": 48336,
+      "sha256": "ffba27620334a131b22c85561228bf48c0d146899beafa9427e22b6a8f363529",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671788568/runtime-smoke.json"
+    },
+    {
+      "path": "hosted/artifacts/16671802390.zip",
+      "bytes": 59536,
+      "sha256": "adec4560b5e349aa2dea584adab254316cf88e89f3ae4833df819e5d93203dea",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671802390.zip"
+    },
+    {
+      "path": "hosted/artifacts/16671802390/cleanup-faults.log",
+      "bytes": 59,
+      "sha256": "bb8620e6ae6f0f77bc91894a4719bb553767ba26eb277a90b122f4719ea901a7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671802390/cleanup-faults.log"
+    },
+    {
+      "path": "hosted/artifacts/16671802390/download-verification.json",
+      "bytes": 387,
+      "sha256": "46b5f18b5e360291414fca8f9a316c147c075e18de1a985fb72394469cc23143",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671802390/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16671802390/foundation-practice.json",
+      "bytes": 3993,
+      "sha256": "0bc2d8d5d048484f306fc7603a8a01e82440208da2ec34825e7e6c80fe57d15b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671802390/foundation-practice.json"
+    },
+    {
+      "path": "hosted/artifacts/16671802390/practice.log",
+      "bytes": 458763,
+      "sha256": "fcde3f5b3fe5a2d99af1cf10dfdaeac0e87dd214b1984001a15592a1090b3416",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16671802390/practice.log"
+    },
+    {
+      "path": "hosted/artifacts/16672086303.zip",
+      "bytes": 58710,
+      "sha256": "6286a7980b250988d0d49690c4a35d76aa779aaf98aebba0f51b1002b83439b7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303.zip"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "27b2723c9bb192127f47b93d45a27c46eaee68a5ec4c66eae86c6addc3fc5338",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/build-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/build-profile.json",
+      "bytes": 3838,
+      "sha256": "0765649e1419c0cf46bcdb2554f1e75f840406162ed23ecb5674bb86d63883d1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/build-profile.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/build-smoke.log",
+      "bytes": 5322,
+      "sha256": "eaecc6d57db87cf4c358809a8d6029fa5cdea4401af5b49229cb2af99308f8a2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/build-smoke.log"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/compiler.txt",
+      "bytes": 129757,
+      "sha256": "6c75f8281d00958c26eb1220fafec1cfd9b17be0b0fac4709143d5951acdae19",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/download-verification.json",
+      "bytes": 636,
+      "sha256": "498c533e1e49521707fb6317a34d18908ed671df89be0fb3249b84d5ad501518",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/evaluated-inputs.json",
+      "bytes": 835250,
+      "sha256": "cdd1a5500d411d7052d5d15f6971434ac6b7d96fff2569ef1c44af561b83f473",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/evaluated-inputs.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "19cea58a32a5a7ae4e55024da40ce226d1b6d5772074993293fd10d2a7ec05d1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/machine-settings.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "4ea7b88fae00fabddb0851d66a366f6d03fdd693ce295677a45e72684f450f7a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/publish-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/publish.txt",
+      "bytes": 112776,
+      "sha256": "b0538f2976de000244ca8646ca11c8143cc7cdc8e87eb8694f8a85ce08ab59e4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/publish.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "e76f689b58838afd4395a53752c704624a81cad5bc6a568ebc3ed72183bdb56b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/restored-packages.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/toolchain-pins.json",
+      "bytes": 3042,
+      "sha256": "797447e5c5c3075b405f8c368d32695d43cb1336e65d184f62b958f206633249",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/toolchain-pins.json"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/toolchain.txt",
+      "bytes": 1734,
+      "sha256": "e73556abb83557ffe7bc4401d013a61d4943ee8adaa56b7184e1a85648e03199",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/toolchain.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/typescript-compiler.txt",
+      "bytes": 46049,
+      "sha256": "87b7d9e0560b20822e61c77501a67a90ba893d74ec4a4a6317b5704a48d1e8bd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/typescript-compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672086303/typescript.txt",
+      "bytes": 65302,
+      "sha256": "7db25727d6f848ec1c278bb9139dad20c877833bd117f140d8822e16a09500be",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672086303/typescript.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275160.zip",
+      "bytes": 3050,
+      "sha256": "ba455256b4ec9afd1f0459d583ad0e7c199cf213685986a8b62e4aa7dd95549d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275160.zip"
+    },
+    {
+      "path": "hosted/artifacts/16672275160/cleanup.log",
+      "bytes": 46,
+      "sha256": "0824f103c8531334a0625e849ebe0fac592d0692cf959fc4d43ea7b0b62f7dbd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275160/cleanup.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275160/cleanup/cache-cleanup.json",
+      "bytes": 11304,
+      "sha256": "4aab0e6a0127127e20306ba5a0f5eedfb90964008844aea972c3dfe2c1a9d0f6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275160/cleanup/cache-cleanup.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275160/download-verification.json",
+      "bytes": 394,
+      "sha256": "b3d8017889979c3e549854ae8bd3965341331067e894a4f671d00f0b5827148a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275160/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275160/metrics/report.json",
+      "bytes": 2543,
+      "sha256": "0da50919bc009349d06e101594915fdaf624d0647f45be535eb366a281102dd2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275160/metrics/report.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275404.zip",
+      "bytes": 4357,
+      "sha256": "145098b43df471643a9c53916355562d11fa17b9ba4cca41bde1996a66c2cbff",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275404.zip"
+    },
+    {
+      "path": "hosted/artifacts/16672275404/download-verification.json",
+      "bytes": 356,
+      "sha256": "da2544f2620c9bdb9238df5f0633fe3ec22d0f8af717fc00e51950f8fd5f7b1c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275404/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275404/runtime-smoke.json",
+      "bytes": 46802,
+      "sha256": "7ff6784ee173ce22bf09c2f4b5cd19ac567b05e3a9e089531a5e9f4c31b4774f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275404/runtime-smoke.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275404/sql-container.json",
+      "bytes": 275,
+      "sha256": "c9969bd4dc69485c977278a0cc391b3cb0870d9ec6956acff20f6b08a13c2fe0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275404/sql-container.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446.zip",
+      "bytes": 207281,
+      "sha256": "f50a69ffee2037330168984e7f5fa5a05d5633e57fdaf98d5149d119f37b25fa",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446.zip"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build.stdout.log",
+      "bytes": 5461,
+      "sha256": "a0957f8f397808eda45d0feeaa42ff635e67df97bafea6609ee670d3274a28b2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "27b2723c9bb192127f47b93d45a27c46eaee68a5ec4c66eae86c6addc3fc5338",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/build-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/build-profile.json",
+      "bytes": 3850,
+      "sha256": "eae01066c1631b9904c3630f441757e536a629c6a027bc520df836cd355b722b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/build-profile.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/compiler.txt",
+      "bytes": 132454,
+      "sha256": "f138b57a4d6a394a787b8a28e5b7363c11db3fda96ec10df2b25ab85623b20bc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/evaluated-inputs.json",
+      "bytes": 840476,
+      "sha256": "7472fcb0ac59914349e440544d75ab56aea735e19cb5a27f93950c1cbdadbb42",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/evaluated-inputs.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "89c0b847a76e5e16cf57ce2458f3bb6cbc8a20a1d461f37aeb13972dd07e82fa",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/machine-settings.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "4ea7b88fae00fabddb0851d66a366f6d03fdd693ce295677a45e72684f450f7a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/publish-outputs.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/publish-provenance.json",
+      "bytes": 305726,
+      "sha256": "ff18e61082e7249bab6cc1126cb6fec5d8cccea5098ae7ab9266fec83dbacc07",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/publish-provenance.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/publish.txt",
+      "bytes": 114174,
+      "sha256": "8e14b5fe37fe514fa2361b9fac48489f288b8398f27debab1faa5fe4d325b275",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/publish.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "3c7ad9a4e40a0f2504337b7643c3d76fa576cde5b466e92969a399686ce6cd06",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/restored-packages.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/scratch-cleanup.json",
+      "bytes": 1093,
+      "sha256": "99c12136e3413456f8d25ab03515d3b88a33801956f150456cbea167d556bfa4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/scratch-cleanup.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/toolchain-pins.json",
+      "bytes": 3042,
+      "sha256": "797447e5c5c3075b405f8c368d32695d43cb1336e65d184f62b958f206633249",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/toolchain-pins.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/typescript-compiler.txt",
+      "bytes": 47234,
+      "sha256": "52b5c47850558ee92cb4d5b0c6fe3bf4f14a7c898a8dd443648b8fb10b930280",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/typescript-compiler.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/build/typescript.txt",
+      "bytes": 67162,
+      "sha256": "49ffb6595f2a0ca16f399b2ba1c933999bfbd0492cfbcad27e43fdc694f976db",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/build/typescript.txt"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/download-verification.json",
+      "bytes": 2093,
+      "sha256": "b17261c1fa728ce86c6c7b38fb598a0a4a2ed66b67dd356ac954af90df0b1a74",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/postgres.stderr.log",
+      "bytes": 4934,
+      "sha256": "90e376028b405fa00804898608c224f7ce90bd22341d40371b48672662b03144",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/postgres.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/postgres.stdout.log",
+      "bytes": 2377,
+      "sha256": "80bc8d00fee6ee4cbecf2900cff3dc77e481003064b70585c048ecda2440ab21",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/postgres.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/application-first.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/application-first.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/application-first.stdout.log",
+      "bytes": 3628,
+      "sha256": "1916f5ffc71e5f16b47a2a966eb66e8c198e148f1844e7fab988d0f08e4296dd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/application-first.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/application-restart.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/application-restart.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/application-restart.stdout.log",
+      "bytes": 682,
+      "sha256": "d2d17638c0c22fdacc2d6016632a37a6d5218955de471162d8678e31055a9a6b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/application-restart.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/cleanup-failure-child.stderr.log",
+      "bytes": 2177,
+      "sha256": "4a14f9c398851f555de8306eaf5bb4af0cea3197add591e18557f61408c3d4c5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/cleanup-failure-child.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/cleanup-failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/cleanup-failure-child.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/compile.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/compile.stdout.log",
+      "bytes": 274,
+      "sha256": "bfffcc1359cf87b93730f0c8e8281b89c30fc7289e66076515b2d71cd8829367",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/compile.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/deliberate-failure/fixture.json",
+      "bytes": 6951,
+      "sha256": "d84504d314ed133063456891b07b04b5e461a1d8c3b3cd3c30e889cac467f51d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/deliberate-failure/fixture.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/failure-child.stderr.log",
+      "bytes": 1619,
+      "sha256": "3aec89a0f5579062e08992caf3b5f4b6dfefde24e63efd79bb367d238d07551b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/failure-child.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/failure-child.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/fixture.json",
+      "bytes": 337047,
+      "sha256": "f847b07904a207c0fb348d83a00488d75a20e158cb29a584ffd75fd9e457f459",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/fixture.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/fixture.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/fixture.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/fixture.stdout.log",
+      "bytes": 3145,
+      "sha256": "52d12351ce224bbd4c1394aab62f1ecedd1dfb8be1313351dd7ee6cf7d498dbb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/fixture.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "c416195b710a5f01bfa72ea896ffb3a6381767e95f625df71ad0caf726f0f746",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/postgres-smoke.json",
+      "bytes": 359573,
+      "sha256": "19710d17efba154a1b34192dae7dde37eb33cb23ceac2ea1ac13c23fcd0cca16",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/postgres-smoke.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/failed-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/process-cleanup-failure/failed-drain.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/failed-drain.stdout.log",
+      "bytes": 27,
+      "sha256": "1c134d2af6588db0548d6d30a00090bed650d1b812959095efc87563791def54",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/process-cleanup-failure/failed-drain.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/fixture.json",
+      "bytes": 15275,
+      "sha256": "9a7378571070c55cecdc2f3831ac4a9ee0a6077f2eb9615a0a0105c11e70d821",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/process-cleanup-failure/fixture.json"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/stalled-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/process-cleanup-failure/stalled-drain.stderr.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/stalled-drain.stdout.log",
+      "bytes": 55,
+      "sha256": "e654e3920afb97673c830496094846ca41a5d73cb41c43c198330b076280481e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/runtime/process-cleanup-failure/stalled-drain.stdout.log"
+    },
+    {
+      "path": "hosted/artifacts/16672275446/service-identity.json",
+      "bytes": 591,
+      "sha256": "119888111be3ab5e7ab5242043f274ccf3d116d2de0328bd28569508262e218a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672275446/service-identity.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416.zip",
+      "bytes": 133954,
+      "sha256": "fd36ea92e10e253f4afe3ef6097ebd9bbd48606ac21e03a0c715c9082abd7892",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416.zip"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/download-verification.json",
+      "bytes": 4886,
+      "sha256": "dd8590197129880fd743a896d0b6353c9029cac7ef753697333ececd81e95532",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/download-verification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/both-suites/requalification.json",
+      "bytes": 14754,
+      "sha256": "0c504b9a37d088456e19931abcac01883d776361f5e95d07b89b538d69e03214",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/both-suites/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/both-suites/selected-run.json",
+      "bytes": 2123,
+      "sha256": "16d4d2afd24a3a88c358abbb066e1d41765c2c002e8d2fb92caa99085a87c10c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/both-suites/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-and-browser/requalification.json",
+      "bytes": 13016,
+      "sha256": "07ce2966993b946325b77438c9c6ebb18bae97422081c3e5e1d47d92f735f221",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-and-browser/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-and-browser/selected-run.json",
+      "bytes": 1806,
+      "sha256": "95b7bd4b4765a759e60c54bf95daa82702cc72769d290d025ee20a574bb36bcc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-and-browser/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-defaults/requalification.json",
+      "bytes": 5925,
+      "sha256": "44fa4dea998234daaa0689ce6374f32b2f7da7b14e72d19def2ac210fb3f3a46",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-defaults/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-defaults/selected-run.json",
+      "bytes": 1510,
+      "sha256": "f753ea0b314a969f81f09ab19a1811b6853ba7c72922aef7691d9d679d02a3b6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-defaults/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-failed-assertion/requalification.json",
+      "bytes": 6407,
+      "sha256": "6b3b560cba4ddcdeee0aececc19d9d173f86ada8944026302ae9e3719ae8325c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-failed-assertion/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-failed-assertion/selected-run.json",
+      "bytes": 1654,
+      "sha256": "e6810907c78a07f31c82d48f0041ef1843d32880662d0c01ecc06b7b019719ac",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-failed-assertion/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-missing-raw/requalification.json",
+      "bytes": 6395,
+      "sha256": "28365eeb6413096dff7b4749e2d369ccee647ab1dc398c95d2a4ab7cba9fbb22",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-missing-raw/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-missing-raw/selected-run.json",
+      "bytes": 1744,
+      "sha256": "0df146cc380b7f38b3a68b6624037143fcf114e27fbc229601cd8d7d97c8dfa0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-missing-raw/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-success/requalification.json",
+      "bytes": 5925,
+      "sha256": "5f7abffedc5a06be465e2afb07580346099bcfc399d7f59548c5b927a49be092",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-success/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-success/selected-run.json",
+      "bytes": 1455,
+      "sha256": "fd2260117c07083ccf9f3623ac6313d6a7a736fdc2b02804a12683cb2ae1b034",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-success/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-validate-only/requalification.json",
+      "bytes": 3269,
+      "sha256": "90e6cad5362222ffeb36771e68f1c3d53f508acb9563a5f0cffec141cd20ccba",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-validate-only/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-wrong-manifest/requalification.json",
+      "bytes": 6405,
+      "sha256": "3219c07de7ea5422358992836fbddee86b93b1aef76050bcd29b9d282459e3eb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-wrong-manifest/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-wrong-manifest/selected-run.json",
+      "bytes": 1650,
+      "sha256": "523cca2c6b352bb2468b3278ebcea75460e86f8e2966ce549458547b89c2fb7e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-wrong-manifest/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-wrong-source/requalification.json",
+      "bytes": 6407,
+      "sha256": "d41972997ec95f008c452f0056d71cd44b95a6f569d358ef4f2b92f3f552a83d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-wrong-source/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/candidate-wrong-source/selected-run.json",
+      "bytes": 1646,
+      "sha256": "89daead2977f85989bf69e725645e39208b73b62a7ac6e207c12544b49ae9c7b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/candidate-wrong-source/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/cleanup-failure/requalification.json",
+      "bytes": 14882,
+      "sha256": "a88c18213e3b46a718c451be934b0742801246bd805f256b4978c2cf1db25beb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/cleanup-failure/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/cleanup-failure/selected-run.json",
+      "bytes": 2311,
+      "sha256": "416f60e72d67012f97d049857c9278b86cbe499e3e6a189aee4779f62d101d01",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/cleanup-failure/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-both/requalification.json",
+      "bytes": 10810,
+      "sha256": "8569e0cd95b8f6100f0d1394a9ffe6d61a5a140d072c9fdd0435bd0e8d412f23",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-both/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-both/selected-run.json",
+      "bytes": 1445,
+      "sha256": "e12a7fd8212c42946149f4f05a745401ed238b953c9654f69e2ae30fb2294ce0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-both/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-cleanup-failure/requalification.json",
+      "bytes": 7017,
+      "sha256": "61e8fe2ae53790d1caac8485144ac9479aff874a7637362508128ed6362a1831",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-cleanup-failure/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-cleanup-failure/selected-run.json",
+      "bytes": 1643,
+      "sha256": "798608b70a3dde8300b7e92bd0a2738820958ad7b6420e2dd6e652e624678baf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-cleanup-failure/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-failed-decimal/requalification.json",
+      "bytes": 6977,
+      "sha256": "b79221c6c6231b42ad6c29a22d4174969e879c406400c5bffbf1cd66fee3dfae",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-failed-decimal/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-failed-decimal/selected-run.json",
+      "bytes": 1621,
+      "sha256": "0fac85ad66e16d854c2513fedf6c498bd6407225b41ae44c988fa54b7ec7924e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-failed-decimal/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-failed-group/requalification.json",
+      "bytes": 6973,
+      "sha256": "e6bbe3c02c4c62741dd16aaa411779ab06fa2382fc4bdfb7a5fb095766f79d81",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-failed-group/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-failed-group/selected-run.json",
+      "bytes": 1615,
+      "sha256": "63f961875e1e8f382c86a6413f19df8b8cf0fc54e9c10feae42037ba1beaca61",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-failed-group/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-feature/requalification.json",
+      "bytes": 6987,
+      "sha256": "7287f327bac4b47f751a72ff2f1db2bbccc24e9c9983c23e1eaf145947add9fc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-feature/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-feature/selected-run.json",
+      "bytes": 1629,
+      "sha256": "87065cd8f6b94b5f98fd8119e9686d724d7c741d213e45112d9492cbbe8bfde7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-feature/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-group/requalification.json",
+      "bytes": 6963,
+      "sha256": "c0e08fdcd8a1eb1dd87ad1b71193572543eaaea469ef334b3ff6f3017b7394de",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-group/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-group/selected-run.json",
+      "bytes": 1612,
+      "sha256": "75c0fd03d138ff48d35a1c5937506c2db4ed5a10678b0155e2930c5ab3142155",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-group/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-json/requalification.json",
+      "bytes": 7297,
+      "sha256": "c43b608fbad8ee2545a3bf4ee94a319c475b8ec16a41d1a75b63d33031e6e438",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-json/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-json/selected-run.json",
+      "bytes": 1777,
+      "sha256": "f12a8691926587779c03b3cdcd19ada68852f9c1834c660c1ffc644e647eea17",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-json/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-log/requalification.json",
+      "bytes": 7014,
+      "sha256": "3d8a8993e153009a9fa52896c7c915201dd7ebaa2032bd873c6db65fd2ef58aa",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-log/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-missing-log/selected-run.json",
+      "bytes": 1634,
+      "sha256": "d8e9c41c22cb5b28d9f9917c821b430a5140955f18f9fb146a2bbd4ee26c7537",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-missing-log/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-success/requalification.json",
+      "bytes": 6793,
+      "sha256": "274a22e0d063fb9f217286bf5f0ab5f37c7489d885bda0a18ce4498134d729b1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-success/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-success/selected-run.json",
+      "bytes": 1467,
+      "sha256": "063a68895818fe399085febf6501c47f3e8212a8d4a9dfbe5f23bfb9bf4e046d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-success/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-assembly/requalification.json",
+      "bytes": 7019,
+      "sha256": "558707043efeba24063a773307ea592a3e9c58d8b74573228b55c4872e728f12",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-assembly/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-assembly/selected-run.json",
+      "bytes": 1642,
+      "sha256": "e097996f918fef3d4d82441ae7298154c96ab0f4d1e171403e16a6a5d957a1b4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-assembly/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-manifest/requalification.json",
+      "bytes": 7017,
+      "sha256": "74943044a0fccf3f5d7d4dde4f3912accdfdbe3c5aa67236be8c074a0c8471b4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-manifest/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-manifest/selected-run.json",
+      "bytes": 1642,
+      "sha256": "045ca27fc1a1cdeed595414cf70ba9957eac179e1e51be2d21244bbd4e248337",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-manifest/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-scope/requalification.json",
+      "bytes": 7017,
+      "sha256": "f675302885ff49e6bcc3bbe7935d8500cb250f80c16a3b5aeed50b17e67b7aeb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-scope/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-scope/selected-run.json",
+      "bytes": 1635,
+      "sha256": "796f5ffa116213beb8d7e0cfecefc2eb32401a1f7706248a20bb6357c0492459",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-scope/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-source/requalification.json",
+      "bytes": 7017,
+      "sha256": "292304f2d5f9e3b4d7cca7b678777226e35303d1155f4e9cea85e0a3d3e5c908",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-source/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-browser-wrong-source/selected-run.json",
+      "bytes": 1637,
+      "sha256": "91f5b94b5ea53c8934e8577003ccfe134c2799d7298fa9ca48132d98dc77fe92",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-browser-wrong-source/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-cleanup-failure/requalification.json",
+      "bytes": 6500,
+      "sha256": "a1503cc2e8bad96040ff79727a8dcce8e30b832a1356231409239ce51a61ed78",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-cleanup-failure/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-cleanup-failure/selected-run.json",
+      "bytes": 1647,
+      "sha256": "57f32bd726cc2a3c0c9379b22566905c1009ce4c7859adf2fd95ea2f3fd4784f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-cleanup-failure/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-failed-group/requalification.json",
+      "bytes": 6463,
+      "sha256": "2456641f8fd3848dac8f4baf13d03093c002e5d3250204f7f67a55df9913c0dd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-failed-group/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-failed-group/selected-run.json",
+      "bytes": 1622,
+      "sha256": "d3a83d4c0dda18f5ad6c77c193812d7af2a84b036963aa0c2fbae0c1347eeaab",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-failed-group/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-missing-group/requalification.json",
+      "bytes": 6447,
+      "sha256": "18bc7d38714c9cd1eeb05a9c99bbc4a90b25475ff31944d1fc6321f1c905e7f5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-missing-group/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-missing-group/selected-run.json",
+      "bytes": 1616,
+      "sha256": "bf94a97276ac7f0fc2328031ff38d12ea89ee7f4d971e0b1a150804f202964e3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-missing-group/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-missing-log/requalification.json",
+      "bytes": 6511,
+      "sha256": "2cb79014a3309d9e28a280df9d946d47270e5031ab113026da905bc4331afea5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-missing-log/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-missing-log/selected-run.json",
+      "bytes": 1644,
+      "sha256": "4577c6e18785c8f3c9e6923e256b58332db0e82c272ed53a1447959d4b85f3b3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-missing-log/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-success/requalification.json",
+      "bytes": 6268,
+      "sha256": "0918415ba54e744e6f81d2051fbcf81d446d28e8bd71d766756a7134a47de981",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-success/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-success/selected-run.json",
+      "bytes": 1471,
+      "sha256": "25d25129d552a5a5d381b119bd6160fd32ece707dcadf7b3d7f618c6a29e1f61",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-success/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-assembly/requalification.json",
+      "bytes": 6499,
+      "sha256": "990eb292aae3d37adf0980b7f6e9bef97bf7c3c0e51f5ddde341cef84a665a73",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-assembly/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-assembly/selected-run.json",
+      "bytes": 1644,
+      "sha256": "acd78d0a8b391242321a4d6ff2c0726b68db0c937ae88b26447ca63b0829f840",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-assembly/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-manifest/requalification.json",
+      "bytes": 6499,
+      "sha256": "23abf0d460b21ed506b2333fdd24435075ab3db64bad80d21912127462714c78",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-manifest/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-manifest/selected-run.json",
+      "bytes": 1644,
+      "sha256": "42dc619a014b52bd34eed79c7619961fa26a78b1bfa739d006867b8baa366d01",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-manifest/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-scope/requalification.json",
+      "bytes": 6501,
+      "sha256": "e6b58b6d4d92dc052d348aa0ffaf3235c20fc4ef6fc77d9cbcaeeed02bb192d3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-scope/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-scope/selected-run.json",
+      "bytes": 1639,
+      "sha256": "904d88376499e29bab5544be319fbe245e7657c6420700cc125e0616d65b79f8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-scope/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-source/requalification.json",
+      "bytes": 6501,
+      "sha256": "09a1c8fdd78a98dc20267f1ee61d252db494c3b89f162fc56c11759b0e68dcdf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-source/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-inventory-wrong-source/selected-run.json",
+      "bytes": 1641,
+      "sha256": "bbc20e41ce5a0c868d29e67e49340daeb64998503dfd2b79df1cd1dbba06ff75",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-inventory-wrong-source/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-laptop-shared/requalification.json",
+      "bytes": 14877,
+      "sha256": "095f0de72ce7da2f7a5114322f571c7a5adf0521446aa8c4c5b989d666921de0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-laptop-shared/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-laptop-shared/selected-run.json",
+      "bytes": 1503,
+      "sha256": "3cfc7fe6bc1508e9a8a7ab1f72be6ab15f97f803381c1e5165a6f7c8aafa9115",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-laptop-shared/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-laptop-wrong-lock/requalification.json",
+      "bytes": 5115,
+      "sha256": "657027b67aebd2a654e95a64a7d9b90d5984f944f03968e02b231c8f1793298c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-laptop-wrong-lock/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/current-laptop-wrong-lock/selected-run.json",
+      "bytes": 1511,
+      "sha256": "523915a9b25af678057ff4d0ae814ed847f3ea7e4416ed34d06277823fd47460",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/current-laptop-wrong-lock/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/full-defaults/qualification.json",
+      "bytes": 10012,
+      "sha256": "5d82993eeb0e0c37b4fb261508313a5b03beb0a3491c451e9bb20e535ebd8b5b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/full-defaults/qualification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/full-failure/qualification.json",
+      "bytes": 9635,
+      "sha256": "7fead6557f3e19bca22c30bd82a1bb9bd82afc239caf6e18a2398e4785a04a9d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/full-failure/qualification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/full-success/qualification.json",
+      "bytes": 9970,
+      "sha256": "e7a81ec357c6fcd56592791a1a3da06835ab4add7e5d9911d6bc590883527ff7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/full-success/qualification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/full-warehouse-failure/qualification.json",
+      "bytes": 9661,
+      "sha256": "5731a289c9b1a1447f3a23d78af22ef9ff5c432d75e13b1f37ab56ccdb57731d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/full-warehouse-failure/qualification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/missing-raw/requalification.json",
+      "bytes": 7576,
+      "sha256": "bae4857edc94259b3a564ce9f1a05c94c11f3803a5ae13c8ded5032e8019aeca",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/missing-raw/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/missing-raw/selected-run.json",
+      "bytes": 2033,
+      "sha256": "4aa93539c29fa94cc88fc2929d34ecc931c270d2074a1cc397009d0a3f957ed3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/missing-raw/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/prepare-failure/requalification.json",
+      "bytes": 3652,
+      "sha256": "0de21ec7a1c2776e66ba97f1dc68955ed077e76d088bed5b24f7be72ac9a9717",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/prepare-failure/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/prepare-failure/selected-run.json",
+      "bytes": 1838,
+      "sha256": "bf9e615c1ba6dfafb9bb02a78b25bf45050155c108cb190849b41a0b48e45cbc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/prepare-failure/selected-run.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/success/requalification.json",
+      "bytes": 7667,
+      "sha256": "2fc21d2701081abf604b6069444d89f8683af7a2816b60e1a5eb9b38c795e7f6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/success/requalification.json"
+    },
+    {
+      "path": "hosted/artifacts/16672280416/fixture/success/selected-run.json",
+      "bytes": 1772,
+      "sha256": "bd837cb89001422ef0303252c061d7b2038443a88055d6dce013145476925347",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/artifacts/16672280416/fixture/success/selected-run.json"
+    },
+    {
+      "path": "hosted/ci-reconciliation-optional-field-assumption.json",
+      "bytes": 14162,
+      "sha256": "9504cdfbb59fb1e4814458e0f319fc523027bac21602ca93f83148363b506cab",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/ci-reconciliation-optional-field-assumption.json"
+    },
+    {
+      "path": "hosted/ci-reconciliation.json",
+      "bytes": 16563,
+      "sha256": "bf35b5af9b78d35bd326c9613359b44bc7724d7656eaa31ed4c7ac2e7139795b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/ci-reconciliation.json"
+    },
+    {
+      "path": "hosted/job-151047121340.log",
+      "bytes": 42659,
+      "sha256": "fdd5afeef18ba55162892d45328d81d55b866204f7e62b00d04c5e5385d36475",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/job-151047121340.log"
+    },
+    {
+      "path": "hosted/job-151047121458.log",
+      "bytes": 28365,
+      "sha256": "62d291a46d7ec313d95737173bfd16291a5cb5620e6423e46cba15865807ecdc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/job-151047121458.log"
+    },
+    {
+      "path": "hosted/job-151047121465.log",
+      "bytes": 707044,
+      "sha256": "680ea6c536d56b0fee91cb8be7961c42f1dfeac8d3c77463c0fe3c862ac0b1e4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/job-151047121465.log"
+    },
+    {
+      "path": "hosted/job-151047121727.log",
+      "bytes": 24614,
+      "sha256": "1835136a34d68bef41695ff89b8de15eb8003743c85b869428600efeb7c76349",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/job-151047121727.log"
+    },
+    {
+      "path": "hosted/job-151047122244.log",
+      "bytes": 48514,
+      "sha256": "97b5e38f669f93efcba8196231505ab11c9d83338b0999e3b39bc2eb7c348e56",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/job-151047122244.log"
+    },
+    {
+      "path": "local/baseline/baseline-build.log",
+      "bytes": 5525,
+      "sha256": "cbdb1e29278145df4ee5bc08c70f243cf168011f215b06572251ee8792477149",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build.log"
+    },
+    {
+      "path": "local/baseline/baseline-postgres-migrate.log",
+      "bytes": 116,
+      "sha256": "c2de1bc6b6dc7135795c073a143318d7b055a7aaf465c1feb20a6158095f60d3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-postgres-migrate.log"
+    },
+    {
+      "path": "local/baseline/baseline-restore.log",
+      "bytes": 136,
+      "sha256": "fe9bca4b704e38c41f2f2a1ad8da5a53af672da18d7bf9c20b4870ce205ce701",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-restore.log"
+    },
+    {
+      "path": "local/baseline/build/build-outputs.txt",
+      "bytes": 5145,
+      "sha256": "670c9962372b3f9e41caac2b70a485b39710116a5f630a0b76f34424063aa8a5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/build-outputs.txt"
+    },
+    {
+      "path": "local/baseline/build/build-profile.json",
+      "bytes": 3866,
+      "sha256": "c0992f612e32af898a369508201c1c5ff35cbc29237ebfa73996d6f78400cd00",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/build-profile.json"
+    },
+    {
+      "path": "local/baseline/build/compiler.txt",
+      "bytes": 144435,
+      "sha256": "04396b4961c514054fd4c7021fdc0804fefc4ab9dd6b81dd0a3e9c538f7c7bae",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/compiler.txt"
+    },
+    {
+      "path": "local/baseline/build/evaluated-inputs.json",
+      "bytes": 887029,
+      "sha256": "fc2d5c87ac1110de9ccb89f5937f8dec33d699a7fd006aa28f54c1995f899a3c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/evaluated-inputs.json"
+    },
+    {
+      "path": "local/baseline/build/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "b83fcf6463c4084c475b2bea32d44f43fca64c76d50e34ebbf5e22f97f4e5e98",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/machine-settings.json"
+    },
+    {
+      "path": "local/baseline/build/publish-outputs.txt",
+      "bytes": 28387,
+      "sha256": "dc479c7659f83cac35c3bc1c8c65af9bdce4f2db60407822b7748375f819c370",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/publish-outputs.txt"
+    },
+    {
+      "path": "local/baseline/build/publish.txt",
+      "bytes": 115745,
+      "sha256": "e9652e5b79be00c854378debbb86bc5070d0dad49a95545af6d02c1dfaad109b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/publish.txt"
+    },
+    {
+      "path": "local/baseline/build/restored-packages.json",
+      "bytes": 11424,
+      "sha256": "558e8a128af4592c8f95d2da3746c56c23d52450b18a349bbf1943752d488e1c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/restored-packages.json"
+    },
+    {
+      "path": "local/baseline/build/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "a9bbb737f41c41341fbcc8b4315cbede2a08ea7a27b9c4e5fc5c70f8cd3c5e2e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/toolchain-pins.json"
+    },
+    {
+      "path": "local/baseline/build/typescript-compiler.txt",
+      "bytes": 48643,
+      "sha256": "f3b2e6a40c4889939d0013d179643aa043143aaa20edbdc7b97ae854afad2704",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/typescript-compiler.txt"
+    },
+    {
+      "path": "local/baseline/build/typescript.txt",
+      "bytes": 69534,
+      "sha256": "c2f4941560b904b514b84662ceed4199f66a5eb33e290a2abf3fdf38a346283b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/baseline-build/typescript.txt"
+    },
+    {
+      "path": "local/baseline/pg-configure.log",
+      "bytes": 14816,
+      "sha256": "9138f6e9570964f3f147d2fec3fa041a6fdd17849d9d1abf99ca2fccca86fbe6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-configure.log"
+    },
+    {
+      "path": "local/baseline/pg-initdb.log",
+      "bytes": 912,
+      "sha256": "29f33eaea2e2c353c88d3f77e643a2b005200f93c78ac0c96e5259fb75e2e803",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-initdb.log"
+    },
+    {
+      "path": "local/baseline/pg-server.log",
+      "bytes": 40680,
+      "sha256": "cd816a9b23ae12a56271f7e4321a458b1532c829dfe12e360946d7962bf4fb56",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-server.log"
+    },
+    {
+      "path": "local/pg-task2/build-2.log",
+      "bytes": 5310,
+      "sha256": "8fd99974d78c1909db03308c0a6d2ee27194f37bb16962ff5c6bcd7ec00bd554",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2.log"
+    },
+    {
+      "path": "local/pg-task2/build-2/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "1e42decf1695c786c41bc8b32fd05ca469d0f3c4589a44a8df2591e1d21f533f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/build-outputs.txt"
+    },
+    {
+      "path": "local/pg-task2/build-2/build-profile.json",
+      "bytes": 3866,
+      "sha256": "bee22010e1011737fade51357edf6e9efc4b3b5f829d8e1239e499db175a146b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/build-profile.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/compiler.txt",
+      "bytes": 157866,
+      "sha256": "68219fdad351f1382fa1bcff06942279738f9ea53a2ff863dedf9a1c07ba54ff",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/compiler.txt"
+    },
+    {
+      "path": "local/pg-task2/build-2/evaluated-inputs.json",
+      "bytes": 1032733,
+      "sha256": "553ce0bd3b55581d5134fa6556488c3838d1cc1aada5bf3597a10313ca9c203d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/incremental-build/.whms-locked-npm.json",
+      "bytes": 195,
+      "sha256": "dc3355cbd1a3c0f6c2acae25660b5b59be781808564f0519dde49d8ec24b77da",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/incremental-build/.whms-locked-npm.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/incremental-build/bundle.json",
+      "bytes": 17463,
+      "sha256": "7267f540de03d1c4d3a0b1426666929e207304ef46ec7ccc9991e18508dedd44",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/incremental-build/bundle.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/incremental-build/complete.json",
+      "bytes": 258,
+      "sha256": "d5e85ef377c396f89410a1d3d1731fb45dd331b60176083a6e1662cbb497e44e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/incremental-build/complete.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/incremental-build/mvct.json",
+      "bytes": 1123,
+      "sha256": "badd7f333e138d0ed73214b5aad7f6aa79df2a76d6525d2da2ac532d17ad83a9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/incremental-build/mvct.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/incremental-build/servertypings.json",
+      "bytes": 40802,
+      "sha256": "c21dac5489039f27a55f5ade37006a81bc3129bb3f1981a5731ef56240110fe2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/incremental-build/servertypings.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "03744f7ddc9fe447592e7be4a4ebf064e45fc61904077ff51202a5d2c583449c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "9e4963ee99cd8cd66c2d179044e8b17ac64f819cd40b1d64cbb924ee00dad10f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/publish-outputs.txt"
+    },
+    {
+      "path": "local/pg-task2/build-2/publish.txt",
+      "bytes": 115821,
+      "sha256": "5b2627e795b90f609a5801cdc2d30c80ec278e62340bb277ab33c03c3020bd7e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/publish.txt"
+    },
+    {
+      "path": "local/pg-task2/build-2/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "55476a11079f2d35a2ffd399b0696504cf6c8be0d762b4fd1f5af7f76bb198ce",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/restored-packages.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "a295cf9725ee15232c06fd17d3f827ae2aa6287402157d6f3db4ae1e2495b708",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task2/build-2/typescript-compiler.txt",
+      "bytes": 48751,
+      "sha256": "fc81d50ad0af8d9b57f9944b47791b4aaa1be6f30034d257fac808b5e550c77f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/typescript-compiler.txt"
+    },
+    {
+      "path": "local/pg-task2/build-2/typescript.txt",
+      "bytes": 69836,
+      "sha256": "377341a54ed271604563547885c651e01e0404f04f4783f042170215f605eddc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build-2/typescript.txt"
+    },
+    {
+      "path": "local/pg-task2/build.log",
+      "bytes": 4157,
+      "sha256": "d7bb49dc396357a3c85fbfd88589e2a20e63653d3d73b9421a01b017ce872440",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build.log"
+    },
+    {
+      "path": "local/pg-task2/build/compiler.txt",
+      "bytes": 157758,
+      "sha256": "b5f2e36f37ce8017cdf0d15e09fd66ed84a600fc55f1a371d4ae3fbe7f8c0804",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build/compiler.txt"
+    },
+    {
+      "path": "local/pg-task2/build/evaluated-inputs.json",
+      "bytes": 1031705,
+      "sha256": "ba081a14918c0ef641613d6331497c9b86d3394d7b0c276698f146de27828bf4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task2/build/machine-settings.json",
+      "bytes": 1027,
+      "sha256": "8e841609fee32f6bb9040fe09d114790a123a6c81f6fb0963877c9444b704cac",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task2/build/toolchain-pins.json",
+      "bytes": 593,
+      "sha256": "c42fb261ce0779a5b4c5aab8a30ac52fa12f0771994b49c671a2601992c4bcbc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task2/build/typescript.txt",
+      "bytes": 69836,
+      "sha256": "98215c5aa086f3699929126922bca8cca8ec2aba426b3a37592212d0dce95bf0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/build/typescript.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build.log",
+      "bytes": 5307,
+      "sha256": "23492d4741a0659b2705c6eff1de35d2f2e16433de566ca4fd6e7cdf76577d3a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "1e42decf1695c786c41bc8b32fd05ca469d0f3c4589a44a8df2591e1d21f533f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/build-outputs.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/build-profile.json",
+      "bytes": 3866,
+      "sha256": "bee22010e1011737fade51357edf6e9efc4b3b5f829d8e1239e499db175a146b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/build-profile.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/compiler.txt",
+      "bytes": 157866,
+      "sha256": "65589d9c3379c7b3d5dfdac9cb913520938a9ad7b470e4e3849b13c85a9dd81b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/compiler.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/evaluated-inputs.json",
+      "bytes": 1032733,
+      "sha256": "5575585ff39eec8889ea277632868d3a15653d7f222c927d3bf89d061f880010",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/incremental-build/.whms-locked-npm.json",
+      "bytes": 195,
+      "sha256": "7b55d3727aab39eef82d44e6810f4408a8a2e28c45c715ed1a9a5c4e7a9b3750",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/incremental-build/.whms-locked-npm.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/incremental-build/bundle.json",
+      "bytes": 17463,
+      "sha256": "53253c6244c7b4e8934ede03701cbb62a05d4a247bb9df7603de9dcf0e854ad8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/incremental-build/bundle.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/incremental-build/complete.json",
+      "bytes": 258,
+      "sha256": "d0156a2ba47fcc7d0f252eb537312860bff447b0e7b39bdab9bf4b15280ce4a8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/incremental-build/complete.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/incremental-build/mvct.json",
+      "bytes": 1123,
+      "sha256": "b2ef243669a840a297b612b4b6229817b13e35f0bac35e9e837418f621b2d26f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/incremental-build/mvct.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/incremental-build/servertypings.json",
+      "bytes": 40802,
+      "sha256": "0392ffe11ea00535ede91f9d078cecadd3d1b646d2e1200807d694a01b84a5b5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/incremental-build/servertypings.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "7fb31119aee5a3d574d1e6bbcd334a619e2e4373394d68b4070e65dc0a7331c6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "9e4963ee99cd8cd66c2d179044e8b17ac64f819cd40b1d64cbb924ee00dad10f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/publish-outputs.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/publish.txt",
+      "bytes": 115821,
+      "sha256": "253ac43fc635eb923ae2ee8f63c4391183951b840e1edd286baa9a87416c61c4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/publish.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "55476a11079f2d35a2ffd399b0696504cf6c8be0d762b4fd1f5af7f76bb198ce",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/restored-packages.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "775dc1b80b48cbd6ae264911ab0d4df3f9cad068addada92032e89fee81b1852",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/typescript-compiler.txt",
+      "bytes": 48751,
+      "sha256": "fc81d50ad0af8d9b57f9944b47791b4aaa1be6f30034d257fac808b5e550c77f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/typescript-compiler.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/build/typescript.txt",
+      "bytes": 69836,
+      "sha256": "321805ee97304471505387079d2f8a3b34cd717733bff745a846289d42e6d230",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/build/typescript.txt"
+    },
+    {
+      "path": "local/pg-task2/fix-1/cleanup.json",
+      "bytes": 1060,
+      "sha256": "90d006a01ff9219f992f892df162743740dc96840db7293597f9180857c2008f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/cleanup.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-green-2.log",
+      "bytes": 7682,
+      "sha256": "fb7558f4c982f62e68fd9b173eaee6550319f686972f1c0c9f41e95e09dbe72b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-green-2.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-green-build.log",
+      "bytes": 248,
+      "sha256": "b67e868994f0b5a17832f4aa3271c225a33acc4da84ba3a91e2dcd831fb8a2a0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-green-build.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-green.log",
+      "bytes": 5913,
+      "sha256": "add5f5b55b1730bd3c06f74e1571b13afd8b5accd6efda348e69dbc24a3c63d4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-green.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-red-build-2.log",
+      "bytes": 246,
+      "sha256": "a95f3d3908ce546808f7db8f3d733b11f3017a0e32eafe0bff0e50cc11c2d158",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-red-build-2.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-red-build-3.log",
+      "bytes": 246,
+      "sha256": "42fd357489817b4101b9ca9f743cfa1aebfbbe207ad708d2fc8ab9e278ad6e34",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-red-build-3.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/probe-red-build.log",
+      "bytes": 4150,
+      "sha256": "88ead31b8d867907fb932f1c260a2b0115bd6c1186075ee8ab78950c43bd9e95",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/probe-red-build.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/published-artifact-sha256.json",
+      "bytes": 69500,
+      "sha256": "db1393dad69da64c050248f02d692563371c6b6e3bbbdadff975780e6fcc921a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/published-artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/fix-1/review-red-2.log",
+      "bytes": 6841,
+      "sha256": "95432b1dc976ea65b65e1f228454a209f54d6f372f863deee37082c4594af8f2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/review-red-2.log"
+    },
+    {
+      "path": "local/pg-task2/fix-1/review-red.log",
+      "bytes": 6841,
+      "sha256": "1b9089d9adae2c6c67aa8b87c68d1491df9f1a8d6e33744e64ec6ffe34c596f4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/fix-1/review-red.log"
+    },
+    {
+      "path": "local/pg-task2/probe-1.log",
+      "bytes": 1475,
+      "sha256": "4710089121e2ac284a8209090098f665f852970efe00ab411fb031974d1e2d0a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/probe-1.log"
+    },
+    {
+      "path": "local/pg-task2/probe-2.log",
+      "bytes": 2521,
+      "sha256": "51d16ce56517f23f43f7895a2b53ccf32c0a6e74f10566de37eead0b90610f71",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/probe-2.log"
+    },
+    {
+      "path": "local/pg-task2/probe-3.log",
+      "bytes": 4104,
+      "sha256": "d675e77c16fb4dbad346f3ce438f012e098b027fbdb350196f3344f71e2a8146",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/probe-3.log"
+    },
+    {
+      "path": "local/pg-task2/probe-4.log",
+      "bytes": 5556,
+      "sha256": "13361c25b42c72554b6fed3a330b0117b8f81de137ac0c659627a23fde738dd6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/probe-4.log"
+    },
+    {
+      "path": "local/pg-task2/probe-build.log",
+      "bytes": 279,
+      "sha256": "f387c441e9e34eda8ed37c614e42ca2af86395ae4e812ca4548fcd4525ee83b3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/probe-build.log"
+    },
+    {
+      "path": "local/pg-task2/provider-build.log",
+      "bytes": 320,
+      "sha256": "537d0b2cfcb276ddd3a9136b795bb841e14b72ac4d22d38fd82142005d1f15a2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/provider-build.log"
+    },
+    {
+      "path": "local/pg-task2/published-artifact-sha256.json",
+      "bytes": 69499,
+      "sha256": "ec541a84e055a5e1ec1b6dbc54788058d6db2fc0e2a702fe2b1c0dcfda1d713c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/published-artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/restore-default.log",
+      "bytes": 135,
+      "sha256": "93474353d77562bf7a4407fe20ac402b56c049b60fea4657cb2a478784b2306c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/restore-default.log"
+    },
+    {
+      "path": "local/pg-task2/restore-profiles.log",
+      "bytes": 401,
+      "sha256": "ee80d51fd3541f9c029e77a47c84ae8f93a779ec3ebf0a0c32740fd8e47c0350",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/restore-profiles.log"
+    },
+    {
+      "path": "local/pg-task2/retained-providers.json",
+      "bytes": 2706,
+      "sha256": "aebb454f2004d593982311ebdcc43ba3d74aabb120c32bd740afc91b65dc14ce",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/retained-providers.json"
+    },
+    {
+      "path": "local/pg-task2/retained-providers.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/retained-providers.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/application.log",
+      "bytes": 4268,
+      "sha256": "021bb5897b8696f1c2c574f665986d7ef3a37d4456243119fcd6b5a69586a2be",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/artifact-sha256.json",
+      "bytes": 69499,
+      "sha256": "ec541a84e055a5e1ec1b6dbc54788058d6db2fc0e2a702fe2b1c0dcfda1d713c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/focused-native-probe.log",
+      "bytes": 9247,
+      "sha256": "ddefc77c03ebea7e9eb3819c3011f2aa877f836d2cb9cda5d0189d8945763b94",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/fresh-schema.json",
+      "bytes": 2114,
+      "sha256": "6fbde08cd909aae9804c189e1d8be72141e54863ead5d4c616271d67f1f9853b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "8a141ac598adc90ba681994669f076bfaf231323253d112600a9298e4f0f08dc",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162832/receipt.json",
+      "bytes": 1490,
+      "sha256": "9c46aa1dbf524561b4a6363d51f59c37c9f22a546125a927582e689a00e33f9a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162832/receipt.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/application.log",
+      "bytes": 4266,
+      "sha256": "7712b40539c041e6f3b0e4147ee70a104303cd380e64a8eddb49fccfdc622184",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/artifact-sha256.json",
+      "bytes": 69582,
+      "sha256": "2fcadfdf7f151056a227db3521ebb2377a98de9f5c34a7f923f4482335f2f7d8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/focused-native-probe.log",
+      "bytes": 9249,
+      "sha256": "9917fe3fa17367376f4e91b0a30bcd28e1043778847ff0a2d3ed8bfbcef9af1c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/fresh-schema.json",
+      "bytes": 2115,
+      "sha256": "f291569f82b9087112d65223020655313bf70bf08939072776eed88767ea3050",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "4051f78b468ca4d28d315ecbb2581d4ed086d4338c7aa85d155f6700eaa69107",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162856/receipt.json",
+      "bytes": 158284,
+      "sha256": "ee4974b4928d3fa17aadc0b6a51baeef9b6ab6f38b0c64c1a30c7d78f26510af",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162856/receipt.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/application.log",
+      "bytes": 6043,
+      "sha256": "7ccd6fc71450d859d7e11bcdebe86cc101f5e218614328c7867f363e9274ed5a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/artifact-sha256.json",
+      "bytes": 69582,
+      "sha256": "2fcadfdf7f151056a227db3521ebb2377a98de9f5c34a7f923f4482335f2f7d8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/focused-native-probe.log",
+      "bytes": 9250,
+      "sha256": "585a1b68c5c7599d343be0e5d3454760bf7686bf0a5efc4f999d3cd6cf36ea49",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/fresh-schema.json",
+      "bytes": 2113,
+      "sha256": "b455a29b3a5d91ce7c97483e0ef20befb65509c814b10891e2f9ab3df3760774",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "fbd45ba03fe78de70425a08868e29210b7b1e859a029d495f5b59390eab46a33",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-162922/receipt.json",
+      "bytes": 4345,
+      "sha256": "645ae8d0173cf21b6c03c04205573d0291fbfb36a9b0296f19bcf461749b6e7a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-162922/receipt.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/application.log",
+      "bytes": 26518,
+      "sha256": "13a840d2acfc40f39f070ab34b259e8e8b4125ce9c3e807aaee769a97b901e92",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/artifact-sha256.json",
+      "bytes": 69582,
+      "sha256": "2fcadfdf7f151056a227db3521ebb2377a98de9f5c34a7f923f4482335f2f7d8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/focused-native-probe.log",
+      "bytes": 9252,
+      "sha256": "a52d2b4f1c0702d161497bc459143baa1279d23e09541b4ea4fecd97f5312c8e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/fresh-schema.json",
+      "bytes": 2114,
+      "sha256": "afc3a882c707cd82d7c477dc912447ba23e0aedfba285512889244121744624b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "3b00ffa44b3726937d40605f5746db1cb1d172ed65e57cb7eb6338acf1cc3fba",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-163005/receipt.json",
+      "bytes": 6173,
+      "sha256": "3c5ed6f500be98c117755c572836b2b27207b64e950b957faa0b41796bd96624",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-163005/receipt.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/application.log",
+      "bytes": 6051,
+      "sha256": "13180bea0c49a4fbb9f9f188bb9c781a0389f03afcf31c4eacf6a7b6c214cea4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/artifact-sha256.json",
+      "bytes": 69499,
+      "sha256": "5fe5d9073d41d9bfa412d13e7f356483ebf39c547fe04fa4f93c5a2c257d57a6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/focused-native-probe.log",
+      "bytes": 9247,
+      "sha256": "5cd4020fc6ce4350c4b6cf2228163a1cd7196e63536a5247e981fc0ba7f1098b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/focused-review-probe.log",
+      "bytes": 6842,
+      "sha256": "f975af7108dc48cff4245d9479b2996e50554e531ee4aa7c940a4f1065fb0ba8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/focused-review-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/fresh-schema.json",
+      "bytes": 2115,
+      "sha256": "5c8a957f4c570a080b66354fe476ef014aa72de06d8cb159b0ad44708a3a7dfd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "babc82ea3db9f68b78596ee9f283dcc5b6c2781645c33b9b3e4ae82fce5900c7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165113/receipt.json",
+      "bytes": 6129,
+      "sha256": "b52a585ec855854940b22c4c3aa1a09e388fe12795971a7f226e6808c728de1b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165113/receipt.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/application.log",
+      "bytes": 33002,
+      "sha256": "6f545e7d1e8eaf1c25e84e8f2537dc0077f90aab3e1b4099b05d9d08ed0b9ac4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/application.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/artifact-sha256.json",
+      "bytes": 69582,
+      "sha256": "2ea8647bc9923aa7bc7cbb22c257222349deef5ebb5a2ac2a1e475a900043edf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/artifact-sha256.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/focused-native-probe.log",
+      "bytes": 9248,
+      "sha256": "0b59a66ea5c6673165fd45c05e0a13c3f9c3be9108b3e3db717586ad73d2750d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/focused-native-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/focused-review-probe.log",
+      "bytes": 6842,
+      "sha256": "f975af7108dc48cff4245d9479b2996e50554e531ee4aa7c940a4f1065fb0ba8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/focused-review-probe.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/fresh-schema.json",
+      "bytes": 2114,
+      "sha256": "201eb587fecc7a4a871d0f433941bfa05e8fbb218279a358d6ec80314d5ca359",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/fresh-schema.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/migrate-fresh.log",
+      "bytes": 5171,
+      "sha256": "d48e38c6164c65dab1f8dd1e687b4bddc36e70b4ee06895a9206d6bb40215c8f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/migrate-fresh.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/migrate-repeat.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/migrate-repeat.log"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/observed-columns.json",
+      "bytes": 11846,
+      "sha256": "96813ce1acaa47ad94654f49a53fdfae917aa866a2f8db4c346eb08a56dea4fe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/observed-columns.json"
+    },
+    {
+      "path": "local/pg-task2/run-20261213-165238/receipt.json",
+      "bytes": 8432,
+      "sha256": "3330083b99dcc824a434051294c72465a14f4bcda7d2cdd2128bd7f060edc9c9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task2/run-20261213-165238/receipt.json"
+    },
+    {
+      "path": "local/pg-task3/adapter-negative-report/postgres-smoke.json",
+      "bytes": 1076,
+      "sha256": "9afc48d96886f82ba64cd3996b65be4578ece623ba3fcfb5315ae9be893ae458",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/adapter-negative-report/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-01-approval-block.json",
+      "bytes": 1134,
+      "sha256": "664b0093dd19377eae05991e0c84b25d6450a865190bb9fd899954b0904bbf10",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-01-approval-block.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-02-cleanup-failure.json",
+      "bytes": 1141,
+      "sha256": "16dda4e5e4bba5a4ae5ce312755e7628733748ba357074cc2d7853f99f3cb217",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-02-cleanup-failure.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-03-cleanup-failure.json",
+      "bytes": 1025,
+      "sha256": "75def9f674b232589415522196cba8e5279ba1186bfc45a24e61b2e6b6f5ca98",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-03-cleanup-failure.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/compile.stdout.log",
+      "bytes": 274,
+      "sha256": "a981466167cd6b68f0848f5de0e85f5a1ec7ec0ff2e8c091d38934b814f760b0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/fixture.json",
+      "bytes": 136520,
+      "sha256": "9afc1cc62d54b59eee3bf5fac96114930fc0d5884d5083eb7e2b442f1d2d0396",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/fixture.stderr.log",
+      "bytes": 293,
+      "sha256": "43305a1a519524794f0fb671b587e92bf2b24092f0215c1d19e7449f46117b62",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/fixture.stdout.log",
+      "bytes": 2065,
+      "sha256": "665280e95b0d0474b4bb3314c3b2460941ef89625543da341374b649143e1943",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "bc554a61bc8379b7bcd985ecb1629f554b20c46338306be8b15901000d5e2a6d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-04-6295ce3/postgres-smoke.json",
+      "bytes": 145663,
+      "sha256": "5f73516b23290a36934b6bae11f28d753ddfe90bf86c3d9b3bf668b8857265a1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-04-6295ce3/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/application-first.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/application-first.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/application-first.stdout.log",
+      "bytes": 3628,
+      "sha256": "a9af9cffea80b2c1dc6f07eb906c6176afc9400f5428606f00a21df909b07de4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/application-first.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/application-restart.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/application-restart.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/application-restart.stdout.log",
+      "bytes": 682,
+      "sha256": "d2d17638c0c22fdacc2d6016632a37a6d5218955de471162d8678e31055a9a6b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/application-restart.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/compile.stdout.log",
+      "bytes": 275,
+      "sha256": "1b087c4cb78bff5e2beba09078f9417ceeea95e135097abca193a227dea01440",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/fixture.json",
+      "bytes": 292616,
+      "sha256": "09427d377deb498d7821d6019ccece08021318bd6f54c88e23e8fb37776d7774",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/fixture.stderr.log",
+      "bytes": 1945,
+      "sha256": "44a17f55b66aa1236b5b6a828e325821b7cedfbeaf6ef67b7d4b8d007843321b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/fixture.stdout.log",
+      "bytes": 2815,
+      "sha256": "5d921ab93714c41339a298f7bdd212e24618f085689a419d8dabced02ec3db4e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "73a62a0d75727f6c3e15380f9920cea34346892c3f8307469c165a9ef71b256d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-05-c78efe9/postgres-smoke.json",
+      "bytes": 309798,
+      "sha256": "6f74d777e483f28aad072c5e83f5a000e1c2025809b62155ac249247654416be",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-05-c78efe9/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/application-first.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/application-first.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/application-first.stdout.log",
+      "bytes": 3628,
+      "sha256": "fd39296101f6ab69c383200bfc3544e8e02c014faac3ad9dfac4833aca726b9b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/application-first.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/application-restart.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/application-restart.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/application-restart.stdout.log",
+      "bytes": 682,
+      "sha256": "d2d17638c0c22fdacc2d6016632a37a6d5218955de471162d8678e31055a9a6b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/application-restart.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/compile.stdout.log",
+      "bytes": 274,
+      "sha256": "9619621a1fff037d52a55dcacf03b11cc433bfaa34c288e8ef076da61ae7d947",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/deliberate-failure/fixture.json",
+      "bytes": 6860,
+      "sha256": "273c2dbf030fdbcd0fed462eef4e7afe4d2cdd76480b03bc2b726157b9e061bd",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/deliberate-failure/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/failure-child.stderr.log",
+      "bytes": 1619,
+      "sha256": "3aec89a0f5579062e08992caf3b5f4b6dfefde24e63efd79bb367d238d07551b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/failure-child.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/failure-child.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/fixture.json",
+      "bytes": 308772,
+      "sha256": "75a7999ada064ddb7e85911a8583755b8cb9543b4b538d07e4fa196ba4e3771c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/fixture.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/fixture.stdout.log",
+      "bytes": 3036,
+      "sha256": "ad9bdd61bac4305147769e595c8a0411cfebc339e01de37a0042e52589c42704",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "627e7c45ae98e3ab28bccb44df94d0b4b7407ccdfcafa5f3d33b8e2dd1f8e4cb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-06-533d822/postgres-smoke.json",
+      "bytes": 326342,
+      "sha256": "2701a29b7e33ab77b4ac9a29e4f4b773eee35144d7166b1412dffbf19af60b8d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-06-533d822/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/application-first.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/application-first.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/application-first.stdout.log",
+      "bytes": 3628,
+      "sha256": "04067099f84f250d9ffbfbfab3c187749942b76ebc9511399abcca40fee69cd0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/application-first.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/application-restart.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/application-restart.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/application-restart.stdout.log",
+      "bytes": 682,
+      "sha256": "d2d17638c0c22fdacc2d6016632a37a6d5218955de471162d8678e31055a9a6b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/application-restart.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/compile.stdout.log",
+      "bytes": 274,
+      "sha256": "1e929351802909cd96b8424008bd9828668fe3be2f0f91be1d5527867ca8bc0f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/deliberate-failure/fixture.json",
+      "bytes": 6860,
+      "sha256": "2eebeedc529b56c72669bf5e4518ecf60c44853d0d49bbb54fa84ac721782da4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/deliberate-failure/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/failure-child.stderr.log",
+      "bytes": 1619,
+      "sha256": "3aec89a0f5579062e08992caf3b5f4b6dfefde24e63efd79bb367d238d07551b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/failure-child.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/failure-child.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/fixture.json",
+      "bytes": 308584,
+      "sha256": "3505ad62754a9511ff30bb52f095975c40ba174e21abdce1c2dfa53619f1beea",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/fixture.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/fixture.stdout.log",
+      "bytes": 3036,
+      "sha256": "ad9bdd61bac4305147769e595c8a0411cfebc339e01de37a0042e52589c42704",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "14e17663102e23b9427eb74260a073233afbe30759db68e8f35b2bcd4260f040",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-07-9016b7b/postgres-smoke.json",
+      "bytes": 327776,
+      "sha256": "730ecce43c91362c32c9d90c85ecd3dcdbe80b062ac50b9e7b76d5d9f263a72b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-07-9016b7b/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/application-first.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/application-first.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/application-first.stdout.log",
+      "bytes": 3628,
+      "sha256": "13e0dc96009a0672b456b021452147ff5fea733283fb6e6fca0d2bca04fa3043",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/application-first.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/application-restart.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/application-restart.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/application-restart.stdout.log",
+      "bytes": 682,
+      "sha256": "d2d17638c0c22fdacc2d6016632a37a6d5218955de471162d8678e31055a9a6b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/application-restart.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/cleanup-failure-child.stderr.log",
+      "bytes": 2177,
+      "sha256": "4a14f9c398851f555de8306eaf5bb4af0cea3197add591e18557f61408c3d4c5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/cleanup-failure-child.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/cleanup-failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/cleanup-failure-child.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/compile.stdout.log",
+      "bytes": 274,
+      "sha256": "e2a7cf1fb2d54853ccbf77cb1c5f19d5fb954837b05592d5a2cb7af6b806eb80",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/deliberate-failure/fixture.json",
+      "bytes": 6980,
+      "sha256": "be6257695f27c5f946bbeb6201d630d8af3fff0e6e00696689b8e6a42655b63a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/deliberate-failure/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/failure-child.stderr.log",
+      "bytes": 1619,
+      "sha256": "3aec89a0f5579062e08992caf3b5f4b6dfefde24e63efd79bb367d238d07551b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/failure-child.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/failure-child.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/fixture.json",
+      "bytes": 337755,
+      "sha256": "d714a39f1fc816c1307dcd8d85dc9ee856d43905d30accd4081789991b89d6c5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/fixture.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/fixture.stdout.log",
+      "bytes": 3145,
+      "sha256": "52d12351ce224bbd4c1394aab62f1ecedd1dfb8be1313351dd7ee6cf7d498dbb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-fresh.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-fresh.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-fresh.stdout.log",
+      "bytes": 5171,
+      "sha256": "2089f5efe2fdc34172dee3280f7ea117e9e5edc3c6b35f5218f3435507f15a74",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-fresh.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-rejected.stderr.log",
+      "bytes": 138,
+      "sha256": "84373aaae6913fc713cb9585f0400989f58cc82d67399b4871f14b0b2bedad0b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-rejected.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-rejected.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-rejected.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-repeat.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-repeat.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/migrate-repeat.stdout.log",
+      "bytes": 592,
+      "sha256": "34a1f10f7ecf49f272a2ec492dfd9778a784510a334f73133146afab192f728b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/migrate-repeat.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/postgres-smoke.json",
+      "bytes": 358674,
+      "sha256": "43d7837160af10d2a7c95a982072df15268406cb71b3130810d97aec097e68eb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/postgres-smoke.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/failed-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/process-cleanup-failure/failed-drain.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/failed-drain.stdout.log",
+      "bytes": 27,
+      "sha256": "1c134d2af6588db0548d6d30a00090bed650d1b812959095efc87563791def54",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/process-cleanup-failure/failed-drain.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/fixture.json",
+      "bytes": 15382,
+      "sha256": "3ef41a85724273c6064eeed0a6162f864c91a2bb69d3e70cc8d9fa6bb54522fb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/process-cleanup-failure/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/stalled-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/process-cleanup-failure/stalled-drain.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/stalled-drain.stdout.log",
+      "bytes": 55,
+      "sha256": "e654e3920afb97673c830496094846ca41a5d73cb41c43c198330b076280481e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/attempt-08-e40588a/process-cleanup-failure/stalled-drain.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/build-5334949.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/build-5334949.stdout.log",
+      "bytes": 5175,
+      "sha256": "07490706f5aa350bd34f47c090ba6dd943932b0124e07c9c6b85aa01a7fdb40d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "e3b2339d4213919e365ae280cd8fa9c84b963e1a7c1f7c1b44f0af891fda3d3f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/build-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/build-profile.json",
+      "bytes": 3850,
+      "sha256": "04a779b6bef487e865e04a2c89c539a0a4295dd76243a2f3c7c8d049860b9b39",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/build-profile.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/compiler.txt",
+      "bytes": 141848,
+      "sha256": "89e275fe5d183673b7c115799fda917be066df4e97a77224eb916487df109f7d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/evaluated-inputs.json",
+      "bytes": 889136,
+      "sha256": "b91b06b9cb0c4b151a547a14e71e329d4f160e110a16a6f6dcbde679f9509164",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/incremental-build/.whms-locked-npm.json",
+      "bytes": 195,
+      "sha256": "b795b075036d1806b785d20920f9115f5dd1b0e2ae3c08e45cc7448047378371",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/incremental-build/.whms-locked-npm.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/incremental-build/bundle.json",
+      "bytes": 17463,
+      "sha256": "63632ab15703732153ead5f69e7ed81db7e3eda21fd5855371083de36c87ddcb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/incremental-build/bundle.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/incremental-build/complete.json",
+      "bytes": 258,
+      "sha256": "ed5d75bb54398aaf4d52054a249a9cc490bc98b6fb92e7cb852fd0a1802ab5ae",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/incremental-build/complete.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/incremental-build/mvct.json",
+      "bytes": 1123,
+      "sha256": "ea22a3cb29957fc4da12216dafac781d4a301381c7fd384570b304d1cf431c84",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/incremental-build/mvct.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/incremental-build/servertypings.json",
+      "bytes": 40802,
+      "sha256": "20f86f31883f4573356bf69546bf96939237c8a17b0bfe6058c7228d72be1696",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/incremental-build/servertypings.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "bad097c9bf9087da18793a9c6034f81e9fceebcca2e2296d4129584fe1dcfa83",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "9e4963ee99cd8cd66c2d179044e8b17ac64f819cd40b1d64cbb924ee00dad10f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/publish-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/publish.txt",
+      "bytes": 113957,
+      "sha256": "93ef8c745140ae7f88f7adf1108741b09f639dbac03d3119c4c827c469c47833",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/publish.txt"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "d041f41aece2b21d9d4585d75fc0712253080d74625f70503752ab71a1184c00",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/restored-packages.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/scratch-cleanup.json",
+      "bytes": 1243,
+      "sha256": "bffe898268c720e6e96bf5e530d8649ef7a76d9b7cbfa595e88608bb8494f34f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/scratch-cleanup.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "ddcf8746ab668c65d3d28cbe196d0080d2710f81fe6db06d0446e027a48d3c2e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/typescript-compiler.txt",
+      "bytes": 47171,
+      "sha256": "e5accd2181e2a5ecc5ad07b9f7d82e4c5c53d6ca6910691167fc8497c2757c22",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/typescript-compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-5334949/typescript.txt",
+      "bytes": 67162,
+      "sha256": "65b5605c98c5e1e5cab8c069ac0eacc39066f4c601cc807fb5ceeb848476a5ad",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-5334949/typescript.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3.stdout.log",
+      "bytes": 5293,
+      "sha256": "c60656d7dcaa83fa9ece66c653338c852c454ed3c64c154508cdd4d8d86d83c9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "177dc5e507354caf077e90dcc727adfd9212a63cabec6c1198b6e8f6da731d80",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/build-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/build-profile.json",
+      "bytes": 3850,
+      "sha256": "c796c379c59c5ae158c40ffc1e711bd9f41581b6f70f7d7f72aec5975acd86a3",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/build-profile.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/compiler.txt",
+      "bytes": 141848,
+      "sha256": "af2bf5670a6513f6eeb717a110678ea8ec5ce65e17ce34bd21d6706f629ed0eb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/evaluated-inputs.json",
+      "bytes": 889136,
+      "sha256": "3783677db54ddf4d47312dc29c7f3a710f68afdead29f935d1f5be25409049c1",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/incremental-build/.whms-locked-npm.json",
+      "bytes": 195,
+      "sha256": "5ec89920050cb45bfd8f9de49819d3d421ae4a998fbbb5dbd4fceedc3675e65f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/incremental-build/.whms-locked-npm.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/incremental-build/bundle.json",
+      "bytes": 17463,
+      "sha256": "8cb6e88091459df440c9c8e8234d8d39e97194722dd637fc2686ef6e9f2166d7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/incremental-build/bundle.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/incremental-build/complete.json",
+      "bytes": 258,
+      "sha256": "fd93b65754ccde9b4f86cb80c3ea1f0da5f3734fcc3acbc920c4357ca9666a7f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/incremental-build/complete.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/incremental-build/mvct.json",
+      "bytes": 1123,
+      "sha256": "8d3f617c7899447e615d0705677cc9fedd2f093fd9b0e88bae33add77d4cb4af",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/incremental-build/mvct.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/incremental-build/servertypings.json",
+      "bytes": 40802,
+      "sha256": "b6f92083850b49bdfae6f972b72fa2e813627a7421019c710e3d46a4abc0fca6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/incremental-build/servertypings.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "f666ebabdb1ed6ff1f14835b33c6be14f6967ce022f6d19109f0315d6706665a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "9e4963ee99cd8cd66c2d179044e8b17ac64f819cd40b1d64cbb924ee00dad10f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/publish-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/publish-provenance.json",
+      "bytes": 303994,
+      "sha256": "a2acc430dc81b356367e98b032f46dd7092acf4ed3794f8b369561de2dc2725a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/publish-provenance.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/publish.txt",
+      "bytes": 113957,
+      "sha256": "6f0a6375983828de6fdc7f3990a0961cd38d17dae3152ff3332778c0eabdb399",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/publish.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "1d5b05169811d69068fe7b332f7fe2d6758211b5e7f5ef798857f7aa92bb40f5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/restored-packages.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/scratch-cleanup.json",
+      "bytes": 1093,
+      "sha256": "9870d5491571083610a153db1b1e5afccbb2f1d83db20feab52750c0a4791536",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/scratch-cleanup.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "81e8609119b69347ec8664f14ba8da0cdda2c91619c2408cf336d77a0e9c7139",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/typescript-compiler.txt",
+      "bytes": 47171,
+      "sha256": "288b16c4cd66318cdf19db7bc4ded37a0eb5aec5031c7a80563ac0f668957473",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/typescript-compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-6295ce3/typescript.txt",
+      "bytes": 67162,
+      "sha256": "2427261586196b6f9ad54b591cfc71b0c620bc30dfed245a86929c080056bd70",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-6295ce3/typescript.txt"
+    },
+    {
+      "path": "local/pg-task3/build-a9d9243.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-a9d9243.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/build-a9d9243.stdout.log",
+      "bytes": 1742,
+      "sha256": "71674e06b4f129feddbfe3a4ebfa43554606faf4a8ec7725644c0685bd061f19",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-a9d9243.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/build-a9d9243/compiler.txt",
+      "bytes": 141751,
+      "sha256": "c75890b4fd97c92eb92b202ef02b6a23c3618d218123f4404bfd61b650db6626",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-a9d9243/compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-a9d9243/evaluated-inputs.json",
+      "bytes": 888145,
+      "sha256": "21f4310d87b95e84f215ad1ea8d5441a2ad4d20aa5d1fc76648298d6ac812e24",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-a9d9243/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0.stdout.log",
+      "bytes": 5175,
+      "sha256": "51ba275233f72c235210497f044e3264d7d17f189a53c2298d0215d5780f9b42",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "6afe85301901523ec0e2724f43721c999c483f9da69b263973daa36dff9ccdc8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/build-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/build-profile.json",
+      "bytes": 3850,
+      "sha256": "660b30e45f4de080cc6cbf41dda5180bc4cdf0ef143611e407f55620adc480f9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/build-profile.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/compiler.txt",
+      "bytes": 141848,
+      "sha256": "5ff3159b507716d730413f9116d64ff158be8739b04726443a1caaaf2320176b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/evaluated-inputs.json",
+      "bytes": 889136,
+      "sha256": "2d3799be3bd09aa55210e05b5f83469e78fbc492dd07b9748f495edfac992a80",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/evaluated-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/incremental-build/.whms-locked-npm.json",
+      "bytes": 195,
+      "sha256": "61ea8f1d75f806ece45f2eb2d16baed5a36645d52d3986c0680abe10e4a5c6ba",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/incremental-build/.whms-locked-npm.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/incremental-build/bundle.json",
+      "bytes": 17463,
+      "sha256": "3fb4e196597268509baa3113c84d222ca8a68944fce41cbdebf401cf89edf903",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/incremental-build/bundle.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/incremental-build/complete.json",
+      "bytes": 258,
+      "sha256": "d3fb01fc4e941c268564a59f766c62cff761872bb30f4f072ffff8da80fa4f48",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/incremental-build/complete.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/incremental-build/mvct.json",
+      "bytes": 1123,
+      "sha256": "a8ee937250a6ac4e9c83fabec6f23f1c9bf4bd7389b38cb9c8f1b06b380c843a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/incremental-build/mvct.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/incremental-build/servertypings.json",
+      "bytes": 40802,
+      "sha256": "ae9023ca59c6873dad986cafbbc789564ad00059b32beeffa8960297a6bfb499",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/incremental-build/servertypings.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/machine-settings.json",
+      "bytes": 1029,
+      "sha256": "c687e6dbf7d1a43f02eae2714a57233f2b0ac06f4ccfe5595496cf42fc05395f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/machine-settings.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "9e4963ee99cd8cd66c2d179044e8b17ac64f819cd40b1d64cbb924ee00dad10f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/publish-outputs.txt"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/publish.txt",
+      "bytes": 113957,
+      "sha256": "987e7226fba83fe5239eb96f72d52dc7451405fec71c8c555e3b65eb4c15510e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/publish.txt"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/restored-packages.json",
+      "bytes": 11583,
+      "sha256": "a88ecb58605c75908be408e1ae38003836868abd4c7d5e6178f1de7fdc36972f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/restored-packages.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/scratch-cleanup.json",
+      "bytes": 1251,
+      "sha256": "68235fb823f400344fcde9c2ab845db40c9428fb3489dc7392ac8f4d992bd0c9",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/scratch-cleanup.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "12c3e25ec3a6c0dafd797b5adc8d86a9fa4685c9e59950f3b8091d05903f1a1a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/toolchain-pins.json"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/typescript-compiler.txt",
+      "bytes": 47171,
+      "sha256": "3b98436114a6a4f631c5380b5406b441e4b37073f7d67005fd1be4342bd2822b",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/typescript-compiler.txt"
+    },
+    {
+      "path": "local/pg-task3/build-b7b62f0/typescript.txt",
+      "bytes": 67162,
+      "sha256": "9d3b452d6505640e1bce8808eb6f8cdffdfec00a33e3141d9c8b1425ff2cee3c",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/build-b7b62f0/typescript.txt"
+    },
+    {
+      "path": "local/pg-task3/compile-5334949-unqualified/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-5334949-unqualified/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/compile-5334949-unqualified/compile.stdout.log",
+      "bytes": 1747,
+      "sha256": "9254c62795a1148682931df582b8b57c359e9d3e0da89f6ffc00a54e5ea14e6d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-5334949-unqualified/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/compile-5334949-unqualified/diagnostic-inputs.json",
+      "bytes": 1146,
+      "sha256": "6430e586a62635ebedbf09ca7b25ace1516578d3d4cd0047c18dc020d4a29150",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-5334949-unqualified/diagnostic-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/compile-cf17fcc-unqualified/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-cf17fcc-unqualified/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/compile-cf17fcc-unqualified/compile.stdout.log",
+      "bytes": 1243,
+      "sha256": "e68db99befe14dbc03fb5d2474eb1b0e1f30414273ca8044c354b3356b570c5e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-cf17fcc-unqualified/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/compile-cf17fcc-unqualified/diagnostic-inputs.json",
+      "bytes": 1217,
+      "sha256": "e58d71f7091f5526f657fae74f9f8e81a9de2b51733f6ae7912ffa0f5c83f0fb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/compile-cf17fcc-unqualified/diagnostic-inputs.json"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b.log",
+      "bytes": 102,
+      "sha256": "378741eda3bf0b662a39495a4b617ecbc90493efb1712a99fc3246a20b1bf783",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b.log"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/compile.stdout.log",
+      "bytes": 294,
+      "sha256": "0dfb2724f71d8103bb986ce3762f334156bb5507fee1e99b227c2df3dcb3507d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/providers.json",
+      "bytes": 2706,
+      "sha256": "aebb454f2004d593982311ebdcc43ba3d74aabb120c32bd740afc91b65dc14ce",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/providers.json"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/providers.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/providers.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/providers.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/providers.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/retained-provider-9016b7b/verification.json",
+      "bytes": 5071,
+      "sha256": "cbba3ebaeb101347ba83403ad1177dc52233c37efb045fb6ddbe74442faa2325",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/retained-provider-9016b7b/verification.json"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a.log",
+      "bytes": 215,
+      "sha256": "7c64f7fc38e981e93c40b52fd008cec0a7e188dbd87eb77a06125db5bf1aa924",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/cleanup-failure-child.stderr.log",
+      "bytes": 2177,
+      "sha256": "4a14f9c398851f555de8306eaf5bb4af0cea3197add591e18557f61408c3d4c5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/cleanup-failure-child.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/cleanup-failure-child.stdout.log",
+      "bytes": 69,
+      "sha256": "f455965476e2856ef253ce5432464a55b61953fb57c4fb98a4dbb8dee905c738",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/cleanup-failure-child.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/compile.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/compile.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/compile.stdout.log",
+      "bytes": 288,
+      "sha256": "c19eccbd7e92035815388552cd9a7cd999d22d88d649d5ed63e9d81e3f340994",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/compile.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/fixture.json",
+      "bytes": 62939,
+      "sha256": "0e28173c42f2501495f11fe32d278a9b3827007ad24cda9b80d0669ee18744cb",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/fixture.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/fixture.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/fixture.stdout.log",
+      "bytes": 818,
+      "sha256": "242b229174f6efe2713eba6ccb45a6c9b97fc036eea63d5bfb901f015390c3f6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/fixture.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/focused-migrate.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/focused-migrate.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/focused-migrate.stdout.log",
+      "bytes": 5171,
+      "sha256": "e1b3ed91168148497d9b1966dce06a4786a41b8480b45c24e0bf2e59d8228283",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/focused-migrate.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/failed-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/failed-drain.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/failed-drain.stdout.log",
+      "bytes": 27,
+      "sha256": "1c134d2af6588db0548d6d30a00090bed650d1b812959095efc87563791def54",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/failed-drain.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/fixture.json",
+      "bytes": 15410,
+      "sha256": "30159a2cd79a5ca143bf2fd5350ad98e75110483ddcbbdf93adc98e138e08a4e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/fixture.json"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/stalled-drain.stderr.log",
+      "bytes": 21,
+      "sha256": "dfe32cc8f464da5990fbfc6c44bf9aee264f11480347297df071f0c4efef8f5d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/stalled-drain.stderr.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/stalled-drain.stdout.log",
+      "bytes": 55,
+      "sha256": "e654e3920afb97673c830496094846ca41a5d73cb41c43c198330b076280481e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/process-cleanup-failure/stalled-drain.stdout.log"
+    },
+    {
+      "path": "local/pg-task3/review-r1-focused-e40588a/verification.json",
+      "bytes": 70135,
+      "sha256": "28ff4b20661451bc4532f15191fb6b837178e210c9db0da00cccd0352e2a25b7",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/review-r1-focused-e40588a/verification.json"
+    },
+    {
+      "path": "local/pg-task3/run-01.log",
+      "bytes": 52,
+      "sha256": "66afd0411ccc09366e99fdd99b85f21899c8d2d064f5835126859618802153ad",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-01.log"
+    },
+    {
+      "path": "local/pg-task3/run-02.log",
+      "bytes": 587,
+      "sha256": "586ce12651bd35e84d4910ae1ff542aefff82bd098e4a73f8002abf0717a38ab",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-02.log"
+    },
+    {
+      "path": "local/pg-task3/run-03.log",
+      "bytes": 509,
+      "sha256": "bf8cc7a2787383a0aefbd84c2fced9fabefb1035533962b3f14e704f2fee04c0",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-03.log"
+    },
+    {
+      "path": "local/pg-task3/run-04.log",
+      "bytes": 482,
+      "sha256": "b99a625c492854bbbaca39ce691b144703b7b996390220d19929dd45678906cf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-04.log"
+    },
+    {
+      "path": "local/pg-task3/run-05.log",
+      "bytes": 482,
+      "sha256": "b99a625c492854bbbaca39ce691b144703b7b996390220d19929dd45678906cf",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-05.log"
+    },
+    {
+      "path": "local/pg-task3/run-06.log",
+      "bytes": 210,
+      "sha256": "a8fd3265a17c4c5d6fee9894970ad95539020306877bc1a4ba35dddbfb9960c6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-06.log"
+    },
+    {
+      "path": "local/pg-task3/run-07.log",
+      "bytes": 210,
+      "sha256": "a8fd3265a17c4c5d6fee9894970ad95539020306877bc1a4ba35dddbfb9960c6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-07.log"
+    },
+    {
+      "path": "local/pg-task3/run-08-e40588a.log",
+      "bytes": 210,
+      "sha256": "a8fd3265a17c4c5d6fee9894970ad95539020306877bc1a4ba35dddbfb9960c6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/run-08-e40588a.log"
+    },
+    {
+      "path": "local/pg-task3/storage-5334949-cleanup.log",
+      "bytes": 240,
+      "sha256": "4c76290f91d5aff480bdb6c0cf1ca6eccb69bb16c1e17f8c184c1b0adadb1179",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-5334949-cleanup.log"
+    },
+    {
+      "path": "local/pg-task3/storage-5334949-cleanup/cache-cleanup.json",
+      "bytes": 10737,
+      "sha256": "6cfe738ffe99d7d44af23bcbf0e0a3c0c28044b44afb3985e2cd557d5039d060",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-5334949-cleanup/cache-cleanup.json"
+    },
+    {
+      "path": "local/pg-task3/storage-5334949-metrics.log",
+      "bytes": 137,
+      "sha256": "49266b18ea7baa47dec0f71f2f489f7c18bccf5a20ca4cc11cd07ac495ebe0e5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-5334949-metrics.log"
+    },
+    {
+      "path": "local/pg-task3/storage-5334949-metrics/report.json",
+      "bytes": 2278,
+      "sha256": "8ef7e9ab38df96834ad336ae6c32a499c43f7d927c75a0c23df645a38ea22416",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-5334949-metrics/report.json"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-cleanup.log",
+      "bytes": 240,
+      "sha256": "378a10f95a860ae604a58027c2a2df7ce20522e445edb7a83bb11a07558a1043",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-cleanup.log"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-cleanup/cache-cleanup.json",
+      "bytes": 11304,
+      "sha256": "a9a3a26dc171f66f0ac4b89451ed7998774b6e057fa71151df5679eacca5b210",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-cleanup/cache-cleanup.json"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-metrics.log",
+      "bytes": 137,
+      "sha256": "21cd70a0a9d8d0b7bdea7f78ef2a117c6bdb8b7d4ee511fdea3d13d554d7b456",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-metrics.log"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-metrics/report.json",
+      "bytes": 2542,
+      "sha256": "5b522f2cf25e099e56d75949e7d20a187b83da837bf1f5f0f4df97f112b82c09",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-metrics/report.json"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-retained-link-inventory.json",
+      "bytes": 4484,
+      "sha256": "ad74d27a40da18837330eaad241cf6034bc8122a38152939635d545e11ab2ca8",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-retained-link-inventory.json"
+    },
+    {
+      "path": "local/pg-task3/storage-6295ce3-retained-link-inventory.log",
+      "bytes": 120,
+      "sha256": "53257b55d21c8745a5863d7b1ea9bf214652e019fb33dff19e7e348f8c65d0a4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-6295ce3-retained-link-inventory.log"
+    },
+    {
+      "path": "local/pg-task3/storage-a031780-cleanup.log",
+      "bytes": 177,
+      "sha256": "6f55dc300405be6f5da3d63c0f2913375f98cdc60d5344ecf1328c5dcbca08b6",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-a031780-cleanup.log"
+    },
+    {
+      "path": "local/pg-task3/storage-a031780-metrics.log",
+      "bytes": 573,
+      "sha256": "57e4d8575324df28af39f67436037933799ff7188db99c069dd60861d06ac970",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-a031780-metrics.log"
+    },
+    {
+      "path": "local/pg-task3/storage-a031780-metrics/report.json",
+      "bytes": 1290,
+      "sha256": "9a7819b245f72d0dcfe54cf9e0128a73f7a999facc87f9a80b1347ff59f936b2",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-task3/storage-a031780-metrics/report.json"
+    },
+    {
+      "path": "reviews/impact-plan.md",
+      "bytes": 4094,
+      "sha256": "6cb64f6a49fcd710b8656351496a627e48d1a3733488d59990594be8ad70818f",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/impact-plan.md"
+    },
+    {
+      "path": "reviews/progress.md",
+      "bytes": 34062,
+      "sha256": "01a78b5c97bbb4e0f8ae7d68503f0a232f18d9d05d87e6550464246f28c8d98e",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/progress.md"
+    },
+    {
+      "path": "reviews/task-1-report.md",
+      "bytes": 7924,
+      "sha256": "c1223ff5ffa4335c355612455dfc077780146f317b60e34c484622a167959f66",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-1-report.md"
+    },
+    {
+      "path": "reviews/task-1-review.md",
+      "bytes": 6614,
+      "sha256": "829adb13081adc1ad7a6f3d01754ac606268b6d4334306334969a331f2348b83",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-1-review.md"
+    },
+    {
+      "path": "reviews/task-2-context.md",
+      "bytes": 6195,
+      "sha256": "c2212e1d608a95f8bf49af5912f3a7da79973bd4e3aa2f49ce6ad64ee37fe077",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-2-context.md"
+    },
+    {
+      "path": "reviews/task-2-impact.md",
+      "bytes": 4807,
+      "sha256": "62a9c2bda65382fd346b993f5781fd6512bea8f6e0ddb8ac78c079513e70b51a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-2-impact.md"
+    },
+    {
+      "path": "reviews/task-2-report.md",
+      "bytes": 35580,
+      "sha256": "dafdfbd474544ba5e52539ae368f5b25cfef959e5c357fb8e748844f02d78661",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-2-report.md"
+    },
+    {
+      "path": "reviews/task-2-review-fix-1.md",
+      "bytes": 10907,
+      "sha256": "91fb3b6a0cfdf62cc2ff15e4cec4e16977652462e29a41dbf34ff503a2bf5ffe",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-2-review-fix-1.md"
+    },
+    {
+      "path": "reviews/task-2-review.md",
+      "bytes": 14803,
+      "sha256": "1aa71502ac61e1ca2f70c442da98577fab5ba771070cfc031d5d27028f04c982",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-2-review.md"
+    },
+    {
+      "path": "reviews/task-3-impact.md",
+      "bytes": 9655,
+      "sha256": "6b3e1e60689b7f69e3924a9a276bfafc0776009d6388cd8e135da922b07b7e99",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-3-impact.md"
+    },
+    {
+      "path": "reviews/task-3-report.md",
+      "bytes": 47863,
+      "sha256": "5ab02964022f00305017a9f690de4b7d393d2596b5fd7445ddf0c6c768808434",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-3-report.md"
+    },
+    {
+      "path": "reviews/task-3-review-fix-1.md",
+      "bytes": 8048,
+      "sha256": "3173a08f722e3890548cdc06fc3f89e797a72bbbd23848c740630278562f2aa4",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-3-review-fix-1.md"
+    },
+    {
+      "path": "reviews/task-3-review.md",
+      "bytes": 21724,
+      "sha256": "e4f83cca1e7f6e44069e6ebdf033c3a0faa99b5c3b5ef58e5ef5648c115004c5",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-3-review.md"
+    },
+    {
+      "path": "reviews/task-3-schema-context.md",
+      "bytes": 3263,
+      "sha256": "1d97c37842cd7102266d9ffca2bbc1e5ccedfd518c7228511228040280f8e159",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-3-schema-context.md"
+    },
+    {
+      "path": "reviews/task-4-brief.md",
+      "bytes": 5287,
+      "sha256": "4ef19b474a9281163b6638de6c5ebd739b7bc0f0a74338361abeaede16c9408a",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-4-brief.md"
+    },
+    {
+      "path": "reviews/task-4-context.md",
+      "bytes": 9931,
+      "sha256": "9554fea695a93361cefeedcae296379b65f9dcfa88d8381f3194431f0de8f7fa",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/MyWHMS/.superpowers/sdd/2026-12-13-whms-pg-foundation/task-4-context.md"
+    },
+    {
+      "path": "source/local-review-36154e4.bundle",
+      "bytes": 126325,
+      "sha256": "f08eadf672cb1eff6ff165d9f400bd1e1e83e9c56940221fc4f4292d51e90558",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/local-review-36154e4.bundle"
+    },
+    {
+      "path": "source/publication-map.json",
+      "bytes": 5515,
+      "sha256": "12ea492f380a0189b52561e548dcf4fe93c9963614e9f592815207d95cb01a3d",
+      "originalPath": "/workspace/scratch/10409cdfdd6e/runtime/pg-ci-foundation/publication-map.json"
+    },
+    {
+      "path": "validation/hosted-integrity.json",
+      "bytes": 4540,
+      "sha256": "e134c1ce93bb8f9c135ecf2d87904722ea1c28ef232530ee53c3737c36e698f3",
+      "originalPath": null
+    },
+    {
+      "path": "validation/local-integrity.json",
+      "bytes": 7171,
+      "sha256": "da20e3d2364a65bba187af3e36511e59de722b78d3f8fb5518347866b887a18d",
+      "originalPath": null
+    }
+  ]
+}

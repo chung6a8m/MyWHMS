@@ -116,6 +116,8 @@
 - Produces: precise implemented/verified scope, tested SHAs, observed checks, failed attempts, open items and next increment entry.
 
 - [ ] Review all implementation tasks for spec compliance and correctness; fix material findings with affected reruns.
-- [ ] Push the authorized `v2` commits and inspect PostgreSQL and existing workflow outcomes at their actual SHAs.
-- [ ] Record foundation evidence without promoting it to business parity, target-host verification or Owner acceptance.
+- [x] Push the authorized `v2` commits and inspect PostgreSQL and existing workflow outcomes at their actual SHAs.
+- [x] Record foundation evidence without promoting it to business parity, target-host verification or Owner acceptance.
 - [ ] Perform a whole-change review and retain the prepared branch for continued PG-02 implementation.
+
+Task 4 evidence is at [WHMS-PG-01-IMPLEMENTATION.md](../../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) with a machine-readable composite and portable raw archive. Task 1–3 reviews are Approved after fixes; the final local run is 96/96 at fixture `e40588a` against immutable application `6295ce3`. All five hosted jobs at `93b46ae` succeed, with PostgreSQL 96/96 and both SQL Server 79-assertion runtime paths; the terminal reconciliation passes 53 checks. Independent Task 4 documentation and whole-branch review remain pending, so the review checkboxes stay open. Original and published commit identities remain separate; no Owner implementation acceptance or later milestone completion is inferred.
