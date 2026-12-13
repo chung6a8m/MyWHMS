@@ -87,7 +87,7 @@ internal static class FoundationContract
         ["PG01-02"] = ["postgres-selection", "sqlserver-selection", "selection-rejection"],
         ["PG01-03"] = ["schema-search-path", "schema-location", "user-metadata"],
         ["PG01-04"] = ["migrate-fresh", "versions", .. Tables.SelectMany(t => new[] { "columns/" + t.Name, "keys/" + t.Name }),
-            "generated-identities", "seed", "identity-allocation", "unique-constraints", "foreign-keys"],
+            "generated-identities", "seed", "identity-allocation", "unique-constraints", "foreign-keys", "expression-index-rejected"],
         ["PG01-05"] = ["repeat-migrate", "repeat-preservation", "startup-preservation", "restart-preservation", "restart-login-read"],
         ["PG01-06"] = ["login-page-dependencies", "anonymous-denied", "bad-login", "admin-login", "session-csrf", "authenticated-read",
             "csrf-missing", "csrf-invalid", "account-mismatch", "passive-session", "logout", "ordinary-login-read"],
@@ -96,6 +96,12 @@ internal static class FoundationContract
             "dynamic-transports", "admin-shell", "user-permission-mutation", "role-permission-set",
             .. new[] { "user", "role" }.SelectMany(kind => new[] { "addition", "replacement", "empty-no-op", "case-no-op", "rollback", "rejections" }.Select(scenario => "permission-concurrency/" + kind + "/" + scenario))],
         ["PG01-08"] = ["probe-schema", "numeric", "date-time", "bigint-uuid-boolean", "timezone", "numeric-overflow", "inherited-timestamp"],
-        ["PG01-09"] = ["cleanup-guard", "command-failure", "deliberate-failure", "receipt-completeness", "cleanup-main", "processes-stopped"]
+        ["PG01-09"] = ["cleanup-guard", "command-failure", "deliberate-failure", "receipt-completeness", "cleanup-main", "processes-stopped", "primary-process-cleanup", "stalled-drain-bound"]
+    };
+    public static readonly Dictionary<string, string[]> ReviewFixesRequired = new()
+    {
+        ["PG01-03"] = ["schema-search-path", "schema-location"],
+        ["PG01-04"] = [.. Tables.SelectMany(t => new[] { "columns/" + t.Name, "keys/" + t.Name }), "generated-identities", "expression-index-rejected"],
+        ["PG01-09"] = ["primary-process-cleanup", "stalled-drain-bound", "cleanup-main", "processes-stopped"]
     };
 }

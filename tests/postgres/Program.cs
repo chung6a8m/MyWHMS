@@ -6,11 +6,13 @@ internal static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length < 4 || args.Skip(3).Any(x => x is not ("--disposable" or "--failure-probe")))
+        if (args is ["--process-probe"]) return FixtureRegressionCases.ProcessProbe();
+        if (args.Length < 4 || args.Skip(3).Any(x => x is not ("--disposable" or "--failure-probe" or "--process-cleanup-failure" or "--review-fixes")))
         { Console.Error.WriteLine("Expected report directory, artifact source SHA, fixture SHA and --disposable."); return 2; }
         var report = Path.GetFullPath(args[0]);
         Directory.CreateDirectory(report);
-        var receipt = new Receipt(Path.Combine(report, "fixture.json"), args[1], args[2]);
+        var reviewFixesOnly = args.Contains("--review-fixes");
+        var receipt = new Receipt(Path.Combine(report, "fixture.json"), args[1], args[2], reviewFixesOnly);
         receipt.Save();
         PostgresDatabase? database = null;
         var deliberate = args.Contains("--failure-probe");
@@ -29,88 +31,97 @@ internal static class Program
             {
                 await database.Create(token);
                 Console.WriteLine("Deliberate fixture failure after successful owned database creation.");
+                if (args.Contains("--process-cleanup-failure"))
+                    await FixtureRegressionCases.FailWithProcessCleanup(database, receipt, report, token);
                 await using var connection = await database.Open(token);
                 await PostgresDatabase.Execute(connection, "SELECT pg01_deliberate_missing_column", token);
                 throw new InvalidOperationException("The deliberate SQL failure did not occur.");
             }
-            Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
-            Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
-            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
-            Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
-            using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
-            await ProviderCases.BeforeDatabase(host.Services, receipt, token);
-            await database.Create(token);
-            await database.CleanupGuard(token);
-            await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-fresh", database.ConnectionString))
+            if (reviewFixesOnly)
+                await FixtureRegressionCases.Focused(database, receipt, report, token);
+            else
             {
-                var exit = await migrate.Wait(token); var selected = migrate.SelectedVersions();
-                receipt.Check("PG01-04", "migrate-fresh", exit == 0 && selected.SequenceEqual(FoundationContract.Versions),
-                    new { exit = 0, selected = FoundationContract.Versions }, new { exit, selected });
+                Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
+                Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
+                Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
+                Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
+                using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
+                await ProviderCases.BeforeDatabase(host.Services, receipt, token);
+                await database.Create(token);
+                await database.CleanupGuard(token);
+                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-fresh", database.ConnectionString))
+                {
+                    var exit = await migrate.Wait(token); var selected = migrate.SelectedVersions();
+                    receipt.Check("PG01-04", "migrate-fresh", exit == 0 && selected.SequenceEqual(FoundationContract.Versions),
+                        new { exit = 0, selected = FoundationContract.Versions }, new { exit, selected });
+                }
+                var versions = await database.Versions(token);
+                receipt.Check("PG01-04", "versions", versions.Select(x => long.Parse(x.Split('|')[0])).SequenceEqual(FoundationContract.Versions) &&
+                    versions.All(x => !x.Contains("|NULL", StringComparison.Ordinal)), FoundationContract.Versions, versions);
+                await database.ObserveSchema(token);
+                await FixtureRegressionCases.ExpressionIndexRejected(database, receipt, token);
+                await ProviderCases.RealConnection(host.Services, receipt, token);
+                await database.Seed(token);
+                ProviderCases.NativePermissions(host.Services, database, receipt);
+                await PermissionConcurrencyCases.Run(host.Services, database, receipt, token);
+                var snapshot = await database.Snapshot(token);
+                receipt.Facts["preservationBaseline"] = JsonSerializer.Deserialize<JsonElement>(snapshot);
+                await using (var repeat = ApplicationProcess.Migration(receipt, report, "migrate-repeat", database.ConnectionString))
+                    receipt.Check("PG01-05", "repeat-migrate", await repeat.Wait(token) == 0 && repeat.SelectedVersions().SequenceEqual(FoundationContract.Versions), FoundationContract.Versions, repeat.SelectedVersions());
+                receipt.Check("PG01-05", "repeat-preservation", snapshot == await database.Snapshot(token), snapshot, await database.Snapshot(token));
+                await using (var mismatch = ApplicationProcess.Migration(receipt, report, "migrate-rejected", database.ConnectionString, "SqlServer2012"))
+                {
+                    var exit = await mismatch.Wait(token);
+                    var stderr = File.ReadAllText(mismatch.Fact.Stderr);
+                    var stdout = File.ReadAllText(mismatch.Fact.Stdout);
+                    receipt.Check("PG01-09", "command-failure", exit == 1 &&
+                        stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) &&
+                        mismatch.SelectedVersions().Length == 0 && snapshot == await database.Snapshot(token),
+                        "Nonzero real migrate, original provider error, zero selected migrations and preserved database", new { exit, original = stderr, stdout });
+                }
+                await using (var server = ApplicationProcess.Serve(receipt, report, "application-first", database.ConnectionString))
+                {
+                    await server.Ready(token);
+                    receipt.Check("PG01-05", "startup-preservation", snapshot == await database.Snapshot(token), snapshot, await database.Snapshot(token));
+                    await HttpCases.Run(server.Address!, database, receipt, report, token);
+                }
+                // HTTP mutation cases restore their permission sets; capture their committed current state before the second startup.
+                var afterHttp = await database.Snapshot(token);
+                receipt.Facts["restartBaseline"] = JsonSerializer.Deserialize<JsonElement>(afterHttp);
+                await using (var restart = ApplicationProcess.Serve(receipt, report, "application-restart", database.ConnectionString))
+                {
+                    await restart.Ready(token);
+                    var restartSnapshot = await database.Snapshot(token);
+                    var restartVersions = await database.Versions(token);
+                    receipt.Check("PG01-05", "restart-preservation", afterHttp == restartSnapshot && versions.SequenceEqual(restartVersions),
+                        new { snapshot = afterHttp, versions }, new { snapshot = restartSnapshot, versions = restartVersions });
+                    await HttpCases.Restart(restart.Address!, database, receipt, token);
+                }
+                await database.TypedValues(token);
+                var childReport = Path.Combine(report, "deliberate-failure");
+                Directory.CreateDirectory(childReport);
+                await using (var child = ApplicationProcess.FailureChild(receipt, report, childReport))
+                {
+                    var exit = await child.Wait(token);
+                    var childReceipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(childReport, "fixture.json"))).RootElement;
+                    var childDatabase = childReceipt.GetProperty("databases").EnumerateArray().Single();
+                    var name = childDatabase.GetProperty("name").GetString()!;
+                    receipt.Check("PG01-09", "deliberate-failure", exit != 0 && childReceipt.GetProperty("status").GetString() == "FAIL" &&
+                        childReceipt.GetProperty("primaryFailure").GetProperty("sqlState").GetString() == "42703" &&
+                        childDatabase.GetProperty("created").GetBoolean() && childDatabase.GetProperty("cleanupAttempted").GetBoolean() && childDatabase.GetProperty("removed").GetBoolean() &&
+                        !await database.Exists(name, token) && File.ReadAllText(child.Fact.Stderr).Contains("42703", StringComparison.Ordinal),
+                        "Nonzero fixture, retained 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
+                }
+                var small = new Dictionary<string, string[]> { ["CASE"] = ["one", "two"] };
+                var complete = new[] { new Receipt.Assertion("CASE", "one", true), new Receipt.Assertion("CASE", "two", true) };
+                receipt.Check("PG01-09", "receipt-completeness", Receipt.Validate(complete, small).Count == 0 &&
+                    Receipt.Validate(complete[..1], small).Any(x => x.StartsWith("missing:")) &&
+                    Receipt.Validate([.. complete, complete[0]], small).Any(x => x.StartsWith("duplicate:")) &&
+                    Receipt.Validate([.. complete, new("EXTRA", "case", true)], small).Any(x => x.StartsWith("unexpected:")) &&
+                    Receipt.Validate([complete[0], new("CASE", "two", false)], small).Any(x => x.StartsWith("failed:")),
+                    "Missing, duplicate, unexpected and failed required entries all reject; exact complete vector admits");
             }
-            var versions = await database.Versions(token);
-            receipt.Check("PG01-04", "versions", versions.Select(x => long.Parse(x.Split('|')[0])).SequenceEqual(FoundationContract.Versions) &&
-                versions.All(x => !x.Contains("|NULL", StringComparison.Ordinal)), FoundationContract.Versions, versions);
-            await database.ObserveSchema(token);
-            await ProviderCases.RealConnection(host.Services, receipt, token);
-            await database.Seed(token);
-            ProviderCases.NativePermissions(host.Services, database, receipt);
-            await PermissionConcurrencyCases.Run(host.Services, database, receipt, token);
-            var snapshot = await database.Snapshot(token);
-            receipt.Facts["preservationBaseline"] = JsonSerializer.Deserialize<JsonElement>(snapshot);
-            await using (var repeat = ApplicationProcess.Migration(receipt, report, "migrate-repeat", database.ConnectionString))
-                receipt.Check("PG01-05", "repeat-migrate", await repeat.Wait(token) == 0 && repeat.SelectedVersions().SequenceEqual(FoundationContract.Versions), FoundationContract.Versions, repeat.SelectedVersions());
-            receipt.Check("PG01-05", "repeat-preservation", snapshot == await database.Snapshot(token), snapshot, await database.Snapshot(token));
-            await using (var mismatch = ApplicationProcess.Migration(receipt, report, "migrate-rejected", database.ConnectionString, "SqlServer2012"))
-            {
-                var exit = await mismatch.Wait(token);
-                var stderr = File.ReadAllText(mismatch.Fact.Stderr);
-                var stdout = File.ReadAllText(mismatch.Fact.Stdout);
-                receipt.Check("PG01-09", "command-failure", exit == 1 &&
-                    stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) &&
-                    mismatch.SelectedVersions().Length == 0 && snapshot == await database.Snapshot(token),
-                    "Nonzero real migrate, original provider error, zero selected migrations and preserved database", new { exit, original = stderr, stdout });
-            }
-            await using (var server = ApplicationProcess.Serve(receipt, report, "application-first", database.ConnectionString))
-            {
-                await server.Ready(token);
-                receipt.Check("PG01-05", "startup-preservation", snapshot == await database.Snapshot(token), snapshot, await database.Snapshot(token));
-                await HttpCases.Run(server.Address!, database, receipt, report, token);
-            }
-            // HTTP mutation cases restore their permission sets; capture their committed current state before the second startup.
-            var afterHttp = await database.Snapshot(token);
-            receipt.Facts["restartBaseline"] = JsonSerializer.Deserialize<JsonElement>(afterHttp);
-            await using (var restart = ApplicationProcess.Serve(receipt, report, "application-restart", database.ConnectionString))
-            {
-                await restart.Ready(token);
-                var restartSnapshot = await database.Snapshot(token);
-                var restartVersions = await database.Versions(token);
-                receipt.Check("PG01-05", "restart-preservation", afterHttp == restartSnapshot && versions.SequenceEqual(restartVersions),
-                    new { snapshot = afterHttp, versions }, new { snapshot = restartSnapshot, versions = restartVersions });
-                await HttpCases.Restart(restart.Address!, database, receipt, token);
-            }
-            await database.TypedValues(token);
-            var childReport = Path.Combine(report, "deliberate-failure");
-            Directory.CreateDirectory(childReport);
-            await using (var child = ApplicationProcess.FailureChild(receipt, report, childReport))
-            {
-                var exit = await child.Wait(token);
-                var childReceipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(childReport, "fixture.json"))).RootElement;
-                var childDatabase = childReceipt.GetProperty("databases").EnumerateArray().Single();
-                var name = childDatabase.GetProperty("name").GetString()!;
-                receipt.Check("PG01-09", "deliberate-failure", exit != 0 && childReceipt.GetProperty("status").GetString() == "FAIL" &&
-                    childReceipt.GetProperty("primaryFailure").GetProperty("sqlState").GetString() == "42703" &&
-                    childDatabase.GetProperty("created").GetBoolean() && childDatabase.GetProperty("cleanupAttempted").GetBoolean() && childDatabase.GetProperty("removed").GetBoolean() &&
-                    !await database.Exists(name, token) && File.ReadAllText(child.Fact.Stderr).Contains("42703", StringComparison.Ordinal),
-                    "Nonzero fixture, retained 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
-            }
-            var small = new Dictionary<string, string[]> { ["CASE"] = ["one", "two"] };
-            var complete = new[] { new Receipt.Assertion("CASE", "one", true), new Receipt.Assertion("CASE", "two", true) };
-            receipt.Check("PG01-09", "receipt-completeness", Receipt.Validate(complete, small).Count == 0 &&
-                Receipt.Validate(complete[..1], small).Any(x => x.StartsWith("missing:")) &&
-                Receipt.Validate([.. complete, complete[0]], small).Any(x => x.StartsWith("duplicate:")) &&
-                Receipt.Validate([.. complete, new("EXTRA", "case", true)], small).Any(x => x.StartsWith("unexpected:")) &&
-                Receipt.Validate([complete[0], new("CASE", "two", false)], small).Any(x => x.StartsWith("failed:")),
-                "Missing, duplicate, unexpected and failed required entries all reject; exact complete vector admits");
+            await FixtureRegressionCases.ProcessCleanup(database, receipt, report, token);
         }
         catch (Exception ex)
         {
@@ -126,7 +137,7 @@ internal static class Program
                 {
                     receipt.Check("PG01-09", "cleanup-main", receipt.Databases.Count == 1 && receipt.Databases.All(x => x.Created && x.CleanupAttempted && x.Removed),
                         "Exactly the successfully created owned main database removed", receipt.Databases);
-                    receipt.Check("PG01-09", "processes-stopped", receipt.Processes.All(x => x.ExitCode.HasValue),
+                    receipt.Check("PG01-09", "processes-stopped", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
                         "Every created process has a retained exit code and drained logs", receipt.Processes);
                 }
                 catch (Exception ex) { receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); }
@@ -134,9 +145,16 @@ internal static class Program
             }
             receipt.Status = receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0 && receipt.CompletenessErrors.Count == 0 && !deliberate ? "PASS" : "FAIL";
             receipt.CompletedUtc = DateTimeOffset.UtcNow.ToString("O");
+            foreach (var process in receipt.Processes)
+            {
+                if (!process.StdoutDrained) receipt.UndrainedLogs.Add(Path.GetRelativePath(report, process.Stdout));
+                if (!process.StderrDrained) receipt.UndrainedLogs.Add(Path.GetRelativePath(report, process.Stderr));
+            }
+            var undrained = receipt.UndrainedLogs.ToHashSet(StringComparer.Ordinal);
             // The adapter owns our still-open stdout/stderr streams and hashes them after this process exits.
             foreach (var log in Directory.EnumerateFiles(report, "*.log", SearchOption.AllDirectories)
-                .Where(log => Path.GetFileName(log) is not ("fixture.stdout.log" or "fixture.stderr.log")))
+                .Where(log => Path.GetFileName(log) is not ("fixture.stdout.log" or "fixture.stderr.log") &&
+                    !undrained.Contains(Path.GetRelativePath(report, log))))
                 receipt.LogHashes[Path.GetRelativePath(report, log)] = Receipt.Hash(log);
             receipt.Save();
         }

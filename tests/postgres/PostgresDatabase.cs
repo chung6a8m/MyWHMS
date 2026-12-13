@@ -184,24 +184,7 @@ internal sealed class PostgresDatabase
                         foreignKeys.Add(new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(5)));
                     else throw new InvalidOperationException("Unexpected check/reference behavior in " + table.Name + ": " + reader.GetString(1));
             }
-            List<FoundationContract.Index> indexes = [];
-            await using (var command = new NpgsqlCommand("""
-                SELECT i.relname,x.indisunique,string_agg(a.attname||CASE WHEN (x.indoption[k.o-1] & 1)=1 THEN ' DESC' ELSE ' ASC' END,',' ORDER BY k.o),
-                  x.indisvalid,x.indisready,x.indpred IS NULL,x.indexprs IS NULL
-                FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_class i ON i.oid=x.indexrelid
-                CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.n
-                WHERE n.nspname='dbo' AND t.relname=@table AND NOT x.indisprimary
-                GROUP BY i.relname,x.indisunique,x.indisvalid,x.indisready,(x.indpred IS NULL),(x.indexprs IS NULL) ORDER BY i.relname
-                """, connection))
-            {
-                command.Parameters.AddWithValue("table", table.Name);
-                await using var reader = await command.ExecuteReaderAsync(token);
-                while (await reader.ReadAsync(token))
-                {
-                    if (!Enumerable.Range(3, 4).All(reader.GetBoolean)) throw new InvalidOperationException("Unexpected invalid, partial or expression index.");
-                    indexes.Add(new(reader.GetString(0), reader.GetBoolean(1), reader.GetString(2)));
-                }
-            }
+            var indexes = await ObserveIndexes(connection, table.Name, token);
             receipt.Check("PG01-04", "keys/" + table.Name,
                 primaryKeys.SequenceEqual(table.PrimaryKey == null ? [] : new[] { table.PrimaryKey }) &&
                 indexes.SequenceEqual(table.Indexes.OrderBy(x => x.Name, StringComparer.Ordinal)) &&
@@ -220,6 +203,28 @@ internal sealed class PostgresDatabase
             while (await reader.ReadAsync(token)) identities.Add(reader.GetString(0));
         var expected = FoundationContract.Tables.Where(x => x.PrimaryKey != null).Select(x => x.Name + "." + x.PrimaryKey + ":a:dbo:i").Order(StringComparer.Ordinal).ToArray();
         receipt.Check("PG01-04", "generated-identities", identities.SequenceEqual(expected), expected, identities);
+    }
+
+    internal static async Task<List<FoundationContract.Index>> ObserveIndexes(NpgsqlConnection connection, string table, CancellationToken token)
+    {
+        List<FoundationContract.Index> indexes = [];
+        await using var command = new NpgsqlCommand("""
+            SELECT i.relname,x.indisunique,
+              COALESCE((SELECT string_agg(COALESCE(a.attname,'<expression>')||CASE WHEN (x.indoption[k.o-1] & 1)=1 THEN ' DESC' ELSE ' ASC' END,',' ORDER BY k.o)
+                FROM unnest(x.indkey) WITH ORDINALITY k(n,o) LEFT JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.n),''),
+              x.indisvalid,x.indisready,x.indpred IS NULL,x.indexprs IS NULL
+            FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_class i ON i.oid=x.indexrelid
+            WHERE n.nspname='dbo' AND t.relname=@table AND NOT x.indisprimary ORDER BY i.relname
+            """, connection);
+        command.Parameters.AddWithValue("table", table);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+        {
+            if (!Enumerable.Range(3, 4).All(reader.GetBoolean))
+                throw new InvalidOperationException($"Unexpected invalid, partial or expression index: dbo.{table}.{reader.GetString(0)}.");
+            indexes.Add(new(reader.GetString(0), reader.GetBoolean(1), reader.GetString(2)));
+        }
+        return indexes;
     }
 
     public async Task<string[]> Versions(CancellationToken token)

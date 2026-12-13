@@ -4,17 +4,17 @@ using Npgsql;
 
 namespace PostgresFixture;
 
-internal sealed class Receipt(string path, string sourceSha, string fixtureSha)
+internal sealed class Receipt(string path, string sourceSha, string fixtureSha, bool reviewFixesOnly = false)
 {
     public string SchemaVersion => "whms-pg01-local-v1";
     public string Status { get; set; } = "RUNNING";
-    public string Scope => "PG01-01..09 local foundation; hosted PG01-10..12 pending";
+    public string Scope => reviewFixesOnly ? "I1/I2 focused fixture regressions only; not full foundation qualification" : "PG01-01..09 local foundation; hosted PG01-10..12 pending";
     public string ArtifactSourceSha { get; } = sourceSha;
     public string FixtureSourceSha { get; } = fixtureSha;
     public string BuildProfile => "Default";
     public string StartedUtc { get; } = DateTimeOffset.UtcNow.ToString("O");
     public string? CompletedUtc { get; set; }
-    public Dictionary<string, string[]> Required { get; } = FoundationContract.Required;
+    public Dictionary<string, string[]> Required { get; } = reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required;
     public Dictionary<string, string> Hosted { get; } = new() { ["PG01-10"] = "PENDING", ["PG01-11"] = "PENDING", ["PG01-12"] = "PENDING_COMPOSITE" };
     public List<Assertion> Assertions { get; } = [];
     public List<ProcessFact> Processes { get; } = [];
@@ -24,6 +24,7 @@ internal sealed class Receipt(string path, string sourceSha, string fixtureSha)
     public List<Failure> CleanupFailures { get; } = [];
     public List<string> CompletenessErrors { get; set; } = [];
     public Dictionary<string, string> LogHashes { get; } = [];
+    public List<string> UndrainedLogs { get; } = [];
     public Dictionary<string, string> CaseStatus => Required.ToDictionary(x => x.Key, x =>
         x.Value.All(id => Assertions.Count(a => a.Case == x.Key && a.Id == id && a.Passed) == 1) ? "PASS" :
             Assertions.Any(a => a.Case == x.Key && !a.Passed) ? "FAIL" : "INCOMPLETE");
@@ -75,6 +76,13 @@ internal sealed class ProcessFact(string label, string stdout, string stderr)
     public int? Id { get; set; }
     public int? ExitCode { get; set; }
     public bool StoppedByFixture { get; set; }
+    public bool StdoutDrained { get; set; }
+    public bool StderrDrained { get; set; }
+    public bool StreamsDrained => StdoutDrained && StderrDrained;
+    public bool CleanupAttempted { get; set; }
+    public double CleanupTimeoutMilliseconds { get; set; }
+    public double? CleanupElapsedMilliseconds { get; set; }
+    public List<Receipt.Failure> CleanupFailures { get; } = [];
 }
 internal sealed class DatabaseOwnership(string name)
 {

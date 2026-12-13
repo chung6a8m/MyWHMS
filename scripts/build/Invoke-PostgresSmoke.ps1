@@ -24,7 +24,7 @@ $receipt = [ordered]@{
     artifactSourceSha = $ExpectedPublishHead; expectedAssemblySha256 = $ExpectedPublishAssemblySha256
     fixtureSourceSha = $null; buildProfile = 'Default'; publishProvenance = $null
     fixtureInputs = @(); fixtureAssemblySha256 = $null; fixtureExit = $null; fixture = $null
-    toolchain = $null; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}
+    toolchain = $null; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}; partialLogHashes = @{}
     hosted = @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' }
     ci = @{ githubSha = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT;
         repository = $env:GITHUB_REPOSITORY; workflow = $env:GITHUB_WORKFLOW; job = $env:GITHUB_JOB }
@@ -109,7 +109,10 @@ try {
     }
     try {
         foreach ($log in Get-ChildItem -LiteralPath $report -File -Recurse -Filter '*.log') {
-            $receipt.logHashes[[IO.Path]::GetRelativePath($report, $log.FullName)] = (Get-FileHash -LiteralPath $log.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $relative = [IO.Path]::GetRelativePath($report, $log.FullName)
+            $hash = (Get-FileHash -LiteralPath $log.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($receipt.fixture -and $receipt.fixture.undrainedLogs -contains $relative) { $receipt.partialLogHashes[$relative] = $hash }
+            else { $receipt.logHashes[$relative] = $hash }
         }
     } catch {
         $receipt.status = 'FAIL'

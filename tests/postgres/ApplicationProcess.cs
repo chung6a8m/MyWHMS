@@ -10,15 +10,21 @@ internal sealed class ApplicationProcess : IAsyncDisposable
     private readonly Process process;
     private readonly Task output;
     private readonly Task error;
+    private readonly Task drains;
     private readonly Receipt receipt;
+    private readonly CancellationTokenSource drainCancellation = new();
+    private readonly TimeSpan cleanupTimeout;
+    private bool disposed;
     public ProcessFact Fact { get; }
     public Uri? Address { get; }
     public bool HasExited => process.HasExited;
 
     private ApplicationProcess(Receipt receipt, string report, string label, string[] arguments,
-        string? connection, string? dialect = null, bool child = false, Uri? address = null)
+        string? connection, string? dialect = null, bool child = false, Uri? address = null,
+        Func<StreamReader, string, CancellationToken, Task>? drain = null, TimeSpan? cleanupTimeout = null)
     {
         this.receipt = receipt;
+        this.cleanupTimeout = cleanupTimeout ?? TimeSpan.FromSeconds(10);
         Address = address;
         var start = new ProcessStartInfo(Environment.ProcessPath!)
         {
@@ -45,18 +51,24 @@ internal sealed class ApplicationProcess : IAsyncDisposable
             start.Environment["Logging__LogLevel__Default"] = "Warning";
         }
         Fact = new(label, Path.Combine(report, label + ".stdout.log"), Path.Combine(report, label + ".stderr.log"));
+        Fact.CleanupTimeoutMilliseconds = this.cleanupTimeout.TotalMilliseconds;
         receipt.Processes.Add(Fact);
         receipt.Save();
         process = Process.Start(start) ?? throw new InvalidOperationException("Unable to start " + label);
         Fact.Id = process.Id;
-        output = Drain(process.StandardOutput, Fact.Stdout);
-        error = Drain(process.StandardError, Fact.Stderr);
+        drain ??= Drain;
+        output = drain(process.StandardOutput, Fact.Stdout, drainCancellation.Token);
+        error = drain(process.StandardError, Fact.Stderr, drainCancellation.Token);
+        drains = Task.WhenAll(output, error);
+        // A deadline may stop awaiting an uncooperative drain; observe any later fault without mutating a saved receipt.
+        _ = drains.ContinueWith(task => { _ = task.Exception; }, CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         receipt.Save();
     }
-    private static async Task Drain(StreamReader input, string path)
+    internal static async Task Drain(StreamReader input, string path, CancellationToken token)
     {
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-        await input.BaseStream.CopyToAsync(file);
+        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1, useAsync: true);
+        await input.BaseStream.CopyToAsync(file, token);
     }
     public static ApplicationProcess Migration(Receipt receipt, string report, string label, string connection, string? dialect = null) =>
         new(receipt, report, label, ["MyWHMS.Web.dll", "migrate"], connection, dialect);
@@ -67,14 +79,22 @@ internal sealed class ApplicationProcess : IAsyncDisposable
         var address = new Uri("http://127.0.0.1:" + port);
         return new(receipt, report, label, ["MyWHMS.Web.dll", "--urls", address.AbsoluteUri], connection, address: address);
     }
-    public static ApplicationProcess FailureChild(Receipt receipt, string report, string childReport) =>
-        new(receipt, report, "failure-child", ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",
-            "PostgresFixture.dll", childReport, receipt.ArtifactSourceSha, receipt.FixtureSourceSha, "--disposable", "--failure-probe"], null, child: true);
+    public static ApplicationProcess FailureChild(Receipt receipt, string report, string childReport, bool cleanupFailure = false) =>
+        new(receipt, report, cleanupFailure ? "cleanup-failure-child" : "failure-child",
+            ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",
+            "PostgresFixture.dll", childReport, receipt.ArtifactSourceSha, receipt.FixtureSourceSha, "--disposable", "--failure-probe",
+            .. (cleanupFailure ? new[] { "--process-cleanup-failure" } : [])], null, child: true);
+    internal static ApplicationProcess Probe(Receipt receipt, string report, string label,
+        Func<StreamReader, string, CancellationToken, Task> drain, TimeSpan cleanupTimeout) =>
+        new(receipt, report, label, ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",
+            "PostgresFixture.dll", "--process-probe"], null, drain: drain, cleanupTimeout: cleanupTimeout);
     public async Task<int> Wait(CancellationToken token)
     {
         await process.WaitForExitAsync(token);
-        await Task.WhenAll(output, error);
         Fact.ExitCode = process.ExitCode;
+        await drains.WaitAsync(token);
+        Fact.StdoutDrained = output.IsCompletedSuccessfully;
+        Fact.StderrDrained = error.IsCompletedSuccessfully;
         receipt.Save();
         return process.ExitCode;
     }
@@ -100,13 +120,43 @@ internal sealed class ApplicationProcess : IAsyncDisposable
         .Select(x => long.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
     public async ValueTask DisposeAsync()
     {
-        if (!process.HasExited)
+        if (disposed) return;
+        disposed = true;
+        var elapsed = Stopwatch.StartNew();
+        using var deadline = new CancellationTokenSource(cleanupTimeout);
+        Fact.CleanupAttempted = true;
+        try
         {
-            Fact.StoppedByFixture = true;
-            process.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+            {
+                Fact.StoppedByFixture = true;
+                process.Kill(entireProcessTree: true);
+            }
         }
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await Wait(deadline.Token);
-        process.Dispose();
+        catch (Exception ex) { CleanupFailure("termination", ex); }
+        try { await Wait(deadline.Token); }
+        catch (OperationCanceledException ex) when (deadline.IsCancellationRequested)
+        { CleanupFailure("wait/drain deadline", new TimeoutException($"Process cleanup exceeded {cleanupTimeout.TotalMilliseconds} ms.", ex)); }
+        catch (Exception ex) { CleanupFailure("wait/drain", ex); }
+        finally
+        {
+            try { drainCancellation.Cancel(); }
+            catch (Exception ex) { CleanupFailure("drain cancellation", ex); }
+            try { if (process.HasExited) Fact.ExitCode = process.ExitCode; }
+            catch (Exception ex) { CleanupFailure("exit observation", ex); }
+            Fact.StdoutDrained = output.IsCompletedSuccessfully;
+            Fact.StderrDrained = error.IsCompletedSuccessfully;
+            try { process.Dispose(); }
+            catch (Exception ex) { CleanupFailure("handle disposal", ex); }
+            drainCancellation.Dispose();
+            Fact.CleanupElapsedMilliseconds = elapsed.Elapsed.TotalMilliseconds;
+        }
+        // Cleanup is diagnostic-only here: never replace a scope body's original exception during await-using unwind.
+    }
+    private void CleanupFailure(string stage, Exception ex)
+    {
+        var failure = Receipt.Failure.From(new InvalidOperationException($"Process '{Fact.Label}' {stage} failed.", ex));
+        Fact.CleanupFailures.Add(failure);
+        receipt.CleanupFailures.Add(failure);
     }
 }

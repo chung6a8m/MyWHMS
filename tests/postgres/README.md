@@ -83,3 +83,24 @@ no-ops, commit/rollback release, another owner's independent progress, and
 unsupported/completed-transaction rejection. This is the cooperating PostgreSQL
 permission-update API protocol at ReadCommitted; it does not claim direct-SQL
 casefold uniqueness or broaden the current SQL Server sequential regression.
+
+`FixtureRegressionCases` covers the schema/process review findings. The index
+observation starts from every non-primary index, including expression-only
+indexes with no ordinary attribute keys. A real extra expression index is
+rejected by name while the clean independent index contract is accepted before
+and after removal.
+
+Process cleanup bounds both exit and stream completion, preserves obtainable
+exits, cancels real copying and closes process handles. It records cleanup
+errors separately instead of throwing over an unwinding primary error. A child
+creates its owned database and raises actual SQLSTATE 42703 while a partial
+stdout drain fails and a controlled five-second completion stalls. A 500 ms
+cleanup deadline plus 1,500 ms scheduling tolerance proves bounded progress to
+database cleanup. Undrained streams are explicit and excluded from completed
+log hashes; the adapter records their retained partial-file hashes separately
+after the fixture process exits. No hidden unbounded follow-up wait is used.
+
+The fixture-only `--review-fixes` mode runs these focused regressions with a real
+fresh migration and the clean schema oracle. Its separate closed case ledger
+and receipt scope cannot stand for a full foundation run. The normal mode
+includes the same three new assertions in its full required vector.
