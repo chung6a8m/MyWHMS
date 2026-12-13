@@ -94,7 +94,12 @@ internal static class FoundationContract
         ["PG01-07"] = ["declared-action-policy", "dynamic-policy", "query-binding", "before-db-gate", "native-permission-policy",
             "admin-envelope", "ordinary-envelope", "forbidden-routes", "warehouse-parameters", "alternate-inputs", "account-precedence",
             "dynamic-transports", "admin-shell", "user-permission-mutation", "role-permission-set",
-            .. new[] { "user", "role" }.SelectMany(kind => new[] { "addition", "replacement", "empty-no-op", "case-no-op", "rollback", "rejections" }.Select(scenario => "permission-concurrency/" + kind + "/" + scenario))],
+            .. new[] { "user", "role" }.SelectMany(kind => new[] { "addition", "replacement", "empty-no-op", "case-no-op", "rollback", "rejections" }.Select(scenario => "permission-concurrency/" + kind + "/" + scenario)),
+            .. new[] { "user", "role" }.SelectMany(kind => new[] { "native", "bound" }.SelectMany(binding => new[] { "commit", "dispose" }.SelectMany(completion =>
+                new[] { "empty/rejected", "empty/successor-commit", "replacement/rejected", "replacement/successor-rollback" }
+                    .Select(check => "permission-lifecycle/" + kind + "/" + binding + "/" + completion + "/" + check)))),
+            .. new[] { "user", "role" }.SelectMany(kind => new[] { "unbound/empty", "unbound/replacement", "endpoint/commit", "endpoint/rollback" }
+                .Select(check => "permission-lifecycle/" + kind + "/" + check))],
         ["PG01-08"] = ["probe-schema", "numeric", "date-time", "bigint-uuid-boolean", "timezone", "numeric-overflow", "inherited-timestamp"],
         ["PG01-09"] = ["cleanup-guard", "command-failure", "deliberate-failure", "receipt-completeness", "cleanup-main", "processes-stopped", "primary-process-cleanup", "stalled-drain-bound"]
     };

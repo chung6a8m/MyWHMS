@@ -63,6 +63,7 @@ internal static class Program
                 await ProviderCases.RealConnection(host.Services, receipt, token);
                 await database.Seed(token);
                 ProviderCases.NativePermissions(host.Services, database, receipt);
+                await PermissionLifecycleCases.Run(host.Services, database, receipt, token);
                 await PermissionConcurrencyCases.Run(host.Services, database, receipt, token);
                 var snapshot = await database.Snapshot(token);
                 receipt.Facts["preservationBaseline"] = JsonSerializer.Deserialize<JsonElement>(snapshot);
