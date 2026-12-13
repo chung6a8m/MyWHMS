@@ -109,7 +109,10 @@ try {
                 [IO.Directory]::Exists($ownedAlias) -and (Get-FileHash -LiteralPath $ownedPayload).Hash -ceq $ownedHash -and
                 [IO.File]::ReadAllText((Join-Path $ownedScratch.path '.qualification-scratch')) -ceq $ownedScratch.token -and
                 (Get-FileHash -LiteralPath $externalEvidence).Hash -ceq $evidenceHash)
-        } finally { [IO.Directory]::Delete($badAlias) }
+        } finally {
+            if ($IsWindows) { [IO.Directory]::Delete($badAlias) }
+            else { [IO.File]::Delete($badAlias) }
+        }
     }
     $ownedStorage = Get-QualificationStorage @{ scratch = $ownedScratch.path } -AllowOwnedJunctions scratch
     Assert-CleanupCheck 'owned alias measures each physical file once before cleanup' (

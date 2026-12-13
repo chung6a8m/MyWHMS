@@ -125,7 +125,10 @@ try {
             Assert-Metrics ($rejectedStorage.status -eq 'INCOMPLETE' -and $rejectedStorage.categories[0].excludedLinkCount -eq 1 -and
                 $rejectedStorage.categories[0].ownedJunctionCount -eq 1 -and $rejectedStorage.observedLogicalBytes -eq 19 -and
                 (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash -ceq $externalHash) "$($shape.name) alias excluded with external sentinel unchanged"
-        } finally { [IO.Directory]::Delete($badAlias) }
+        } finally {
+            if ($IsWindows) { [IO.Directory]::Delete($badAlias) }
+            else { [IO.File]::Delete($badAlias) }
+        }
     }
     [IO.Directory]::Delete($ownedAlias)
     [IO.Directory]::Delete($owned.FullName, $true)
