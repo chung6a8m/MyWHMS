@@ -134,7 +134,10 @@ internal static class Program
             }
             receipt.Status = receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0 && receipt.CompletenessErrors.Count == 0 && !deliberate ? "PASS" : "FAIL";
             receipt.CompletedUtc = DateTimeOffset.UtcNow.ToString("O");
-            foreach (var log in Directory.EnumerateFiles(report, "*.log", SearchOption.AllDirectories)) receipt.LogHashes[Path.GetRelativePath(report, log)] = Receipt.Hash(log);
+            // The adapter owns our still-open stdout/stderr streams and hashes them after this process exits.
+            foreach (var log in Directory.EnumerateFiles(report, "*.log", SearchOption.AllDirectories)
+                .Where(log => Path.GetFileName(log) is not ("fixture.stdout.log" or "fixture.stderr.log")))
+                receipt.LogHashes[Path.GetRelativePath(report, log)] = Receipt.Hash(log);
             receipt.Save();
         }
         return receipt.Status == "PASS" ? 0 : 1;
