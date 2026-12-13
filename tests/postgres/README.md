@@ -123,10 +123,22 @@ database cleanup. Undrained streams are explicit and excluded from completed
 log hashes; the adapter records their retained partial-file hashes separately
 after the fixture process exits. No hidden unbounded follow-up wait is used.
 
-The fixture-only `--review-fixes` mode runs these focused regressions with a real
-fresh migration and the clean schema oracle. Its separate closed case ledger
-and receipt scope cannot stand for a full foundation run. The normal mode
-includes the same three new assertions in its full required vector.
+The fixture-only `--review-fixes` mode runs these focused regressions with real
+fresh and repeated migrations, the clean schema oracle, row/identity/schema/
+VersionInfo preservation and the rejected-dialect command. Every migrate call
+uses the native lone `migrate` argument; its verified artifact working directory
+supplies the content root. The receipt records that binding and completed drains.
+Its closed subset contains 31 existing foundation assertions; the original Full
+vector remains 140. Its success is `FOCUSED_PASS` and cannot qualify Full PG01 or PG02.
+
+Receipts capture the nonsecret execution identity at construction. Fixture
+children inherit only the admitted `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`,
+`GITHUB_SHA`, `GITHUB_REPOSITORY`, `GITHUB_WORKFLOW` and `GITHUB_JOB` values from
+that immutable parent snapshot. Their maintenance connection remains an
+environment-only fixture credential; neither it nor CI identity is admitted to
+application processes by this path. Other ambient variables and CI tokens stay
+excluded. Failure/cleanup checks reconcile the child's environment and run
+identity with its parent. Synthetic child-context tests do not prove a hosted run.
 
 
 ## PG02 contract and diagnostic admission
@@ -134,6 +146,14 @@ includes the same three new assertions in its full required vector.
 [CatalogContract.cs](CatalogContract.cs) and [PG02 acceptance](../../docs/acceptance/WHMS-PG-02.md) freeze the seven migration IDs/types, all new schema and Name-key expectations and the complete required vectors. `FoundationContract` retains its original five-version/140-row contract. PG02 explicitly maps migration/schema/capability/permission/cleanup facts to the current stage while retaining authentication, typed-value and Ruling14 lifecycle intent.
 
 The adapter defaults to PG01/Full. PG02 adds the closed selections `Full`, `Schema`, `Names`, `Catalog`, `Uom`, `Scope`, `Http` and `Browser`; arbitrary case filters are rejected. Non-Full success is `FOCUSED_PASS`, `QualificationEligible=false`, exact checked IDs and the complete outstanding Full vector. External `HostedRequired` obligations remain separate even after Full succeeds. Every PG02 runtime set is explicitly incomplete at Task 1; no passing stub is provided.
+
+PG02-13 independently requires `sqlserver-company-currency-history-freeze` and
+`sqlserver-product-history-freeze`. `HostedHistoryEvidence` assigns both to Task 9
+and binds their actual SQL Server evidence to the native
+`HistoricalInventoryContracts.Run` currency and both product-attribute paths.
+Real blocking/rollback/retry, durable and zero-balance history freezes, direct
+SQL rejection and allowed unchanged-field saves are required. These rows cannot
+be satisfied by PG02 no-history checks or historical migration vectors/bytes.
 
 ```powershell
 # Credentials stay in WHMS_PG_ADMIN_CONNECTION. All paths must be disjoint plain directories.
@@ -156,7 +176,7 @@ For the retained local baseline, baselineRepository is the current repository an
 
 ## Pure contract probe
 
-`Program --contract-probe` runs before artifact/database/host setup. It uses real `Receipt.Validate`, in-memory synthetic receipts, fixed oracle structure, exact trim literals and pure path/artifact identity admission helpers. It launches no SQL server, application host or child application process. Its PASS qualifies only those fixture contract checks.
+`Program --contract-probe` runs before artifact/database/host setup. It uses real `Receipt.Validate`, in-memory synthetic receipts, fixed oracle structure, exact trim literals and pure path/artifact identity admission helpers. External-history omissions, duplicates and failures exercise that same validator. Pure local/hosted child-environment construction tests exercise the actual admission helper without changing the process environment. It launches no SQL server, application host or child application process. Its PASS qualifies only those fixture contract checks.
 
 Compile fixture sources in a separately owned directory against `SmokePublishDirectory=$retainedPublication`, then execute the fixture DLL using the retained application's absolute `--depsfile` and `--runtimeconfig` paths. Keep the output directory separate; do not place the fixture DLL or build output inside the retained publication. Do not invoke the PostgreSQL adapter for this pure probe. Retain compiler/probe diagnostics, exact copied input hashes and unchanged baseline inventory before/after. The Task 1 report owns the actual granted command and result.
 

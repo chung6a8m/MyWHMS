@@ -158,14 +158,9 @@ internal sealed class ApplicationProcess : IAsyncDisposable
             WorkingDirectory = artifact.Directory, CreateNoWindow = true
         };
         start.Environment.Clear();
-        foreach (var name in new[] { "PATH", "HOME", "TEMP", "TMP", "TMPDIR", "SYSTEMROOT", "WINDIR", "USERPROFILE",
-            "LOCALAPPDATA", "APPDATA", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_ARM64" })
-            if (Environment.GetEnvironmentVariable(name) is { } value) start.Environment[name] = value;
-        start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        start.Environment["POWERSHELL_TELEMETRY_OPTOUT"] = "1";
-        start.Environment["DOTNET_NOLOGO"] = "1";
+        foreach (var pair in ChildEnvironment(child ? receipt.ExecutionIdentity : null, Environment.GetEnvironmentVariable))
+            start.Environment[pair.Key] = pair.Value;
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
-        if (child) start.Environment["WHMS_PG_ADMIN_CONNECTION"] = Environment.GetEnvironmentVariable("WHMS_PG_ADMIN_CONNECTION");
         if (connection != null)
         {
             start.Environment["Data__Default__ConnectionString"] = connection;
@@ -181,6 +176,7 @@ internal sealed class ApplicationProcess : IAsyncDisposable
         Fact.Artifact = artifact;
         Fact.WorkingDirectory = artifact.Directory;
         Fact.ContentRoot = connection == null ? null : artifact.Directory;
+        Fact.ExecutionIdentity = child ? receipt.ExecutionIdentity : null;
         Fact.CleanupTimeoutMilliseconds = this.cleanupTimeout.TotalMilliseconds;
         receipt.Processes.Add(Fact);
         receipt.Save();
@@ -195,13 +191,31 @@ internal sealed class ApplicationProcess : IAsyncDisposable
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         receipt.Save();
     }
+    internal static Dictionary<string, string> ChildEnvironment(FixtureExecutionIdentity? fixtureIdentity, Func<string, string?> read)
+    {
+        Dictionary<string, string> environment = new(StringComparer.Ordinal);
+        foreach (var name in new[] { "PATH", "HOME", "TEMP", "TMP", "TMPDIR", "SYSTEMROOT", "WINDIR", "USERPROFILE",
+            "LOCALAPPDATA", "APPDATA", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_ARM64" })
+            if (read(name) is { } value) environment.Add(name, value);
+        environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        environment["POWERSHELL_TELEMETRY_OPTOUT"] = "1";
+        environment["DOTNET_NOLOGO"] = "1";
+        if (fixtureIdentity != null)
+        {
+            foreach (var pair in fixtureIdentity.Variables()) environment.Add(pair.Key, pair.Value);
+            if (read("WHMS_PG_ADMIN_CONNECTION") is { } connection) environment.Add("WHMS_PG_ADMIN_CONNECTION", connection);
+        }
+        return environment;
+    }
     internal static async Task Drain(StreamReader input, string path, CancellationToken token)
     {
         await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1, useAsync: true);
         await input.BaseStream.CopyToAsync(file, token);
     }
+    internal static string[] MigrationArguments(ApplicationArtifact artifact) => [artifact.File("MyWHMS.Web.dll"), "migrate"];
     public static ApplicationProcess Migration(Receipt receipt, string report, string label, ApplicationArtifact artifact, string connection, string? dialect = null) =>
-        new(receipt, report, label, [artifact.File("MyWHMS.Web.dll"), "migrate", "--contentRoot", artifact.Directory], connection, dialect, artifact: artifact);
+        // Native RunMigrationsIf admits only the lone migrate argument. The verified working directory binds its content root.
+        new(receipt, report, label, MigrationArguments(artifact), connection, dialect, artifact: artifact);
     public static ApplicationProcess Serve(Receipt receipt, string report, string label, ApplicationArtifact artifact, string connection)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();

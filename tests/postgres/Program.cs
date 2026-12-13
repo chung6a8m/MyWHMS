@@ -162,10 +162,11 @@ internal static class Program
                         var childDatabase = childReceipt.GetProperty("databases").EnumerateArray().Single();
                         var name = childDatabase.GetProperty("name").GetString()!;
                         receipt.Check("PG01-09", "deliberate-failure", exit != 0 && childReceipt.GetProperty("status").GetString() == "FAIL" &&
+                            receipt.HasSameExecutionIdentity(childReceipt) && child.Fact.ExecutionIdentity == receipt.ExecutionIdentity &&
                             childReceipt.GetProperty("primaryFailure").GetProperty("sqlState").GetString() == "42703" &&
                             childDatabase.GetProperty("created").GetBoolean() && childDatabase.GetProperty("cleanupAttempted").GetBoolean() && childDatabase.GetProperty("removed").GetBoolean() &&
                             !await database.Exists(name, token) && File.ReadAllText(child.Fact.Stderr).Contains("42703", StringComparison.Ordinal),
-                            "Nonzero fixture, retained 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
+                            "Nonzero fixture, retained parent run identity and 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
                     }
                     var small = new Dictionary<string, string[]> { ["CASE"] = ["one", "two"] };
                     var complete = new[] { new Receipt.Assertion("CASE", "one", true), new Receipt.Assertion("CASE", "two", true) };

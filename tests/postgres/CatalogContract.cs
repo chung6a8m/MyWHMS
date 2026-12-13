@@ -270,9 +270,31 @@ internal static class CatalogContract
     public static Dictionary<string, string[]> HostedRequired => new(StringComparer.Ordinal)
     {
         ["PG02-12"] = ["actual-hosted-candidate-source", "verified-hosted-baseline-source", "complete-full-fixture", "required-hosted-browser", "hosted-upgrade", "retained-raw-receipts"],
-        ["PG02-13"] = ["sqlserver-windows-runtime", "sqlserver-linux-runtime", "affected-catalog-number-uom-scope", "affected-native-http-browser", "historical-28-versions", "legacy-four-version-baseline", "unchanged-historical-migration-bytes"],
+        ["PG02-13"] = ["sqlserver-windows-runtime", "sqlserver-linux-runtime", "affected-catalog-number-uom-scope", "affected-native-http-browser",
+            "sqlserver-company-currency-history-freeze", "sqlserver-product-history-freeze", "historical-28-versions", "legacy-four-version-baseline", "unchanged-historical-migration-bytes"],
         ["PG02-14"] = ["source-map", "complete-impact-deltas", "independent-review", "hosted-job-reconciliation", "artifact-and-log-hash-reconciliation", "owned-resource-retirement", "separate-owner-acceptance", "separate-production-status"]
     };
+    // Actual SQL Server business history, independent of PG02's valid no-history admission
+    // and of migration versions/source bytes. Task9 must join real native receipts for both.
+    public sealed record ExternalHistoryObligation(string Owner, string NativeContract, string EntryPoints, string[] RequiredEvidence);
+    public static IReadOnlyDictionary<string, ExternalHistoryObligation> HostedHistoryEvidence =>
+        new ReadOnlyDictionary<string, ExternalHistoryObligation>(new Dictionary<string, ExternalHistoryObligation>(StringComparer.Ordinal)
+        {
+            ["sqlserver-company-currency-history-freeze"] = new("Task9", "tests/inventory-core/Contracts/HistoricalInventoryContracts.cs",
+                "Run/VerifyCurrencyHistory; CompanySettingsSaveHandler.UpdateAsync; QuantityPosting.Post",
+                ["Actual source/artifact-bound SQL Server receipt, distinct master/poster SQL sessions and durable operation/ledger/balance observations",
+                 "Master-first and posting-first blocking (1222), commit/rollback/retry, first-post rollback leaves no durable writes and permits a later currency edit",
+                 "InventoryCurrencyLocked after first durable posting and after depletion to zero; operation currency and retained ledger agree with company currency",
+                 "Direct currency UPDATE rejects with 547; unchanged currency/display precision saves preserve operation currencies and valued history",
+                 "Native VerifyCurrencyHistory timezone checks remain included: InventoryTimeZoneLocked and direct SQL 51051 after durable history"]),
+            ["sqlserver-product-history-freeze"] = new("Task9", "tests/inventory-core/Contracts/HistoricalInventoryContracts.cs",
+                "Run/VerifyProductHistory for Physical and BaseUnitMeasureId; ProductSaveHandler.UpdateAsync; QuantityPosting.Post",
+                ["Actual source/artifact-bound SQL Server receipt, both product attributes, distinct master/poster SQL sessions and durable ledger/balance observations",
+                 "Master-first and posting-first blocking (1222), commit/rollback/retry, stale posting rejects with ProductNotPhysical or InventoryBaseUnitMismatch without durable effects",
+                 "First-post rollback permits a later master edit; committed history and zero balance reject with InventoryPhysicalLocked or InventoryBaseUnitLocked",
+                 "Direct historical attribute UPDATE rejects with 547; ledger retains original base unit/physical eligibility after depletion",
+                 "Unchanged historical fields and unrelated Name edits save while preserving the historical master attributes"])
+        });
     private static Dictionary<string, string[]> Full()
     {
         var full = CumulativeFoundation();

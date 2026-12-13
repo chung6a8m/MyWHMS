@@ -21,6 +21,7 @@ internal sealed class Receipt
         CheckSet = checkSet;
         ArtifactSourceSha = sourceSha;
         FixtureSourceSha = fixtureSha;
+        ExecutionIdentity = FixtureExecutionIdentity.Capture(Environment.GetEnvironmentVariable);
         required = Clone(stage == PostgresStage.PG02 ? CatalogContract.Required(checkSet) :
             reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required);
     }
@@ -32,10 +33,11 @@ internal sealed class Receipt
     public bool QualificationEligible => !Focused && Status == "PASS" && PrimaryFailure == null && CleanupFailures.Count == 0 &&
         CompletenessErrors.Count == 0 && Validate(Assertions, required).Count == 0;
     public bool CompositeQualificationEligible => false; // Joined external receipts are owned by the coordinator, not this executable.
-    public string ExecutionEnvironment => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_RUN_ID")) ? "LOCAL" : "HOSTED";
+    public FixtureExecutionIdentity ExecutionIdentity { get; }
+    public string ExecutionEnvironment => ExecutionIdentity.Environment;
     public string Scope => Stage == PostgresStage.PG02
         ? Focused ? $"PG02/{CheckSet} closed diagnostic; ineligible for Full qualification" : "PG02 Full fixture obligations in the recorded environment; hosted/composite obligations separate"
-        : reviewFixesOnly ? "I1/I2 focused fixture regressions only; not full foundation qualification" : "PG01-01..09 local foundation; hosted PG01-10..12 pending";
+        : reviewFixesOnly ? "Closed migration/schema/process review regressions; ineligible for Full foundation qualification" : "PG01-01..09 foundation in the recorded environment; hosted PG01-10..12 separate";
     public string ArtifactSourceSha { get; }
     public string FixtureSourceSha { get; }
     public ApplicationArtifact? CurrentArtifact { get; set; }
@@ -73,6 +75,9 @@ internal sealed class Receipt
     };
     public static Dictionary<string, string[]> Clone(Dictionary<string, string[]> vector) => vector.ToDictionary(x => x.Key, x => x.Value.ToArray(), StringComparer.Ordinal);
     public static string[] Vector(Dictionary<string, string[]> vector) => vector.SelectMany(x => x.Value.Select(id => x.Key + "/" + id)).ToArray();
+    public bool HasSameExecutionIdentity(JsonElement child) =>
+        child.TryGetProperty("executionEnvironment", out var environment) && environment.GetString() == ExecutionEnvironment &&
+        child.TryGetProperty("executionIdentity", out var identity) && identity.Deserialize<FixtureExecutionIdentity>(Json) == ExecutionIdentity;
     public string Complete(bool deliberateFailure = false)
     {
         CompletenessErrors = Validate(Assertions, required);
@@ -124,6 +129,25 @@ internal sealed class Receipt
     }
 }
 
+// Capture the nonsecret run identity once. Fixture children receive these exact values,
+// rather than inferring a new identity from the sanitized application environment.
+internal sealed record FixtureExecutionIdentity(string? RunId, string? RunAttempt, string? SourceSha,
+    string? Repository, string? Workflow, string? Job)
+{
+    public string Environment => RunId == null ? "LOCAL" : "HOSTED";
+    public static FixtureExecutionIdentity Capture(Func<string, string?> read)
+    {
+        string? Value(string name) => read(name) is { Length: > 0 } value ? value : null;
+        return new(Value("GITHUB_RUN_ID"), Value("GITHUB_RUN_ATTEMPT"), Value("GITHUB_SHA"),
+            Value("GITHUB_REPOSITORY"), Value("GITHUB_WORKFLOW"), Value("GITHUB_JOB"));
+    }
+    public Dictionary<string, string> Variables() => new Dictionary<string, string?>
+    {
+        ["GITHUB_RUN_ID"] = RunId, ["GITHUB_RUN_ATTEMPT"] = RunAttempt, ["GITHUB_SHA"] = SourceSha,
+        ["GITHUB_REPOSITORY"] = Repository, ["GITHUB_WORKFLOW"] = Workflow, ["GITHUB_JOB"] = Job
+    }.Where(x => x.Value != null).ToDictionary(x => x.Key, x => x.Value!, StringComparer.Ordinal);
+}
+
 internal sealed class ProcessFact(string label, string stdout, string stderr)
 {
     public string Label { get; } = label;
@@ -142,6 +166,7 @@ internal sealed class ProcessFact(string label, string stdout, string stderr)
     public ApplicationArtifact? Artifact { get; set; }
     public string? WorkingDirectory { get; set; }
     public string? ContentRoot { get; set; }
+    public FixtureExecutionIdentity? ExecutionIdentity { get; set; }
 }
 internal sealed class DatabaseOwnership(string name, string purpose = "fresh")
 {

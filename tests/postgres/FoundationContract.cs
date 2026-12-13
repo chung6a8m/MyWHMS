@@ -111,7 +111,8 @@ internal static class FoundationContract
     public static readonly Dictionary<string, string[]> ReviewFixesRequired = new()
     {
         ["PG01-03"] = ["schema-search-path", "schema-location"],
-        ["PG01-04"] = [.. Tables.SelectMany(t => new[] { "columns/" + t.Name, "keys/" + t.Name }), "generated-identities", "expression-index-rejected"],
-        ["PG01-09"] = ["primary-process-cleanup", "stalled-drain-bound", "cleanup-main", "processes-stopped"]
+        ["PG01-04"] = ["migrate-fresh", "versions", .. Tables.SelectMany(t => new[] { "columns/" + t.Name, "keys/" + t.Name }), "generated-identities", "expression-index-rejected"],
+        ["PG01-05"] = ["repeat-migrate", "repeat-preservation"],
+        ["PG01-09"] = ["command-failure", "primary-process-cleanup", "stalled-drain-bound", "cleanup-main", "processes-stopped"]
     };
 }

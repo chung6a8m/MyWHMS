@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Incremental impact and evidence plan
 
-**Task 1 entry:** local BASE `80333d0bbb564f56ad456b7961ae168bfdd0b85a`, branch `v2`. Scope is independent PG02 contracts and stage/artifact fixture interfaces. No application implementation, historical migration change, dependency/toolchain/profile update, restore/publication, PostgreSQL server/process, browser or CI invocation is part of Task 1.
+**Original Task 1 entry:** local BASE `80333d0bbb564f56ad456b7961ae168bfdd0b85a`, branch `v2`. Scope is independent PG02 contracts and stage/artifact fixture interfaces. The original grant excluded application implementation, historical migration changes, dependency/toolchain/profile updates, restore/publication, PostgreSQL server/process, browser and CI invocation. The bounded review-fix extension is recorded separately below.
 
 Authority: [incremental requalification](../../engineering/INCREMENTAL_REQUALIFICATION.md), [PG02 specification](../../engineering/WHMS-PG-02.md), [acceptance](../WHMS-PG-02.md), [recorded Name rule](../../decisions/PG02-STRING-01-CATALOG-NAMES.md). The approved policy is consumed without another Owner-policy question.
 
@@ -62,3 +62,17 @@ The current Full vector contains 587 required fixture assertions, derived from t
 | Retained evidence payload | 59 files, 1,727,121 logical bytes, plus the evidence manifest; includes all compiler/probe attempts, source archives, output hashes and the consumed fixture DLL |
 
 The raw evidence root is `/workspace/scratch/10409cdfdd6e/runtime/pg02-task1/evidence`. The full implementation/self-review/command report is `.superpowers/sdd/2026-12-13-whms-pg02-catalogs/task-1-report.md`. This documentation follow-through changes no fixture or application inputs from the executed commit. Independent task review remains the coordinator's next step; no Owner result acceptance or production status is implied.
+
+## Task 1 review fix round 1
+
+FIX_BASE is `48bb7d8b248633b945240463b419aa1b3df92552`. Independent review found native migrate argv rejection, missing explicit real SQL Server history obligations and loss of hosted identity in sanitized failure children. This round changes only the fixture contracts/process/receipt/regression paths and their documentation. There is no application, vendor, dependency, migration, generated-code, build-profile or workflow delta; the retained application stays d667 with its original hashes. The original foundation/Task 1 observations above retain their original tested sources.
+
+| Affected surface | Selected covering verification and boundary |
+|---|---|
+| Migration factory | Expected RED at FIX_BASE, then committed-source closed `--review-fixes`: lone migrate exit 0/five selected versions, repeat/preservation, rejected Npgsql/SqlServer2012 exit 1/original provider error/zero selected, artifact working/content-root binding and completed drains |
+| Closed required ledger | Pure ContractProbe through actual Receipt.Validate; preserve the 140-row Full foundation vector, require the 31-row diagnostic subset and focused ineligibility |
+| External PG02-13 history | Explicit `sqlserver-company-currency-history-freeze` and `sqlserver-product-history-freeze` with Task 9/native HistoricalInventoryContracts evidence; pure omission/failed/duplicate rejection. Actual SQL Server business execution remains NOT_EXECUTED. |
+| Failure-child execution context | Pure synthetic hosted/local admission and immutable identity tests; retained real local child receipt reconciled with its parent during the bounded process-cleanup regression. Actual hosted parent/child/run reconciliation remains Task 9. |
+| Immutable publication and owned resources | Before/after qualified inventory, one owned d667 copy, retained raw logs/receipts/source hashes, existing original-token cleanup and existing loopback PostgreSQL lifecycle wrapper |
+
+The coordinator grants only these fixture checks, using `/workspace/scratch/10409cdfdd6e/runtime/pg02-task1-fix1` for new diagnostics. No application restore/build/publication, browser, SQL Server, hosted CI, push or Git realignment is granted. The native extra-argument failure was reproduced with the retained Task 1 fixture DLL (actual source `10e71aee4d56d716c052832374545e3e8ff4b974`, compile inputs byte-identical at FIX_BASE): application exit 2, `usage: <app> migrate`, fully drained streams, owned database removed. Final fixed-source results will be recorded after the bounded execution and guarded cleanup.

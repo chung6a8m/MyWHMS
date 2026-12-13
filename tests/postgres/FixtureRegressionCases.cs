@@ -47,6 +47,25 @@ internal static class FixtureRegressionCases
             Assert("hosted-ledger-separate", CatalogContract.HostedRequired.Keys.SequenceEqual(new[] { "PG02-12", "PG02-13", "PG02-14" }) &&
                 !full.ContainsKey("PG02-12") && !full.ContainsKey("PG02-13") &&
                 !CatalogContract.HostedRequired["PG02-14"].Intersect(full["PG02-14"], StringComparer.Ordinal).Any());
+            var externalRequired = CatalogContract.HostedRequired;
+            var externalRows = externalRequired.SelectMany(x => x.Value.Select(id => new Receipt.Assertion(x.Key, id, true))).ToArray();
+            string[] historyIds = ["sqlserver-company-currency-history-freeze", "sqlserver-product-history-freeze"];
+            Assert("hosted-ledger-exact", Receipt.Validate(externalRows, externalRequired).Count == 0);
+            Assert("hosted-history-required-native-evidence", historyIds.All(id => externalRequired["PG02-13"].Contains(id)) &&
+                CatalogContract.HostedHistoryEvidence.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(historyIds) &&
+                CatalogContract.HostedHistoryEvidence.Values.All(x => x.Owner == "Task9" &&
+                    x.NativeContract == "tests/inventory-core/Contracts/HistoricalInventoryContracts.cs" && x.RequiredEvidence.Length > 0));
+            foreach (var id in historyIds)
+            {
+                Assert("hosted-history-missing/" + id, Receipt.Validate(externalRows.Where(x => x.Id != id), externalRequired)
+                    .SequenceEqual(new[] { "missing:PG02-13/" + id }));
+                Assert("hosted-history-failed/" + id, Receipt.Validate(externalRows.Select(x => x.Id == id ? x with { Passed = false } : x), externalRequired)
+                    .SequenceEqual(new[] { "failed:PG02-13/" + id }));
+                Assert("hosted-history-duplicate/" + id, Receipt.Validate([.. externalRows, new("PG02-13", id, true)], externalRequired)
+                    .SequenceEqual(new[] { "duplicate:PG02-13/" + id }));
+            }
+            externalRequired["PG02-13"][0] = "tampered";
+            Assert("hosted-ledger-immutable", CatalogContract.HostedRequired["PG02-13"][0] == "sqlserver-windows-runtime");
             foreach (var set in Enum.GetValues<PostgresCheckSet>().Where(x => x != PostgresCheckSet.Full))
             {
                 var receipt = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
@@ -69,6 +88,13 @@ internal static class FixtureRegressionCases
                 .SelectMany(x => Receipt.Vector(CatalogContract.Required(x))).ToHashSet(StringComparer.Ordinal);
             Assert("diagnostic-business-union-complete", fullVector.Where(x => x.StartsWith("PG02-", StringComparison.Ordinal) && !x.StartsWith("PG02-14/", StringComparison.Ordinal)).All(diagnosticUnion.Contains));
             Assert("pg01-original-count", FoundationContract.Required.Sum(x => x.Value.Length) == 140);
+            var review = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), reviewFixesOnly: true);
+            Assert("review-fixes-closed-foundation-subset", !review.RequiredVector.Except(Receipt.Vector(FoundationContract.Required), StringComparer.Ordinal).Any() &&
+                new[] { "PG01-04/migrate-fresh", "PG01-04/versions", "PG01-05/repeat-migrate", "PG01-05/repeat-preservation", "PG01-09/command-failure" }
+                    .All(review.RequiredVector.Contains));
+            review.Assertions.AddRange(review.Required.SelectMany(x => x.Value.Select(id => new Receipt.Assertion(x.Key, id, true))));
+            Assert("review-fixes-ineligible", review.Complete() == "FOCUSED_PASS" && !review.QualificationEligible &&
+                !review.CompositeQualificationEligible && review.OutstandingFull.Length > 0);
             Assert("pg01-five-pg02-seven", FoundationContract.Versions.Length == 5 && CatalogContract.Versions.SequenceEqual(new long[] {
                 20141103140000, 20141111113000, 20160515072600, 20161029130000, 20261105120000, 20261213010000, 20261213020000 }));
             Assert("sqlserver-historical-vector", FoundationContract.SqlVersions.Length == 28 && FoundationContract.SqlVersions.Take(4).SequenceEqual(new long[] { 20141103140000, 20141111113000, 20160515072600, 20161029130000 }));
@@ -126,6 +152,52 @@ internal static class FixtureRegressionCases
             Assert("paths-dotdot-canonicalized", Reject(() => Layout(report: P("elsewhere/../current-publish/report"))));
 
             var artifact = new ApplicationArtifact(P("baseline-publish"), new('a', 40), new('b', 64), new('c', 64));
+            Assert("migration-native-lone-command", ApplicationProcess.MigrationArguments(artifact)
+                .SequenceEqual(new[] { artifact.File("MyWHMS.Web.dll"), "migrate" }));
+            // Synthetic context construction only: neither environment is an actual hosted execution.
+            Dictionary<string, string> syntheticEnvironment = new(StringComparer.Ordinal)
+            {
+                ["PATH"] = "synthetic-path", ["HOME"] = "synthetic-home", ["GITHUB_RUN_ID"] = "synthetic-run",
+                ["GITHUB_RUN_ATTEMPT"] = "2", ["GITHUB_SHA"] = new('e', 40), ["GITHUB_REPOSITORY"] = "synthetic/repository",
+                ["GITHUB_WORKFLOW"] = "synthetic-workflow", ["GITHUB_JOB"] = "synthetic-job",
+                ["WHMS_PG_ADMIN_CONNECTION"] = "synthetic-maintenance-value", ["GITHUB_TOKEN"] = "synthetic-denied-token",
+                ["ACTIONS_RUNTIME_TOKEN"] = "synthetic-denied-runtime-token", ["Data__Default__ConnectionString"] = "synthetic-denied-connection"
+            };
+            string? ReadSynthetic(string name) => syntheticEnvironment.GetValueOrDefault(name);
+            var hostedIdentity = FixtureExecutionIdentity.Capture(ReadSynthetic);
+            Assert("synthetic-hosted-identity-capture", hostedIdentity == new FixtureExecutionIdentity("synthetic-run", "2", new('e', 40),
+                "synthetic/repository", "synthetic-workflow", "synthetic-job") && hostedIdentity.Environment == "HOSTED");
+            syntheticEnvironment["GITHUB_RUN_ID"] = "later-ambient-run";
+            syntheticEnvironment["GITHUB_JOB"] = "later-ambient-job";
+            var exportedIdentity = hostedIdentity.Variables();
+            exportedIdentity.Clear();
+            var hostedChild = ApplicationProcess.ChildEnvironment(hostedIdentity, ReadSynthetic);
+            Assert("synthetic-hosted-child-inherits-snapshot", FixtureExecutionIdentity.Capture(hostedChild.GetValueOrDefault) == hostedIdentity &&
+                hostedChild["GITHUB_RUN_ID"] == "synthetic-run" && hostedChild["GITHUB_JOB"] == "synthetic-job");
+            var localIdentity = FixtureExecutionIdentity.Capture(_ => null);
+            var localChild = ApplicationProcess.ChildEnvironment(localIdentity, ReadSynthetic);
+            Assert("synthetic-local-child-stays-local", localIdentity.Environment == "LOCAL" &&
+                FixtureExecutionIdentity.Capture(localChild.GetValueOrDefault) == localIdentity && !localChild.Keys.Any(x => x.StartsWith("GITHUB_", StringComparison.Ordinal)));
+            Assert("synthetic-empty-run-id-is-local", FixtureExecutionIdentity.Capture(_ => "").Environment == "LOCAL");
+            Assert("synthetic-fixture-child-credential-admission", hostedChild["WHMS_PG_ADMIN_CONNECTION"] == "synthetic-maintenance-value" &&
+                localChild["WHMS_PG_ADMIN_CONNECTION"] == "synthetic-maintenance-value");
+            Assert("synthetic-child-denies-unadmitted-variables", new[] { "GITHUB_TOKEN", "ACTIONS_RUNTIME_TOKEN", "Data__Default__ConnectionString" }
+                .All(name => !hostedChild.ContainsKey(name) && !localChild.ContainsKey(name)));
+            var applicationEnvironment = ApplicationProcess.ChildEnvironment(null, ReadSynthetic);
+            Assert("synthetic-application-excludes-fixture-context", !applicationEnvironment.ContainsKey("WHMS_PG_ADMIN_CONNECTION") &&
+                !applicationEnvironment.Keys.Any(x => x.StartsWith("GITHUB_", StringComparison.Ordinal)) &&
+                !applicationEnvironment.ContainsKey("ACTIONS_RUNTIME_TOKEN") && !applicationEnvironment.ContainsKey("Data__Default__ConnectionString"));
+            Assert("synthetic-child-retains-platform-telemetry", hostedChild["PATH"] == "synthetic-path" && hostedChild["HOME"] == "synthetic-home" &&
+                new[] { "DOTNET_CLI_TELEMETRY_OPTOUT", "POWERSHELL_TELEMETRY_OPTOUT", "DOTNET_NOLOGO" }.All(name => hostedChild[name] == "1"));
+            var parentIdentity = review.ExecutionIdentity;
+            Assert("child-receipt-identity-exact", review.HasSameExecutionIdentity(JsonSerializer.SerializeToElement(new
+                { executionEnvironment = review.ExecutionEnvironment, executionIdentity = parentIdentity }, Receipt.Json)));
+            Assert("child-receipt-environment-mismatch", !review.HasSameExecutionIdentity(JsonSerializer.SerializeToElement(new
+                { executionEnvironment = "WRONG", executionIdentity = parentIdentity }, Receipt.Json)));
+            Assert("child-receipt-run-mismatch", !review.HasSameExecutionIdentity(JsonSerializer.SerializeToElement(new
+                { executionEnvironment = review.ExecutionEnvironment, executionIdentity = parentIdentity with { RunId = "different-run" } }, Receipt.Json)));
+            Assert("child-receipt-missing-identity", !review.HasSameExecutionIdentity(JsonSerializer.SerializeToElement(new
+                { executionEnvironment = review.ExecutionEnvironment }, Receipt.Json)));
             var plan = new ArtifactPlan(artifact, null, P("source"), null, null, P("current-publish"), null, P("scratch"), P("scratch/q111111111111"), new('1', 32), new('d', 64));
             Assert("artifact-focused-no-baseline", !Reject(() => plan.ValidateSelection(PostgresStage.PG02, PostgresCheckSet.Names)));
             Assert("artifact-schema-missing-baseline", Reject(() => plan.ValidateSelection(PostgresStage.PG02, PostgresCheckSet.Schema)));
@@ -159,9 +231,9 @@ internal static class FixtureRegressionCases
             Assert("cli-pg01-focused-rejected", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--check-set", "Names"])));
             Assert("cli-pg02-review-fixes-rejected", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG02", "--review-fixes"])));
             Console.WriteLine(JsonSerializer.Serialize(new { schemaVersion = "whms-pg02-contract-probe-v1", status = "PASS", checks,
-                scope = "Pure synthetic ledger/path/artifact contract checks; no database, application host or child process launched",
+                scope = "Pure synthetic ledger/path/artifact/child-context contract checks; no database, application host or child process launched; synthetic hosted context is not hosted execution",
                 fixtureRequiredCounts = Enum.GetValues<PostgresCheckSet>().ToDictionary(x => x.ToString(), x => CatalogContract.Required(x).Sum(y => y.Value.Length)),
-                hostedRequired = CatalogContract.HostedRequired, qualificationEligible = false }, Receipt.Json));
+                hostedRequired = CatalogContract.HostedRequired, hostedHistoryEvidence = CatalogContract.HostedHistoryEvidence, qualificationEligible = false }, Receipt.Json));
             return 0;
         }
         catch (Exception ex)
@@ -182,12 +254,48 @@ internal static class FixtureRegressionCases
 
     public static async Task Focused(PostgresDatabase database, Receipt receipt, string report, CancellationToken token)
     {
+        var artifact = receipt.CurrentArtifact!;
+        bool BoundAndDrained(ApplicationProcess process) => process.Fact.Artifact == artifact &&
+            process.Fact.WorkingDirectory == artifact.Directory && process.Fact.ContentRoot == artifact.Directory && process.Fact.StreamsDrained;
         await database.Create(token);
-        await using (var migrate = ApplicationProcess.Migration(receipt, report, "focused-migrate", receipt.CurrentArtifact!, database.ConnectionString))
-            if (await migrate.Wait(token) != 0 || !migrate.SelectedVersions().SequenceEqual(FoundationContract.Versions))
-                throw new InvalidOperationException("Focused regression database migration did not match the independent contract.");
+        await using (var migrate = ApplicationProcess.Migration(receipt, report, "focused-migrate", artifact, database.ConnectionString))
+        {
+            var exit = await migrate.Wait(token);
+            var selected = migrate.SelectedVersions();
+            receipt.Check("PG01-04", "migrate-fresh", exit == 0 && selected.SequenceEqual(FoundationContract.Versions) && BoundAndDrained(migrate),
+                new { exit = 0, selected = FoundationContract.Versions, artifact, workingDirectory = artifact.Directory, contentRoot = artifact.Directory, streamsDrained = true },
+                new { exit, selected, process = migrate.Fact });
+        }
+        var versions = await database.Versions(token);
+        receipt.Check("PG01-04", "versions", versions.Select(x => long.Parse(x.Split('|')[0])).SequenceEqual(FoundationContract.Versions) &&
+            versions.All(x => !x.Contains("|NULL", StringComparison.Ordinal)), FoundationContract.Versions, versions);
         await database.ObserveSchema(token);
         await ExpressionIndexRejected(database, receipt, token);
+        var snapshot = await database.Snapshot(token, includeIdentityState: true);
+        receipt.Facts["focusedPreservationBaseline"] = JsonSerializer.Deserialize<JsonElement>(snapshot);
+        await using (var repeat = ApplicationProcess.Migration(receipt, report, "focused-repeat", artifact, database.ConnectionString))
+        {
+            var exit = await repeat.Wait(token);
+            var selected = repeat.SelectedVersions();
+            receipt.Check("PG01-05", "repeat-migrate", exit == 0 && selected.SequenceEqual(FoundationContract.Versions) && BoundAndDrained(repeat),
+                new { exit = 0, selected = FoundationContract.Versions, artifact, streamsDrained = true }, new { exit, selected, process = repeat.Fact });
+        }
+        var afterRepeat = await database.Snapshot(token, includeIdentityState: true);
+        var repeatedVersions = await database.Versions(token);
+        receipt.Check("PG01-05", "repeat-preservation", snapshot == afterRepeat && versions.SequenceEqual(repeatedVersions),
+            new { snapshot, versions }, new { snapshot = afterRepeat, versions = repeatedVersions });
+        await using (var rejected = ApplicationProcess.Migration(receipt, report, "focused-rejected", artifact, database.ConnectionString, "SqlServer2012"))
+        {
+            var exit = await rejected.Wait(token);
+            var selected = rejected.SelectedVersions();
+            var stderr = File.ReadAllText(rejected.Fact.Stderr);
+            var stdout = File.ReadAllText(rejected.Fact.Stdout);
+            var afterRejected = await database.Snapshot(token, includeIdentityState: true);
+            receipt.Check("PG01-09", "command-failure", exit == 1 && selected.Length == 0 && BoundAndDrained(rejected) &&
+                stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) && snapshot == afterRejected,
+                "Exit 1, original provider error, zero selected migrations, exact artifact/content root, drained streams and preserved rows/identity/schema/VersionInfo",
+                new { exit, selected, original = stderr, stdout, process = rejected.Fact, snapshot = afterRejected });
+        }
     }
 
     public static async Task ExpressionIndexRejected(PostgresDatabase database, Receipt receipt, CancellationToken token)
@@ -259,6 +367,7 @@ internal static class FixtureRegressionCases
         var undrained = result.GetProperty("undrainedLogs").EnumerateArray().Select(x => x.GetString()).ToArray();
         receipt.UndrainedLogs.AddRange(undrained.Select(x => Path.GetRelativePath(report, Path.Combine(childReport, x!))));
         receipt.Check("PG01-09", "primary-process-cleanup", exit == 1 && result.GetProperty("status").GetString() == "FAIL" &&
+            receipt.HasSameExecutionIdentity(result) && child.Fact.ExecutionIdentity == receipt.ExecutionIdentity &&
             primary.GetProperty("type").GetString() == "Npgsql.PostgresException" && primary.GetProperty("sqlState").GetString() == "42703" &&
             primary.GetProperty("message").GetString()!.Contains("pg01_deliberate_missing_column", StringComparison.Ordinal) &&
             cleanup.Length == 2 && cleanup.Any(x => HasFailure(x, "System.IO.IOException", DrainFailure)) && cleanup.Any(x => HasFailure(x, "System.TimeoutException")) &&
@@ -270,7 +379,7 @@ internal static class FixtureRegressionCases
             undrained.Contains("failed-drain.stdout.log") && undrained.Contains("stalled-drain.stdout.log") &&
             !result.GetProperty("logHashes").TryGetProperty("failed-drain.stdout.log", out _) &&
             !result.GetProperty("logHashes").TryGetProperty("stalled-drain.stdout.log", out _),
-            "Original SQLSTATE 42703 survives separate failed/stalled process drains; partial logs, actual exits and owned DB cleanup retained", new { exit, childReceipt = result });
+            "Original SQLSTATE 42703 survives separate failed/stalled process drains; parent run identity, partial logs, actual exits and owned DB cleanup retained", new { exit, childReceipt = result });
         var elapsed = stalled.GetProperty("cleanupElapsedMilliseconds").GetDouble();
         var bound = stalled.GetProperty("cleanupTimeoutMilliseconds").GetDouble();
         receipt.Check("PG01-09", "stalled-drain-bound", bound == CleanupBound.TotalMilliseconds && elapsed >= bound * 0.75 &&
