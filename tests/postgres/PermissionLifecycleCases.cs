@@ -132,9 +132,13 @@ internal static class PermissionLifecycleCases
                             else ((UnitOfWork)predecessor).Commit();
                         }
                         else predecessorLifetime.Dispose();
+                        // Record completion before Begin can recycle a provider transaction object.
+                        // Transaction object allocation is not a unit-of-work lifetime contract.
+                        var completedBeforeSuccessor = previousTransaction?.Connection == null && connection.GetCurrentActualTransaction() == null;
 
                         using var successor = BusinessUnitOfWork.Begin(connection);
                         var successorTransaction = connection.GetCurrentActualTransaction();
+                        var providerTransactionReused = ReferenceEquals(previousTransaction, successorTransaction);
                         var successorCommits = 0; var successorRollbacks = 0;
                         successor.OnCommit += () => successorCommits++;
                         successor.OnRollback += () => successorRollbacks++;
@@ -150,10 +154,11 @@ internal static class PermissionLifecycleCases
                         receipt.Check("PG01-07", "permission-lifecycle/" + kind + "/" + scenario + "/rejected",
                             error != null && before.Length == 1 && before[0].Key == OriginalKey && before[0].Granted &&
                             before.SequenceEqual(afterRejected) && before.SequenceEqual(visibleAfterRejected) && active && predecessorEvents &&
-                            predecessor.HasStartedTransaction && previousTransaction?.Connection == null && !ReferenceEquals(previousTransaction, successorTransaction) &&
+                            predecessor.HasStartedTransaction && completedBeforeSuccessor && !ReferenceEquals(predecessor, successor) &&
                             ReferenceEquals(predecessor.Connection, successor.Connection) && ExpectedPermissions(cached, owner, false),
-                            "Completed predecessor's first permission use rejects; same wrapped connection has a different live successor; rows and native owner remain intact",
+                            "Completed predecessor's first permission use rejects; same wrapped connection has a different live successor owner; rows and native owner remain intact",
                             new { binding, completion, shape, firstPermissionUse = true, error, predecessor.HasStartedTransaction, active,
+                                completedBeforeSuccessor, providerTransactionReused, cachedUserPresent = cached.UserItem != null, cachedRolePresent = cached.RoleItem != null,
                                 sameConnection = ReferenceEquals(predecessor.Connection, successor.Connection), predecessorCommits, predecessorRollbacks,
                                 before, afterRejected, visibleAfterRejected, cache = cached.Values, cached.Generations });
 
