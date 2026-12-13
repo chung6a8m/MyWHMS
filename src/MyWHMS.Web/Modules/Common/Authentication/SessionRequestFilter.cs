@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Core.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -20,10 +21,7 @@ internal sealed class SessionRequestFilter : IAuthorizationFilter, IAlwaysRunRes
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         var http = context.HttpContext;
-        var service = IsProtectedService(context);
-        var download = http.Request.Query.ContainsKey(AccountQuery) && context.ActionDescriptor.FilterDescriptors
-            .Any(x => x.Filter is PageAuthorizeAttribute);
-        if (!service && !download)
+        if (!IsProtectedRequest(http, context.ActionDescriptor))
             return;
 
         if (BindingError(http) is { } code)
@@ -61,6 +59,11 @@ internal sealed class SessionRequestFilter : IAuthorizationFilter, IAlwaysRunRes
     private static bool IsProtectedService(FilterContext context) =>
         context.ActionDescriptor is ControllerActionDescriptor action &&
         IsProtectedService(action);
+
+    internal static bool IsProtectedRequest(HttpContext http, ActionDescriptor action) =>
+        (action is ControllerActionDescriptor controller && IsProtectedService(controller)) ||
+        (http.Request.Query.ContainsKey(AccountQuery) &&
+            action.FilterDescriptors.Any(x => x.Filter is PageAuthorizeAttribute));
 
     internal static bool IsProtectedService(ControllerActionDescriptor action) =>
         EffectiveAuthorizers(action).Any(x => x.Permission != SpecialPermissionKeys.Public);

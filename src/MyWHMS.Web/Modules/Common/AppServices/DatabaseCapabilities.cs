@@ -74,8 +74,8 @@ public sealed class DatabaseCapabilities
         if (!IsPostgresFoundation)
             return true;
 
-        if (GetDynamicScriptName(context.Request) is { } script)
-            return HttpMethods.IsGet(context.Request.Method) && IsDynamicScriptAvailable(script);
+        if (GetDynamicScriptName(context.Request, out var json) is { } script)
+            return HttpMethods.IsGet(context.Request.Method) && IsDynamicScriptAvailable(script, json);
 
         var action = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
         if (action == null)
@@ -90,19 +90,30 @@ public sealed class DatabaseCapabilities
             (refresh.Count == 1 && string.Equals(refresh[0], "false", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static readonly HashSet<string> dynamicScripts = new(StringComparer.OrdinalIgnoreCase)
+    // Native DataScript, LookupScript, PropertyItemsScript and RegisteredScripts implement
+    // IGetScriptData. These individual names support both JSON data and DynJS script forms.
+    private static readonly HashSet<string> dataScripts = new(StringComparer.OrdinalIgnoreCase)
     {
         "RemoteData.UserData", "RemoteData.Administration.PermissionKeys", "RemoteData.Administration.ImplicitPermissions",
         "Lookup.Administration.Language", "Lookup.Administration.Role", "Lookup.Administration.User",
         "Form.Membership.Login", "Form.Administration.User", "Form.Administration.Role", "Form.Administration.Language",
-        "Columns.Administration.User", "Columns.Administration.Role", "Columns.Administration.Language",
-        "RegisteredScripts", "ColumnAndFormBundle", "Bundle.Base", "CssBundle.Base", "CssBundle.Base.rtl",
+        "Columns.Administration.User", "Columns.Administration.Role", "Columns.Administration.Language", "RegisteredScripts"
+    };
+
+    // Native bundle types and LocalTextScript do not implement IGetScriptData.
+    private static readonly HashSet<string> scriptOnly = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ColumnAndFormBundle", "Bundle.Base", "CssBundle.Base", "CssBundle.Base.rtl",
         "Bundle.LayoutScriptFiles", "CssBundle.LayoutCssFiles"
     };
 
-    public bool IsDynamicScriptAvailable(string name)
+    public bool IsDynamicScriptAvailable(string name, bool json = false)
     {
-        if (!IsPostgresFoundation || dynamicScripts.Contains(name))
+        if (!IsPostgresFoundation || dataScripts.Contains(name))
+            return true;
+        if (json)
+            return false;
+        if (scriptOnly.Contains(name))
             return true;
         // Site local-text packages contain metadata only. No database lookup is admitted
         // through a prefix rule; all data scripts and lookups are individually enumerated.
@@ -110,10 +121,13 @@ public sealed class DatabaseCapabilities
         return parts.Length == 4 && parts[0] == "LocalText" && parts[1] == "Site" && parts[3] == "Public";
     }
 
-    public static string? GetDynamicScriptName(HttpRequest request)
+    public static string? GetDynamicScriptName(HttpRequest request) => GetDynamicScriptName(request, out _);
+
+    private static string? GetDynamicScriptName(HttpRequest request, out bool json)
     {
         var path = request.Path.Value ?? "";
-        if (path.StartsWith("/DynamicData/", StringComparison.OrdinalIgnoreCase))
+        json = path.StartsWith("/DynamicData/", StringComparison.OrdinalIgnoreCase);
+        if (json)
             return path["/DynamicData/".Length..];
         if (!path.StartsWith("/DynJS.axd/", StringComparison.OrdinalIgnoreCase))
             return null;

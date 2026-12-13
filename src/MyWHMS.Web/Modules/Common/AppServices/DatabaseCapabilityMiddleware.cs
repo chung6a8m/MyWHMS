@@ -20,10 +20,10 @@ public sealed class DatabaseCapabilityMiddleware(RequestDelegate next)
         }
 
         var action = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
-        if (action != null && SessionRequestFilter.IsProtectedService(action) &&
+        if (action != null && SessionRequestFilter.IsProtectedRequest(context, action) &&
             SessionRequestFilter.BindingError(context) is { } code)
         {
-            // Retain the existing service session contract before considering capabilities.
+            // Retain the existing service and account-bound page/download session contract.
             await WriteError(context, SessionRequestFilter.MakeError(context, code));
             return;
         }

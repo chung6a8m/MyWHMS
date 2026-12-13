@@ -9,7 +9,8 @@ namespace MyWHMS.Membership.Pages;
 public partial class AccountPage
 {
     [HttpGet, PassiveSessionCheck, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<JsonResult> SessionStatus(bool refreshToken, bool refreshAuthorization, bool refreshWarehouseScope,
+    public async Task<JsonResult> SessionStatus([FromQuery] bool refreshToken, [FromQuery] bool refreshAuthorization,
+        [FromQuery] bool refreshWarehouseScope,
         [FromServices] IAntiforgery antiforgery, [FromServices] Administration.UserDataScript userData,
         [FromServices] IPermissionService permissions, [FromServices] ISqlConnections connections,
         [FromServices] IActionDescriptorCollectionProvider actions,

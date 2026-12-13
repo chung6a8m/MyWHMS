@@ -92,22 +92,27 @@ session-account and antiforgery checks continue to apply to admitted requests.
 | `Account/Login` | GET page; POST credentials |
 | `Account/AccessDenied` | GET |
 | `Account/Signout`, `Account/KeepAlive` | GET and POST |
-| `Account/SessionStatus` | GET; `refreshToken` and `refreshAuthorization` retain native same-account semantics. `refreshWarehouseScope` must be absent or a single explicit `false` (case insensitive); true, duplicate, empty or malformed values are unavailable. |
+| `Account/SessionStatus` | GET; all three refresh flags bind explicitly from query. `refreshToken` and `refreshAuthorization` retain native same-account semantics. `refreshWarehouseScope` must be absent or a single explicit `false` (case insensitive); true, duplicate, empty or malformed query values are unavailable. Form, body and route values cannot select or override these flags. |
 | `/` (`DashboardPage.Index`) | GET; localized foundation status, no warehouse dashboard queries |
 | `Administration/User`, `Administration/Role`, `Administration/Language` | GET Index pages |
 | `Services/Administration/User`, `Role`, `Language` | POST Create, Update, Delete, Retrieve and List |
 | `Services/Administration/UserPermission`, `RolePermission`, `UserRole` | POST List and Update; UserPermission additionally admits POST ListRolePermissions and ListPermissionKeys |
 | `Services/Extensions/UserPreference` | POST Retrieve and Update |
-| `DynamicData/{name}` and `DynJS.axd/{name}.js` / `.css` | GET only for the individually named foundation scripts below; native script permission checks still apply |
+| `DynamicData/{name}` | GET only for the individually named data-capable foundation scripts below, whose native types implement `IGetScriptData`; native permission checks still apply |
+| `DynJS.axd/{name}.js` / `.css` | GET for the data-capable names and script-only bundles/local-text packages below; native script permission checks still apply |
 
-The admitted dynamic names are `RemoteData.UserData`,
+The names admitted through both transports are `RemoteData.UserData`,
 `RemoteData.Administration.PermissionKeys`, `RemoteData.Administration.ImplicitPermissions`,
 `Lookup.Administration.Language`, `Lookup.Administration.Role`,
 `Lookup.Administration.User`, `Form.Membership.Login`, the `Form.Administration`
-and `Columns.Administration` names for User, Role and Language, `RegisteredScripts`,
-`ColumnAndFormBundle`, `Bundle.Base`, `CssBundle.Base`, `CssBundle.Base.rtl`,
-`Bundle.LayoutScriptFiles` and `CssBundle.LayoutCssFiles`. The native
-`LocalText.Site.{language}.Public` metadata packages are also admitted. Native static
+and `Columns.Administration` names for User, Role and Language, and `RegisteredScripts`.
+Their native DataScript, LookupScript, PropertyItemsScript and RegisteredScripts
+types implement `IGetScriptData`. Script-only `ColumnAndFormBundle`, `Bundle.Base`,
+`CssBundle.Base`, `CssBundle.Base.rtl`, `Bundle.LayoutScriptFiles`,
+`CssBundle.LayoutCssFiles` and `LocalText.Site.{language}.Public` metadata packages
+are admitted only through DynJS. Their native bundle and LocalTextScript types do
+not implement `IGetScriptData`; a DynamicData request is rejected before native
+script execution with the capability response. Native static
 assets remain available; metadata bundles do not grant access to business data.
 No general lookup, form, Account or Administration prefix is admitted. Translation
 editing, password recovery/change, signup and activation are outside this initial
@@ -122,7 +127,13 @@ No denied controller or dynamic-script delegate is invoked. Protected anonymous
 services retain the session **401 / NotLoggedIn** response, protected anonymous
 pages retain the native authentication challenge, and unavailable anonymous
 dynamic scripts retain **404** concealment. Account mismatch/inactive-session
-responses retain the existing session contract. Unsupported anonymous account
+responses retain the existing session contract for protected services and for
+`PageAuthorize` pages/downloads carrying `whmsAccount`. Before capability rejection,
+these account-bound requests return 409 / `AccountChanged`, or 401 with
+`X-MyWHMS-Session-Error: AccountInactive` and native JSON code `NotLoggedIn`, or
+401 / `NotLoggedIn` for an anonymous identity. A matching active account receives
+the capability 503; an ordinary anonymous page without the account marker still
+challenges. Unsupported anonymous account
 actions receive the capability response; unmatched routes/methods retain native
 404/405 behavior. This boundary does not change SQL Server's route policy.
 
