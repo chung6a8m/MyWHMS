@@ -20,7 +20,7 @@ Port the schema and runtime mapped from historical `0100_MasterData` and `0200_W
 
 Retain transaction-bound warehouse authorization and recheck grants/account state through commit. Exercise denied read/write/lookup access, scope revocation races, concurrent numbering and UOM snapshots. Historical master-data freezes that depend on inventory history become additional PG-03 obligations. PG-02 may enable bounded session warehouse refresh only after that query and its scope behavior are verified. Existing SQL Server business evidence remains anchored to its own provider and SHA.
 
-PG-02 is the next authorized increment after the [foundation qualification](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md). Its catalog-name equality question **PG02-STRING-01** remains unanswered: no case/accent/NFC/trim policy is selected by the foundation. Resolve that dependent policy before implementing its uniqueness/equality contract; other authorized preparation may proceed.
+PG-02 is the next authorized increment after the [foundation qualification](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md). The Owner resolved **PG02-STRING-01** on 2026-12-13: case-insensitive, accent-sensitive, NFC-equivalent, trim leading/trailing whitespace for uniqueness, preserve display spelling. [Approved decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md). Implement and independently verify that rule in the PostgreSQL catalog path; the decision itself is not a runtime or CI result.
 
 ## PG-03 — Inventory engine
 
