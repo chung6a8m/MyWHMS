@@ -82,8 +82,10 @@ internal static class Program
             await using (var restart = ApplicationProcess.Serve(receipt, report, "application-restart", database.ConnectionString))
             {
                 await restart.Ready(token);
-                receipt.Check("PG01-05", "restart-preservation", afterHttp == await database.Snapshot(token) && versions.SequenceEqual(await database.Versions(token)),
-                    new { snapshot = afterHttp, versions }, new { snapshot = await database.Snapshot(token), versions = await database.Versions(token) });
+                var restartSnapshot = await database.Snapshot(token);
+                var restartVersions = await database.Versions(token);
+                receipt.Check("PG01-05", "restart-preservation", afterHttp == restartSnapshot && versions.SequenceEqual(restartVersions),
+                    new { snapshot = afterHttp, versions }, new { snapshot = restartSnapshot, versions = restartVersions });
                 await HttpCases.Restart(restart.Address!, database, receipt, token);
             }
             await database.TypedValues(token);

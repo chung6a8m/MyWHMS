@@ -29,6 +29,8 @@ internal sealed class ApplicationProcess : IAsyncDisposable
         foreach (var name in new[] { "PATH", "HOME", "TEMP", "TMP", "TMPDIR", "SYSTEMROOT", "WINDIR", "USERPROFILE",
             "LOCALAPPDATA", "APPDATA", "DOTNET_ROOT", "DOTNET_ROOT_X64", "DOTNET_ROOT_ARM64" })
             if (Environment.GetEnvironmentVariable(name) is { } value) start.Environment[name] = value;
+        start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        start.Environment["POWERSHELL_TELEMETRY_OPTOUT"] = "1";
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         if (child) start.Environment["WHMS_PG_ADMIN_CONNECTION"] = Environment.GetEnvironmentVariable("WHMS_PG_ADMIN_CONNECTION");
         if (connection != null)
