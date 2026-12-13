@@ -48,28 +48,32 @@
 - Consumes: Owner-approved proposal and source baseline `03f70f882282daaafd5065207a0a6017d27d3df5`.
 - Produces: named PG-00 and PG-01 cases and the PG-00 through PG-06 roadmap. PG-01 cases cover provider registration/mismatch, exact migration selection, fresh/repeat schema, login, capability rejection, typed values, current CI and evidence provenance.
 
-- [ ] Record the decision and scope, including continued SQL Server support, CI-first execution, fresh PostgreSQL stream and production separation.
-- [ ] Write the source map from real runtime/migration/test files, distinguish lexical counts from defects, and map DB guards to later business qualification.
-- [ ] Specify PG-01 foundation acceptance and subsequent milestones without marking unexecuted checks PASS or future implementation CLOSED.
-- [ ] Link the workstream into the shared index, roadmap, decisions and agent guidance; preserve historical evidence identities.
-- [ ] Check document links and consistency; commit documentation on `v2`.
+- [x] Record the decision and scope, including continued SQL Server support, CI-first execution, fresh PostgreSQL stream and production separation.
+- [x] Write the source map from real runtime/migration/test files, distinguish lexical counts from defects, and map DB guards to later business qualification.
+- [x] Specify PG-01 foundation acceptance and subsequent milestones without marking unexecuted checks PASS or future implementation CLOSED.
+- [x] Link the workstream into the shared index, roadmap, decisions and agent guidance; preserve historical evidence identities.
+- [x] Check document links and consistency; commit documentation on `v2`.
 
 ### Task 2: Implement PostgreSQL provider, migration stream and capability boundary
 
 **Files:**
-- Modify: `src/MyWHMS.Web/MyWHMS.Web.csproj`, both application NuGet lockfiles, `Initialization/Startup.cs`, `Modules/Common/AppServices/DataMigrations.cs`
-- Create: focused provider/migration capability classes under `Modules/Common/AppServices/` and PostgreSQL migrations under `Migrations/Postgres/` as required.
+- Modify: `src/MyWHMS.Web/MyWHMS.Web.csproj`, both application NuGet lockfiles, `Initialization/Startup.cs`, `Modules/Common/AppServices/DataMigrations.cs`, `Modules/Common/AppServices/PermissionService.cs`, `Modules/Common/Navigation/NavigationModelFactory.cs`, `Modules/Administration/User/UserDataScript.cs`, `Modules/Administration/User/Authentication/Authorization.ts`.
+- Modify as needed: `Modules/Common/Dashboard/DashboardIndex.cshtml`, `Modules/Membership/Account/AccountPage.Session.cs`, application local-text source and its native generated files.
+- Create: focused provider/migration capability classes under `Modules/Common/AppServices/` and PostgreSQL migration marker under `Migrations/Postgres/`.
+- Validate: use the existing runtime provider-registration probe and a temporary focused real PostgreSQL/application probe; the committed complete fixture follows in Task3.
 - Preserve: every existing file under `Migrations/DefaultDB/`.
 
 **Interfaces:**
 - Consumes: PG-01 acceptance and the existing `IDataMigrations`, `ISqlConnections`, `IUnitOfWork` and `MigrationRunnerConventions` extension points.
 - Produces: registered Npgsql provider; a matching Postgres dialect; explicit PostgreSQL migration selection; schema `dbo`; implemented foundation route allowlist with an observable unsupported-feature response before DB access. SQL Server migration behavior remains unchanged.
 
-- [ ] Add provider-specific integration contract assertions to the fixture design before code; confirm the current application cannot connect/migrate PostgreSQL.
+- [x] Add provider-specific integration contract assertions to the acceptance/fixture design before code; confirm the current application cannot connect/migrate PostgreSQL. Baseline published application exits 1 because the Npgsql factory is not registered; log retained in the task-local runtime directory.
 - [ ] Add Npgsql 10.0.3 and register its factory; regenerate both lockfiles through the pinned SDK.
 - [ ] Implement migration discovery/selection using supported FluentMigrator extension points. Reuse the first five provider-neutral identity migrations only after checking their real PostgreSQL behavior; exclude all historical SQL Server business migrations.
-- [ ] Ensure `dbo` exists before the version table is accessed and all migration/runtime names resolve consistently; repeated initialization must preserve history and seed.
-- [ ] Apply a bounded PostgreSQL foundation capability boundary with explicit route behavior; preserve SQL Server paths and authentication semantics.
+- [ ] Ensure `dbo` exists before the version table is accessed and all migration/runtime names resolve consistently; repeated initialization must preserve history and seed. FluentMigrator's PostgreSQL-only default schema convention creates `dbo` for VersionInfo. The actual runtime connection must resolve `Search Path=dbo`, including normalized-user raw SQL and unqualified Row metadata. Validate actual PostgreSQL connection settings before DB work without parsing the registration-only `fixture-only` string in public AddMigratorServices.
+- [ ] Use `MigrationRunnerConventions.TypeIsMigration` composed with its original default predicate and the exact shared type allowlist. PostgreSQL includes those five identity types plus explicit PostgresMigration subclasses; retained providers exclude PostgresMigration subclasses. Keep current dimensioned tag matching. PG01 requires no empty stamping migration; existing SQL Server selection stays exactly 28 IDs.
+- [ ] Apply a bounded PostgreSQL foundation capability boundary with explicit route behavior; preserve SQL Server paths and authentication semantics. Use one code-owned policy for request gating, permission-key filtering before the super-admin shortcut and native navigation filtering. Place the request gate before controller service filters and DynamicData/DynJS execution. Foundation includes actual login/signout/keepalive/access-denied, bounded SessionStatus, a usable landing page and native identity/role/language/permission/preferences operations. Admit actual supported controller/action/method combinations, not broad `/Account/*` or arbitrary configuration flags. Query-sensitive warehouse-scope refresh and unported profile/Todo/business/mobile/upload/download/export/dynamic lookups are denied before their feature database work, with a localized deterministic capability-unavailable response. Anonymous behavior and SQL Server routes retain their existing authentication semantics.
+- [ ] Record the concrete foundation allowlist and unsupported-response contract in the engineering document as implementation details are settled. Use the native `HasPermissionKey` and `NavigationHelper` filter extension points; keep server authorization authoritative. Verify admin and non-admin behavior. Keep the client permission envelope consistent: native corelib treats UserData.IsAdmin as an unconditional grant, and the application helper currently hardcodes Username==admin. A restricted PostgreSQL capability must not advertise unported permissions through either shortcut; SQL Server keeps its existing effective privileges. A focused capability gate must be testable with a counting downstream delegate as well as real HTTP denials, proving the denied feature is not invoked.
 - [ ] Run a pinned build and the real PostgreSQL foundation fixture when available; record actual limitations. Commit the implementation.
 
 ### Task 3: Implement real PostgreSQL fixture and CI execution
