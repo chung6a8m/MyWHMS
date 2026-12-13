@@ -327,12 +327,12 @@ internal sealed class PostgresDatabase
     {
         await using var connection = await Open(token);
         await Execute(connection, """
-            CREATE SCHEMA pg_fixture;
-            CREATE TABLE pg_fixture."TypeProbe" (q numeric(19,6),factor numeric(19,9),value numeric(28,6),business_date date,
+            CREATE SCHEMA whms_fixture;
+            CREATE TABLE whms_fixture."TypeProbe" (q numeric(19,6),factor numeric(19,9),value numeric(28,6),business_date date,
                 instant timestamp with time zone,wall timestamp without time zone,revision bigint,guid uuid,granted boolean);
             """, token);
         var actualTypes = new List<string>();
-        await using (var command = new NpgsqlCommand("SELECT format_type(atttypid,atttypmod) FROM pg_attribute WHERE attrelid='pg_fixture.\"TypeProbe\"'::regclass AND attnum>0 ORDER BY attnum", connection))
+        await using (var command = new NpgsqlCommand("SELECT format_type(atttypid,atttypmod) FROM pg_attribute WHERE attrelid='whms_fixture.\"TypeProbe\"'::regclass AND attnum>0 ORDER BY attnum", connection))
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) actualTypes.Add(reader.GetString(0));
         string[] types = ["numeric(19,6)", "numeric(19,9)", "numeric(28,6)", "date", "timestamp with time zone", "timestamp without time zone", "bigint", "uuid", "boolean"];
@@ -346,14 +346,14 @@ internal sealed class PostgresDatabase
         decimal[] factors = [9999999999.999999999m, 0.123456789m, 0m];
         decimal[] values = [1234567890123456789012.123456m, -1234567890123456789012.123456m, 0m];
         for (int i = 0; i < 3; i++)
-            await Execute(connection, "INSERT INTO pg_fixture.\"TypeProbe\" VALUES (@q,@f,@v,@date,@instant,@wall,@revision,@guid,@granted)", token,
+            await Execute(connection, "INSERT INTO whms_fixture.\"TypeProbe\" VALUES (@q,@f,@v,@date,@instant,@wall,@revision,@guid,@granted)", token,
                 P("q", quantities[i]), P("f", factors[i]), P("v", values[i]), new("date", NpgsqlDbType.Date) { Value = date },
                 new("instant", NpgsqlDbType.TimestampTz) { Value = instant }, new("wall", NpgsqlDbType.Timestamp) { Value = wall },
                 P("revision", revision + i), P("guid", guid), P("granted", i != 1));
         async Task<(bool Numeric, bool Dates, bool Scalars, List<object> Observed)> Read()
         {
             bool numeric = true, dates = true, scalars = true; List<object> observed = [];
-            await using var command = new NpgsqlCommand("SELECT * FROM pg_fixture.\"TypeProbe\" ORDER BY revision", connection);
+            await using var command = new NpgsqlCommand("SELECT * FROM whms_fixture.\"TypeProbe\" ORDER BY revision", connection);
             await using var reader = await command.ExecuteReaderAsync(token); int i = 0;
             while (await reader.ReadAsync(token))
             {
@@ -376,7 +376,7 @@ internal sealed class PostgresDatabase
         await Execute(connection, "SET TIME ZONE 'Pacific/Auckland'", token);
         var shifted = await Read();
         receipt.Check("PG01-08", "timezone", shifted.Numeric && shifted.Dates && shifted.Scalars, "Same typed values after Pacific/Auckland timezone", shifted.Observed);
-        var overflow = await ExpectedSqlError(connection, "INSERT INTO pg_fixture.\"TypeProbe\" (q) VALUES (10000000000000)", "22003", null, token);
+        var overflow = await ExpectedSqlError(connection, "INSERT INTO whms_fixture.\"TypeProbe\" (q) VALUES (10000000000000)", "22003", null, token);
         receipt.Check("PG01-08", "numeric-overflow", true, "numeric(19,6) rejects 10000000000000, SQLSTATE 22003", overflow);
     }
 }

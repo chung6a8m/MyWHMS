@@ -73,7 +73,7 @@ PG01-10/11 remain pending actual hosted PostgreSQL and existing SQL Server CI;
 PG01-12 remains pending the composite reconciliation. Local HTTP proves the
 rendered dependencies and real authentication, not browser execution, full
 session recovery, business parity, production qualification or Owner acceptance.
-Fixture-only numeric/date probes use `pg_fixture`, outside the `dbo` application
+Fixture-only numeric/date probes use `whms_fixture`, outside the `dbo` application
 schema. Historical SQL Server source and all historical fixture paths are kept.
 
 `PermissionConcurrencyCases` exercises the native repositories with independent
