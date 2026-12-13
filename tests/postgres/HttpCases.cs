@@ -12,7 +12,8 @@ internal static class HttpCases
     {
         public string? Code => Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty("Error", out var e) && e.TryGetProperty("Code", out var code) ? code.GetString() : null;
         public bool Success => Status == 200 && Code == null;
-        public bool Unavailable => Status == 503 && Code == "CapabilityUnavailable" && Capability == "PostgresFoundation" && Cache == "no-store";
+        public bool IsUnavailable(PostgresStage stage) => Status == 503 && Code == "CapabilityUnavailable" &&
+            Capability == (stage == PostgresStage.PG01 ? "PostgresFoundation" : CatalogContract.Capability) && Cache == "no-store";
         public object Observation => new { Status, Code, ContentType, Capability, SessionError, Cache, Location, AuthCookieSet, bytes = System.Text.Encoding.UTF8.GetByteCount(Text) };
     }
     internal sealed class Session(Uri address, List<object> observations) : IDisposable
@@ -114,33 +115,42 @@ internal static class HttpCases
             DateTimeOffset.Parse(passive.Json.GetProperty("ExpiresUtc").GetString()!, CultureInfo.InvariantCulture) > DateTimeOffset.Parse(passive.Json.GetProperty("IssuedUtc").GetString()!, CultureInfo.InvariantCulture) &&
             !Has(passive.Json, "UserData") && !Has(passive.Json, "Warehouses"), "Passive active status has finite lifetime and no renewal/authorization/warehouse payload", passive.Json);
         var direct = await admin.Send("GET", "/DynamicData/RemoteData.UserData", token);
-        receipt.Check("PG01-07", "admin-envelope", direct.Success && Envelope(direct.Json, database.AdminId, "admin", "Administration:Security", "Administration:Translation") &&
-            Envelope(status.Json.GetProperty("UserData"), database.AdminId, "admin", "Administration:Security", "Administration:Translation") &&
-            status.Json.GetProperty("DeniedServiceActions").EnumerateArray().Any(x => x.GetString() == "Services/MasterData/UnitMeasure/List"),
-            "Admin retains identity but no IsAdmin/business permission bypass in either native envelope", new { direct = direct.Json, session = status.Json });
+        var adminPermissions = receipt.Stage == PostgresStage.PG01 ? new[] { "Administration:Security", "Administration:Translation" } : CatalogContract.AdminPermissions;
+        var deniedService = receipt.Stage == PostgresStage.PG01 ? "Services/MasterData/UnitMeasure/List" : "Services/Purchasing/PurchaseOrder/List";
+        receipt.Check("PG01-07", "admin-envelope", direct.Success && Envelope(direct.Json, database.AdminId, "admin", adminPermissions) &&
+            Envelope(status.Json.GetProperty("UserData"), database.AdminId, "admin", adminPermissions) &&
+            status.Json.GetProperty("DeniedServiceActions").EnumerateArray().Any(x => x.GetString() == deniedService),
+            new { isAdmin = false, permissions = adminPermissions, deniedService }, new { direct = direct.Json, session = status.Json });
         var dashboard = await admin.Send("GET", "/", token);
-        receipt.Check("PG01-07", "admin-shell", dashboard.Status == 200 && dashboard.Text.Contains("PostgreSQL foundation is ready", StringComparison.Ordinal) &&
-            !dashboard.Text.Contains("WarehouseDashboard", StringComparison.Ordinal) && !dashboard.Text.Contains("href=\"/MasterData/", StringComparison.Ordinal) &&
-            dashboard.Text.Contains("href=\"/Administration/User\"", StringComparison.Ordinal), "Localized foundation shell and filtered native navigation", dashboard.Observation);
+        receipt.Check("PG01-07", "admin-shell", dashboard.Status == 200 &&
+            dashboard.Text.Contains(receipt.Stage == PostgresStage.PG01 ? "PostgreSQL foundation is ready" : "PostgreSQL", StringComparison.Ordinal) &&
+            !dashboard.Text.Contains("WarehouseDashboard", StringComparison.Ordinal) &&
+            dashboard.Text.Contains("href=\"/MasterData/", StringComparison.Ordinal) == (receipt.Stage == PostgresStage.PG02) &&
+            dashboard.Text.Contains("href=\"/Administration/User\"", StringComparison.Ordinal),
+            "Bounded PostgreSQL landing and stage-specific native navigation; no unported warehouse dashboard", dashboard.Observation);
         List<object> forbidden = []; bool forbiddenPass = true;
-        foreach (var (method, path) in FoundationContract.DeniedRoutes)
+        foreach (var (method, path) in receipt.Stage == PostgresStage.PG01 ? FoundationContract.DeniedRoutes : CatalogContract.DeniedRoutes)
         {
             var result = await admin.Send(method, path, token, method == "POST" ? new { } : null);
-            forbiddenPass &= result.Unavailable && !Has(result.Json, "Entities");
-            forbidden.Add(new { method, path, passed = result.Unavailable, response = result.Observation });
+            forbiddenPass &= result.IsUnavailable(receipt.Stage) && !Has(result.Json, "Entities");
+            forbidden.Add(new { method, path, passed = result.IsUnavailable(receipt.Stage), response = result.Observation });
         }
         // Native method routing must not turn a wrong verb into an admitted foundation request.
         var wrongMethod = await admin.Send("GET", "/Services/Administration/User/List", token);
         forbiddenPass &= wrongMethod.Status is 404 or 405;
         receipt.Check("PG01-07", "forbidden-routes", forbiddenPass, "503/CapabilityUnavailable for explicit business paths; wrong foundation verb keeps native 404/405", new { forbidden, wrongMethod = wrongMethod.Observation });
         List<object> warehouse = []; bool warehousePass = true;
-        for (int i = 0; i < FoundationContract.WarehouseQueries.Length; i++)
+        var validWarehouseQueries = receipt.Stage == PostgresStage.PG01 ? FoundationContract.WarehouseQueries[..3] : CatalogContract.ValidWarehouseQueries;
+        var invalidWarehouseQueries = receipt.Stage == PostgresStage.PG01 ? FoundationContract.WarehouseQueries[3..] : CatalogContract.InvalidWarehouseQueries;
+        foreach (var query in validWarehouseQueries.Concat(invalidWarehouseQueries))
         {
-            var query = FoundationContract.WarehouseQueries[i]; var result = await admin.Send("GET", "/Account/SessionStatus" + query, token);
-            var passed = i < 3 ? result.Success && !Has(result.Json, "Warehouses") : result.Unavailable;
+            var result = await admin.Send("GET", "/Account/SessionStatus" + query, token);
+            var refresh = receipt.Stage == PostgresStage.PG02 && query.EndsWith("=true", StringComparison.OrdinalIgnoreCase);
+            var passed = validWarehouseQueries.Contains(query, StringComparer.Ordinal)
+                ? result.Success && Has(result.Json, "Warehouses") == refresh : result.IsUnavailable(receipt.Stage);
             warehousePass &= passed; warehouse.Add(new { query, passed, response = result.Observation });
         }
-        receipt.Check("PG01-07", "warehouse-parameters", warehousePass, new { allowed = FoundationContract.WarehouseQueries[..3], denied = FoundationContract.WarehouseQueries[3..] }, warehouse);
+        receipt.Check("PG01-07", "warehouse-parameters", warehousePass, new { allowed = validWarehouseQueries, denied = invalidWarehouseQueries }, warehouse);
         await AlternateInputs(admin, receipt, token);
         await DynamicTransports(admin, receipt, token);
         await PermissionMutations(admin, database, receipt, token);
@@ -152,10 +162,11 @@ internal static class HttpCases
         receipt.Check("PG01-06", "ordinary-login-read", ordinaryLogin.Success && ordinary.AuthenticatedCookie && ordinaryRead.Status == 400 && ordinaryRead.Code == "AccessDenied" &&
             ordinaryAllowed.Success && Has(ordinaryAllowed.Json, "Entities"), "Ordinary native translation grant permits Language/List, denies security User/List", new { login = ordinaryLogin.Observation, userRead = ordinaryRead.Observation, languageRead = ordinaryAllowed.Observation });
         var ordinaryData = await ordinary.Send("GET", "/DynamicData/RemoteData.UserData", token);
-        var ordinaryDenied = await ordinary.Service("MasterData/UnitMeasure/List", new { }, token);
-        receipt.Check("PG01-07", "ordinary-envelope", ordinaryData.Success && Envelope(ordinaryData.Json, database.OrdinaryId, "pgordinary", "Administration:Translation") &&
-            Envelope(ordinaryStatus.Json.GetProperty("UserData"), database.OrdinaryId, "pgordinary", "Administration:Translation") && ordinaryDenied.Unavailable,
-            "Ordinary stored Warehouse:View filtered in both envelopes and denied on direct route", new { direct = ordinaryData.Json, session = ordinaryStatus.Json, denied = ordinaryDenied.Observation });
+        var ordinaryDenied = await ordinary.Service(receipt.Stage == PostgresStage.PG01 ? "MasterData/UnitMeasure/List" : "Purchasing/PurchaseOrder/List", new { }, token);
+        var ordinaryPermissions = receipt.Stage == PostgresStage.PG01 ? new[] { "Administration:Translation" } : CatalogContract.OrdinaryPermissions;
+        receipt.Check("PG01-07", "ordinary-envelope", ordinaryData.Success && Envelope(ordinaryData.Json, database.OrdinaryId, "pgordinary", ordinaryPermissions) &&
+            Envelope(ordinaryStatus.Json.GetProperty("UserData"), database.OrdinaryId, "pgordinary", ordinaryPermissions) && ordinaryDenied.IsUnavailable(receipt.Stage),
+            new { isAdmin = false, permissions = ordinaryPermissions, futureCapabilityDenied = true }, new { direct = ordinaryData.Json, session = ordinaryStatus.Json, denied = ordinaryDenied.Observation });
         await AccountPrecedence(admin, ordinary, address, observations, database, receipt, token);
         var signout = await ordinary.Send("GET", "/Account/Signout", token);
         ordinary.Account = null;
@@ -189,7 +200,7 @@ internal static class HttpCases
         pass &= queryWins.Success && Has(queryWins.Json, "UserData") && !Has(queryWins.Json, "Warehouses");
         var cannotOverride = await admin.Send("GET", "/Account/SessionStatus?refreshWarehouseScope=true", token,
             new Dictionary<string, string> { ["refreshWarehouseScope"] = "false" }, form: true);
-        pass &= cannotOverride.Unavailable;
+        pass &= receipt.Stage == PostgresStage.PG01 ? cannotOverride.IsUnavailable(receipt.Stage) : cannotOverride.Success && Has(cannotOverride.Json, "Warehouses");
         receipt.Check("PG01-07", "alternate-inputs", pass, "Form/JSON cannot select or override query refresh flags", new { results, json = json.Observation, queryWins = queryWins.Observation, cannotOverride = cannotOverride.Observation });
     }
     private static async Task DynamicTransports(Session admin, Receipt receipt, CancellationToken token)
@@ -197,8 +208,8 @@ internal static class HttpCases
         bool pass = true; List<object> results = [];
         foreach (var script in FoundationContract.ScriptOnly)
         {
-            var json = await admin.Send("GET", "/DynamicData/" + script, token); pass &= json.Unavailable;
-            results.Add(new { script, transport = "json", passed = json.Unavailable, response = json.Observation });
+            var json = await admin.Send("GET", "/DynamicData/" + script, token); pass &= json.IsUnavailable(receipt.Stage);
+            results.Add(new { script, transport = "json", passed = json.IsUnavailable(receipt.Stage), response = json.Observation });
         }
         foreach (var script in new[] { "ColumnAndFormBundle", "LocalText.Site.en-US.Public" })
         {
@@ -227,7 +238,9 @@ internal static class HttpCases
         var hidden = await anonymous.Send("GET", "/DynamicData/Lookup.MasterData.UnitMeasure", token);
         pass &= unboundPage.Status == 302 && unboundPage.Location?.Contains("/Account/Login", StringComparison.Ordinal) == true && hidden.Status == 404;
         results.Add(new { state = "anonymous-unbound", page = unboundPage.Observation, dynamic = hidden.Observation });
-        var routes = new[] { ("GET", "/Reports/Warehouse/Print?whmsAccount="), ("POST", "/Services/MasterData/UnitMeasure/List"), ("GET", "/DynamicData/Lookup.MasterData.UnitMeasure") };
+        var routes = receipt.Stage == PostgresStage.PG01
+            ? new[] { ("GET", "/Reports/Warehouse/Print?whmsAccount="), ("POST", "/Services/MasterData/UnitMeasure/List"), ("GET", "/DynamicData/Lookup.MasterData.UnitMeasure") }
+            : new[] { ("GET", "/Reports/Warehouse/Print?whmsAccount="), ("POST", "/Services/Purchasing/PurchaseOrder/List"), ("GET", "/DynamicData/Form.Membership.SignUp") };
         foreach (var (method, path) in routes)
         {
             var actualPath = path.EndsWith('=') ? path + database.OrdinaryId : path;
@@ -235,7 +248,7 @@ internal static class HttpCases
             var anon = await anonymous.Send(method, actualPath, token, method == "POST" ? new { } : null, account: path.EndsWith('=') ? null : database.OrdinaryId.ToString());
             var matched = await ordinary.Send(method, actualPath, token, method == "POST" ? new { } : null);
             pass &= mismatch.Status == 409 && mismatch.Code == "AccountChanged" && mismatch.SessionError == "AccountChanged" &&
-                anon.Status == 401 && anon.Code == "NotLoggedIn" && anon.SessionError == "NotLoggedIn" && matched.Unavailable;
+                anon.Status == 401 && anon.Code == "NotLoggedIn" && anon.SessionError == "NotLoggedIn" && matched.IsUnavailable(receipt.Stage);
             results.Add(new { actualPath, mismatch = mismatch.Observation, anonymous = anon.Observation, matched = matched.Observation });
         }
         var inactive = new[] { ordinary.Clone(), ordinary.Clone(), ordinary.Clone() };

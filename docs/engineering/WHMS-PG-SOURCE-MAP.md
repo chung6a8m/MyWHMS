@@ -112,3 +112,19 @@ The migration table provides the concrete historical names and source files. Car
 ## Implementation and evidence limits
 
 This map is static baseline evidence. It neither adds PostgreSQL runtime support nor declares any SQL Server statement defective. [PG-00](../acceptance/WHMS-PG-00.md) tracks review; [PG-01](../acceptance/WHMS-PG-01.md) requires real provider, migration, HTTP, typed-value, CI and provenance results. Future increments expand the capability boundary only after their mapped schema/guard/service tests. Historical SQL Server receipts retain their original tested SHA and provider; production remains subject to Q-11/WHMS-06B.
+
+
+## PG02 independent contract and harness extension
+
+The static baseline inventory above keeps its original meaning. [PG02 acceptance](../acceptance/WHMS-PG-02.md), [engineering specification](WHMS-PG-02.md) and [impact plan](../acceptance/evidence/WHMS-PG-02-IMPACT.md) add the current-stage contract without editing historical DefaultDB migrations.
+
+| Source | PG02 mapping and verification boundary |
+|---|---|
+| [CatalogContract.cs](../../tests/postgres/CatalogContract.cs) | Seven exact IDs/types, eight Name expression indexes, function and literal Unicode vector, 17 new tables/seeds, source prefixes, complete fixture and external ledgers, and closed owner-aligned diagnostic sets |
+| [FoundationContract.cs](../../tests/postgres/FoundationContract.cs), [Receipt.cs](../../tests/postgres/Receipt.cs) | Preserve original five-version/140-row PG01 facts and default observation values; map changed current-stage expectations explicitly; focused results remain ineligible with a complete outstanding Full vector |
+| [PostgresDatabase.cs](../../tests/postgres/PostgresDatabase.cs) | Separate generated owned database instances; stage-aware full catalog snapshots and optional identity state; CHECK/FK/CASCADE/nulls-not-distinct/function observations; unknown expression index rejection retained |
+| [ApplicationProcess.cs](../../tests/postgres/ApplicationProcess.cs), [Invoke-PostgresSmoke.ps1](../../scripts/build/Invoke-PostgresSmoke.ps1) | Independently qualified current/baseline source, manifests, inventory and working/content roots; existing plain/disjoint/scratch guards before mutation; current assembly references only; measured copies and original-token cleanup |
+| [ProviderCases.cs](../../tests/postgres/ProviderCases.cs), [HttpCases.cs](../../tests/postgres/HttpCases.cs) | Stage-specific seven-version selection, exact admitted catalog scripts/routes, restricted admin and ordinary Warehouse:View envelopes, PostgresCatalogs identity and account/query expectations; actual PG02 runtime remains pending |
+| [FixtureRegressionCases.cs](../../tests/postgres/FixtureRegressionCases.cs) | Pure ContractProbe for real ledger validation and path/provenance admission; original real-SQL primary-error, unexpected-expression-index and bounded process-drain intent retained |
+
+Task 1 changes contracts/harness only. The new runtime dispatchers fail incomplete until their owning tasks land; no synthetic probe constitutes migration, business, HTTP/browser, SQL Server or hosted qualification. The temporary baseline process is disposed after upgrade setup; its measured copy remains inside the original owned scratch slot until final guarded cleanup, as recorded in the implementation plan's resource ruling.

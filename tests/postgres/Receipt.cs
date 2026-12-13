@@ -4,18 +4,54 @@ using Npgsql;
 
 namespace PostgresFixture;
 
-internal sealed class Receipt(string path, string sourceSha, string fixtureSha, bool reviewFixesOnly = false)
+internal sealed class Receipt
 {
-    public string SchemaVersion => "whms-pg01-local-v1";
+    private readonly string path;
+    private readonly bool reviewFixesOnly;
+    private readonly Dictionary<string, string[]> required;
+    public Receipt(string path, string sourceSha, string fixtureSha, bool reviewFixesOnly = false,
+        PostgresStage stage = PostgresStage.PG01, PostgresCheckSet checkSet = PostgresCheckSet.Full)
+    {
+        if (!Enum.IsDefined(stage) || !Enum.IsDefined(checkSet) ||
+            (stage == PostgresStage.PG01 && checkSet != PostgresCheckSet.Full) || (reviewFixesOnly && stage != PostgresStage.PG01))
+            throw new ArgumentException("Unsupported stage/check-set admission.");
+        this.path = path;
+        this.reviewFixesOnly = reviewFixesOnly;
+        Stage = stage;
+        CheckSet = checkSet;
+        ArtifactSourceSha = sourceSha;
+        FixtureSourceSha = fixtureSha;
+        required = Clone(stage == PostgresStage.PG02 ? CatalogContract.Required(checkSet) :
+            reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required);
+    }
+    public PostgresStage Stage { get; }
+    public PostgresCheckSet CheckSet { get; }
+    public string SchemaVersion => Stage == PostgresStage.PG02 ? "whms-pg02-fixture-v1" : "whms-pg01-local-v1";
     public string Status { get; set; } = "RUNNING";
-    public string Scope => reviewFixesOnly ? "I1/I2 focused fixture regressions only; not full foundation qualification" : "PG01-01..09 local foundation; hosted PG01-10..12 pending";
-    public string ArtifactSourceSha { get; } = sourceSha;
-    public string FixtureSourceSha { get; } = fixtureSha;
+    public bool Focused => reviewFixesOnly || CheckSet != PostgresCheckSet.Full;
+    public bool QualificationEligible => !Focused && Status == "PASS" && PrimaryFailure == null && CleanupFailures.Count == 0 &&
+        CompletenessErrors.Count == 0 && Validate(Assertions, required).Count == 0;
+    public bool CompositeQualificationEligible => false; // Joined external receipts are owned by the coordinator, not this executable.
+    public string ExecutionEnvironment => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_RUN_ID")) ? "LOCAL" : "HOSTED";
+    public string Scope => Stage == PostgresStage.PG02
+        ? Focused ? $"PG02/{CheckSet} closed diagnostic; ineligible for Full qualification" : "PG02 Full fixture obligations in the recorded environment; hosted/composite obligations separate"
+        : reviewFixesOnly ? "I1/I2 focused fixture regressions only; not full foundation qualification" : "PG01-01..09 local foundation; hosted PG01-10..12 pending";
+    public string ArtifactSourceSha { get; }
+    public string FixtureSourceSha { get; }
+    public ApplicationArtifact? CurrentArtifact { get; set; }
+    public ApplicationArtifact? BaselineArtifact { get; set; }
+    public string? ArtifactPlanPath { get; set; }
     public string BuildProfile => "Default";
     public string StartedUtc { get; } = DateTimeOffset.UtcNow.ToString("O");
     public string? CompletedUtc { get; set; }
-    public Dictionary<string, string[]> Required { get; } = reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required;
-    public Dictionary<string, string> Hosted { get; } = new() { ["PG01-10"] = "PENDING", ["PG01-11"] = "PENDING", ["PG01-12"] = "PENDING_COMPOSITE" };
+    public Dictionary<string, string[]> Required => Clone(required);
+    public string[] RequiredVector => Vector(required);
+    public string[] CheckedVector => Assertions.Select(x => x.Case + "/" + x.Id).ToArray();
+    public string[] OutstandingFull => Vector(Stage == PostgresStage.PG02 ? CatalogContract.Required(PostgresCheckSet.Full) : FoundationContract.Required)
+        .Where(key => Assertions.Count(x => x.Case + "/" + x.Id == key) != 1 || !Assertions.Single(x => x.Case + "/" + x.Id == key).Passed).ToArray();
+    public Dictionary<string, string[]> HostedRequired => Stage == PostgresStage.PG02 ? CatalogContract.HostedRequired : new()
+        { ["PG01-10"] = ["hosted-postgres"], ["PG01-11"] = ["hosted-sqlserver"], ["PG01-12"] = ["composite"] };
+    public Dictionary<string, string> Hosted => HostedRequired.ToDictionary(x => x.Key, x => x.Key is "PG01-12" or "PG02-14" ? "PENDING_COMPOSITE" : "PENDING");
     public List<Assertion> Assertions { get; } = [];
     public List<ProcessFact> Processes { get; } = [];
     public List<DatabaseOwnership> Databases { get; } = [];
@@ -25,13 +61,29 @@ internal sealed class Receipt(string path, string sourceSha, string fixtureSha, 
     public List<string> CompletenessErrors { get; set; } = [];
     public Dictionary<string, string> LogHashes { get; } = [];
     public List<string> UndrainedLogs { get; } = [];
-    public Dictionary<string, string> CaseStatus => Required.ToDictionary(x => x.Key, x =>
-        x.Value.All(id => Assertions.Count(a => a.Case == x.Key && a.Id == id && a.Passed) == 1) ? "PASS" :
-            Assertions.Any(a => a.Case == x.Key && !a.Passed) ? "FAIL" : "INCOMPLETE");
-    public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    public Dictionary<string, string> CaseStatus => required.ToDictionary(x => x.Key, x =>
+    {
+        var errors = Validate(Assertions.Where(a => a.Case == x.Key), new() { [x.Key] = x.Value });
+        return errors.Count == 0 ? "PASS" : errors.All(e => e.StartsWith("missing:", StringComparison.Ordinal)) ? "INCOMPLETE" : "FAIL";
+    });
+    public static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+    public static Dictionary<string, string[]> Clone(Dictionary<string, string[]> vector) => vector.ToDictionary(x => x.Key, x => x.Value.ToArray(), StringComparer.Ordinal);
+    public static string[] Vector(Dictionary<string, string[]> vector) => vector.SelectMany(x => x.Value.Select(id => x.Key + "/" + id)).ToArray();
+    public string Complete(bool deliberateFailure = false)
+    {
+        CompletenessErrors = Validate(Assertions, required);
+        Status = !deliberateFailure && PrimaryFailure == null && CleanupFailures.Count == 0 && CompletenessErrors.Count == 0
+            ? Focused ? "FOCUSED_PASS" : "PASS" : "FAIL";
+        CompletedUtc = DateTimeOffset.UtcNow.ToString("O");
+        return Status;
+    }
     public void Check(string @case, string id, bool passed, object? expected = null, object? actual = null)
     {
-        if (!Required.TryGetValue(@case, out var ids) || !ids.Contains(id) || Assertions.Any(a => a.Case == @case && a.Id == id))
+        if (!required.TryGetValue(@case, out var ids) || !ids.Contains(id) || Assertions.Any(a => a.Case == @case && a.Id == id))
             throw new InvalidOperationException("Unexpected or duplicate required assertion: " + @case + "/" + id);
         Assertions.Add(new(@case, id, passed, expected, actual));
         Save();
@@ -47,8 +99,12 @@ internal sealed class Receipt(string path, string sourceSha, string fixtureSha, 
     public static List<string> Validate(IEnumerable<Assertion> assertions, Dictionary<string, string[]> required)
     {
         var rows = assertions.ToArray();
-        var expected = required.SelectMany(x => x.Value.Select(id => x.Key + "/" + id)).ToHashSet(StringComparer.Ordinal);
+        var vector = Vector(required);
+        var expected = vector.ToHashSet(StringComparer.Ordinal);
         List<string> errors = [];
+        if (required.Count == 0 || required.Any(x => string.IsNullOrWhiteSpace(x.Key) || x.Value.Length == 0 || x.Value.Any(string.IsNullOrWhiteSpace)))
+            errors.Add("invalid:empty-required-contract");
+        errors.AddRange(vector.GroupBy(x => x, StringComparer.Ordinal).Where(x => x.Count() != 1).Select(x => "duplicate-required:" + x.Key));
         foreach (var group in rows.GroupBy(x => x.Case + "/" + x.Id))
         {
             if (!expected.Contains(group.Key)) errors.Add("unexpected:" + group.Key);
@@ -83,10 +139,14 @@ internal sealed class ProcessFact(string label, string stdout, string stderr)
     public double CleanupTimeoutMilliseconds { get; set; }
     public double? CleanupElapsedMilliseconds { get; set; }
     public List<Receipt.Failure> CleanupFailures { get; } = [];
+    public ApplicationArtifact? Artifact { get; set; }
+    public string? WorkingDirectory { get; set; }
+    public string? ContentRoot { get; set; }
 }
-internal sealed class DatabaseOwnership(string name)
+internal sealed class DatabaseOwnership(string name, string purpose = "fresh")
 {
     public string Name { get; } = name;
+    public string Purpose { get; } = purpose;
     public bool Created { get; set; }
     public bool CleanupAttempted { get; set; }
     public bool Removed { get; set; }

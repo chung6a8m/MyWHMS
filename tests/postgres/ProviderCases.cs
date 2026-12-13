@@ -35,7 +35,7 @@ internal static class ProviderCases
     }
     private sealed class UnknownDialect : SqlServer2012Dialect { public override string ServerType => "Unknown"; }
 
-    public static async Task BeforeDatabase(IServiceProvider sp, Receipt receipt, CancellationToken token)
+    public static async Task BeforeDatabase(IServiceProvider sp, Receipt receipt, CancellationToken token, bool includeCapabilities = true)
     {
         RowFieldsProvider.SetDefaultFrom(sp);
         var fake = new Connections();
@@ -78,16 +78,17 @@ internal static class ProviderCases
         }
         receipt.Check("PG01-01", "settings-rejections", settingsRejected && fake.Calls == 0, "Invalid search paths rejected before database/factory calls", new { badSettings, fake.Calls });
         foreach (var (provider, dialect, @case, id, expected) in new (string, ISqlDialect, string, string, long[])[] {
-            ("Npgsql", PostgresDialect.Instance, "PG01-02", "postgres-selection", FoundationContract.Versions),
+            ("Npgsql", PostgresDialect.Instance, "PG01-02", "postgres-selection", receipt.Stage == PostgresStage.PG01 ? FoundationContract.Versions : CatalogContract.Versions),
             ("Microsoft.Data.SqlClient", SqlServer2012Dialect.Instance, "PG01-02", "sqlserver-selection", FoundationContract.SqlVersions) })
         {
             fake.Connection = new ConnectionStringInfo("Default", "fixture-only", provider, dialect);
             using var services = migrations.AddMigratorServices(new ServiceCollection(), "Default", fake.Connection).BuildServiceProvider();
             var selected = services.GetRequiredService<IMigrationInformationLoader>().LoadMigrations();
             var types = selected.Values.Select(x => x.Migration.GetType().FullName!).ToArray();
+            var expectedTypes = receipt.Stage == PostgresStage.PG01 ? FoundationContract.MigrationTypes : CatalogContract.MigrationTypes;
             receipt.Check(@case, id, selected.Keys.SequenceEqual(expected) && fake.Calls == 0 &&
-                (provider != "Npgsql" || types.SequenceEqual(FoundationContract.MigrationTypes)),
-                new { ids = expected, types = provider == "Npgsql" ? FoundationContract.MigrationTypes : null },
+                (provider != "Npgsql" || types.SequenceEqual(expectedTypes)),
+                new { ids = expected, types = provider == "Npgsql" ? expectedTypes : null },
                 new { ids = selected.Keys, types, databaseCalls = fake.Calls });
         }
         fake.Connection = new ConnectionStringInfo("Default", "fixture-only", "Npgsql", SqlServer2012Dialect.Instance);
@@ -95,7 +96,7 @@ internal static class ProviderCases
         var mismatch = Reject(() => migrations.AddMigratorServices(mismatchServices, "Default", fake.Connection));
         receipt.Check("PG01-02", "selection-rejection", mismatch != null && mismatchServices.Count == 0 && fake.Calls == 0,
             "Provider/stream mismatch rejected before selection/execution", new { error = mismatch, services = mismatchServices.Count, fake.Calls });
-        await CapabilityProbes(sp, receipt, token);
+        if (includeCapabilities) await CapabilityProbes(sp, receipt, token);
     }
     private static Receipt.Failure? Reject(Action action, string message = "Unsupported migration provider or dialect")
     {
@@ -142,6 +143,7 @@ internal static class ProviderCases
         foreach (var endpoint in new[] { typeof(MyWHMS.Administration.Endpoints.UserPermissionEndpoint), typeof(MyWHMS.Administration.Endpoints.RolePermissionEndpoint), typeof(MyWHMS.Administration.Endpoints.UserRoleEndpoint) }) Add(endpoint, "POST", "List", "Update");
         Add(typeof(MyWHMS.Administration.Endpoints.UserPermissionEndpoint), "POST", "ListRolePermissions", "ListPermissionKeys");
         Add(typeof(Serenity.Extensions.Endpoints.UserPreferenceEndpoint), "POST", "Retrieve", "Update");
+        if (receipt.Stage == PostgresStage.PG02) allowed.UnionWith(CatalogContract.ActionAdditions);
         var observed = new HashSet<string>(); var policyMatches = true; var sqlPreserved = true;
         foreach (var action in actions)
             foreach (var method in new[] { "GET", "POST", "PUT", "DELETE" })
@@ -154,11 +156,12 @@ internal static class ProviderCases
             }
         receipt.Check("PG01-07", "declared-action-policy", policyMatches && observed.SetEquals(allowed) && sqlPreserved &&
             !pg.IsActionAvailable(typeof(MyWHMS.Membership.Pages.AccountPage), "FutureAction", "GET"), allowed.Order().ToArray(), new { allowed = observed.Order().ToArray(), sqlPreserved });
-        var dynamicChecks = FoundationContract.DataScripts.Select(name => new { name, json = pg.IsDynamicScriptAvailable(name, true), script = pg.IsDynamicScriptAvailable(name), expectedJson = true })
+        var dataScripts = receipt.Stage == PostgresStage.PG01 ? FoundationContract.DataScripts : CatalogContract.DataScripts;
+        var dynamicChecks = dataScripts.Select(name => new { name, json = pg.IsDynamicScriptAvailable(name, true), script = pg.IsDynamicScriptAvailable(name), expectedJson = true })
             .Concat(FoundationContract.ScriptOnly.Select(name => new { name, json = pg.IsDynamicScriptAvailable(name, true), script = pg.IsDynamicScriptAvailable(name), expectedJson = false })).ToArray();
         receipt.Check("PG01-07", "dynamic-policy", dynamicChecks.All(x => x.script && x.json == x.expectedJson) &&
-            !pg.IsDynamicScriptAvailable("Lookup.MasterData.UnitMeasure") && !pg.IsDynamicScriptAvailable("Form.Membership.SignUp") &&
-            !pg.IsDynamicScriptAvailable("LocalText.Site.en-US.Private"), new { data = FoundationContract.DataScripts, scriptOnly = FoundationContract.ScriptOnly }, dynamicChecks);
+            pg.IsDynamicScriptAvailable("Lookup.MasterData.UnitMeasure") == (receipt.Stage == PostgresStage.PG02) && !pg.IsDynamicScriptAvailable("Form.Membership.SignUp") &&
+            !pg.IsDynamicScriptAvailable("LocalText.Site.en-US.Private"), new { data = dataScripts, scriptOnly = FoundationContract.ScriptOnly }, dynamicChecks);
         var session = actions.Single(x => x.ActionName == "SessionStatus");
         var bools = session.MethodInfo.GetParameters().Where(x => x.ParameterType == typeof(bool)).ToArray();
         receipt.Check("PG01-07", "query-binding", bools.Select(x => x.Name).SequenceEqual(new[] { "refreshToken", "refreshAuthorization", "refreshWarehouseScope" }) &&
@@ -166,9 +169,9 @@ internal static class ProviderCases
             "All three flags explicitly bind from query", bools.Select(x => new { x.Name, queryAttribute = x.GetCustomAttribute<FromQueryAttribute>() != null }));
         var localizer = sp.GetRequiredService<ITextLocalizer>();
         List<object> gates = []; bool gatesPass = true;
-        var denied = FoundationContract.DeniedRoutes
+        var denied = (receipt.Stage == PostgresStage.PG01 ? FoundationContract.DeniedRoutes : CatalogContract.DeniedRoutes)
             .Concat(FoundationContract.ScriptOnly.Select(x => ("GET", "/DynamicData/" + x)))
-            .Concat(FoundationContract.WarehouseQueries[3..].Select(x => ("GET", "/Account/SessionStatus" + x)));
+            .Concat((receipt.Stage == PostgresStage.PG01 ? FoundationContract.WarehouseQueries[3..] : CatalogContract.InvalidWarehouseQueries).Select(x => ("GET", "/Account/SessionStatus" + x)));
         foreach (var (method, path) in denied)
         {
             using var scope = sp.CreateScope();
@@ -207,10 +210,13 @@ internal static class ProviderCases
                 var allowed = permissions.HasPermission(supported);
                 var business = permissions.HasPermission("Warehouse:View");
                 var conjunction = permissions.HasPermission(supported + "&Warehouse:View");
-                passed &= allowed && !business && !conjunction;
+                var expectedBusiness = receipt.Stage == PostgresStage.PG02;
+                passed &= allowed && business == expectedBusiness && conjunction == expectedBusiness;
                 checks.Add(new { name, supported, allowed, business, conjunction });
             }
-            receipt.Check("PG01-07", "native-permission-policy", passed, "Native permission evaluation preserves supported grants and rejects business keys/conjunction for admin and ordinary user", checks);
+            receipt.Check("PG01-07", "native-permission-policy", passed, receipt.Stage == PostgresStage.PG01
+                ? "Native permission evaluation preserves supported grants and rejects business keys/conjunction for admin and ordinary user"
+                : "Native permission evaluation preserves supported grants and Warehouse:View/conjunction for both accounts; warehouse scope remains independently required", checks);
         }
         finally { accessor.HttpContext = previous; }
     }

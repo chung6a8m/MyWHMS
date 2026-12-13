@@ -15,6 +15,7 @@ internal sealed class PostgresDatabase
     private readonly HashSet<string> owned = new(StringComparer.Ordinal);
     private readonly string run = Guid.NewGuid().ToString("N");
     public string Name { get; }
+    public string Purpose { get; }
     public string ConnectionString => ConnectionFor(Name);
     public int MutationCalls { get; private set; }
     public int AdminId { get; private set; }
@@ -22,9 +23,11 @@ internal sealed class PostgresDatabase
     public int RoleId { get; private set; }
     public string Password { get; } = "Pg01!" + Guid.NewGuid().ToString("N");
 
-    public PostgresDatabase(Receipt receipt, bool disposable, bool failureProbe)
+    public PostgresDatabase(Receipt receipt, bool disposable, bool failureProbe, string purpose = "fresh")
     {
         this.receipt = receipt;
+        if (purpose is not ("fresh" or "upgrade")) throw new ArgumentException("Only independently generated fresh/upgrade fixture databases are admitted.", nameof(purpose));
+        Purpose = failureProbe ? "failure" : purpose;
         if (!disposable) throw new InvalidOperationException("Explicit disposable-server mode is required.");
         maintenance = new(Environment.GetEnvironmentVariable("WHMS_PG_ADMIN_CONNECTION") ??
             throw new InvalidOperationException("Set WHMS_PG_ADMIN_CONNECTION in the environment."));
@@ -62,7 +65,7 @@ internal sealed class PostgresDatabase
     public async Task Create(CancellationToken token)
     {
         if (!GeneratedName(Name) || owned.Contains(Name)) throw new InvalidOperationException("Invalid fixture creation identity.");
-        var fact = new DatabaseOwnership(Name);
+        var fact = new DatabaseOwnership(Name, Purpose);
         receipt.Databases.Add(fact);
         receipt.Save();
         await using var connection = await Admin(token);
@@ -140,18 +143,20 @@ internal sealed class PostgresDatabase
 
     public async Task ObserveSchema(CancellationToken token)
     {
+        var tables = receipt.Stage == PostgresStage.PG01 ? FoundationContract.Tables : CatalogContract.Tables;
         await using var connection = await Open(token);
         var settings = await Row(connection, "SELECT current_schema(),current_setting('search_path'),current_setting('TimeZone'),version(),current_setting('server_version_num'),pg_encoding_to_char(encoding),datcollate,datctype FROM pg_database WHERE datname=current_database()", token);
         receipt.Facts["server"] = new { schema = settings[0], searchPath = settings[1], timezone = settings[2], version = settings[3], versionNumber = settings[4], encoding = settings[5], collation = settings[6], ctype = settings[7] };
         receipt.Check("PG01-03", "schema-search-path", (string)settings[0]! == "dbo" && (string)settings[1]! == "dbo", "dbo/dbo", settings[..2]);
         var locations = new List<string>();
-        await using (var command = new NpgsqlCommand("SELECT n.nspname||'.'||c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND n.nspname IN ('dbo','public') ORDER BY n.nspname,c.relname", connection))
+        await using (var command = new NpgsqlCommand("SELECT n.nspname||'.'||c.relname||CASE WHEN c.relkind='r' THEN '' ELSE ':'||c.relkind::text END FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','f','v','m') AND n.nspname IN ('dbo','public') ORDER BY n.nspname,c.relname", connection))
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) locations.Add(reader.GetString(0));
-        var expectedLocations = FoundationContract.Tables.Select(x => "dbo." + x.Name).Order(StringComparer.Ordinal).ToArray();
+        var expectedLocations = tables.Select(x => "dbo." + x.Name).Order(StringComparer.Ordinal).ToArray();
         receipt.Check("PG01-03", "schema-location", locations.SequenceEqual(expectedLocations), expectedLocations, locations);
-        foreach (var table in FoundationContract.Tables)
+        foreach (var table in tables)
         {
+            var schemaCase = FoundationContract.Tables.Any(x => x.Name == table.Name) ? "PG01-04" : "PG02-01";
             var columns = new List<FoundationContract.Column>();
             await using (var command = new NpgsqlCommand("""
                 SELECT a.attname,format_type(a.atttypid,a.atttypmod),NOT a.attnotnull,a.attidentity::text,pg_get_expr(d.adbin,d.adrelid)
@@ -164,13 +169,14 @@ internal sealed class PostgresDatabase
                 await using var reader = await command.ExecuteReaderAsync(token);
                 while (await reader.ReadAsync(token)) columns.Add(new(reader.GetString(0), reader.GetString(1), reader.GetBoolean(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
             }
-            receipt.Check("PG01-04", "columns/" + table.Name, columns.SequenceEqual(table.Columns), table.Columns, columns);
+            receipt.Check(schemaCase, "columns/" + table.Name, columns.SequenceEqual(table.Columns), table.Columns, columns);
             List<string> primaryKeys = [];
             List<FoundationContract.ForeignKey> foreignKeys = [];
+            List<FoundationContract.Check> checks = [];
             await using (var command = new NpgsqlCommand("""
                 SELECT c.contype::text,c.conname,array_to_string(ARRAY(SELECT a.attname FROM unnest(c.conkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=k.n ORDER BY k.o),','),
                   COALESCE(r.relname,''),COALESCE(rn.nspname,''),array_to_string(ARRAY(SELECT a.attname FROM unnest(c.confkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=c.confrelid AND a.attnum=k.n ORDER BY k.o),','),
-                  c.confupdtype::text,c.confdeltype::text,c.condeferrable,c.convalidated
+                  c.confupdtype::text,c.confdeltype::text,c.condeferrable,c.convalidated,c.condeferred,pg_get_constraintdef(c.oid,true)
                 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
                 LEFT JOIN pg_class r ON r.oid=c.confrelid LEFT JOIN pg_namespace rn ON rn.oid=r.relnamespace
                 WHERE n.nspname='dbo' AND t.relname=@table AND c.contype IN ('p','f','c') ORDER BY c.conname
@@ -180,16 +186,24 @@ internal sealed class PostgresDatabase
                 await using var reader = await command.ExecuteReaderAsync(token);
                 while (await reader.ReadAsync(token))
                     if (reader.GetString(0) == "p") primaryKeys.Add(reader.GetString(2));
-                    else if (reader.GetString(0) == "f" && reader.GetString(4) == "dbo" && reader.GetString(6) == "a" && reader.GetString(7) == "a" && !reader.GetBoolean(8) && reader.GetBoolean(9))
-                        foreignKeys.Add(new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(5)));
+                    else if (reader.GetString(0) == "f" && reader.GetString(4) == "dbo")
+                        foreignKeys.Add(new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(5),
+                            reader.GetString(6), reader.GetString(7), reader.GetBoolean(8), reader.GetBoolean(10), reader.GetBoolean(9)));
+                    else if (reader.GetString(0) == "c" && receipt.Stage == PostgresStage.PG02)
+                        checks.Add(new(reader.GetString(1), reader.GetString(11), reader.GetBoolean(9), reader.GetBoolean(8), reader.GetBoolean(10)));
                     else throw new InvalidOperationException("Unexpected check/reference behavior in " + table.Name + ": " + reader.GetString(1));
             }
-            var indexes = await ObserveIndexes(connection, table.Name, token);
-            receipt.Check("PG01-04", "keys/" + table.Name,
+            var indexes = await ObserveIndexes(connection, table.Name, token, receipt.Stage);
+            // Predicate semantics have their own PG02-01/check-definition and check-rejection rows.
+            // Keep observed definitions for those rows; this keys assertion covers names/validation/immediacy only.
+            receipt.Facts["checks/" + table.Name] = checks;
+            static string CheckShape(FoundationContract.Check check) => $"{check.Name}|{check.Validated}|{check.Deferrable}|{check.InitiallyDeferred}";
+            receipt.Check(schemaCase, "keys/" + table.Name,
                 primaryKeys.SequenceEqual(table.PrimaryKey == null ? [] : new[] { table.PrimaryKey }) &&
                 indexes.SequenceEqual(table.Indexes.OrderBy(x => x.Name, StringComparer.Ordinal)) &&
-                foreignKeys.SequenceEqual(table.ForeignKeys.OrderBy(x => x.Name, StringComparer.Ordinal)),
-                new { primaryKey = table.PrimaryKey, table.Indexes, table.ForeignKeys }, new { primaryKeys, indexes, foreignKeys });
+                foreignKeys.SequenceEqual(table.ForeignKeys.OrderBy(x => x.Name, StringComparer.Ordinal)) &&
+                checks.Select(CheckShape).SequenceEqual((table.Checks ?? []).OrderBy(x => x.Name, StringComparer.Ordinal).Select(CheckShape)),
+                new { primaryKey = table.PrimaryKey, table.Indexes, table.ForeignKeys, checkShapes = (table.Checks ?? []).OrderBy(x => x.Name, StringComparer.Ordinal).Select(CheckShape) }, new { primaryKeys, indexes, foreignKeys, checks });
         }
         var identities = new List<string>();
         await using (var command = new NpgsqlCommand("""
@@ -201,18 +215,22 @@ internal sealed class PostgresDatabase
             """, connection))
         await using (var reader = await command.ExecuteReaderAsync(token))
             while (await reader.ReadAsync(token)) identities.Add(reader.GetString(0));
-        var expected = FoundationContract.Tables.Where(x => x.PrimaryKey != null).Select(x => x.Name + "." + x.PrimaryKey + ":a:dbo:i").Order(StringComparer.Ordinal).ToArray();
+        var expected = tables.Where(x => x.PrimaryKey != null).Select(x => x.Name + "." + x.PrimaryKey + ":a:dbo:i").Order(StringComparer.Ordinal).ToArray();
         receipt.Check("PG01-04", "generated-identities", identities.SequenceEqual(expected), expected, identities);
+        if (receipt.Stage == PostgresStage.PG02) receipt.Facts["applicationFunctions"] = await ObserveFunctions(connection, token);
     }
 
-    internal static async Task<List<FoundationContract.Index>> ObserveIndexes(NpgsqlConnection connection, string table, CancellationToken token)
+    internal static async Task<List<FoundationContract.Index>> ObserveIndexes(NpgsqlConnection connection, string table, CancellationToken token, PostgresStage stage = PostgresStage.PG01)
     {
+        var expectedTable = (stage == PostgresStage.PG01 ? FoundationContract.Tables : CatalogContract.Tables).Single(x => x.Name == table);
         List<FoundationContract.Index> indexes = [];
         await using var command = new NpgsqlCommand("""
             SELECT i.relname,x.indisunique,
               COALESCE((SELECT string_agg(COALESCE(a.attname,'<expression>')||CASE WHEN (x.indoption[k.o-1] & 1)=1 THEN ' DESC' ELSE ' ASC' END,',' ORDER BY k.o)
                 FROM unnest(x.indkey) WITH ORDINALITY k(n,o) LEFT JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.n),''),
-              x.indisvalid,x.indisready,x.indpred IS NULL,x.indexprs IS NULL
+              x.indisvalid,x.indisready,x.indpred IS NULL,x.indexprs IS NULL,pg_get_expr(x.indexprs,x.indrelid,false),x.indnullsnotdistinct,
+              COALESCE((SELECT string_agg(nc.nspname||'.'||c.collname,',' ORDER BY k.o) FROM unnest(x.indcollation) WITH ORDINALITY k(n,o)
+                JOIN pg_collation c ON c.oid=k.n JOIN pg_namespace nc ON nc.oid=c.collnamespace),''),x.indnkeyatts=x.indnatts
             FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_class i ON i.oid=x.indexrelid
             WHERE n.nspname='dbo' AND t.relname=@table AND NOT x.indisprimary ORDER BY i.relname
             """, connection);
@@ -220,11 +238,42 @@ internal sealed class PostgresDatabase
         await using var reader = await command.ExecuteReaderAsync(token);
         while (await reader.ReadAsync(token))
         {
-            if (!Enumerable.Range(3, 4).All(reader.GetBoolean))
+            var expression = reader.IsDBNull(7) ? null : reader.GetString(7);
+            var collation = expression == null ? null : reader.GetString(9);
+            var expectedIndex = expectedTable.Indexes.SingleOrDefault(x => x.Name == reader.GetString(0));
+            var allowedExpression = stage == PostgresStage.PG02 && CatalogContract.NamedTables.Contains(table, StringComparer.Ordinal) &&
+                reader.GetString(0) == "UX_" + table + "_Name" && reader.GetBoolean(1) &&
+                reader.GetString(2) == "<expression> ASC" && collation == CatalogContract.NameComparisonCollation &&
+                expression is "\"CatalogNameKey\"((\"Name\")::text)" or CatalogContract.NameIndexExpression;
+            if (expectedIndex == null || reader.GetString(9) != ExpectedIndexCollation(expectedTable, expectedIndex) ||
+                !Enumerable.Range(3, 3).All(reader.GetBoolean) || !reader.GetBoolean(10) || (!reader.GetBoolean(6) && !allowedExpression))
                 throw new InvalidOperationException($"Unexpected invalid, partial or expression index: dbo.{table}.{reader.GetString(0)}.");
-            indexes.Add(new(reader.GetString(0), reader.GetBoolean(1), reader.GetString(2)));
+            indexes.Add(new(reader.GetString(0), reader.GetBoolean(1), reader.GetString(2), allowedExpression ? CatalogContract.NameIndexExpression : null,
+                collation, reader.GetBoolean(8)));
         }
         return indexes;
+    }
+
+    internal static string ExpectedIndexCollation(FoundationContract.Table table, FoundationContract.Index index) => index.Collation ??
+        string.Join(',', index.Columns.Split(',').Select(key => table.Columns.Single(column => column.Name == key.Split(' ')[0]))
+            .Where(column => column.Type is "text" || column.Type.StartsWith("character varying(", StringComparison.Ordinal) || column.Type.StartsWith("character(", StringComparison.Ordinal))
+            .Select(_ => "pg_catalog.default"));
+
+    internal sealed record FunctionObservation(FoundationContract.Function Metadata, string? Configuration, string Kind);
+    internal static async Task<FunctionObservation[]> ObserveFunctions(NpgsqlConnection connection, CancellationToken token)
+    {
+        List<FunctionObservation> functions = [];
+        await using var command = new NpgsqlCommand("""
+            SELECT p.proname,pg_get_function_identity_arguments(p.oid),pg_get_function_result(p.oid),l.lanname,p.provolatile::text,
+              p.proisstrict,p.proparallel::text,p.prosecdef,pg_get_functiondef(p.oid),array_to_string(p.proconfig,','),p.prokind::text
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_language l ON l.oid=p.prolang
+            WHERE n.nspname='dbo' ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        while (await reader.ReadAsync(token))
+            functions.Add(new(new(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+                reader.GetBoolean(5), reader.GetString(6), reader.GetBoolean(7), reader.GetString(8)), reader.IsDBNull(9) ? null : reader.GetString(9), reader.GetString(10)));
+        return functions.ToArray();
     }
 
     public async Task<string[]> Versions(CancellationToken token)
@@ -237,29 +286,46 @@ internal sealed class PostgresDatabase
             (reader.IsDBNull(1) ? "NULL" : reader.GetDateTime(1).ToString("O", CultureInfo.InvariantCulture)) + "|" + (reader.IsDBNull(2) ? "NULL" : reader.GetString(2)));
         return values.ToArray();
     }
-    public async Task<string> Snapshot(CancellationToken token)
+    public async Task<string> Snapshot(CancellationToken token, PostgresStage? stage = null, bool includeIdentityState = false)
     {
         await using var connection = await Open(token);
         var snapshots = new Dictionary<string, string>();
-        foreach (var table in FoundationContract.Tables)
+        var selectedStage = stage ?? receipt.Stage;
+        var tables = selectedStage == PostgresStage.PG01 ? FoundationContract.Tables : CatalogContract.Tables;
+        foreach (var table in tables)
         {
             var sort = table.PrimaryKey ?? "Version";
             // Password material never enters the receipt; the digest still detects a changed seed.
             var rows = await Row(connection, $"SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY \"{sort}\"),'[]'::jsonb)::text FROM dbo.\"{table.Name}\" t", token);
             snapshots[table.Name] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((string)rows[0]!))).ToLowerInvariant();
+            if (includeIdentityState && table.PrimaryKey != null)
+            {
+                var sequence = (string)(await Row(connection, "SELECT pg_get_serial_sequence(@table,@column)", token,
+                    P("table", "dbo.\"" + table.Name + "\""), P("column", table.PrimaryKey)))[0]!;
+                // Quote the server-owned sequence identifier, never accept a caller-selected database/object name.
+                var sequenceName = (string)(await Row(connection, "SELECT quote_ident(n.nspname)||'.'||quote_ident(c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.oid=@sequence::regclass AND c.relkind='S' AND n.nspname='dbo'", token, P("sequence", sequence)))[0]!;
+                var state = await Row(connection, "SELECT last_value,is_called FROM " + sequenceName, token);
+                snapshots["identity/" + table.Name] = JsonSerializer.Serialize(state, Receipt.Json);
+            }
         }
         var schema = await Row(connection, """
             SELECT jsonb_build_object(
               'columns',(SELECT jsonb_agg(to_jsonb(c) ORDER BY table_name,ordinal_position) FROM
                 (SELECT table_name,column_name,ordinal_position,data_type,character_maximum_length,numeric_precision,numeric_scale,is_nullable,column_default,is_identity,identity_generation
-                 FROM information_schema.columns WHERE table_schema='dbo') c),
+                 FROM information_schema.columns WHERE table_schema='dbo' AND (NOT @project OR table_name=ANY(@tables))) c),
               'indexes',(SELECT jsonb_agg(to_jsonb(i) ORDER BY tablename,indexname) FROM
-                (SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='dbo') i),
+                (SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='dbo' AND (NOT @project OR tablename=ANY(@tables))) i),
               'constraints',(SELECT jsonb_agg(to_jsonb(k) ORDER BY table_name,name) FROM
                 (SELECT t.relname AS table_name,c.conname AS name,c.contype,pg_get_constraintdef(c.oid) AS definition
-                 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='dbo') k))::text
-            """, token);
+                 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
+                 WHERE n.nspname='dbo' AND (NOT @project OR t.relname=ANY(@tables))) k))::text
+            """, token, P("project", stage.HasValue), P("tables", tables.Select(x => x.Name).ToArray()));
         snapshots["schema"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((string)schema[0]!))).ToLowerInvariant();
+        if (selectedStage == PostgresStage.PG02)
+        {
+            var functions = JsonSerializer.Serialize(await ObserveFunctions(connection, token), Receipt.Json);
+            snapshots["functions"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(functions))).ToLowerInvariant();
+        }
         return JsonSerializer.Serialize(snapshots, Receipt.Json);
     }
     public async Task Seed(CancellationToken token)

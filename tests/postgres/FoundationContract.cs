@@ -19,9 +19,14 @@ internal static class FoundationContract
         20261207190000, 20261207200000, 20261207210000, 20261207220000, 20261207230000];
 
     public record Column(string Name, string Type, bool Nullable = false, string Identity = "", string? Default = null);
-    public record Index(string Name, bool Unique, string Columns);
-    public record ForeignKey(string Name, string Column, string Target, string TargetColumn);
-    public record Table(string Name, string? PrimaryKey, Column[] Columns, Index[] Indexes, ForeignKey[] ForeignKeys);
+    // New observation fields retain PG01's original defaults and expected values.
+    public record Index(string Name, bool Unique, string Columns, string? Expression = null, string? Collation = null, bool NullsNotDistinct = false);
+    public record ForeignKey(string Name, string Column, string Target, string TargetColumn,
+        string UpdateAction = "a", string DeleteAction = "a", bool Deferrable = false, bool InitiallyDeferred = false, bool Validated = true);
+    public record Check(string Name, string Predicate, bool Validated = true, bool Deferrable = false, bool InitiallyDeferred = false);
+    public record Function(string Name, string Arguments, string Result, string Language, string Volatility, bool Strict,
+        string Parallel, bool SecurityDefiner, string Body);
+    public record Table(string Name, string? PrimaryKey, Column[] Columns, Index[] Indexes, ForeignKey[] ForeignKeys, Check[]? Checks = null);
     static Column C(string name, string type, bool nullable = false, string? value = null) => new(name, type, nullable, "", value);
     static Column I(string name, string type = "integer") => new(name, type, false, "a");
     static Index X(string name, bool unique, string columns) => new(name, unique, columns);

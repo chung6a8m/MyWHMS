@@ -4,7 +4,14 @@ param(
     [Parameter(Mandatory)][string]$ReportDirectory,
     [Parameter(Mandatory)][string]$ExpectedPublishHead,
     [Parameter(Mandatory)][string]$ExpectedPublishAssemblySha256,
-    [switch]$DisposableServer
+    [switch]$DisposableServer,
+    [ValidateSet('PG01', 'PG02')][string]$Stage = 'PG01',
+    [ValidateSet('Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser')][string]$CheckSet = 'Full',
+    [string]$BaselinePublishDirectory,
+    [string]$BaselineSourceRepository,
+    [string]$ExpectedBaselineHead,
+    [string]$ExpectedBaselineAssemblySha256,
+    [string]$BaselineToolchainSourceRef
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,20 +19,72 @@ $ProgressPreference = 'SilentlyContinue'
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot 'QualificationBuildIdentity.ps1')
 . (Join-Path $PSScriptRoot 'QualificationStorage.ps1')
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+# All path/source/artifact admission is read-only and precedes report/scratch creation.
+$repo = Get-QualificationPlainDirectory (Join-Path $PSScriptRoot '../..') -Existing
 $publish = Get-QualificationPlainDirectory $PublishDirectory -Existing
 $report = Get-QualificationPlainDirectory $ReportDirectory
-Assert-QualificationDisjointDirectories @($repo, $publish, $report)
-if (Test-Path -LiteralPath (Join-Path $report 'postgres-smoke.json')) { throw 'Choose a fresh PostgreSQL report directory; prior evidence is retained.' }
+$scratchRoot = Join-Path ([IO.Path]::GetTempPath()) 'mywhms-pg'
+$needsBaseline = $Stage -ceq 'PG02' -and $CheckSet -cin 'Full', 'Schema'
+$baselineArguments = @($BaselinePublishDirectory, $BaselineSourceRepository, $ExpectedBaselineHead, $ExpectedBaselineAssemblySha256, $BaselineToolchainSourceRef)
+$baselineArgumentCount = @($baselineArguments | Where-Object { ![string]::IsNullOrWhiteSpace($_) }).Count
+if ($Stage -cnotin 'PG01', 'PG02' -or $CheckSet -cnotin 'Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser' -or
+    ($Stage -ceq 'PG01' -and $CheckSet -cne 'Full') -or ($needsBaseline -and $baselineArgumentCount -ne 5) -or (!$needsBaseline -and $baselineArgumentCount -ne 0)) {
+    throw 'PG01 admits Full only; PG02 Schema/Full require all five independent baseline arguments; other focused sets do not admit baseline arguments.'
+}
+if (!$DisposableServer) { throw 'Explicit -DisposableServer is required.' }
+if ([string]::IsNullOrWhiteSpace($env:WHMS_PG_ADMIN_CONNECTION)) { throw 'Set WHMS_PG_ADMIN_CONNECTION in the environment.' }
+if ($ExpectedPublishHead -cnotmatch '^[0-9a-f]{40}$' -or $ExpectedPublishAssemblySha256 -cnotmatch '^[0-9a-fA-F]{64}$') { throw 'Expected full source SHA and assembly SHA-256 are required.' }
+$paths = @($repo, $publish, $report, $scratchRoot)
+$baselinePublish = $null
+$baselineRepository = $null
+if ($needsBaseline) {
+    if ($ExpectedBaselineHead -cnotmatch '^[0-9a-f]{40}$' -or $ExpectedBaselineAssemblySha256 -cnotmatch '^[0-9a-fA-F]{64}$') { throw 'Expected full baseline source SHA and assembly SHA-256 are required.' }
+    $baselinePublish = Get-QualificationPlainDirectory $BaselinePublishDirectory -Existing
+    $baselineRepository = Get-QualificationPlainDirectory $BaselineSourceRepository -Existing
+    $paths += $baselinePublish
+    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    # A retained local baseline resolves from this repository. A hosted sibling must be wholly disjoint.
+    if (!$baselineRepository.Equals($repo, $comparison)) { $paths += $baselineRepository }
+}
+Assert-QualificationDisjointDirectories $paths
+if ((Test-Path -LiteralPath $report) -and @(Get-ChildItem -LiteralPath $report -Force).Count) { throw 'Choose a fresh empty PostgreSQL report directory; prior evidence is retained.' }
+$head = Assert-QualificationHead $repo
+Assert-QualificationToolchainEnvironment
+$pins = Get-WhmsToolchainPins $repo
+Assert-QualificationInstalledToolchain $pins
+$dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
+$sdk = & $dotnet --version
+if ($LASTEXITCODE -ne 0 -or $sdk -cne $pins.sdk) { throw 'The executing SDK is not the exact pinned version.' }
+$context = Get-QualificationBuildIdentity @{ Repository = $repo; SourceRef = $ExpectedPublishHead; ToolchainSourceRef = $ExpectedPublishHead; Configuration = 'Release'; BuildProfile = 'Default' }
+if ((Get-QualificationValueHash $context.inputs.pins) -cne (Get-QualificationValueHash $pins)) { throw 'Publication does not use the active exact toolchain.' }
+$currentQualified = Read-QualifiedPublish $publish $ExpectedPublishHead $context
+if ($currentQualified.provenance.buildContext.activeToolchainSourceSha -cne $context.activeToolchainSourceSha) { throw 'Current publication active toolchain source differs from the requested ref.' }
+$actualAssembly = (Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actualAssembly -cne $ExpectedPublishAssemblySha256.ToLowerInvariant()) { throw 'Qualified current assembly does not match the expected SHA-256.' }
+$baselineContext = $null
+$baselineQualified = $null
+$baselineAssembly = $null
+if ($needsBaseline) {
+    $baselineContext = Get-QualificationBuildIdentity @{ Repository = $baselineRepository; SourceRef = $ExpectedBaselineHead; ToolchainSourceRef = $BaselineToolchainSourceRef; Configuration = 'Release'; BuildProfile = 'Default' }
+    if ((Get-QualificationValueHash $baselineContext.inputs.pins) -cne (Get-QualificationValueHash $pins)) { throw 'Baseline does not use the active exact toolchain.' }
+    $baselineQualified = Read-QualifiedPublish $baselinePublish $ExpectedBaselineHead $baselineContext
+    if ($baselineQualified.provenance.buildContext.activeToolchainSourceSha -cne $baselineContext.activeToolchainSourceSha) { throw 'Baseline active toolchain source differs from the separately resolved requested ref.' }
+    $baselineAssembly = (Get-FileHash -LiteralPath (Join-Path $baselinePublish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($baselineAssembly -cne $ExpectedBaselineAssemblySha256.ToLowerInvariant()) { throw 'Qualified baseline assembly does not match the expected SHA-256.' }
+}
 $null = [IO.Directory]::CreateDirectory($report)
 $receiptPath = Join-Path $report 'postgres-smoke.json'
 $receipt = [ordered]@{
-    schemaVersion = 'whms-pg01-adapter-v1'; status = 'FAIL'; phase = 'setup'
+    schemaVersion = $(if ($Stage -ceq 'PG02') { 'whms-pg02-adapter-v1' } else { 'whms-pg01-adapter-v1' }); status = 'FAIL'; phase = 'setup'
+    stage = $Stage; checkSet = $CheckSet; qualificationEligible = $false; compositeQualificationEligible = $false
+    checkedVector = @(); outstandingFull = @(); createdDatabaseVector = @(); paths = $paths
     artifactSourceSha = $ExpectedPublishHead; expectedAssemblySha256 = $ExpectedPublishAssemblySha256
-    fixtureSourceSha = $null; buildProfile = 'Default'; publishProvenance = $null
+    fixtureSourceSha = $head; buildProfile = 'Default'; publishProvenance = $null
+    baselineSourceRepository = $baselineRepository; baselineToolchainSourceRef = $BaselineToolchainSourceRef
+    baselinePublishProvenance = $null; baselineArtifact = $null; currentArtifact = $null
     fixtureInputs = @(); fixtureAssemblySha256 = $null; fixtureExit = $null; fixture = $null
-    toolchain = $null; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}; partialLogHashes = @{}
-    hosted = @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' }
+    toolchain = @{ pins = $pins; sdk = $sdk; dotnet = $dotnet; runtimes = @(& $dotnet --list-runtimes); powerShell = $PSVersionTable.PSVersion.ToString() }; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}; partialLogHashes = @{}
+    hosted = $(if ($Stage -ceq 'PG02') { @{ 'PG02-12' = 'PENDING'; 'PG02-13' = 'PENDING'; 'PG02-14' = 'PENDING_COMPOSITE' } } else { @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' } })
     ci = @{ githubSha = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT;
         repository = $env:GITHUB_REPOSITORY; workflow = $env:GITHUB_WORKFLOW; job = $env:GITHUB_JOB }
 }
@@ -37,31 +96,32 @@ function Save-PostgresReceipt {
 $scratch = $null
 Save-PostgresReceipt
 try {
-    if (!$DisposableServer) { throw 'Explicit -DisposableServer is required.' }
-    if ([string]::IsNullOrWhiteSpace($env:WHMS_PG_ADMIN_CONNECTION)) { throw 'Set WHMS_PG_ADMIN_CONNECTION in the environment.' }
-    if ($ExpectedPublishHead -cnotmatch '^[0-9a-f]{40}$' -or $ExpectedPublishAssemblySha256 -notmatch '^[0-9a-f]{64}$') { throw 'Expected full source SHA and assembly SHA-256 are required.' }
-    $head = Assert-QualificationHead $repo
-    $receipt.fixtureSourceSha = $head
-    Assert-QualificationToolchainEnvironment
-    $pins = Get-WhmsToolchainPins $repo
-    Assert-QualificationInstalledToolchain $pins
-    $dotnet = (Get-Command dotnet -CommandType Application -TotalCount 1).Source
-    $sdk = & $dotnet --version
-    if ($LASTEXITCODE -ne 0 -or $sdk -cne $pins.sdk) { throw 'The executing SDK is not the exact pinned version.' }
-    $receipt.toolchain = @{ pins = $pins; sdk = $sdk; dotnet = $dotnet; runtimes = @(& $dotnet --list-runtimes); powerShell = $PSVersionTable.PSVersion.ToString() }
-    $context = Get-QualificationBuildIdentity @{ Repository = $repo; SourceRef = $ExpectedPublishHead; ToolchainSourceRef = $ExpectedPublishHead; Configuration = 'Release'; BuildProfile = 'Default' }
-    if ((Get-QualificationValueHash $context.inputs.pins) -cne (Get-QualificationValueHash $pins)) { throw 'Publication does not use the active exact toolchain.' }
-    $receipt.phase = 'qualified publication'
-    $scratchRoot = Join-Path ([IO.Path]::GetTempPath()) 'mywhms-pg'
-    Assert-QualificationDisjointDirectories @($repo, $publish, $report, $scratchRoot)
+    $receipt.phase = 'qualified publications'
     $scratch = New-QualificationScratch $scratchRoot
     $receipt.scratchCleanup = 'PENDING'
-    $app = Join-Path $scratch.path 'app'
+    $receipt.scratch = $scratch
+    $currentRoot = Join-Path $scratch.path 'current'
+    $null = [IO.Directory]::CreateDirectory($currentRoot)
+    $app = Join-Path $currentRoot 'published'
     $receipt.publishProvenance = Copy-QualifiedPublish $publish $app $ExpectedPublishHead $context
+    Copy-Item -LiteralPath $currentQualified.manifestPath -Destination (Join-Path $currentRoot 'publish-provenance.json')
     $receipt.runtimeOptions = Read-WhmsPinnedRuntimeConfig $app $pins
-    $actualAssembly = (Get-FileHash -LiteralPath (Join-Path $app 'MyWHMS.Web.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actualAssembly -cne $ExpectedPublishAssemblySha256.ToLowerInvariant()) { throw 'Qualified application assembly does not match the caller expected SHA-256.' }
+    $receipt.currentCopyStorage = Get-QualificationDirectoryStorage 'current publication copy' $app $false
+    if ($receipt.currentCopyStorage.status -cne 'MEASURED') { throw 'Current application copy storage observation is incomplete.' }
     $receipt.publishAssemblySha256 = $actualAssembly
+    $receipt.currentArtifact = @{ directory = $app; sourceSha = $ExpectedPublishHead; assemblySha256 = $actualAssembly; manifestSha256 = $currentQualified.manifestSha256.ToLowerInvariant() }
+    if ($needsBaseline) {
+        $baselineRoot = Join-Path $scratch.path 'baseline'
+        $null = [IO.Directory]::CreateDirectory($baselineRoot)
+        $baselineApp = Join-Path $baselineRoot 'published'
+        $receipt.baselinePublishProvenance = Copy-QualifiedPublish $baselinePublish $baselineApp $ExpectedBaselineHead $baselineContext
+        Copy-Item -LiteralPath $baselineQualified.manifestPath -Destination (Join-Path $baselineRoot 'publish-provenance.json')
+        $receipt.baselineRuntimeOptions = Read-WhmsPinnedRuntimeConfig $baselineApp $pins
+        $receipt.baselineCopyStorage = Get-QualificationDirectoryStorage 'temporary baseline copy' $baselineApp $false
+        if ($receipt.baselineCopyStorage.status -cne 'MEASURED') { throw 'Baseline application copy storage observation is incomplete.' }
+        $receipt.baselineCopyLifetime = 'Baseline process disposed after upgrade setup; copy retained under the original scratch token until fixture final cleanup.'
+        $receipt.baselineArtifact = @{ directory = $baselineApp; sourceSha = $ExpectedBaselineHead; assemblySha256 = $baselineAssembly; manifestSha256 = $baselineQualified.manifestSha256.ToLowerInvariant() }
+    }
     $fixtureSource = Join-Path $repo 'tests/postgres'
     $compile = Join-Path $scratch.path 'compile'
     $null = [IO.Directory]::CreateDirectory($compile)
@@ -81,23 +141,47 @@ try {
     $fixtureAssembly = Join-Path $scratch.path 'fixture/PostgresFixture.dll'
     $receipt.fixtureAssemblySha256 = (Get-FileHash -LiteralPath $fixtureAssembly -Algorithm SHA256).Hash.ToLowerInvariant()
     Copy-Item -LiteralPath $fixtureAssembly -Destination $app
+    $artifactPlanPath = Join-Path $report 'artifact-plan.json'
+    $artifactPlan = [ordered]@{
+        current = $receipt.currentArtifact; baseline = $receipt.baselineArtifact; sourceRepository = $repo
+        baselineSourceRepository = $baselineRepository; baselineToolchainSourceRef = $(if ($needsBaseline) { $baselineContext.activeToolchainSourceSha } else { $null })
+        currentPublishDirectory = $publish; baselinePublishDirectory = $baselinePublish
+        scratchRoot = $scratch.root; scratchPath = $scratch.path; scratchToken = $scratch.token; fixtureAssemblySha256 = $receipt.fixtureAssemblySha256
+    }
+    $artifactPlan | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $artifactPlanPath -Encoding utf8
+    $receipt.artifactPlanSha256 = (Get-FileHash -LiteralPath $artifactPlanPath -Algorithm SHA256).Hash.ToLowerInvariant()
     $receipt.phase = 'fixture execution'
     Save-PostgresReceipt
     Push-Location $app
     try {
-        & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll $report $ExpectedPublishHead $head --disposable 1> (Join-Path $report 'fixture.stdout.log') 2> (Join-Path $report 'fixture.stderr.log')
+        & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll $report $ExpectedPublishHead $head --disposable --stage $Stage --check-set $CheckSet --artifacts $artifactPlanPath 1> (Join-Path $report 'fixture.stdout.log') 2> (Join-Path $report 'fixture.stderr.log')
         $receipt.fixtureExit = $LASTEXITCODE
     } finally { Pop-Location }
     $inner = Join-Path $report 'fixture.json'
     if (!(Test-Path -LiteralPath $inner -PathType Leaf)) { throw 'The PostgreSQL fixture did not retain its required receipt.' }
     $receipt.fixture = Get-Content -LiteralPath $inner -Raw | ConvertFrom-Json -AsHashtable
     $receipt.fixtureReceiptSha256 = (Get-FileHash -LiteralPath $inner -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($receipt.fixtureExit -ne 0 -or $receipt.fixture.status -cne 'PASS' -or $receipt.fixture.artifactSourceSha -cne $ExpectedPublishHead -or
+    $expectedStatus = if ($CheckSet -ceq 'Full') { 'PASS' } else { 'FOCUSED_PASS' }
+    $receipt.checkedVector = $receipt.fixture.checkedVector
+    $receipt.outstandingFull = $receipt.fixture.outstandingFull
+    $receipt.createdDatabaseVector = $receipt.fixture.databases
+    if ($receipt.fixtureExit -ne 0 -or $receipt.fixture.status -cne $expectedStatus -or $receipt.fixture.artifactSourceSha -cne $ExpectedPublishHead -or
         $receipt.fixture.fixtureSourceSha -cne $head -or $receipt.fixture.facts.artifacts.'MyWHMS.Web.dll' -cne $actualAssembly -or
-        $receipt.fixture.facts.artifacts.'PostgresFixture.dll' -cne $receipt.fixtureAssemblySha256 -or $receipt.fixture.completenessErrors.Count -ne 0) {
+        $receipt.fixture.facts.artifacts.'PostgresFixture.dll' -cne $receipt.fixtureAssemblySha256 -or $receipt.fixture.completenessErrors.Count -ne 0 -or
+        $receipt.fixture.stage -cne $Stage -or $receipt.fixture.checkSet -cne $CheckSet -or
+        $receipt.fixture.qualificationEligible -ne ($CheckSet -ceq 'Full') -or $receipt.fixture.compositeQualificationEligible -ne $false -or
+        ($CheckSet -cne 'Full' -and !$receipt.fixture.outstandingFull.Count) -or
+        ($CheckSet -ceq 'Full' -and $receipt.fixture.outstandingFull.Count -ne 0) -or
+        (Compare-Object @($receipt.fixture.requiredVector | Sort-Object -CaseSensitive) @($receipt.fixture.checkedVector | Sort-Object -CaseSensitive))) {
         throw 'Required PostgreSQL local cases or exact source/artifact reconciliation failed.'
     }
-    $receipt.status = 'PASS'
+    if ($needsBaseline -and ($receipt.fixture.baselineArtifact.sourceSha -cne $ExpectedBaselineHead -or
+        $receipt.fixture.baselineArtifact.assemblySha256 -cne $baselineAssembly -or
+        $receipt.fixture.baselineArtifact.manifestSha256 -cne $baselineQualified.manifestSha256.ToLowerInvariant())) {
+        throw 'The separately qualified baseline identity was not retained by the fixture.'
+    }
+    $receipt.status = $expectedStatus
+    $receipt.qualificationEligible = $receipt.fixture.qualificationEligible
     $receipt.phase = 'complete'
 } catch {
     # Configuration never enters diagnostics; exception chains/SQLSTATE are retained by the fixture.
@@ -118,7 +202,8 @@ try {
         $receipt.status = 'FAIL'
         $receipt.errors += @{ phase = 'completed log hashes'; type = $_.Exception.GetType().FullName; message = $_.Exception.Message }
     }
+    if ($receipt.status -cnotin 'PASS', 'FOCUSED_PASS') { $receipt.qualificationEligible = $false }
     Save-PostgresReceipt
 }
-if ($receipt.status -cne 'PASS') { throw 'PostgreSQL foundation smoke failed; retained receipts and logs identify the original failure.' }
-Write-Host 'PostgreSQL foundation local cases passed. Hosted PG01-10..12 remain pending actual CI reconciliation.'
+if ($receipt.status -cnotin 'PASS', 'FOCUSED_PASS') { throw 'PostgreSQL fixture failed or is incomplete; retained receipts and logs identify the original failure.' }
+Write-Host "PostgreSQL $Stage/$CheckSet $($receipt.status). QualificationEligible=$($receipt.qualificationEligible). Hosted/composite obligations remain separate."

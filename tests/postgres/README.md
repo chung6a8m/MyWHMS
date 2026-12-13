@@ -1,4 +1,4 @@
-# PostgreSQL foundation fixture
+# PostgreSQL stage-aware fixture
 
 This focused `net10.0` executable consumes a **qualified Default publication**.
 It references that publication's assemblies and runs with its dependency and
@@ -127,3 +127,37 @@ The fixture-only `--review-fixes` mode runs these focused regressions with a rea
 fresh migration and the clean schema oracle. Its separate closed case ledger
 and receipt scope cannot stand for a full foundation run. The normal mode
 includes the same three new assertions in its full required vector.
+
+
+## PG02 contract and diagnostic admission
+
+[CatalogContract.cs](CatalogContract.cs) and [PG02 acceptance](../../docs/acceptance/WHMS-PG-02.md) freeze the seven migration IDs/types, all new schema and Name-key expectations and the complete required vectors. `FoundationContract` retains its original five-version/140-row contract. PG02 explicitly maps migration/schema/capability/permission/cleanup facts to the current stage while retaining authentication, typed-value and Ruling14 lifecycle intent.
+
+The adapter defaults to PG01/Full. PG02 adds the closed selections `Full`, `Schema`, `Names`, `Catalog`, `Uom`, `Scope`, `Http` and `Browser`; arbitrary case filters are rejected. Non-Full success is `FOCUSED_PASS`, `QualificationEligible=false`, exact checked IDs and the complete outstanding Full vector. External `HostedRequired` obligations remain separate even after Full succeeds. Every PG02 runtime set is explicitly incomplete at Task 1; no passing stub is provided.
+
+```powershell
+# Credentials stay in WHMS_PG_ADMIN_CONNECTION. All paths must be disjoint plain directories.
+# candidateArgs contains PublishDirectory, ReportDirectory, ExpectedPublishHead,
+# ExpectedPublishAssemblySha256 and DisposableServer.
+./scripts/build/Invoke-PostgresSmoke.ps1 @candidateArgs -Stage PG02 -CheckSet Names
+
+# Schema and Full additionally require all five independently verified baseline arguments.
+./scripts/build/Invoke-PostgresSmoke.ps1 @candidateArgs -Stage PG02 -CheckSet Schema `
+  -BaselinePublishDirectory $baselinePublish -BaselineSourceRepository $baselineRepository `
+  -ExpectedBaselineHead $baselineSource -ExpectedBaselineAssemblySha256 $baselineDllHash `
+  -BaselineToolchainSourceRef $baselineToolchainSource
+```
+
+For the retained local baseline, baselineRepository is the current repository and both source/toolchain refs are d66789deb81e1d671e3b895647534d3ed2bb09b4. Hosted execution uses the separate exact 65cc659 checkout and its newly rebuilt artifact hashes. Distinct source roots cannot be nested. Publications, report and scratch cannot overlap either source root or each other. Both qualified manifests and assembly hashes are checked before report/scratch creation, then copied with the existing inventory guards. The original publications are immutable.
+
+`ApplicationArtifact(Directory, SourceSha, AssemblySha256, ManifestSha256)` binds every application migration/serve process to its own working directory and content root. The current fixture references only current assemblies. Baseline migration is a separate real process, immediately disposed when upgrade setup finishes. The adapter retains its one measured baseline copy until final original-token scratch cleanup. There is no new cleanup API or communication protocol.
+
+`PostgresDatabase` retains its original generated-name/create-ownership guards and accepts a purpose (`fresh` or `upgrade`), never a caller-selected database name. Schema/Full plan separate fresh and upgrade instances; focused business sets use a fresh instance. All successfully created databases must be removed. Fresh one-admin seed assertions are separate from populated upgrade snapshots, which can record the original stage and explicit identity state. CHECK names/flags and definitions are observed separately: the owning schema task must execute all required predicate/negative-mutation rows. Function metadata/body, exact approved expression indexes and unexpected-expression rejection stay distinct obligations.
+
+## Pure contract probe
+
+`Program --contract-probe` runs before artifact/database/host setup. It uses real `Receipt.Validate`, in-memory synthetic receipts, fixed oracle structure, exact trim literals and pure path/artifact identity admission helpers. It launches no SQL server, application host or child application process. Its PASS qualifies only those fixture contract checks.
+
+Compile fixture sources in a separately owned directory against `SmokePublishDirectory=$retainedPublication`, then execute the fixture DLL using the retained application's absolute `--depsfile` and `--runtimeconfig` paths. Keep the output directory separate; do not place the fixture DLL or build output inside the retained publication. Do not invoke the PostgreSQL adapter for this pure probe. Retain compiler/probe diagnostics, exact copied input hashes and unchanged baseline inventory before/after. The Task 1 report owns the actual granted command and result.
+
+Normal fixture invocations now receive `--artifacts <artifact-plan.json>`, `--stage` and `--check-set` from the adapter. The plan binds original qualified publications, source repositories, owned copied roots and fixture DLL hash. Direct failure children inherit that same plan and stage; `--process-probe` retains its original output-only behavior. Original exceptions and stalled-drain cleanup remain actual database/process tests for later execution, not claims made by ContractProbe.
