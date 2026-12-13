@@ -42,3 +42,23 @@ Use one original-token `New-QualificationScratch` slot under `/workspace/scratch
 Future Schema/Full execution owns one current application copy and one temporary baseline copy. The coordinator's resource ruling retains the baseline copy until fixture final cleanup while disposing its process immediately after upgrade setup. Both copies remain under the original scratch token, are measured and removed by existing guarded cleanup. No new IPC/deletion API or marker attached after the fact is introduced.
 
 Task-scoped independent review belongs to the coordinator after Task 1's implementation report. The report records actual commits, commands, observed results, hashes and unresolved concerns. Later tasks refresh this impact plan for their changed application inputs and do not count focused or reused evidence as current Full/hosted execution.
+
+## Observed Task 1 execution — 2026-12-13 UTC
+
+Exact committed fixture source `10e71aee4d56d716c052832374545e3e8ff4b974` compiled with zero warnings/errors. Its pure ContractProbe passed **119/119**, exit 0, using the retained d667 application's absolute runtime/deps context; `WHMS_PG_ADMIN_CONNECTION` was unset. The PostgreSQL adapter was not invoked. No PostgreSQL server, application process, browser, application restore/publication or CI job was started. The first compiler attempt failed on the C# 14 `field` accessor keyword; its diagnostics and source archive remain retained. Subsequent runs correspond to changed fixture inputs, and the final execution is explicitly bound to the committed source above.
+
+The current Full vector contains 587 required fixture assertions, derived from the explicit contract. Closed diagnostic counts are Schema 170, Names 134, Catalog 71, Uom 53, Scope 47, Http 124 and Browser 26. These are contract sizes, not executed business assertions. All PG02 runtime sets remain incomplete; local/hosted application qualification is NOT_VERIFIED.
+
+| Retained evidence | SHA-256 / observed fact |
+|---|---|
+| Final fixture DLL | `d7ca2b9e55a4e67e36450879f1dd24952b21154a18eb6ad26917b14410f8daa5` |
+| Final compile inputs JSON | `072063f795e7c901db0a67fd9746f559c75f6ad9255373de635e6e3cf90f9129` |
+| Final probe receipt/log | `47dd4251a597edccd44750e72d1e9d3c3a3b5eb56eeb1d0ae728973ceae25284` |
+| Task 1 verification JSON | `97d057baa0a33b2b3047c2106a9f1dfd3d4a241aa3aeadd7a729a8b2238800b9` |
+| Evidence manifest | `c9ce94cab45451d94875c7e478cb804abeada42dbc8bd4cfd0d43ad45c9b7607` |
+| Existing-helper preflight probe | PASS: PowerShell syntax, four disjoint-path negatives, exact local source/toolchain resolution, qualified 563-file d667 inventory and original build key |
+| Baseline before/after | Identical manifest and all 563 file hashes; 838,276,943 logical bytes; original source identity retained |
+| Owned fixture slot | 35,966,391 logical bytes before retirement; removed with the original `New-QualificationScratch` token; no other root retired |
+| Retained evidence payload | 59 files, 1,727,121 logical bytes, plus the evidence manifest; includes all compiler/probe attempts, source archives, output hashes and the consumed fixture DLL |
+
+The raw evidence root is `/workspace/scratch/10409cdfdd6e/runtime/pg02-task1/evidence`. The full implementation/self-review/command report is `.superpowers/sdd/2026-12-13-whms-pg02-catalogs/task-1-report.md`. This documentation follow-through changes no fixture or application inputs from the executed commit. Independent task review remains the coordinator's next step; no Owner result acceptance or production status is implied.
