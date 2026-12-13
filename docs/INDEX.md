@@ -67,3 +67,10 @@ DEV-03A is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER AC
 - [03C laptop Release decision](decisions/DEV-03C-LAPTOP-RELEASE-PROFILE.md) · [Engineering contract](engineering/WHMS-DEV-03C.md) · [Acceptance](acceptance/WHMS-DEV-03C.md) · [Implementation plan](superpowers/plans/2026-12-12-whms-dev-03c.md) · [Laptop evidence](acceptance/evidence/WHMS-DEV-03C-LAPTOP.md)
 
 **DEV-03C: CLOSED (LOCAL VERIFIED / PR CI VERIFIED / MAIN CI VERIFIED / OWNER ACCEPTED) (2026-12-12, UTC+07).** Explicit LaptopWinX64 Release publication, source-specific locked restore, profile-bound cache and v2 evidence, and shared migration-runner removal. The laptop output was 76.67% smaller than the same-source Default output. The laptop record identifies Windows execution, trial and recovery, review and PR CI. DEV03-C01–C09 accepted; main CI PASS 4/4 at `225d2ad2`. [Owner-accepted closeout](acceptance/evidence/WHMS-DEV-03C-LAPTOP.md#owner-accepted-closeout)
+
+## WHMS-PG — PostgreSQL workstream
+
+- [CI-first Owner decision](decisions/PG-01-POSTGRESQL-CI-FIRST.md) · [Engineering contract](engineering/WHMS-PG.md) · [Audited source map](engineering/WHMS-PG-SOURCE-MAP.md)
+- [PG-00–PG-06 roadmap](roadmap/WHMS-PG-ROADMAP.md) · [PG-00 contracts/inventory](acceptance/WHMS-PG-00.md) · [PG-01 foundation acceptance](acceptance/WHMS-PG-01.md) · [Foundation implementation plan](superpowers/plans/2026-12-13-whms-pg-foundation.md)
+
+Approved 2026-12-13 (UTC+07) for implementation on `v2` with continued SQL Server support. PG-00 is a documentation candidate; PG-01 is IN_PROGRESS with runtime/CI NOT_VERIFIED; PG-02–PG-06 remain PLANNED. Purchasing PO-to-receipt is the first business milestone after master data and transaction/core inventory. Foundation verification does not establish business parity, Owner implementation acceptance, merge into `main` or production qualification.

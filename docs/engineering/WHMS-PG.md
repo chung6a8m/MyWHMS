@@ -1,0 +1,86 @@
+# WHMS-PG — PostgreSQL engineering contract
+
+**Authority:** [OWN-WHMS-PG-01](../decisions/PG-01-POSTGRESQL-CI-FIRST.md), approved 2026-12-13 (UTC+07).
+
+**Branch:** `v2`; PG-01 IN_PROGRESS, runtime and CI NOT_VERIFIED in this contract.
+
+**Scope:** additional PostgreSQL support with continued SQL Server support, one Serenity application and unchanged business policy. [Roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Audited source map](WHMS-PG-SOURCE-MAP.md).
+
+## Operating boundaries
+
+Use fresh, disposable PostgreSQL databases and synthetic data. CI is the primary reproducible qualification route; a laptop PostgreSQL installation is optional. Do not run destructive fixture operations against an Owner database. Preserve failures and diagnostics before fixture cleanup. A missing environment leaves a case NOT_VERIFIED or BLOCKED, never silently skipped or converted to PASS.
+
+Use the [development workflow](DEVELOPMENT_WORKFLOW.md), [testing policy](TESTING_CI_POLICY.md) and [incremental requalification contract](INCREMENTAL_REQUALIFICATION.md). Prepare the complete impact plan before expensive verification. Shared dependency, initialization, security, migration selection and harness changes can affect SQL Server even when its business source is untouched. Existing acceptance retains its original SHA/provider/environment; PostgreSQL needs its own evidence.
+
+| Component | Workstream contract |
+|---|---|
+| .NET SDK | Exactly 10.0.405; approved roll-forward policy unchanged |
+| Shared frameworks | Microsoft.NETCore.App and Microsoft.AspNetCore.App exactly 10.0.16 |
+| Framework/migration libraries | Serenity 10.12.1; FluentMigrator 8.0.1 |
+| PostgreSQL application driver | Npgsql 10.0.3; register `Npgsql.NpgsqlFactory` under `Npgsql` |
+| PostgreSQL test server | 18.7; fixed CI image tag and observed immutable image identity/digest in evidence |
+| Node | Exactly 24.23.0 |
+| Build profile | Default for CI; LaptopWinX64 only when explicitly selected for Windows laptop publication |
+| Dependencies | Regenerate both application lockfiles through restore; source/profile-specific locked restore; no unrelated updates |
+
+## Provider and migration selection
+
+`Npgsql` must select the Postgres dialect and PostgreSQL migration stream. Check the provider/dialect pair before database creation, factory access or migration work. Reject unknown, mismatched and retired providers with an observable error; keep retained SQL Server and SQLite registration behavior within its existing scope. A registered runner does not establish database or business support.
+
+SQL Server uses its existing historical stream and migration IDs. **Do not edit, retag, rename or renumber any file under `Migrations/DefaultDB/`.** New PostgreSQL schema work belongs to an explicit PostgreSQL stream. Discovery must exclude SQL Server business migrations before the runner executes; wrapping failing T-SQL in exception handlers is not a selection strategy.
+
+The five candidate shared identity/foundation migrations are:
+
+| Migration ID | Existing source suffix | Required PostgreSQL qualification |
+|---|---|---|
+| `20141103140000` | `20141103_1400_Initial` | Users/languages schema, seed and identity allocation |
+| `20141111113000` | `20141111_1130_Permissions` | Role/user permissions, keys, references and boolean representation |
+| `20160515072600` | `20160515_0726_UserPreferences` | Preference storage and unique composite key |
+| `20161029130000` | `20161029_1300_ExceptionLog` | Exception schema, GUID/boolean/timestamp and indexes |
+| `20261105120000` | `20261105_1200_NormalizedUsernameAndEmail` | Dialect-aware normalization, required/nullable columns, uniqueness and login lookup |
+
+Their reuse is conditional on real PostgreSQL execution. PG-01's initial expected applied vector is those five IDs in that order. If implementation needs an additional PostgreSQL foundation migration, amend the reviewed expected vector in [PG-01 acceptance](../acceptance/WHMS-PG-01.md#expected-foundation-schema) and its fixture before executing it. Never derive expectations from discovered migration types or `VersionInfo`. No business migration `20261207_0100`–`20261207_2300` belongs to foundation. Preserve SQL Server's explicit 28-version expectation and its separate four-version historical baseline.
+
+Create/resolve schema `dbo` before accessing the migration version table. Migration conventions and runtime schema resolution must agree, including provider-aware user-table metadata and unqualified Serenity Row names. Record the selected migration types/IDs before execution and the actual applied IDs afterward. A fresh and repeated real application `migrate` command must agree with the independent vector and schema oracle. Repeated initialization preserves descriptions, applied timestamps, seeded users and sentinel data.
+
+## Identifiers and data types
+
+Use `dbo` with quoted PascalCase table/column identifiers, for example `dbo."Users"` and `"UserId"`. PostgreSQL's effective search path/default schema must resolve the same objects as migrations and metadata. Do not create a shadow identity schema in `public` or let a session silently resolve a different table. Explicit SQL must follow the same naming policy; do not globally replace strings in historical SQL Server source.
+
+| Domain value | Required PostgreSQL representation and checks |
+|---|---|
+| Quantity, unit price, unit cost | `numeric(19,6)`; retain exact decimal boundaries, zero, signs and overflow behavior |
+| UOM conversion factor | `numeric(19,9)`; preserve frozen exact conversion and supported bounds |
+| Inventory/monetary value | `numeric(28,6)`; midpoint-to-even at the approved persistence boundary; full depletion removes exact remaining value |
+| Tax rate | `numeric(9,6)`; maintain the existing tax-exclusive PO/SO policy |
+| UTC instant | `timestamp with time zone` for new business UTC instants, written/read with an explicit UTC CLR representation; verify expected precision and exact instant |
+| Business/document date | `date`, with explicit `DateOnly` or reviewed typed conversion; no implicit timezone conversion or locale-dependent parsing |
+| Inherited foundation timestamp | Inspect the actual FluentMigrator result; `timestamp without time zone` and its CLR `DateTime.Kind` must be handled explicitly rather than assumed to be a UTC instant |
+| Identity / command revision | Match each contract's `integer` or `bigint`; use typed CLR reads and exact browser-facing strings for bigint values beyond JavaScript's safe integer range |
+| Boolean / state / GUID | Preserve the Row/domain contract; test PostgreSQL boolean, smallint/state and UUID mappings instead of assuming SQL Server scalar CLR types |
+
+The foundation fixture must round-trip representative numeric values, a UTC instant, a business date and a bigint value using typed reads and independent expected values. It may use fixture-owned probe tables inside its disposable database for types not yet in the foundation schema. This verifies driver/type behavior only; it does not qualify future quantity, costing, rounding or workflow policies. Dynamic scalar casts and string-formatted SQL must not conceal provider type differences.
+
+## Foundation capability boundary
+
+PG-01 contains identity schema, migration execution, login/session basics and a narrowly tested authenticated foundation read. Implement an explicit allowlist or equivalent bounded policy. Its receipt must identify exact allowed methods/routes and any parameter restrictions. Login GET and POST, its static/dynamic dependencies, an authenticated identity read and signout must work through the real published process with cookies and antiforgery. Revalidate permissions and account identity as the existing application requires.
+
+Existing source surfaces suitable for that proof are `Account/Login`, `Account/Signout`, bounded `Account/SessionStatus` and an identity read such as `Services/Administration/User/List`. They are candidates to test, not a blanket approval of all Account, Administration or DynamicData actions. `SessionStatus?refreshWarehouseScope=true` can read unported warehouse tables: reject that capability before its database work until PG-02, even though basic session status is a foundation concern. Review dynamic lookup/script endpoints, navigation and redirects for similar indirect business reads. An unavailable dashboard must not turn successful login into an unhandled database error.
+
+Until their milestone is verified, master data, warehouse scope, inventory, purchasing, sales, transfers, adjustments, counts, returns, reports, exports/print data, attachments, Todo, profile and Mobile API remain unavailable on PostgreSQL. Test direct requests as well as UI/navigation. Rejection must be an explicit unsupported-capability response before the denied feature opens/queries its database; a missing table exception is not acceptable evidence. The policy must preserve SQL Server's existing routes and authentication/authorization behavior. Extend PostgreSQL capability registration only with the corresponding migration and acceptance evidence.
+
+## Transaction and business portability
+
+PG-03 owns provider-specific equivalents for transaction-scoped locks, deterministic lock ordering, first-row contention, savepoints, rollback after statement failure, constraint errors, deadlocks and serialization failures. Map SQL Server `sp_getapplock`, lock hints, `SAVE TRANSACTION` and `XACT_STATE()` to reviewed PostgreSQL behavior; lexical translation cannot establish equivalence. Keep one active Serenity `BusinessUnitOfWork` across scope validation and all command effects. Bound retries and reuse the original operation identity; do not retry only a fragment of an atomic business command.
+
+Preserve database-enforced immutability, frozen facts, source bindings, lifecycle, reservation ownership, posting watermarks and compensation safeguards. Port each historical guard family into forward PostgreSQL migrations when its capability is introduced. Test multirow insert/update/delete behavior and direct-write rejection with independent database oracles, then exercise concurrency, rollback and process-restart replay. The [guard map](WHMS-PG-SOURCE-MAP.md#database-guards-and-owning-qualification) assigns these obligations to PG-02–PG-06. PostgreSQL trigger count need not equal 52; invariant coverage must equal the approved contract.
+
+The first complete business milestone is PG-04 purchasing after PG-02 and PG-03: PO draft/confirm, partial receipt, Q-12 amount allocation, posting, close/cancel, newest-effective-first reversal, exact replay, scope/security and independent quantity/value reconciliation. Preserve all Q-04–Q-10/Q-12 policy decisions; no new rounding, negative-stock or reversal policy is implied by changing providers.
+
+## CI and evidence
+
+At baseline, [foundation smoke](../../.github/workflows/whms-00b-smoke.yml) has Ubuntu and Windows build/runtime jobs; [vendor verification](../../.github/workflows/g-vendor.yml) has Ubuntu and Windows jobs. These are four job instances across two matrices, with no aggregate `validate`. Add `v2` to their push filters while preserving job names, matrices, assertions and Default-profile calls. Add a PostgreSQL workflow with a health-checked real service, exact toolchain, bounded timeouts, locked restore, Default publish and failure-preserving artifact upload. The foundation is not complete merely because its new workflow is green while existing required checks fail or do not run.
+
+The [PG01-01–PG01-12 cases](../acceptance/WHMS-PG-01.md#required-cases) form the required acceptance vector. A machine-readable receipt records individual executed assertions and statuses, expected/actual schema and versions, migration and application subprocess exits, provider/server/driver identities, fixture ownership, cleanup, source SHA, artifact hashes, build profile, logs and CI identity. Missing, duplicate, skipped, cancelled or failed required cases cannot yield an aggregate PASS. A local fixture may leave hosted-CI cases explicitly pending; the composite record closes them only with actual hosted runs.
+
+Keep `IMPLEMENTED_CANDIDATE`, `LOCAL_VERIFIED`, `CI_VERIFIED`, `OWNER_ACCEPTED` and `CLOSED` distinct. If tested source precedes a documentation closeout commit, preserve both SHAs and the complete intervening delta. SQL Server fresh/repeat/upgrade behavior remains an affected regression obligation; business regressions are selected from actual impact, not waived by foundation smoke. PG-06 adds PostgreSQL-to-PostgreSQL upgrade evidence from supported earlier PG increments. SQL Server-to-PostgreSQL data conversion and WHMS-06B production qualification remain outside this workstream.

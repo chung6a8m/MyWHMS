@@ -22,3 +22,9 @@ See the [parity register](../porting/FEATURE_PARITY_MATRIX.md#decision-boundarie
 ## DEV-02 decision boundary — 2026-12-09
 
 [OWN-WHMS-DEV02-01](DEV-02-SINGLE-TOOLCHAIN.md) is **APPROVED**: one current exact .NET 10 toolchain for preproduction builds, including selected historical-source rebuilds with explicit provenance. Historical per-source SDK/runtime preservation is no longer an open requirement for DEV-02. The cache-format and trial recovery transition is CLOSED (LOCAL VERIFIED / PR CI VERIFIED / OWNER ACCEPTED) through PR #32. [DEV-02B closeout](../acceptance/evidence/WHMS-DEV-02B-CLOSEOUT.md) Production deployment/recovery compatibility remains subject to Q-11 and the actual WHMS-06B qualification set.
+
+## PostgreSQL decision and qualification boundary — 2026-12-13
+
+[OWN-WHMS-PG-01](PG-01-POSTGRESQL-CI-FIRST.md) is **APPROVED** for CI-first PostgreSQL implementation on `v2`, including the PG-00–PG-06 roadmap and continued SQL Server support. The choice to start this workstream, use a fresh PostgreSQL stream and deliver purchasing after transaction/core work is resolved; do not request the same approval again. [Contract](../engineering/WHMS-PG.md) · [Roadmap](../roadmap/WHMS-PG-ROADMAP.md).
+
+Provider/runtime/CI and business equivalence remain qualification obligations, not accepted results: PG-01 is IN_PROGRESS / NOT_VERIFIED; PG-02–PG-06 are PLANNED. Production-provider selection or changes to Q-11, SQL Server-to-PostgreSQL data conversion, changed business policies and merging into `main` require separate explicit decisions/authorization when proposed. Existing ENV-01–05 production inputs remain open; no PostgreSQL foundation result changes G-DEPLOY.
