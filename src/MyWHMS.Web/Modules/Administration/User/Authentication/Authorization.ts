@@ -7,5 +7,5 @@ export function userDefinition() {
 
 export function hasPermission(permissionKey: string): boolean {
     let ud = userDefinition();
-    return ud.Username === 'admin' || !!ud.Permissions[permissionKey];
+    return ud.IsAdmin === true || !!ud.Permissions[permissionKey];
 }

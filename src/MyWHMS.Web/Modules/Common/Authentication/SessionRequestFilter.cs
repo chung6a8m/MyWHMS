@@ -60,6 +60,9 @@ internal sealed class SessionRequestFilter : IAuthorizationFilter, IAlwaysRunRes
 
     private static bool IsProtectedService(FilterContext context) =>
         context.ActionDescriptor is ControllerActionDescriptor action &&
+        IsProtectedService(action);
+
+    internal static bool IsProtectedService(ControllerActionDescriptor action) =>
         EffectiveAuthorizers(action).Any(x => x.Permission != SpecialPermissionKeys.Public);
 
     private static IEnumerable<ServiceAuthorizeAttribute> EffectiveAuthorizers(ControllerActionDescriptor action)
@@ -70,14 +73,15 @@ internal sealed class SessionRequestFilter : IAuthorizationFilter, IAlwaysRunRes
         return filters.Skip(Math.Max(0, effectiveStart));
     }
 
-    internal static string[] DeniedServiceActions(IActionDescriptorCollectionProvider actions, IPermissionService permissions)
+    internal static string[] DeniedServiceActions(IActionDescriptorCollectionProvider actions, IPermissionService permissions,
+        Func<ControllerActionDescriptor, bool>? isAvailable = null)
     {
         return [.. actions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
             .Where(x => x.AttributeRouteInfo?.Template is { } path &&
                 path.StartsWith("Services/", StringComparison.OrdinalIgnoreCase) && !path.Contains('{') &&
-                EffectiveAuthorizers(x).Any(filter => filter is not AuthorizeListAttribute &&
+                (isAvailable?.Invoke(x) == false || EffectiveAuthorizers(x).Any(filter => filter is not AuthorizeListAttribute &&
                     filter.Permission is not (SpecialPermissionKeys.Public or SpecialPermissionKeys.LoggedIn) &&
-                    !permissions.HasPermission(filter.Permission)))
+                    !permissions.HasPermission(filter.Permission))))
             .Select(x => x.AttributeRouteInfo!.Template!).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 

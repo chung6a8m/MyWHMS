@@ -1,11 +1,16 @@
-import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, parseQueryString, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
+import { ErrorHandling, getReturnUrl, getWindowLocation, notifyError, PropertyPanel, resolveUrl, serviceCall } from "@serenity-is/corelib";
 import { LoginForm, LoginRequest } from "../../../ServerTypes/Membership";
 import { AccountPanelTitle } from "../AccountPanelTitle";
 import { LoginFormTexts } from "../../../ServerTypes/Texts/LoginFormTexts";
 import { announceSessionChange } from "../../../Common/Authentication/SessionManager";
 
-export default async function pageInit(opt?: { activated: string }) {
-    const loginPanel = await new LoginPanel({ element: '#LoginPanel' }).initAsync();
+interface LoginPanelOptions {
+    canSignUp?: boolean;
+    canResetPassword?: boolean;
+}
+
+export default async function pageInit(opt?: { activated: string, canSignUp?: boolean, canResetPassword?: boolean }) {
+    const loginPanel = await new LoginPanel({ element: '#LoginPanel', ...opt }).initAsync();
 
     if (opt?.activated) {
         loginPanel.form.Username.value = opt.activated;
@@ -13,7 +18,7 @@ export default async function pageInit(opt?: { activated: string }) {
     }
 }
 
-class LoginPanel extends PropertyPanel<LoginRequest, any> {
+class LoginPanel extends PropertyPanel<LoginRequest, LoginPanelOptions> {
 
     public readonly form = new LoginForm(this);
 
@@ -64,11 +69,11 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
                 <h5 class="text-center my-4">{LoginFormTexts.LoginToYourAccount}</h5>
                 <form id={id.Form} action="">
                     <div id={id.PropertyGrid}></div>
-                    <div class="px-field">
+                    {this.options.canResetPassword !== false && <div class="px-field">
                         <a class="float-end text-decoration-none" href={resolveUrl('~/Account/ForgotPassword')}>
                             {LoginFormTexts.ForgotPassword}
                         </a>
-                    </div>
+                    </div>}
                     <div class="px-field">
                         <button id={id.LoginButton} type="submit" class="btn btn-primary my-3 w-100"
                             onClick={e => {
@@ -80,9 +85,9 @@ class LoginPanel extends PropertyPanel<LoginRequest, any> {
                     </div>
                 </form>
             </div>
-            <div class="text-center mt-2">
+            {this.options.canSignUp !== false && <div class="text-center mt-2">
                 <a class="text-decoration-none" href={resolveUrl('~/Account/SignUp')}>{LoginFormTexts.SignUpButton}</a>
-            </div>
+            </div>}
         </>);
     }
 }

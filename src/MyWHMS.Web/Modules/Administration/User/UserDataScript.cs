@@ -6,7 +6,8 @@ namespace MyWHMS.Administration;
 [DataScript("UserData", CacheDuration = -1, Permission = SpecialPermissionKeys.Public)]
 public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions,
     IPermissionKeyLister permissionKeyLister, IUserProvider userProvider,
-    IOptions<PermissionServiceOptions> permissionOptions) : DataScript<ScriptUserDefinition>
+    IOptions<PermissionServiceOptions> permissionOptions,
+    AppServices.DatabaseCapabilities capabilities) : DataScript<ScriptUserDefinition>
 {
     private readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
     private readonly IPermissionService permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
@@ -28,7 +29,9 @@ public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions
         result.UserId = user.UserId;
         result.Username = user.Username;
         result.DisplayName = user.DisplayName;
-        result.IsAdmin = permissionOptions?.Value?.IsSuperAdmin(user.Username) == true;
+        // Corelib treats IsAdmin as an unconditional permission grant. PostgreSQL admins
+        // receive the explicit implemented keys instead, using authoritative server checks.
+        result.IsAdmin = !capabilities.IsPostgresFoundation && permissionOptions?.Value?.IsSuperAdmin(user.Username) == true;
 
         var keys = cache.GetLocalStoreOnly("PermissionsUsedFromScript", TimeSpan.Zero, RoleRow.Fields.GenerationKey,
             () => permissionKeyLister.ListPermissionKeys(includeRoles: false).ToArray())!;

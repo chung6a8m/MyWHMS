@@ -1,4 +1,5 @@
 @inject ITextLocalizer Localizer
+@inject MyWHMS.AppServices.DatabaseCapabilities Capabilities
 @{
     ViewData["Title"] = LoginFormTexts.LoginToYourAccount.ToString(Localizer);
     ViewData["PageId"] = "Login";
@@ -27,5 +28,7 @@
 
 @Html.ModulePageInit(ESM.LoginPage, new
 {
-    activated = ViewData["Activated"] as string
+    activated = ViewData["Activated"] as string,
+    canSignUp = Capabilities.IsActionAvailable(typeof(MyWHMS.Membership.Pages.AccountPage), "SignUp", "GET"),
+    canResetPassword = Capabilities.IsActionAvailable(typeof(MyWHMS.Membership.Pages.AccountPasswordActionsPage), "ForgotPassword", "GET")
 })

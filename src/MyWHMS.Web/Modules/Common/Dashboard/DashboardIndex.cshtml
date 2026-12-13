@@ -2,6 +2,7 @@
 @using MyWHMS.WarehouseSecurity
 @inject ITextLocalizer Localizer
 @inject IPermissionService Permissions
+@inject MyWHMS.AppServices.DatabaseCapabilities Capabilities
 @{
     string Text(LocalText text) => text.ToString(Localizer);
     ViewData["Title"] = Localizer.Get("Navigation.Dashboard");
@@ -12,7 +13,11 @@
     <h1>@ViewData["Title"]</h1>
 }
 
-@if (Permissions.HasPermission(WarehousePermissionKeys.View))
+@if (Capabilities.IsPostgresFoundation)
+{
+    <p class="text-body-secondary" role="status">@Text(MyWHMS.Common.DatabaseCapabilityTexts.Foundation)</p>
+}
+else if (Permissions.HasPermission(WarehousePermissionKeys.View))
 {
     <section id="WarehouseDashboard" aria-labelledby="WarehouseDashboardTitle" data-reports-url="@Url.Content("~/Reports/Warehouse")">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

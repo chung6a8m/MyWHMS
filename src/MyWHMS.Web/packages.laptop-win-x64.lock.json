@@ -78,6 +78,12 @@
         "resolved": "7.0.1",
         "contentHash": "C7tSjjLX0LZGu9BQ/xShsfuKujOqkWrRrko3qm8BT39NR1CuqywEDEFuu8grS90u9mhwdr+EW4j/lWtekvlHQQ=="
       },
+      "Npgsql": {
+        "type": "Direct",
+        "requested": "[10.0.3, )",
+        "resolved": "10.0.3",
+        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w=="
+      },
       "PdfPig": {
         "type": "Direct",
         "requested": "[0.1.16, 0.1.16]",

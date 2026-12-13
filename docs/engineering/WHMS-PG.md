@@ -69,6 +69,75 @@ Existing source surfaces suitable for that proof are `Account/Login`, `Account/S
 
 Until their milestone is verified, master data, warehouse scope, inventory, purchasing, sales, transfers, adjustments, counts, returns, reports, exports/print data, attachments, Todo, profile and Mobile API remain unavailable on PostgreSQL. Test direct requests as well as UI/navigation. Rejection must be an explicit unsupported-capability response before the denied feature opens/queries its database; a missing table exception is not acceptable evidence. The policy must preserve SQL Server's existing routes and authentication/authorization behavior. Extend PostgreSQL capability registration only with the corresponding migration and acceptance evidence.
 
+### Implemented foundation policy
+
+`DatabaseCapabilities` is the single code-owned policy for request admission,
+permission keys, native navigation and the client permission envelope. It activates
+only for a validated `Npgsql`/Postgres Default connection. Actual initialization
+requires `Search Path=dbo` alone, with no `search_path` override in `Options`, and
+rejects invalid settings before database creation. Registration-only migration
+probes do not parse a connection string or contact a database. PostgreSQL uses
+FluentMigrator's `dbo` default-schema convention; retained providers keep their
+existing default conventions. The native migration predicate is composed with the
+five shared types and explicit `PostgresMigration` subclasses, retaining dimensioned
+tag matching. No additional foundation stamping version is introduced.
+
+Requests use resolved controller/action metadata and the method below, rather than
+trusting a route prefix or a configuration switch. An additional action on an
+existing controller is unavailable until deliberately added. Native permission,
+session-account and antiforgery checks continue to apply to admitted requests.
+
+| Surface | Admitted methods and actions |
+|---|---|
+| `Account/Login` | GET page; POST credentials |
+| `Account/AccessDenied` | GET |
+| `Account/Signout`, `Account/KeepAlive` | GET and POST |
+| `Account/SessionStatus` | GET; `refreshToken` and `refreshAuthorization` retain native same-account semantics. `refreshWarehouseScope` must be absent or a single explicit `false` (case insensitive); true, duplicate, empty or malformed values are unavailable. |
+| `/` (`DashboardPage.Index`) | GET; localized foundation status, no warehouse dashboard queries |
+| `Administration/User`, `Administration/Role`, `Administration/Language` | GET Index pages |
+| `Services/Administration/User`, `Role`, `Language` | POST Create, Update, Delete, Retrieve and List |
+| `Services/Administration/UserPermission`, `RolePermission`, `UserRole` | POST List and Update; UserPermission additionally admits POST ListRolePermissions and ListPermissionKeys |
+| `Services/Extensions/UserPreference` | POST Retrieve and Update |
+| `DynamicData/{name}` and `DynJS.axd/{name}.js` / `.css` | GET only for the individually named foundation scripts below; native script permission checks still apply |
+
+The admitted dynamic names are `RemoteData.UserData`,
+`RemoteData.Administration.PermissionKeys`, `RemoteData.Administration.ImplicitPermissions`,
+`Lookup.Administration.Language`, `Lookup.Administration.Role`,
+`Lookup.Administration.User`, `Form.Membership.Login`, the `Form.Administration`
+and `Columns.Administration` names for User, Role and Language, `RegisteredScripts`,
+`ColumnAndFormBundle`, `Bundle.Base`, `CssBundle.Base`, `CssBundle.Base.rtl`,
+`Bundle.LayoutScriptFiles` and `CssBundle.LayoutCssFiles`. The native
+`LocalText.Site.{language}.Public` metadata packages are also admitted. Native static
+assets remain available; metadata bundles do not grant access to business data.
+No general lookup, form, Account or Administration prefix is admitted. Translation
+editing, password recovery/change, signup and activation are outside this initial
+policy, as are all unported business/profile/Todo/mobile/file/export actions.
+
+The request middleware runs after routing/authentication and existing dynamic
+session binding, before MVC service filters and `UseDynamicScripts`. An unsupported
+authenticated request receives HTTP **503**, JSON `ServiceResponse.Error.Code`
+**`CapabilityUnavailable`**, localized English/Vietnamese `Error.Message`,
+`Cache-Control: no-store` and `X-MyWHMS-Capability: PostgresFoundation`.
+No denied controller or dynamic-script delegate is invoked. Protected anonymous
+services retain the session **401 / NotLoggedIn** response, protected anonymous
+pages retain the native authentication challenge, and unavailable anonymous
+dynamic scripts retain **404** concealment. Account mismatch/inactive-session
+responses retain the existing session contract. Unsupported anonymous account
+actions receive the capability response; unmatched routes/methods retain native
+404/405 behavior. This boundary does not change SQL Server's route policy.
+
+Only `Administration:Security`, `Administration:Translation` and native public/
+logged-in markers pass the PostgreSQL single-key permission boundary. Filtering is
+in `HasPermissionKey` before the super-admin grant, so expression evaluation also
+uses the boundary. `UserData.IsAdmin` is false for PostgreSQL, including admin;
+effective supported permissions are enumerated explicitly. The application
+authorization helper follows this native `IsAdmin` field instead of assuming a
+username. The native permission key lister and navigation filter use the same
+policy; bounded session authorization refresh includes unavailable service actions.
+SQL Server retains its configured super-admin privileges. These implementation
+details are a candidate contract, not a claim that all PG01 cases or hosted
+regressions have passed.
+
 ## Transaction and business portability
 
 PG-03 owns provider-specific equivalents for transaction-scoped locks, deterministic lock ordering, first-row contention, savepoints, rollback after statement failure, constraint errors, deadlocks and serialization failures. Map SQL Server `sp_getapplock`, lock hints, `SAVE TRANSACTION` and `XACT_STATE()` to reviewed PostgreSQL behavior; lexical translation cannot establish equivalence. Keep one active Serenity `BusinessUnitOfWork` across scope validation and all command effects. Bound retries and reuse the original operation identity; do not retry only a fragment of an atomic business command.

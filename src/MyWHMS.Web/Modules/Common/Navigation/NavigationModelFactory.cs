@@ -10,7 +10,8 @@ public class NavigationModelFactory(
     IPermissionService permissions,
     IServiceProvider serviceProvider,
     ITypeSource typeSource,
-    IUserAccessor userAccessor) : INavigationModelFactory
+    IUserAccessor userAccessor,
+    DatabaseCapabilities capabilities) : INavigationModelFactory
 {
     private readonly ITwoLevelCache cache = cache ?? throw new ArgumentNullException(nameof(cache));
     private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
@@ -49,7 +50,7 @@ public class NavigationModelFactory(
                 TimeSpan.Zero,
                 [UserPermissionRow.Fields.GenerationKey, NavigationCaching.ItemsGroupKey],
                 () => NavigationHelper.GetNavigationItems(permissions, typeSource, serviceProvider,
-                    url => ToAbsolute(url)!))!
+                    url => ToAbsolute(url)!, capabilities.IsNavigationAvailable))!
         };
 
         CalcActivePath(model);

@@ -17,14 +17,6 @@ public class DataMigrations(ITypeSource typeSource,
     private static readonly string[] databaseKeys = [
         DefaultConnectionAttribute.Key,
     ];
-    private static readonly Dictionary<string, ServerType> migrationProviders = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["System.Data.SqlClient"] = ServerType.SqlServer,
-        ["Microsoft.Data.SqlClient"] = ServerType.SqlServer,
-        ["Npgsql"] = ServerType.Postgres,
-        ["System.Data.SQLite"] = ServerType.Sqlite,
-        ["Microsoft.Data.Sqlite"] = ServerType.Sqlite
-    };
 
     private readonly ITypeSource typeSource = typeSource ?? throw new ArgumentNullException(nameof(typeSource));
     private readonly ISqlConnections sqlConnections = sqlConnections ?? throw new ArgumentNullException(nameof(sqlConnections));
@@ -36,7 +28,7 @@ public class DataMigrations(ITypeSource typeSource,
         {
             var connection = sqlConnections.TryGetConnectionString(databaseKey) ??
                 throw new ArgumentOutOfRangeException(nameof(databaseKey));
-            ValidateProvider(connection);
+            DatabaseProviderPolicy.ValidateConnectionSettings(connection);
             EnsureDatabase(databaseKey);
             RunMigrations(databaseKey, connection);
         }
@@ -61,9 +53,9 @@ public class DataMigrations(ITypeSource typeSource,
     /// <param name="cs">Connection string</param>
     public IServiceCollection AddMigratorServices(IServiceCollection collection, string databaseKey, IConnectionString cs)
     {
-        var provider = ValidateProvider(cs);
+        var provider = DatabaseProviderPolicy.ValidateProvider(cs);
 
-        var conventionSet = new DefaultConventionSet(defaultSchemaName: null,
+        var conventionSet = new DefaultConventionSet(defaultSchemaName: provider == ServerType.Postgres ? "dbo" : null,
             Path.GetDirectoryName(typeof(DataMigrations).Assembly.Location));
 
         return collection.AddLogging(lb => lb.AddFluentMigratorConsole())
@@ -96,21 +88,9 @@ public class DataMigrations(ITypeSource typeSource,
                 builder.ScanIn([.. ((IGetAssemblies)typeSource).GetAssemblies()]).For.Migrations();
 
                 // match migrations by dimensioned tags, e.g. db:Default, instead of the flat tag set
-                builder.WithRunnerConventions(new MigrationRunnerConventions()
-                {
-                    TypeHasMatchingTags = MigrationTagUtils.CreateMatcher()
-                });
+                builder.WithRunnerConventions(MigrationStream.CreateConventions(provider));
             })
             .Configure<UserEntityOptions>(options => options.AssignFrom(userEntityOptions));
-    }
-
-    private static ServerType ValidateProvider(IConnectionString connection)
-    {
-        if (!migrationProviders.TryGetValue(connection.ProviderName ?? "", out var provider) ||
-            connection.Dialect.ServerType != provider.ToString())
-            throw new NotSupportedException(
-                "Unsupported migration provider or dialect. Configure a matching SQL Server, PostgreSQL, or SQLite provider and dialect.");
-        return provider;
     }
 
     private void RunMigrations(string databaseKey, IConnectionString connection)
@@ -120,6 +100,9 @@ public class DataMigrations(ITypeSource typeSource,
         try
         {
             using var scope = serviceProvider.CreateScope();
+            var selected = scope.ServiceProvider.GetRequiredService<IMigrationInformationLoader>().LoadMigrations();
+            foreach (var migration in selected)
+                Console.WriteLine($"Selected migration {migration.Key}: {migration.Value.Migration.GetType().FullName}");
             var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
             runner.MigrateUp();
         }

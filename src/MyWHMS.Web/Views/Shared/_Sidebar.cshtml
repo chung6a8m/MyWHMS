@@ -1,5 +1,6 @@
 @model Serenity.Navigation.INavigationModel
 @inject ITextLocalizer Localizer
+@inject MyWHMS.AppServices.DatabaseCapabilities Capabilities
 @{
     void renderItem(Serenity.Navigation.NavigationItem item, string parentId, int index) {
     var isActive = Model.ActivePath.Contains(item);
@@ -87,9 +88,12 @@
                             @Context.User?.Identity?.Name
                         </p>
                     </div>
+                    @if (Capabilities.IsActionAvailable(typeof(MyWHMS.Membership.Pages.AccountPasswordActionsPage), "ChangePassword", "GET"))
+                    {
                     <a class="dropdown-item" href="~/Account/ChangePassword">
                         <em class="icon fa fa-key"></em><span> @ChangePasswordFormTexts.FormTitle.ToString(Localizer)</span>
                     </a>
+                    }
                     <a class="dropdown-item" href="~/Account/Signout">
                         <em class="icon fa fa-sign-out-alt"></em><span> @Localizer.Get("Navigation.LogoutLink")</span>
                     </a>

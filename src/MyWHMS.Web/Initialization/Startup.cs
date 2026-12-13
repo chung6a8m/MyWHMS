@@ -112,6 +112,7 @@ public partial class Startup
         });
 
         services.AddSingleton<IDataMigrations, AppServices.DataMigrations>();
+        services.AddSingleton<AppServices.DatabaseCapabilities>();
         services.AddSingleton<Attachments.AttachmentPdfProcess>();
         services.AddSingleton<INavigationModelFactory, AppServices.NavigationModelFactory>();
         services.AddSingleton<IPermissionService, AppServices.PermissionService>();
@@ -195,6 +196,7 @@ public partial class Startup
             await next();
         });
 
+        app.UseMiddleware<AppServices.DatabaseCapabilityMiddleware>();
         app.UseDynamicScripts();
 
         app.UseEndpoints(endpoints => {
@@ -219,7 +221,6 @@ public partial class Startup
         DbProviderFactories.RegisterFactory("Microsoft.Data.SqlClient", SqlClientFactory.Instance);
         DbProviderFactories.RegisterFactory("Microsoft.Data.Sqlite", Microsoft.Data.Sqlite.SqliteFactory.Instance);
 
-        // to enable POSTGRES: add Npgsql reference, set connections, and uncomment line below
-        // DbProviderFactories.RegisterFactory("Npgsql", Npgsql.NpgsqlFactory.Instance);
+        DbProviderFactories.RegisterFactory("Npgsql", Npgsql.NpgsqlFactory.Instance);
     }
 }

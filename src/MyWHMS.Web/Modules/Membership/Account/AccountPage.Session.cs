@@ -12,7 +12,8 @@ public partial class AccountPage
     public async Task<JsonResult> SessionStatus(bool refreshToken, bool refreshAuthorization, bool refreshWarehouseScope,
         [FromServices] IAntiforgery antiforgery, [FromServices] Administration.UserDataScript userData,
         [FromServices] IPermissionService permissions, [FromServices] ISqlConnections connections,
-        [FromServices] IActionDescriptorCollectionProvider actions)
+        [FromServices] IActionDescriptorCollectionProvider actions,
+        [FromServices] AppServices.DatabaseCapabilities capabilities)
     {
         var ticket = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         if (refreshToken)
@@ -30,7 +31,8 @@ public partial class AccountPage
             AccountInactive = HttpContext.Items.ContainsKey(Common.SessionRequestFilter.InactiveAccount),
             UserData = refreshAuthorization && sameAccount ? userData.GetCurrentUserData() : null,
             DeniedServiceActions = refreshAuthorization && sameAccount
-                ? Common.SessionRequestFilter.DeniedServiceActions(actions, permissions) : null,
+                ? Common.SessionRequestFilter.DeniedServiceActions(actions, permissions,
+                    action => capabilities.IsActionAvailable(action, "POST")) : null,
             Warehouses = warehouses
         });
     }
