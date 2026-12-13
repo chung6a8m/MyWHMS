@@ -49,16 +49,21 @@ function Read-QualificationFileLength([IO.FileInfo]$File) {
 }
 
 function Test-QualificationOwnedJunction([IO.FileSystemInfo]$Entry, [string]$Root) {
-    # Keep the established opt-in/receipt names: on POSIX the same alias is a directory symbolic link.
+    # Keep the established opt-in/receipt names: POSIX package aliases may target directories or files.
     $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
     $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-    if ($Entry -isnot [IO.DirectoryInfo] -or $Entry.LinkType -cne $linkType) { return $false }
+    if (($IsWindows -and $Entry -isnot [IO.DirectoryInfo]) -or $Entry.LinkType -cne $linkType) { return $false }
     try {
         $target = $Entry.ResolveLinkTarget($false)
         if ($null -eq $target) { return $false }
         $prefix = $Root.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
         if (!$target.FullName.StartsWith($prefix, $comparison)) { return $false }
-        for ($parent = [IO.DirectoryInfo]::new($target.FullName); !$parent.FullName.Equals($Root, $comparison); $parent = $parent.Parent) {
+        $attributes = [IO.File]::GetAttributes($target.FullName)
+        if ($attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+        $targetIsDirectory = [bool]($attributes -band [IO.FileAttributes]::Directory)
+        if ($targetIsDirectory -ne ($Entry -is [IO.DirectoryInfo])) { return $false }
+        $parent = if ($targetIsDirectory) { [IO.DirectoryInfo]::new($target.FullName) } else { [IO.FileInfo]::new($target.FullName).Directory }
+        for (; !$parent.FullName.Equals($Root, $comparison); $parent = $parent.Parent) {
             $attributes = [IO.File]::GetAttributes($parent.FullName)
             if (!($attributes -band [IO.FileAttributes]::Directory) -or ($attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
         }
@@ -119,7 +124,7 @@ function Get-QualificationDirectoryStorage([string]$Name, [string]$Path, [bool]$
 
         foreach ($entry in $entries) {
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                # An approved local directory alias is counted only through its ordinary target's walk.
+                # An approved local alias is counted only through its ordinary target's walk.
                 if ($AllowOwnedJunctions -and (Test-QualificationOwnedJunction $entry $Path)) { $category.ownedJunctionCount++ }
                 else { $category.excludedLinkCount++ }
             } elseif ($entry -is [IO.DirectoryInfo]) {

@@ -115,7 +115,7 @@ internal static class ProviderCases
         receipt.Check("PG01-01", "real-provider", factory.GetType() == typeof(NpgsqlFactory) && connection.GetDialect().ServerType == "Postgres" &&
             reader.GetString(0) == "dbo" && reader.GetInt64(2) == 1, "Registered Npgsql factory + Serenity Postgres connection opens Users in dbo", new { factory = factory.GetType().FullName, dialect = connection.GetDialect().ServerType, schema = reader.GetString(0), count = reader.GetInt64(2) });
         var version = typeof(NpgsqlConnection).Assembly.GetName().Version!.ToString();
-        var aspNetCore = Path.GetFileName(Path.GetDirectoryName(typeof(Microsoft.AspNetCore.Hosting.WebHostBuilder).Assembly.Location));
+        var aspNetCore = Path.GetFileName(Path.GetDirectoryName(typeof(HttpContext).Assembly.Location));
         var driverInfo = typeof(NpgsqlConnection).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         using var deps = JsonDocument.Parse(File.ReadAllText("MyWHMS.Web.deps.json"));
         var depsPinned = deps.RootElement.GetProperty("libraries").TryGetProperty("Npgsql/10.0.3", out _);

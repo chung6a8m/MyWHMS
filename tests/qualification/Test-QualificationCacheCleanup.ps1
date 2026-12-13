@@ -81,25 +81,44 @@ try {
     $ownedAlias = Join-Path $ownedScratch.path 'package-alias'
     $aliasTarget = if ($IsWindows) { $ownedTarget } else { 'packages' }
     $null = New-Item -ItemType $linkType -Path $ownedAlias -Target $aliasTarget
-    Assert-CleanupRejected 'owned directory alias requires explicit cleanup opt-in' {
+    $ownedAliasCount = 1
+    $ownedFileAlias = Join-Path $ownedScratch.path 'file-alias'
+    if (!$IsWindows) {
+        $null = New-Item -ItemType SymbolicLink -Path $ownedFileAlias -Target 'packages/payload'
+        $ownedAliasCount++
+    }
+    Assert-CleanupRejected 'owned aliases require explicit cleanup opt-in' {
         Remove-QualificationScratch $ownedScratch
     } 'linked path'
     Assert-CleanupCheck 'default rejection preserves owned files, alias and external sentinel' (
         [IO.Directory]::Exists($ownedAlias) -and (Get-FileHash -LiteralPath $ownedPayload).Hash -ceq $ownedHash -and
+        ($IsWindows -or [IO.File]::Exists($ownedFileAlias)) -and
         [IO.File]::ReadAllText((Join-Path $ownedScratch.path '.qualification-scratch')) -ceq $ownedScratch.token -and
         (Get-FileHash -LiteralPath $externalEvidence).Hash -ceq $evidenceHash)
     $missingTarget = Join-Path $ownedScratch.path 'removed-target'
     $null = New-Item -ItemType Directory -Path $missingTarget
-    foreach ($shape in @(
+    $shapes = @(
         @{ name = 'external'; target = $protected },
         @{ name = 'dangling'; target = $missingTarget },
         @{ name = 'link-chain'; target = $ownedAlias },
         @{ name = 'linked-ancestor'; target = (Join-Path $ownedAlias 'nested') },
         @{ name = 'root-target'; target = $ownedScratch.path }
-    )) {
+    )
+    if (!$IsWindows) {
+        $missingFile = Join-Path $ownedScratch.path 'removed-file'
+        [IO.File]::WriteAllText($missingFile, '')
+        $shapes += @(
+            @{ name = 'file-external'; target = $externalEvidence },
+            @{ name = 'file-chain'; target = $ownedFileAlias },
+            @{ name = 'file-linked-ancestor'; target = (Join-Path $ownedAlias 'payload') },
+            @{ name = 'file-dangling'; target = $missingFile }
+        )
+    }
+    foreach ($shape in $shapes) {
         $badAlias = Join-Path $ownedScratch.path $shape.name
         $null = New-Item -ItemType $linkType -Path $badAlias -Target $shape.target
         if ($shape.name -eq 'dangling') { [IO.Directory]::Delete($missingTarget) }
+        if ($shape.name -eq 'file-dangling') { [IO.File]::Delete($missingFile) }
         try {
             Assert-CleanupRejected "$($shape.name) rejected despite owned-link cleanup opt-in" {
                 Remove-QualificationScratch $ownedScratch -AllowOwnedJunctions
@@ -107,6 +126,7 @@ try {
             Assert-CleanupCheck "$($shape.name) rejection is nonmutating and preserves external sentinel" (
                 @([IO.DirectoryInfo]::new($ownedScratch.path).GetFileSystemInfos().Name) -contains $shape.name -and
                 [IO.Directory]::Exists($ownedAlias) -and (Get-FileHash -LiteralPath $ownedPayload).Hash -ceq $ownedHash -and
+                ($IsWindows -or [IO.File]::Exists($ownedFileAlias)) -and
                 [IO.File]::ReadAllText((Join-Path $ownedScratch.path '.qualification-scratch')) -ceq $ownedScratch.token -and
                 (Get-FileHash -LiteralPath $externalEvidence).Hash -ceq $evidenceHash)
         } finally {
@@ -117,7 +137,7 @@ try {
     $ownedStorage = Get-QualificationStorage @{ scratch = $ownedScratch.path } -AllowOwnedJunctions scratch
     Assert-CleanupCheck 'owned alias measures each physical file once before cleanup' (
         $ownedStorage.status -ceq 'MEASURED' -and $ownedStorage.logicalBytes -eq 39 -and
-        $ownedStorage.categories[0].observedFileCount -eq 2 -and $ownedStorage.categories[0].ownedJunctionCount -eq 1)
+        $ownedStorage.categories[0].observedFileCount -eq 2 -and $ownedStorage.categories[0].ownedJunctionCount -eq $ownedAliasCount)
     Remove-QualificationScratch $ownedScratch -AllowOwnedJunctions
     Assert-CleanupCheck 'opt-in cleanup unlinks alias and removes only owned scratch' (
         ![IO.Directory]::Exists($ownedScratch.path) -and (Get-FileHash -LiteralPath $externalEvidence).Hash -ceq $evidenceHash)

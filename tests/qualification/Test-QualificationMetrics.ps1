@@ -97,39 +97,58 @@ try {
     $ownedAlias = Join-Path $active 'node-modules-alias'
     $ownedTarget = if ($IsWindows) { $owned.FullName } else { 'node-modules-dotnet' }
     $null = New-Item -ItemType $linkType -Path $ownedAlias -Target $ownedTarget
+    $ownedAliasCount = 1
+    $ownedFileAlias = Join-Path $active 'package-file-alias'
+    if (!$IsWindows) {
+        $null = New-Item -ItemType SymbolicLink -Path $ownedFileAlias -Target 'node-modules-dotnet/package.json'
+        $ownedAliasCount++
+    }
     $mixed = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
     Assert-Metrics ($mixed.status -eq 'INCOMPLETE' -and $mixed.categories[0].excludedLinkCount -eq 1 -and
-        $mixed.categories[0].ownedJunctionCount -eq 1 -and $mixed.observedLogicalBytes -eq 19 -and
+        $mixed.categories[0].ownedJunctionCount -eq $ownedAliasCount -and $mixed.observedLogicalBytes -eq 19 -and
         (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash -ceq $externalHash) 'out-of-root alias still excluded with external sentinel unchanged'
     [IO.Directory]::Delete($linked)
     $defaultOwned = Get-QualificationStorage @{ active = $active }
-    Assert-Metrics ($defaultOwned.status -eq 'INCOMPLETE' -and $defaultOwned.categories[0].excludedLinkCount -eq 1 -and
-        $defaultOwned.categories[0].ownedJunctionCount -eq 0) 'owned directory alias is rejected without explicit opt-in'
+    Assert-Metrics ($defaultOwned.status -eq 'INCOMPLETE' -and $defaultOwned.categories[0].excludedLinkCount -eq $ownedAliasCount -and
+        $defaultOwned.categories[0].ownedJunctionCount -eq 0) 'owned aliases are rejected without explicit opt-in'
     $ownedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
     Assert-Metrics ($ownedStorage.status -eq 'MEASURED' -and $ownedStorage.logicalBytes -eq 19 -and
         $ownedStorage.categories[0].observedFileCount -eq 2 -and
-        $ownedStorage.categories[0].ownedJunctionCount -eq 1) 'in-root directory alias counts its physical subtree once'
+        $ownedStorage.categories[0].ownedJunctionCount -eq $ownedAliasCount) 'in-root aliases count each physical target once'
     $missingTarget = Join-Path $active 'removed-target'
     $null = New-Item -ItemType Directory -Path $missingTarget
-    foreach ($shape in @(
+    $shapes = @(
         @{ name = 'dangling'; target = $missingTarget },
         @{ name = 'link-chain'; target = $ownedAlias },
         @{ name = 'linked-ancestor'; target = (Join-Path $ownedAlias 'nested') },
         @{ name = 'root-target'; target = $active }
-    )) {
+    )
+    if (!$IsWindows) {
+        $missingFile = Join-Path $active 'removed-file'
+        [IO.File]::WriteAllText($missingFile, '')
+        $shapes += @(
+            @{ name = 'file-external'; target = (Join-Path $inactive 'data.mdf') },
+            @{ name = 'file-chain'; target = $ownedFileAlias },
+            @{ name = 'file-linked-ancestor'; target = (Join-Path $ownedAlias 'package.json') },
+            @{ name = 'file-dangling'; target = $missingFile }
+        )
+    }
+    foreach ($shape in $shapes) {
         $badAlias = Join-Path $active $shape.name
         $null = New-Item -ItemType $linkType -Path $badAlias -Target $shape.target
         if ($shape.name -eq 'dangling') { [IO.Directory]::Delete($missingTarget) }
+        if ($shape.name -eq 'file-dangling') { [IO.File]::Delete($missingFile) }
         try {
             $rejectedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
             Assert-Metrics ($rejectedStorage.status -eq 'INCOMPLETE' -and $rejectedStorage.categories[0].excludedLinkCount -eq 1 -and
-                $rejectedStorage.categories[0].ownedJunctionCount -eq 1 -and $rejectedStorage.observedLogicalBytes -eq 19 -and
+                $rejectedStorage.categories[0].ownedJunctionCount -eq $ownedAliasCount -and $rejectedStorage.observedLogicalBytes -eq 19 -and
                 (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash -ceq $externalHash) "$($shape.name) alias excluded with external sentinel unchanged"
         } finally {
             if ($IsWindows) { [IO.Directory]::Delete($badAlias) }
             else { [IO.File]::Delete($badAlias) }
         }
     }
+    if (!$IsWindows) { [IO.File]::Delete($ownedFileAlias) }
     [IO.Directory]::Delete($ownedAlias)
     [IO.Directory]::Delete($owned.FullName, $true)
 

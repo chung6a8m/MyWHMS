@@ -29,7 +29,7 @@ function Remove-QualificationDirectory([string]$Path, [string]$Parent, [switch]$
     $full = Assert-QualificationDirectChild $Path $Parent
     if (![IO.Directory]::Exists($full)) { return }
     $directories = [Collections.Generic.Stack[IO.DirectoryInfo]]::new()
-    $junctions = [Collections.Generic.List[IO.DirectoryInfo]]::new()
+    $junctions = [Collections.Generic.List[IO.FileSystemInfo]]::new()
     $directories.Push([IO.DirectoryInfo]::new($full))
     while ($directories.Count) {
         foreach ($entry in $directories.Pop().GetFileSystemInfos()) {
@@ -41,8 +41,8 @@ function Remove-QualificationDirectory([string]$Path, [string]$Parent, [switch]$
             } elseif ($entry -is [IO.DirectoryInfo]) { $directories.Push($entry) }
         }
     }
-    # npm/Serenity creates directory aliases (Windows junctions or POSIX symbolic links) inside its scratch child.
-    # Unlink those directory entries without recursively traversing the aliases.
+    # npm/Serenity creates Windows junctions or POSIX file/directory aliases inside its scratch child.
+    # Unlink those entries without traversing the aliases before removing their ordinary owned targets.
     foreach ($junction in $junctions) { $junction.Delete() }
     [IO.Directory]::Delete($full, $true)
 }
