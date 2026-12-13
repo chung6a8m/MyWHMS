@@ -75,4 +75,23 @@ FIX_BASE is `48bb7d8b248633b945240463b419aa1b3df92552`. Independent review found
 | Failure-child execution context | Pure synthetic hosted/local admission and immutable identity tests; retained real local child receipt reconciled with its parent during the bounded process-cleanup regression. Actual hosted parent/child/run reconciliation remains Task 9. |
 | Immutable publication and owned resources | Before/after qualified inventory, one owned d667 copy, retained raw logs/receipts/source hashes, existing original-token cleanup and existing loopback PostgreSQL lifecycle wrapper |
 
-The coordinator grants only these fixture checks, using `/workspace/scratch/10409cdfdd6e/runtime/pg02-task1-fix1` for new diagnostics. No application restore/build/publication, browser, SQL Server, hosted CI, push or Git realignment is granted. The native extra-argument failure was reproduced with the retained Task 1 fixture DLL (actual source `10e71aee4d56d716c052832374545e3e8ff4b974`, compile inputs byte-identical at FIX_BASE): application exit 2, `usage: <app> migrate`, fully drained streams, owned database removed. Final fixed-source results will be recorded after the bounded execution and guarded cleanup.
+The coordinator grants only these fixture checks, using `/workspace/scratch/10409cdfdd6e/runtime/pg02-task1-fix1` for new diagnostics. No application restore/build/publication, browser, SQL Server, hosted CI, push or Git realignment is granted. The native extra-argument failure was reproduced with the retained Task 1 fixture DLL (actual source `10e71aee4d56d716c052832374545e3e8ff4b974`, compile inputs byte-identical at FIX_BASE): application exit 2, `usage: <app> migrate`, fully drained streams, owned database removed.
+
+Exact fixed fixture source **`86eaf2d2d7addc1a7db74d1cd078f310346715df`** compiled with zero warnings/errors, then passed **143/143 pure contract checks** and **31/31 local review-fixes assertions**. The real run is `FOCUSED_PASS`, exit 0, with both qualification flags false and 109 Full foundation assertions outstanding. Fresh/repeat migrations each exited 0 and selected the independent five-version vector. Rejected Npgsql/SqlServer2012 exited 1, retained the original provider error, selected no migrations and preserved rows, identity state, schema and VersionInfo. Each migration's verified d667 artifact, working/content root and completed drains are recorded.
+
+The real local cleanup child retained SQLSTATE 42703 and both induced drain failures, removed its owned database and matched the parent's immutable LOCAL identity. Its stalled drain completed cleanup in 509.1657 ms against the existing 500 ms deadline plus 1,500 ms scheduling tolerance. Main/child databases were removed, all parent process streams drained, and the unchanged wrapper stopped the disposable server. Synthetic hosted/local construction checks are part of the pure probe; actual hosted execution remains unverified.
+
+| Fixed-source evidence | SHA-256 / measured result |
+|---|---|
+| Fixture DLL | `2a7625090f88c5adc2f317f1dc57e2fee8d3ebbf7f60a9da40145d3bb9600f24` |
+| Compile inputs JSON | `508eda0857bf8b5acbb5532adacba8c5d4fe767079171dcaad8078ab588906e4` |
+| Pure probe stdout | `43f7714c044aec243fd91e0c3c73bba34a5be6bdf99e2805e3a8375a7b0ae96b` |
+| Local focused fixture receipt | `604c5b237623e4bcc7b8df59b6ae0a0f48e14bbe08d816ebf3431363c32e86ee` |
+| Local failure-child receipt | `ae9bcdb7b8d39667908a312cf155d4e6fd9092512e7058d9abea2c216d2675d8` |
+| Fix-round verification JSON | `8624ed3b20580e2c9c09ca86c8dc02e8525b28105ebb5bf6bf1f3b5f6559c7d5` |
+| Evidence manifest | `b39e1eeeb7f5e87547bb54c3ff1a67897ced959241f84f98fe382e582bfc87b4` |
+| Immutable baseline before/after | Identical 563-file qualified inventory, 838,276,943 bytes; both inventory JSON hashes `c9f6f27a2442c56d094d3781f496e75de0d0413987bdcc4187b08c829d8a04d7` |
+| Original-token scratch retirement | 875,182,567 logical bytes / 662 files removed, including one current d667 copy; no other root retired |
+| Retained diagnostics | 70 payload files / 2,054,749 logical bytes, plus the 11,813-byte manifest; all RED, compile/probe/runtime, source, inventory and cleanup records retained |
+
+The 587-row PG02 Full vector is unchanged; the separate external vector now contains 23 obligations, including both explicit history rows. PG02 schema/upgrade/business/HTTP/browser and actual SQL Server/hosted/composite qualification remain NOT_EXECUTED/NOT_VERIFIED. Task 2 still must execute distinct baseline/current application processes and owned databases. This documentation follow-through does not change the tested fixture inputs. The appended Task 1 report records the exact commands, original/fixed source distinction, file-level input hashes and all execution limits.
