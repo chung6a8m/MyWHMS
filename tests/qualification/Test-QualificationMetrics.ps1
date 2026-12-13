@@ -90,23 +90,45 @@ try {
         $linkLimitedStorage.observedLogicalBytes -eq 12 -and
         $linkLimitedStorage.categories[0].excludedLinkCount -eq 1) 'linked subtree is excluded from observed storage'
     Assert-MetricsRejected { Get-QualificationStorage @{ outside = (Join-Path $linked 'not-created') } } 'linked path' 'reparse ancestor of absent root'
-    if ($IsWindows) {
-        $owned = New-Item -ItemType Directory -Path (Join-Path $active 'node-modules-dotnet')
-        [IO.File]::WriteAllBytes((Join-Path $owned.FullName 'package.json'), [byte[]]::new(7))
-        $ownedAlias = Join-Path $active 'node-modules-alias'
-        $null = New-Item -ItemType Junction -Path $ownedAlias -Target $owned.FullName
-        $mixed = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
-        Assert-Metrics ($mixed.status -eq 'INCOMPLETE' -and $mixed.categories[0].excludedLinkCount -eq 1 -and
-            $mixed.categories[0].ownedJunctionCount -eq 1 -and $mixed.observedLogicalBytes -eq 19) 'out-of-root junction still excluded'
-        Remove-Item -LiteralPath $linked
-        $ownedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
-        Assert-Metrics ($ownedStorage.status -eq 'MEASURED' -and $ownedStorage.logicalBytes -eq 19 -and
-            $ownedStorage.categories[0].ownedJunctionCount -eq 1) 'in-root junction counts its physical subtree once'
-        Remove-Item -LiteralPath $ownedAlias
-        Remove-Item -LiteralPath (Join-Path $owned.FullName 'package.json')
-        Remove-Item -LiteralPath $owned.FullName
+    $externalHash = (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash
+    $owned = New-Item -ItemType Directory -Path (Join-Path $active 'node-modules-dotnet')
+    $null = New-Item -ItemType Directory -Path (Join-Path $owned.FullName 'nested')
+    [IO.File]::WriteAllBytes((Join-Path $owned.FullName 'package.json'), [byte[]]::new(7))
+    $ownedAlias = Join-Path $active 'node-modules-alias'
+    $ownedTarget = if ($IsWindows) { $owned.FullName } else { 'node-modules-dotnet' }
+    $null = New-Item -ItemType $linkType -Path $ownedAlias -Target $ownedTarget
+    $mixed = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
+    Assert-Metrics ($mixed.status -eq 'INCOMPLETE' -and $mixed.categories[0].excludedLinkCount -eq 1 -and
+        $mixed.categories[0].ownedJunctionCount -eq 1 -and $mixed.observedLogicalBytes -eq 19 -and
+        (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash -ceq $externalHash) 'out-of-root alias still excluded with external sentinel unchanged'
+    [IO.Directory]::Delete($linked)
+    $defaultOwned = Get-QualificationStorage @{ active = $active }
+    Assert-Metrics ($defaultOwned.status -eq 'INCOMPLETE' -and $defaultOwned.categories[0].excludedLinkCount -eq 1 -and
+        $defaultOwned.categories[0].ownedJunctionCount -eq 0) 'owned directory alias is rejected without explicit opt-in'
+    $ownedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
+    Assert-Metrics ($ownedStorage.status -eq 'MEASURED' -and $ownedStorage.logicalBytes -eq 19 -and
+        $ownedStorage.categories[0].observedFileCount -eq 2 -and
+        $ownedStorage.categories[0].ownedJunctionCount -eq 1) 'in-root directory alias counts its physical subtree once'
+    $missingTarget = Join-Path $active 'removed-target'
+    $null = New-Item -ItemType Directory -Path $missingTarget
+    foreach ($shape in @(
+        @{ name = 'dangling'; target = $missingTarget },
+        @{ name = 'link-chain'; target = $ownedAlias },
+        @{ name = 'linked-ancestor'; target = (Join-Path $ownedAlias 'nested') },
+        @{ name = 'root-target'; target = $active }
+    )) {
+        $badAlias = Join-Path $active $shape.name
+        $null = New-Item -ItemType $linkType -Path $badAlias -Target $shape.target
+        if ($shape.name -eq 'dangling') { [IO.Directory]::Delete($missingTarget) }
+        try {
+            $rejectedStorage = Get-QualificationStorage @{ active = $active } -AllowOwnedJunctions active
+            Assert-Metrics ($rejectedStorage.status -eq 'INCOMPLETE' -and $rejectedStorage.categories[0].excludedLinkCount -eq 1 -and
+                $rejectedStorage.categories[0].ownedJunctionCount -eq 1 -and $rejectedStorage.observedLogicalBytes -eq 19 -and
+                (Get-FileHash -LiteralPath (Join-Path $inactive 'data.mdf')).Hash -ceq $externalHash) "$($shape.name) alias excluded with external sentinel unchanged"
+        } finally { [IO.Directory]::Delete($badAlias) }
     }
-    if (Test-Path -LiteralPath $linked) { Remove-Item -LiteralPath $linked }
+    [IO.Directory]::Delete($ownedAlias)
+    [IO.Directory]::Delete($owned.FullName, $true)
 
     $transient = New-Item -ItemType File -Path (Join-Path $active 'disappearing.tmp')
     [IO.File]::WriteAllBytes($transient.FullName, [byte[]]::new(6))

@@ -49,13 +49,16 @@ function Read-QualificationFileLength([IO.FileInfo]$File) {
 }
 
 function Test-QualificationOwnedJunction([IO.FileSystemInfo]$Entry, [string]$Root) {
-    if (!$IsWindows -or $Entry -isnot [IO.DirectoryInfo] -or $Entry.LinkType -cne 'Junction') { return $false }
+    # Keep the established opt-in/receipt names: on POSIX the same alias is a directory symbolic link.
+    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    if ($Entry -isnot [IO.DirectoryInfo] -or $Entry.LinkType -cne $linkType) { return $false }
     try {
         $target = $Entry.ResolveLinkTarget($false)
         if ($null -eq $target) { return $false }
         $prefix = $Root.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-        if (!$target.FullName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { return $false }
-        for ($parent = [IO.DirectoryInfo]::new($target.FullName); !$parent.FullName.Equals($Root, [StringComparison]::OrdinalIgnoreCase); $parent = $parent.Parent) {
+        if (!$target.FullName.StartsWith($prefix, $comparison)) { return $false }
+        for ($parent = [IO.DirectoryInfo]::new($target.FullName); !$parent.FullName.Equals($Root, $comparison); $parent = $parent.Parent) {
             $attributes = [IO.File]::GetAttributes($parent.FullName)
             if (!($attributes -band [IO.FileAttributes]::Directory) -or ($attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
         }
@@ -116,7 +119,7 @@ function Get-QualificationDirectoryStorage([string]$Name, [string]$Path, [bool]$
 
         foreach ($entry in $entries) {
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                # An approved local junction is an alias. The regular target is counted during its own walk.
+                # An approved local directory alias is counted only through its ordinary target's walk.
                 if ($AllowOwnedJunctions -and (Test-QualificationOwnedJunction $entry $Path)) { $category.ownedJunctionCount++ }
                 else { $category.excludedLinkCount++ }
             } elseif ($entry -is [IO.DirectoryInfo]) {

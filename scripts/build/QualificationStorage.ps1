@@ -41,7 +41,7 @@ function Remove-QualificationDirectory([string]$Path, [string]$Parent, [switch]$
             } elseif ($entry -is [IO.DirectoryInfo]) { $directories.Push($entry) }
         }
     }
-    # npm/Serenity creates junctions to packages inside its own scratch child.
+    # npm/Serenity creates directory aliases (Windows junctions or POSIX symbolic links) inside its scratch child.
     # Unlink those directory entries without recursively traversing the aliases.
     foreach ($junction in $junctions) { $junction.Delete() }
     [IO.Directory]::Delete($full, $true)

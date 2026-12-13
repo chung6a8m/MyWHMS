@@ -191,7 +191,7 @@ internal sealed class PostgresDatabase
                 FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_class i ON i.oid=x.indexrelid
                 CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.n
                 WHERE n.nspname='dbo' AND t.relname=@table AND NOT x.indisprimary
-                GROUP BY i.relname,x.indisunique,x.indisvalid,x.indisready,x.indpred,x.indexprs ORDER BY i.relname
+                GROUP BY i.relname,x.indisunique,x.indisvalid,x.indisready,(x.indpred IS NULL),(x.indexprs IS NULL) ORDER BY i.relname
                 """, connection))
             {
                 command.Parameters.AddWithValue("table", table.Name);
@@ -243,6 +243,18 @@ internal sealed class PostgresDatabase
             var rows = await Row(connection, $"SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY \"{sort}\"),'[]'::jsonb)::text FROM dbo.\"{table.Name}\" t", token);
             snapshots[table.Name] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((string)rows[0]!))).ToLowerInvariant();
         }
+        var schema = await Row(connection, """
+            SELECT jsonb_build_object(
+              'columns',(SELECT jsonb_agg(to_jsonb(c) ORDER BY table_name,ordinal_position) FROM
+                (SELECT table_name,column_name,ordinal_position,data_type,character_maximum_length,numeric_precision,numeric_scale,is_nullable,column_default,is_identity,identity_generation
+                 FROM information_schema.columns WHERE table_schema='dbo') c),
+              'indexes',(SELECT jsonb_agg(to_jsonb(i) ORDER BY tablename,indexname) FROM
+                (SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='dbo') i),
+              'constraints',(SELECT jsonb_agg(to_jsonb(k) ORDER BY table_name,name) FROM
+                (SELECT t.relname AS table_name,c.conname AS name,c.contype,pg_get_constraintdef(c.oid) AS definition
+                 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='dbo') k))::text
+            """, token);
+        snapshots["schema"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((string)schema[0]!))).ToLowerInvariant();
         return JsonSerializer.Serialize(snapshots, Receipt.Json);
     }
     public async Task Seed(CancellationToken token)
@@ -282,20 +294,21 @@ internal sealed class PostgresDatabase
             """, token))[0]!;
         receipt.Check("PG01-04", "identity-allocation", OrdinaryId > AdminId && allocated.Count == 8 && allocated.Values.All(x => x > 0),
             "8 generated identity allocations; integer/bigint typed reads; user distinct from seed", allocated);
+        var beforeConstraints = await Snapshot(token);
         var unique = new List<object>();
         foreach (var (sql, constraint) in new[] {
             ("UPDATE dbo.\"Users\" SET \"NormalizedUsername\"='ADMIN' WHERE \"Username\"='pgordinary'", "IX_Users_NormalizedUsername"),
             ($"INSERT INTO dbo.\"UserPermissions\" (\"UserId\",\"PermissionKey\") VALUES ({OrdinaryId},'Warehouse:View')", "UQ_UserPerm_UserId_PermKey"),
             ($"INSERT INTO dbo.\"UserPreferences\" (\"UserId\",\"PreferenceType\",\"Name\") VALUES ({OrdinaryId},'PgFoundation','Sentinel')", "IX_UserPref_UID_PrefType_Name") })
             unique.Add(await ExpectedSqlError(connection, sql, "23505", constraint, token));
-        receipt.Check("PG01-04", "unique-constraints", unique.Count == 3, "23505 and exact constraint; each transaction rolled back", unique);
+        receipt.Check("PG01-04", "unique-constraints", unique.Count == 3 && beforeConstraints == await Snapshot(token), "23505 and exact constraint; each transaction rolled back; original rows unchanged", unique);
         var foreign = new List<object>();
         foreach (var (sql, constraint) in new[] {
             ("INSERT INTO dbo.\"UserPermissions\" (\"UserId\",\"PermissionKey\") VALUES (2147483647,'fixture')", "FK_UserPermissions_UserId"),
             ("INSERT INTO dbo.\"RolePermissions\" (\"RoleId\",\"PermissionKey\") VALUES (2147483647,'fixture')", "FK_RolePermissions_RoleId"),
             ($"INSERT INTO dbo.\"UserRoles\" (\"UserId\",\"RoleId\") VALUES ({OrdinaryId},2147483647)", "FK_UserRoles_RoleId") })
             foreign.Add(await ExpectedSqlError(connection, sql, "23503", constraint, token));
-        receipt.Check("PG01-04", "foreign-keys", foreign.Count == 3, "23503 and exact constraint; each transaction rolled back", foreign);
+        receipt.Check("PG01-04", "foreign-keys", foreign.Count == 3 && beforeConstraints == await Snapshot(token), "23503 and exact constraint; each transaction rolled back; original rows unchanged", foreign);
     }
     public static async Task<object> ExpectedSqlError(NpgsqlConnection connection, string sql, string state, string? constraint, CancellationToken token)
     {
