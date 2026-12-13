@@ -150,7 +150,7 @@ This records the roadmap/design request and its added scope. Implementation is P
 
 The full roadmap is authorized for implementation; the foundation plan is its first independently reviewable unit. At this approval, PG-00 documentation was a candidate, PG-01 was IN_PROGRESS, runtime/CI were NOT_VERIFIED, and PG-02–PG-06 were PLANNED. This approval does not accept unexecuted results, authorize merging into `main`, select a production database, authorize existing-data conversion or replace Q-11/WHMS-06B qualification. Earlier SQL Server closeouts and tested SHAs remain unchanged.
 
-The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) now records PG-00 documentation/static review LOCAL_VERIFIED and PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (96/96 local and hosted assertions; five successful jobs). Independent Task 4 documentation review is Approved; whole-branch review remains PENDING. Owner implementation acceptance remains NOT_RECORDED, and PG-02–PG-06 remain PLANNED; this evidence update is not a new Owner decision.
+The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) now records PG-00 documentation/static review LOCAL_VERIFIED and PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (140/140 local and hosted assertions; SQL Server 84/84 on each OS; five successful jobs). Task 4 documentation review is Approved; integrated FR-I1 review is resolved by the Approved scoped fix at `befccda`. Owner implementation acceptance remains NOT_RECORDED, and PG-02–PG-06 remain PLANNED; this evidence update is not a new Owner decision.
 
 ## PostgreSQL catalog-name equality approved 2026-12-13
 

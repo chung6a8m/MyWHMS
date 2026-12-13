@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "whms-pg01-composite-v1",
+  "schemaVersion": "whms-pg01-composite-v2",
   "recordDate": "2026-12-13",
   "branch": "v2",
   "authority": "OWN-WHMS-PG-01",
@@ -7,31 +7,47 @@
   "implementation": "IMPLEMENTED_CANDIDATE",
   "localVerification": "LOCAL_VERIFIED",
   "ciVerification": "CI_VERIFIED",
+  "finalReview": "APPROVED_AFTER_SCOPED_FINAL_FIX",
   "ownerImplementationAcceptance": "NOT_RECORDED",
   "closed": false,
+  "scope": "Current PG01-01..12 foundation: full local140 and actual hosted140, both SQLServer84 paths, five jobs, resolved FR-I1 and portable evidence. Historical96/79 executions are separate. No Owner acceptance, business parity, main merge or production qualification.",
   "sourceIdentities": {
     "auditBaseline": "03f70f882282daaafd5065207a0a6017d27d3df5",
     "originalQualifiedApplicationSource": "6295ce33b178da3fe64b42c21d5ae888020140a1",
     "originalFinalLocalFixtureSource": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
     "originalEarlier93AssertionFixture": "9016b7b3108495156adf57e1b8051d3c1a1319e2",
     "originalLocalHandoff": "36154e4f9cf2eee39faadfbb19aa8a694c9cdf8b",
-    "hostedSourceAndDocumentationBase": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-    "commonHandoffTree": "5dd0998d0089d65443fbc2b668a8a785caf3a471",
+    "originalHostedSource": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+    "originalLocalAndHostedCommonTree": "5dd0998d0089d65443fbc2b668a8a785caf3a471",
+    "originalDocumentationCommit": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+    "minorM1DocumentationCommit": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+    "integratedReviewAndFinalFixBase": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+    "originalRedFixture": "4009d0f25782b4801481623b85202fbb32bcf539",
+    "intermediateApplicationSource": "41e085f0beabe5e6de3aede06c7fd8380ba92cd3",
+    "finalLocalApplicationSource": "d66789deb81e1d671e3b895647534d3ed2bb09b4",
+    "finalLocalFixtureSource": "d66789deb81e1d671e3b895647534d3ed2bb09b4",
+    "finalLocalSourceTree": "40e0fcd42c774d62b893162c7422faf1dd4ca289",
+    "scopedFinalReviewHead": "befccdae0721af1bab5382bf52770bc9d5908fb0",
+    "ownerPolicyDocumentationHead": "c0157dafc086b5def3f9deb82cab99c00d6d43a9",
+    "hostedSource": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+    "localPolicyAndHostedCommonTree": "a784d96d2c23fa02345c6b97180b5280b914d0ae",
+    "wholeChangeReviewedSource": "befccdae0721af1bab5382bf52770bc9d5908fb0",
     "documentationRevision": {
-      "sha": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
-      "locator": "Original Task 4 documentation commit; its unchanged task-4-report.md and independent task-4-review.md are retained in the archive. This is distinct from the later M1 documentation closeout and from every runtime source.",
+      "base": "c0157dafc086b5def3f9deb82cab99c00d6d43a9",
+      "sha": null,
       "executionClaim": false,
-      "base": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-      "scope": "Documentation, status reconciliation and portable evidence only.",
+      "locator": "Containing final-evidence-extension commit, recorded after commit in final-evidence-extension-report.md and repository history. A containing commit cannot embed its own SHA.",
+      "scope": "Documentation, current-status reconciliation and additive portable evidence only.",
       "completeChangedPaths": [
         "AGENTS.md",
         "docs/INDEX.md",
         "docs/acceptance/WHMS-PG-00.md",
         "docs/acceptance/WHMS-PG-01.md",
-        "docs/acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md",
         "docs/acceptance/evidence/WHMS-PG-01-COMPOSITE.json",
-        "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE.tar.gz",
+        "docs/acceptance/evidence/WHMS-PG-01-FINAL-FIX.md",
+        "docs/acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md",
         "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json",
+        "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE.tar.gz",
         "docs/decisions/OPEN_DECISIONS.md",
         "docs/decisions/OWNER_DECISIONS.md",
         "docs/decisions/PG-01-POSTGRESQL-CI-FIRST.md",
@@ -40,15 +56,6 @@
         "docs/roadmap/WHMS-PG-ROADMAP.md",
         "docs/superpowers/plans/2026-12-13-whms-pg-foundation.md"
       ]
-    },
-    "wholeChangeReviewedSource": null,
-    "documentationMinorCloseout": {
-      "base": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
-      "sha": null,
-      "locator": "The later Git commit containing this M1 closeout; exact identity is recorded in task-4-minor-m1-report.md and repository history. A containing commit cannot embed its own SHA.",
-      "scope": "M1 warning disposition, original Task 4 review approval/status and two immutable report snapshots only.",
-      "executionClaim": false,
-      "independentWholeBranchReview": "PENDING_ROOT_REVIEW"
     }
   },
   "toolchain": {
@@ -63,55 +70,78 @@
     "localNpm": "11.21.3",
     "localPowerShell": "7.7.1",
     "ciBuildProfile": "Default",
-    "optionalLaptopProfileExecutedForPG01": false
+    "optionalLaptopProfileExecutedForPG01": false,
+    "hostedPowerShell": "7.6.10"
   },
   "localExecution": {
     "status": "PASS",
-    "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-    "fixtureSourceSha": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
-    "scope": "PG01-01 through PG01-09 only; no local SQL Server database execution.",
-    "profile": "Default",
-    "adapterExit": 0,
-    "fixtureExit": 0,
-    "applicationAssemblySha256": "1196320fa67b0cdc0ba088b66414eacff156bbd4271b1ba3a59b9944b06af8f3",
-    "fixtureAssemblySha256": "6127e4e8f6121a468fc7e1309cb97ee1287f2a6352f10f2b3233bb8640c26650",
+    "artifactSourceSha": "d66789deb81e1d671e3b895647534d3ed2bb09b4",
+    "fixtureSourceSha": "d66789deb81e1d671e3b895647534d3ed2bb09b4",
+    "buildProfile": "Default",
+    "qualifiedPublication": true,
+    "requiredAssertions": 140,
+    "observedAssertions": 140,
+    "passingAssertions": 140,
+    "retainedOriginalAssertions": 96,
+    "newLifecycleAssertions": 44,
+    "caseCounts": {
+      "PG01-01": 5,
+      "PG01-02": 3,
+      "PG01-07": 71,
+      "PG01-09": 8,
+      "PG01-04": 26,
+      "PG01-03": 3,
+      "PG01-08": 7,
+      "PG01-05": 5,
+      "PG01-06": 12
+    },
+    "outerReceipt": {
+      "archiveMember": "local/pg-final-fix/green-d66789d/receipt/postgres-smoke.json",
+      "sha256": "716da63860fea8c44cf562838a52c30e079be942328d6f88d280a15c77f77546",
+      "bytes": 508485
+    },
+    "innerReceipt": {
+      "archiveMember": "local/pg-final-fix/green-d66789d/receipt/fixture.json",
+      "sha256": "eb8eeae58ef0f9af18377789cc59c8fc915305b38d9e44cb40573bf00958e559",
+      "bytes": 481002
+    },
     "publicationManifest": {
-      "archiveMember": "local/pg-task3/build-6295ce3/publish-provenance.json",
-      "sha256": "a2acc430dc81b356367e98b032f46dd7092acf4ed3794f8b369561de2dc2725a",
-      "bytes": 303994
+      "archiveMember": "local/pg-final-fix/build-d66789d/publish-provenance.json",
+      "sha256": "4e7f3af9cc48576d7b43731db08961bb4d286ba6668ac707134ed5094f237e03",
+      "bytes": 304532
     },
-    "publicationFileCount": 563,
-    "buildIdentityKey": "93d44d69d87acdc17f0315dba9c09c60c7c4427584320de3685e716fb17467db",
-    "sourceInventorySha256": "03cd299157482971517864e41cee43b062e6d050259136005d0bdd2584025320",
-    "adapterReceipt": {
-      "archiveMember": "local/pg-task3/attempt-08-e40588a/postgres-smoke.json",
-      "sha256": "43d7837160af10d2a7c95a982072df15268406cb71b3130810d97aec097e68eb",
-      "bytes": 358674
+    "buildInputs": {
+      "archiveMember": "local/pg-final-fix/build-d66789d/evaluated-inputs.json",
+      "sha256": "10fb15cea790d238bccd3a24e02c268634c1a8084dae8eebf0b6977b63f0fa44",
+      "bytes": 981462
     },
-    "fixtureReceipt": {
-      "archiveMember": "local/pg-task3/attempt-08-e40588a/fixture.json",
-      "sha256": "d714a39f1fc816c1307dcd8d85dc9ee856d43905d30accd4081789991b89d6c5",
-      "bytes": 337755
+    "originalLocalReconciliation": {
+      "archiveMember": "local/pg-final-fix/local-reconciliation-d66789d.json",
+      "sha256": "e9e2a7f2703c9fae8a3556a99f828b682b037472e82197c1ec3ab4fd25b797e9",
+      "bytes": 24762
     },
-    "ledger": {
-      "required": 96,
-      "observed": 96,
-      "passed": 96,
-      "counts": {
-        "PG01-01": 5,
-        "PG01-02": 3,
-        "PG01-07": 27,
-        "PG01-09": 8,
-        "PG01-04": 26,
-        "PG01-03": 3,
-        "PG01-08": 7,
-        "PG01-05": 5,
-        "PG01-06": 12
-      },
-      "missing": [],
-      "unexpected": [],
-      "duplicates": [],
-      "receiptCompletenessErrors": []
+    "documentationCloseoutBinding": {
+      "archiveMember": "local/pg-final-fix/closeout-befccda.json",
+      "sha256": "ac0a9f5d050634b428784ed0ef0b48411da725bae4fb76d23113eb1e532c35f2",
+      "bytes": 1363
+    },
+    "applicationDllSha256": "87e9a0a6c31794fc6997e84e07fd8d154e768ad76ffc094d143e29adeba3c3fe",
+    "fixtureDllSha256": "89517ac5e07730c3eb214055f7b36b2b2a2429d5e58071844191c715d3d65e77",
+    "publishManifestSha256": "4e7f3af9cc48576d7b43731db08961bb4d286ba6668ac707134ed5094f237e03",
+    "qualifiedInventoryFiles": 563,
+    "sourceOverlay": {
+      "schemaVersion": 1,
+      "edits": []
+    },
+    "sourceInventorySha256": "8049eca70714c0e22a71befb2c319990518a8cce6696ccc5d102d1228bc9e5cf",
+    "effectiveSourceSha256": "2ff744debb1f2f72c191926df169ddd888e7c91716b2957ade0bc6ec291d4ba9",
+    "compileExit": 0,
+    "fixtureExit": 0,
+    "scratchCleanup": "REMOVED",
+    "rawHostedFields": {
+      "PG01-10": "PENDING",
+      "PG01-11": "PENDING",
+      "PG01-12": "PENDING_COMPOSITE"
     },
     "server": {
       "schema": "dbo",
@@ -123,168 +153,146 @@
       "collation": "C.UTF-8",
       "ctype": "C.UTF-8"
     },
-    "localServerBuildLimit": "Official PostgreSQL source build without ICU/readline/zlib; distinct from the hosted pinned container.",
-    "processes": [
+    "fixtureInputs": [
       {
-        "label": "migrate-fresh",
-        "exitCode": 0,
-        "stoppedByFixture": false,
-        "streamsDrained": true
+        "path": "tests/postgres/ApplicationProcess.cs",
+        "sha256": "299c5b90187a7874afb1a0b30483024041da6d1472d83dc2d132421455594b4f"
       },
       {
-        "label": "migrate-repeat",
-        "exitCode": 0,
-        "stoppedByFixture": false,
-        "streamsDrained": true
+        "path": "tests/postgres/FixtureRegressionCases.cs",
+        "sha256": "2251d21d9120f7298ad3450744b82672d9b04e0b54fb6e1b83fe1db5d6572806"
       },
       {
-        "label": "migrate-rejected",
-        "exitCode": 1,
-        "stoppedByFixture": false,
-        "streamsDrained": true
+        "path": "tests/postgres/FoundationContract.cs",
+        "sha256": "e6d496e3621cae01c80ed95640a4d10d418569ecf0dfdaacec4d948aab6e44a3"
       },
       {
-        "label": "application-first",
-        "exitCode": 137,
-        "stoppedByFixture": true,
-        "streamsDrained": true
+        "path": "tests/postgres/HttpCases.cs",
+        "sha256": "af66c12b8f0bacba59994d153e588ed25d02477bcef84677e26d71e0252246b7"
       },
       {
-        "label": "application-restart",
-        "exitCode": 137,
-        "stoppedByFixture": true,
-        "streamsDrained": true
+        "path": "tests/postgres/PermissionConcurrencyCases.cs",
+        "sha256": "59b67424a1837f599567f419403c2b582da8417ef26bb1b34a623d637f709cd1"
       },
       {
-        "label": "failure-child",
-        "exitCode": 1,
-        "stoppedByFixture": false,
-        "streamsDrained": true
+        "path": "tests/postgres/PermissionLifecycleCases.cs",
+        "sha256": "0b94d9af105b7c4ba2c910d4664793a6c620ebf1fd250d1577e93a97e7af3a96"
       },
       {
-        "label": "cleanup-failure-child",
-        "exitCode": 1,
-        "stoppedByFixture": false,
-        "streamsDrained": true
+        "path": "tests/postgres/PostgresDatabase.cs",
+        "sha256": "4da6f8b5b002d0aea14fa6dfe3e6d8f33b549f2efeaba604f96a96a2237a35f4"
+      },
+      {
+        "path": "tests/postgres/PostgresFixture.csproj",
+        "sha256": "e03472cbab455fa36ee394eea5af9fa1a366294e8f5251f4f72dfb7870385885"
+      },
+      {
+        "path": "tests/postgres/Program.cs",
+        "sha256": "d89ab5b0d2b69a5ab2d903422b8502ca250219621cb17641ad302dd3d9a386d4"
+      },
+      {
+        "path": "tests/postgres/ProviderCases.cs",
+        "sha256": "c202b7e8ec6d1ee870edb19e7d4e1fdc0b842070849a3ad486ec02d56c5dedbe"
+      },
+      {
+        "path": "tests/postgres/Receipt.cs",
+        "sha256": "8049c030b8e0463142f6b5484d6f222f2e142caca1eb61bfaa972f42173c9ecd"
       }
     ],
-    "processExit137Meaning": "Fixture-initiated application stop; no graceful exit-0 claim.",
-    "expectedFailureReceipts": [
+    "logHashChecks": [
       {
-        "archiveMember": "local/pg-task3/attempt-08-e40588a/deliberate-failure/fixture.json",
-        "sha256": "be6257695f27c5f946bbeb6201d630d8af3fff0e6e00696689b8e6a42655b63a",
-        "bytes": 6980
+        "run": "local",
+        "receipt": "outer",
+        "field": "logHashes",
+        "count": 20,
+        "mismatches": 0
       },
       {
-        "archiveMember": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/fixture.json",
-        "sha256": "3ef41a85724273c6064eeed0a6162f864c91a2bb69d3e70cc8d9fa6bb54522fb",
-        "bytes": 15382
+        "run": "local",
+        "receipt": "outer",
+        "field": "partialLogHashes",
+        "count": 2,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "inner",
+        "field": "logHashes",
+        "count": 18,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "inner",
+        "field": "partialLogHashes",
+        "count": 0,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "deliberate-child",
+        "field": "logHashes",
+        "count": 0,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "deliberate-child",
+        "field": "partialLogHashes",
+        "count": 0,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "cleanup-child",
+        "field": "logHashes",
+        "count": 2,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "cleanup-child",
+        "field": "partialLogHashes",
+        "count": 0,
+        "mismatches": 0
       }
     ],
-    "negativeFailureScope": {
-      "originalSqlState": "42703",
-      "combinedCleanupErrors": [
-        "System.IO.IOException",
-        "System.TimeoutException"
-      ],
-      "deadlineMs": 500,
-      "schedulingAllowanceMs": 1500,
-      "controlledStallMs": 5000,
-      "observedFullStalledDisposalMs": 510.6672,
-      "partialStreams": 2,
-      "allOwnedDatabasesRemoved": true
-    },
-    "rawHostedFields": {
-      "PG01-10": "PENDING",
-      "PG01-11": "PENDING",
-      "PG01-12": "PENDING_COMPOSITE"
-    },
-    "rawHostedFieldInterpretation": "Intentionally unchanged: local/hosted fixture proves only PG01-01..09. Composite external run/job/artifact evidence is required for PG01-10..12."
-  },
-  "focusedFixExecution": {
-    "status": "PASS",
-    "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-    "fixtureSourceSha": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
-    "scope": "I1/I2 regression only; overlaps full local execution and is not additive.",
-    "ledger": {
-      "required": 26,
-      "observed": 26,
-      "passed": 26,
-      "counts": {
-        "PG01-03": 2,
-        "PG01-04": 20,
-        "PG01-09": 4
+    "negativeChildReceipts": [
+      {
+        "archiveMember": "local/pg-final-fix/green-d66789d/receipt/deliberate-failure/fixture.json",
+        "sha256": "ebdc002d76c9e6580fba8ffcd0e92d28bf8e03d2b7e057f93e72e451b2839bf0",
+        "bytes": 9928
       },
-      "missing": [],
-      "unexpected": [],
-      "duplicates": [],
-      "receiptCompletenessErrors": []
-    },
-    "fixtureAssemblySha256": "b64738390dfdcc0ee0ba0e61587bbf8552860ea025547085d8e7d3bee9a04699",
-    "adapterReceipt": {
-      "archiveMember": "local/pg-task3/review-r1-focused-e40588a/verification.json",
-      "sha256": "28ff4b20661451bc4532f15191fb6b837178e210c9db0da00cccd0352e2a25b7",
-      "bytes": 70135
-    },
-    "fixtureReceipt": {
-      "archiveMember": "local/pg-task3/review-r1-focused-e40588a/fixture.json",
-      "sha256": "0e28173c42f2501495f11fe32d278a9b3827007ad24cda9b80d0669ee18744cb",
-      "bytes": 62939
-    },
-    "observedStalledDisposalMs": 510.2664
-  },
-  "otherLocalEvidence": [
-    {
-      "scope": "Owned-link logical metrics",
-      "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-      "status": "PASS",
-      "assertions": 40,
-      "receipt": {
-        "archiveMember": "local/pg-task3/storage-6295ce3-metrics/report.json",
-        "sha256": "5b522f2cf25e099e56d75949e7d20a187b83da837bf1f5f0f4df97f112b82c09",
-        "bytes": 2542
+      {
+        "archiveMember": "local/pg-final-fix/green-d66789d/receipt/process-cleanup-failure/fixture.json",
+        "sha256": "dff1ba2a4e50be6c6e3cad46e60f34a535a50b3f0dc3bf7ddec4ec99fc9204bc",
+        "bytes": 18358
       }
-    },
-    {
-      "scope": "Owned-link cache/cleanup boundaries",
-      "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-      "status": "PASS",
-      "checks": 35,
-      "receipt": {
-        "archiveMember": "local/pg-task3/storage-6295ce3-cleanup/cache-cleanup.json",
-        "sha256": "a9a3a26dc171f66f0ac4b89451ed7998774b6e057fa71151df5679eacca5b210",
-        "bytes": 11304
-      }
-    },
-    {
-      "scope": "Exhaustive retained failed-build alias inventory",
-      "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-      "status": "PASS",
-      "directoryAliases": 5,
-      "fileAliases": 1,
-      "logicalFileLengthBytesCountedOnce": 912712533,
-      "allocatedBytes": "UNAVAILABLE",
-      "diskIo": "UNAVAILABLE",
-      "limitation": "Live walk, not an atomic snapshot or a storage-saving claim.",
-      "receipt": {
-        "archiveMember": "local/pg-task3/storage-6295ce3-retained-link-inventory.json",
-        "sha256": "ad74d27a40da18837330eaad241cf6034bc8122a38152939635d545e11ab2ca8",
-        "bytes": 4484
-      }
-    },
-    {
-      "scope": "Retained RuntimeFixture compilation and registration-only assertions; no SQL Server database work",
-      "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-      "fixtureSourceSha": "9016b7b3108495156adf57e1b8051d3c1a1319e2",
-      "status": "PASS",
+    ],
+    "negativeChildDisposition": "Original FAIL/SQLSTATE42703 and two independent induced cleanup diagnostics retained; all three owned databases removed. Parent PASS does not claim every deliberately stalled child stream drained.",
+    "applicationStop": "Both application processes exit137 with stoppedByFixture=true; fixture-directed stop, not graceful shutdown.",
+    "providerOnly": {
       "assertions": 21,
+      "status": "PASS",
+      "sqlServerExecution": false,
       "receipt": {
-        "archiveMember": "local/pg-task3/retained-provider-9016b7b/verification.json",
-        "sha256": "cbba3ebaeb101347ba83403ad1177dc52233c37efb045fb6ddbe74442faa2325",
-        "bytes": 5071
+        "archiveMember": "local/pg-final-fix/sql-provider-d66789d/provider-only-check.json",
+        "sha256": "0e4b50f059b6b1d4aa6a90511a35c169562557c795c19ea9c0e74bae692752dc",
+        "bytes": 1386
+      },
+      "assertionsReceipt": {
+        "archiveMember": "local/pg-final-fix/sql-provider-d66789d/providers.json",
+        "sha256": "65f632e7934afa7de8fa35f8e3ba67ebb5dbb2b6fcefe267bfaedbca8448480a",
+        "bytes": 2731
+      },
+      "orchestrationSource": {
+        "archiveMember": "local/pg-final-fix/check-runtime-provider-only.ps1",
+        "sha256": "ad232b3e76e12333563fca8c4c6c3ceb80af91d19f8bf8b67aae5951516a6c93",
+        "bytes": 5491
       }
-    }
-  ],
+    },
+    "scope": "Complete current local foundation vector. Provider-only21 is overlapping compatibility evidence and is not added to140."
+  },
   "requiredCases": [
     {
       "id": "PG01-01",
@@ -295,7 +303,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 5
+      "passedHostedAssertions": 5,
+      "requiredAssertions": 5,
+      "localPassedAssertions": 5,
+      "hostedPassedAssertions": 5,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 5/5 in each execution."
     },
     {
       "id": "PG01-02",
@@ -306,7 +318,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 3
+      "passedHostedAssertions": 3,
+      "requiredAssertions": 3,
+      "localPassedAssertions": 3,
+      "hostedPassedAssertions": 3,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 3/3 in each execution."
     },
     {
       "id": "PG01-03",
@@ -317,7 +333,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 3
+      "passedHostedAssertions": 3,
+      "requiredAssertions": 3,
+      "localPassedAssertions": 3,
+      "hostedPassedAssertions": 3,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 3/3 in each execution."
     },
     {
       "id": "PG01-04",
@@ -328,7 +348,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 26
+      "passedHostedAssertions": 26,
+      "requiredAssertions": 26,
+      "localPassedAssertions": 26,
+      "hostedPassedAssertions": 26,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 26/26 in each execution."
     },
     {
       "id": "PG01-05",
@@ -339,7 +363,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 5
+      "passedHostedAssertions": 5,
+      "requiredAssertions": 5,
+      "localPassedAssertions": 5,
+      "hostedPassedAssertions": 5,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 5/5 in each execution."
     },
     {
       "id": "PG01-06",
@@ -350,18 +378,26 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 12
+      "passedHostedAssertions": 12,
+      "requiredAssertions": 12,
+      "localPassedAssertions": 12,
+      "hostedPassedAssertions": 12,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 12/12 in each execution."
     },
     {
       "id": "PG01-07",
       "status": "PASS",
-      "requiredLocalAssertions": 27,
-      "passedLocalAssertions": 27,
+      "requiredLocalAssertions": 71,
+      "passedLocalAssertions": 71,
       "source": [
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 27
+      "passedHostedAssertions": 71,
+      "requiredAssertions": 71,
+      "localPassedAssertions": 71,
+      "hostedPassedAssertions": 71,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 71/71 in each execution."
     },
     {
       "id": "PG01-08",
@@ -372,7 +408,11 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 7
+      "passedHostedAssertions": 7,
+      "requiredAssertions": 7,
+      "localPassedAssertions": 7,
+      "hostedPassedAssertions": 7,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 7/7 in each execution."
     },
     {
       "id": "PG01-09",
@@ -383,102 +423,125 @@
         "localExecution",
         "hostedExecution.postgres"
       ],
-      "passedHostedAssertions": 8
+      "passedHostedAssertions": 8,
+      "requiredAssertions": 8,
+      "localPassedAssertions": 8,
+      "hostedPassedAssertions": 8,
+      "evidence": "Current local d66789d and hosted65cc659 complete ledgers: 8/8 in each execution."
     },
     {
       "id": "PG01-10",
       "status": "PASS",
       "requiredEvidence": "Terminal PostgreSQL job, service/image, qualified Default publication, 96 required assertions and uploaded payload reconciliation.",
-      "evidence": "hostedExecution.postgres; actual terminal run 49103619032 and source-qualified artifact 16672275446"
+      "evidence": "Actual terminal PostgreSQL run49112647316/job151075763885 at65cc659, 140/140 required assertions and source-qualified Default inputs."
     },
     {
       "id": "PG01-11",
       "status": "PASS",
       "requiredEvidence": "Four retained jobs; both SQL Server fresh/repeat/upgrade and bounded current HTTP regressions; both OS storage checks.",
-      "evidence": "hostedExecution.jobs, sqlServer, storage and Windows foundation practice; four retained jobs at93b46ae"
+      "evidence": "All four retained vendor/foundation jobs at65cc659 succeeded; both actual SQL Server84 ledgers preserve79 prior assertions and add4 real business-UOW outcomes plus completeness."
     },
     {
       "id": "PG01-12",
       "status": "PASS",
-      "requiredEvidence": "All scoped source/artifact/receipt/required-case/hosted identities reconciled. Independent documentation and whole-change review remain a separate root-owned gate.",
-      "evidence": "Source/artifact/receipt/ledger/ZIP digest and portable archive reconciliation; Task1..3 approved source reviews; later whole-change review separate."
+      "requiredEvidence": "Current local/hosted/source/artifact/required-case/ZIP identities reconciled; all historical evidence preserved; initial integrated review plus Approved scoped FR-I1 fix recorded separately from Owner acceptance.",
+      "evidence": "Independent89-check CI reconciliation, additional source/archive/ledger/hash reconciliation and all553 original payloads preserved."
     }
   ],
   "hostedExecution": {
-    "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+    "sourceSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
     "reconciliationStatus": "PASS",
     "expectedJobs": 5,
     "successfulJobs": 5,
     "rootReconciliation": {
-      "archiveMember": "hosted/ci-reconciliation.json",
-      "sha256": "bf35b5af9b78d35bd326c9613359b44bc7724d7656eaa31ed4c7ac2e7139795b",
-      "bytes": 16563
+      "archiveMember": "hosted/final-fix/ci-reconciliation.json",
+      "sha256": "109e0a1c707c7450719400c49a77b31c6e255ce0d51cf4674c0b5922537d7624",
+      "bytes": 117537
     },
-    "rootReconciliationChecks": 53,
-    "archivePreparationValidation": "validation/hosted-integrity.json",
+    "rootReconciliationNarrative": {
+      "archiveMember": "hosted/final-fix/ci-reconciliation.md",
+      "sha256": "4548fd169cc2e47f0da00bbfa0a81c1b398c3f196f3164a6e2003e3d419ee76a",
+      "bytes": 11396
+    },
+    "rootReconciliationChecks": 89,
     "runs": [
       {
-        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
+        "id": 49112647316,
+        "name": "WHMS PostgreSQL foundation",
+        "number": 2,
+        "attempt": 1,
+        "event": "push",
+        "branch": "v2",
+        "sourceSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
         "status": "completed",
         "conclusion": "success",
-        "attempt": 1,
-        "runId": 49103618986,
-        "rawRun": {
-          "archiveMember": "hosted/49103618986/run.json",
-          "sha256": "6a710b218d80c1c8f7c47d874777c30488edf179388860e8cc99c2c1e633820f",
-          "bytes": 13311
+        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647316",
+        "metadata": {
+          "archiveMember": "hosted/final-fix/49112647316/run.json",
+          "sha256": "3e3fa96d7be6afd793d8c89cd17dd0e6ace67bba76b5c67b7bc9ce27ef774907",
+          "bytes": 13265
         },
-        "rawJobs": {
-          "archiveMember": "hosted/49103618986/jobs.json",
-          "sha256": "4cfd3f18b712ee19fb777fcfaf94c4f7049e02ba83dad0bd9d39af5576567621",
-          "bytes": 6885
-        },
-        "rawArtifacts": {
-          "archiveMember": "hosted/49103618986/artifacts.json",
-          "sha256": "71816a2ffc5ab671a29cac65d6702017b88208b8518a6feed83f346149f78938",
-          "bytes": 6387
-        }
-      },
-      {
-        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "runId": 49103619032,
-        "rawRun": {
-          "archiveMember": "hosted/49103619032/run.json",
-          "sha256": "b4bee0425626d0d70d14ba5e022e99060894d097402b2bf4c190ece03d940fbf",
-          "bytes": 13295
-        },
-        "rawJobs": {
-          "archiveMember": "hosted/49103619032/jobs.json",
-          "sha256": "64eb88a3d35b964d3578cd9f900ed2487e8d74854ff2ae388c9f3bfe91806864",
+        "jobsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647316/jobs.json",
+          "sha256": "696a0f6c0423e0e296c62130f1b11f439cf93476eeb2bb819cf73b658af1a227",
           "bytes": 2874
         },
-        "rawArtifacts": {
-          "archiveMember": "hosted/49103619032/artifacts.json",
-          "sha256": "ef32dc617866445d84d5bc5cb5d6901ccecd9d3159c75acacac1eb97b64d8f63",
+        "artifactsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647316/artifacts.json",
+          "sha256": "d8d7b12852b996e5da215f01ac3d3426b0d27c8ed3cc28d8880693a76d79e1b1",
           "bytes": 867
         }
       },
       {
-        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
+        "id": 49112647355,
+        "name": "WHMS foundation build and runtime smoke",
+        "number": 136,
+        "attempt": 1,
+        "event": "push",
+        "branch": "v2",
+        "sourceSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
         "status": "completed",
         "conclusion": "success",
-        "attempt": 1,
-        "runId": 49103618971,
-        "rawRun": {
-          "archiveMember": "hosted/49103618971/run.json",
-          "sha256": "4ca56e990f6d2b5dd06c3f7f3a4a47aaeee101c0df87698e01cb8bfafcf58262",
-          "bytes": 13294
+        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647355",
+        "metadata": {
+          "archiveMember": "hosted/final-fix/49112647355/run.json",
+          "sha256": "abb86a558d2c4a6d57d189f7869ff2e591a33dcb46186e6aa62d1bb3f9550ca2",
+          "bytes": 13281
         },
-        "rawJobs": {
-          "archiveMember": "hosted/49103618971/jobs.json",
-          "sha256": "7124c30aebd4110d8cca3f262825891d0dc8327a1e898cfb23adea9456dcd8d5",
+        "jobsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647355/jobs.json",
+          "sha256": "2926cfff039d6231747d6feaaf689e3170ef0daf01b14dad32a4985a0fb762d9",
+          "bytes": 6885
+        },
+        "artifactsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647355/artifacts.json",
+          "sha256": "40815d78cde2aaf7ae237a85300a563f0e37ef6eb0fed0ba7aa9883b86e2d399",
+          "bytes": 6387
+        }
+      },
+      {
+        "id": 49112647353,
+        "name": "G-VENDOR source verification",
+        "number": 171,
+        "attempt": 1,
+        "event": "push",
+        "branch": "v2",
+        "sourceSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647353",
+        "metadata": {
+          "archiveMember": "hosted/final-fix/49112647353/run.json",
+          "sha256": "17480f3e87d5e71174dea55441859a2fef404e4879a65f3929426bdc3b96b11d",
+          "bytes": 13264
+        },
+        "jobsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647353/jobs.json",
+          "sha256": "603b7c9a238c8eef3db966fdad26895e58932677022d38098c930e40b57c6cad",
           "bytes": 3004
         },
-        "rawArtifacts": {
-          "archiveMember": "hosted/49103618971/artifacts.json",
+        "artifactsMetadata": {
+          "archiveMember": "hosted/final-fix/49112647353/artifacts.json",
           "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9",
           "bytes": 22
         }
@@ -486,83 +549,122 @@
     ],
     "jobs": [
       {
-        "id": 151047121340,
-        "name": "Build and runtime (ubuntu-24.04)",
-        "conclusion": "success",
-        "runId": 49103618986,
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
-        "retainedLog": {
-          "archiveMember": "hosted/job-151047121340.log",
-          "sha256": "fdd5afeef18ba55162892d45328d81d55b866204f7e62b00d04c5e5385d36475",
-          "bytes": 42659
-        }
-      },
-      {
-        "id": 151047121465,
-        "name": "Build and runtime (windows-2025)",
-        "conclusion": "success",
-        "runId": 49103618986,
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
-        "retainedLog": {
-          "archiveMember": "hosted/job-151047121465.log",
-          "sha256": "680ea6c536d56b0fee91cb8be7961c42f1dfeac8d3c77463c0fe3c862ac0b1e4",
-          "bytes": 707044
-        }
-      },
-      {
-        "id": 151047122244,
+        "id": 151075763885,
         "name": "PostgreSQL foundation (ubuntu-24.04)",
+        "runId": 49112647316,
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647316",
+        "status": "completed",
         "conclusion": "success",
-        "runId": 49103619032,
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
-        "retainedLog": {
-          "archiveMember": "hosted/job-151047122244.log",
-          "sha256": "97b5e38f669f93efcba8196231505ab11c9d83338b0999e3b39bc2eb7c348e56",
-          "bytes": 48514
+        "stepConclusions": {
+          "success": 15,
+          "skipped": 0
+        },
+        "skippedSteps": [],
+        "log": {
+          "archiveMember": "hosted/final-fix/job-151075763885.log",
+          "sha256": "8ea9fdc5c74272a4669d18c7da7dd40a3e05874c972e5166c76ac961ebcfc126",
+          "bytes": 48673
         }
       },
       {
-        "id": 151047121458,
-        "name": "Verify source (windows-latest)",
+        "id": 151075764109,
+        "name": "Build and runtime (windows-2025)",
+        "runId": 49112647355,
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647355",
+        "status": "completed",
         "conclusion": "success",
-        "runId": 49103618971,
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
-        "retainedLog": {
-          "archiveMember": "hosted/job-151047121458.log",
-          "sha256": "62d291a46d7ec313d95737173bfd16291a5cb5620e6423e46cba15865807ecdc",
-          "bytes": 28365
+        "stepConclusions": {
+          "success": 18,
+          "skipped": 0
+        },
+        "skippedSteps": [],
+        "log": {
+          "archiveMember": "hosted/final-fix/job-151075764109.log",
+          "sha256": "8c08d34b79ea118b2b24f893ff3d072a7d51979f9a09a5f03cf62798c81392c7",
+          "bytes": 715524
         }
       },
       {
-        "id": 151047121727,
+        "id": 151075764373,
+        "name": "Build and runtime (ubuntu-24.04)",
+        "runId": 49112647355,
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647355",
+        "status": "completed",
+        "conclusion": "success",
+        "stepConclusions": {
+          "success": 14,
+          "skipped": 4
+        },
+        "skippedSteps": [
+          "Verify qualification paths and selected routing",
+          "Upload qualification routing logs",
+          "Exercise WHMS-00C migration and scaffold",
+          "Upload WHMS-00C practice receipts"
+        ],
+        "log": {
+          "archiveMember": "hosted/final-fix/job-151075764373.log",
+          "sha256": "406f6f7a6540ee5a7a81ff542321efe2826212968602a69c169bacd15bc9414d",
+          "bytes": 42649
+        }
+      },
+      {
+        "id": 151075763952,
         "name": "Verify source (ubuntu-latest)",
+        "runId": 49112647353,
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647353",
+        "status": "completed",
         "conclusion": "success",
-        "runId": 49103618971,
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
-        "retainedLog": {
-          "archiveMember": "hosted/job-151047121727.log",
-          "sha256": "1835136a34d68bef41695ff89b8de15eb8003743c85b869428600efeb7c76349",
-          "bytes": 24614
+        "stepConclusions": {
+          "success": 7,
+          "skipped": 0
+        },
+        "skippedSteps": [],
+        "log": {
+          "archiveMember": "hosted/final-fix/job-151075763952.log",
+          "sha256": "50baf9e17e3dfc624c37c9bf2cf1ab8832109c75fadb0dbb9390d11b8616a9a6",
+          "bytes": 24598
+        }
+      },
+      {
+        "id": 151075764277,
+        "name": "Verify source (windows-latest)",
+        "runId": 49112647353,
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647353",
+        "status": "completed",
+        "conclusion": "success",
+        "stepConclusions": {
+          "success": 7,
+          "skipped": 0
+        },
+        "skippedSteps": [],
+        "log": {
+          "archiveMember": "hosted/final-fix/job-151075764277.log",
+          "sha256": "bbe399099cc9e56c093446991158a700c2465d0935a7908a5310d98120b3352b",
+          "bytes": 26685
         }
       }
     ],
     "postgres": {
-      "assertions": 96,
+      "artifactId": 16675717468,
+      "status": "PASS",
+      "assertions": 140,
+      "uniqueObservedAssertions": 140,
       "caseCounts": {
         "PG01-01": 5,
         "PG01-02": 3,
-        "PG01-07": 27,
-        "PG01-09": 8,
-        "PG01-04": 26,
         "PG01-03": 3,
-        "PG01-08": 7,
+        "PG01-04": 26,
         "PG01-05": 5,
-        "PG01-06": 12
+        "PG01-06": 12,
+        "PG01-07": 71,
+        "PG01-08": 7,
+        "PG01-09": 8
       },
+      "permissionLifecycleAssertions": 44,
       "logHashCounts": {
-        "outer": 20,
-        "inner": 18,
-        "partial": 2
+        "outerCompleted": 20,
+        "innerCompleted": 18,
+        "partialExplicitlyUndrained": 2
       },
       "server": {
         "schema": "dbo",
@@ -575,368 +677,866 @@
         "ctype": "en_US.utf8"
       },
       "service": {
-        "observedRepoDigests": "postgres@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
-        "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
-        "runId": "49103619032",
-        "health": "healthy",
         "observedImageId": "sha256:b13c09fd6715320d084ad6f6f91373d07129f4678d3776b63291f1354a838be3",
+        "health": "healthy",
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49112647316",
+        "runId": "49112647316",
+        "githubSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+        "sourceSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+        "observedRepoDigests": "postgres@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
         "configuredImage": "postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
-        "runAttempt": "1",
-        "githubSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73"
+        "runAttempt": "1"
       },
-      "assemblySha256": "679470178f20e9eb531445907cf25b79400e663330e6e719eba039215c15a5ee",
-      "fixtureAssemblySha256": "470799fb9744afe0083d8a96aa0e6427ccedda2e980d6de7f16b931cb33374ed",
-      "manifestSha256": "ff18e61082e7249bab6cc1126cb6fec5d8cccea5098ae7ab9266fec83dbacc07",
-      "fixtureReceiptSha256": "f847b07904a207c0fb348d83a00488d75a20e158cb29a584ffd75fd9e457f459",
-      "status": "PASS",
-      "artifactSourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-      "fixtureSourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-      "buildProfile": "Default",
-      "qualifiedPublication": true,
-      "publicationFileCount": 563,
-      "closedLedger": {
-        "required": 96,
-        "observed": 96,
-        "passed": 96,
-        "counts": {
-          "PG01-01": 5,
-          "PG01-02": 3,
-          "PG01-07": 27,
-          "PG01-09": 8,
-          "PG01-04": 26,
-          "PG01-03": 3,
-          "PG01-08": 7,
-          "PG01-05": 5,
-          "PG01-06": 12
-        },
-        "missing": [],
-        "unexpected": [],
-        "duplicates": [],
-        "receiptCompletenessErrors": []
-      },
-      "adapterReceipt": {
-        "archiveMember": "hosted/artifacts/16672275446/runtime/postgres-smoke.json",
-        "sha256": "19710d17efba154a1b34192dae7dde37eb33cb23ceac2ea1ac13c23fcd0cca16",
-        "bytes": 359573
-      },
-      "fixtureReceipt": {
-        "archiveMember": "hosted/artifacts/16672275446/runtime/fixture.json",
-        "sha256": "f847b07904a207c0fb348d83a00488d75a20e158cb29a584ffd75fd9e457f459",
-        "bytes": 337047
-      },
-      "publicationManifest": {
-        "archiveMember": "hosted/artifacts/16672275446/build/publish-provenance.json",
-        "sha256": "ff18e61082e7249bab6cc1126cb6fec5d8cccea5098ae7ab9266fec83dbacc07",
-        "bytes": 305726
-      },
-      "serviceIdentity": {
-        "archiveMember": "hosted/artifacts/16672275446/service-identity.json",
-        "sha256": "119888111be3ab5e7ab5242043f274ccf3d116d2de0328bd28569508262e218a",
-        "bytes": 591
-      },
-      "processes": [
+      "assemblySha256": "cd1de27a1db681ec1d15ad1832d02ee0529f25be3d146c6d4c19d5ceb02ca47c",
+      "fixtureAssemblySha256": "4d6fd5f67e308c32801a5c2b320737136ee6cbe77f02db25266b630caf47677b",
+      "manifestSha256": "d803a4485ee338fef52c636351c168c5ecd1b0b9459aed3c9c3b744b0a7005e6",
+      "manifestFileCount": 563,
+      "fixtureReceiptSha256": "306d592e8df9fbd3a8cd1947363e5f44bdfd7f54486c4e1b8fd77c5c473c5cdd",
+      "fixtureInputs": [
         {
-          "label": "migrate-fresh",
-          "exitCode": 0,
-          "stoppedByFixture": false,
-          "streamsDrained": true
+          "path": "tests/postgres/ApplicationProcess.cs",
+          "expectedSha256": "299c5b90187a7874afb1a0b30483024041da6d1472d83dc2d132421455594b4f",
+          "observedSourceBlobSha256": "299c5b90187a7874afb1a0b30483024041da6d1472d83dc2d132421455594b4f"
         },
         {
-          "label": "migrate-repeat",
-          "exitCode": 0,
-          "stoppedByFixture": false,
-          "streamsDrained": true
+          "path": "tests/postgres/FixtureRegressionCases.cs",
+          "expectedSha256": "2251d21d9120f7298ad3450744b82672d9b04e0b54fb6e1b83fe1db5d6572806",
+          "observedSourceBlobSha256": "2251d21d9120f7298ad3450744b82672d9b04e0b54fb6e1b83fe1db5d6572806"
         },
         {
-          "label": "migrate-rejected",
-          "exitCode": 1,
-          "stoppedByFixture": false,
-          "streamsDrained": true
+          "path": "tests/postgres/FoundationContract.cs",
+          "expectedSha256": "e6d496e3621cae01c80ed95640a4d10d418569ecf0dfdaacec4d948aab6e44a3",
+          "observedSourceBlobSha256": "e6d496e3621cae01c80ed95640a4d10d418569ecf0dfdaacec4d948aab6e44a3"
         },
         {
-          "label": "application-first",
-          "exitCode": 137,
-          "stoppedByFixture": true,
-          "streamsDrained": true
+          "path": "tests/postgres/HttpCases.cs",
+          "expectedSha256": "af66c12b8f0bacba59994d153e588ed25d02477bcef84677e26d71e0252246b7",
+          "observedSourceBlobSha256": "af66c12b8f0bacba59994d153e588ed25d02477bcef84677e26d71e0252246b7"
         },
         {
-          "label": "application-restart",
-          "exitCode": 137,
-          "stoppedByFixture": true,
-          "streamsDrained": true
+          "path": "tests/postgres/PermissionConcurrencyCases.cs",
+          "expectedSha256": "59b67424a1837f599567f419403c2b582da8417ef26bb1b34a623d637f709cd1",
+          "observedSourceBlobSha256": "59b67424a1837f599567f419403c2b582da8417ef26bb1b34a623d637f709cd1"
         },
         {
-          "label": "failure-child",
-          "exitCode": 1,
-          "stoppedByFixture": false,
-          "streamsDrained": true
+          "path": "tests/postgres/PermissionLifecycleCases.cs",
+          "expectedSha256": "0b94d9af105b7c4ba2c910d4664793a6c620ebf1fd250d1577e93a97e7af3a96",
+          "observedSourceBlobSha256": "0b94d9af105b7c4ba2c910d4664793a6c620ebf1fd250d1577e93a97e7af3a96"
         },
         {
-          "label": "cleanup-failure-child",
-          "exitCode": 1,
-          "stoppedByFixture": false,
-          "streamsDrained": true
+          "path": "tests/postgres/PostgresDatabase.cs",
+          "expectedSha256": "4da6f8b5b002d0aea14fa6dfe3e6d8f33b549f2efeaba604f96a96a2237a35f4",
+          "observedSourceBlobSha256": "4da6f8b5b002d0aea14fa6dfe3e6d8f33b549f2efeaba604f96a96a2237a35f4"
+        },
+        {
+          "path": "tests/postgres/PostgresFixture.csproj",
+          "expectedSha256": "e03472cbab455fa36ee394eea5af9fa1a366294e8f5251f4f72dfb7870385885",
+          "observedSourceBlobSha256": "e03472cbab455fa36ee394eea5af9fa1a366294e8f5251f4f72dfb7870385885"
+        },
+        {
+          "path": "tests/postgres/Program.cs",
+          "expectedSha256": "d89ab5b0d2b69a5ab2d903422b8502ca250219621cb17641ad302dd3d9a386d4",
+          "observedSourceBlobSha256": "d89ab5b0d2b69a5ab2d903422b8502ca250219621cb17641ad302dd3d9a386d4"
+        },
+        {
+          "path": "tests/postgres/ProviderCases.cs",
+          "expectedSha256": "c202b7e8ec6d1ee870edb19e7d4e1fdc0b842070849a3ad486ec02d56c5dedbe",
+          "observedSourceBlobSha256": "c202b7e8ec6d1ee870edb19e7d4e1fdc0b842070849a3ad486ec02d56c5dedbe"
+        },
+        {
+          "path": "tests/postgres/Receipt.cs",
+          "expectedSha256": "8049c030b8e0463142f6b5484d6f222f2e142caca1eb61bfaa972f42173c9ecd",
+          "observedSourceBlobSha256": "8049c030b8e0463142f6b5484d6f222f2e142caca1eb61bfaa972f42173c9ecd"
         }
       ],
-      "expectedFailureReceipts": [
+      "adapterSha256": "92568f34c79e4b25791f746221eac2423908fd57fbcebf96b54e6f4c9d647897",
+      "negativeReceipts": [
         {
-          "archiveMember": "hosted/artifacts/16672275446/runtime/deliberate-failure/fixture.json",
-          "sha256": "d84504d314ed133063456891b07b04b5e461a1d8c3b3cd3c30e889cac467f51d",
-          "bytes": 6951
+          "path": "artifacts/16675717468/runtime/deliberate-failure/fixture.json",
+          "sha256": "e7dd0777abb71620e1527f69b50838dd16ba2cfd5adcc2efb68fa6bc69df1d9c",
+          "status": "FAIL",
+          "primarySqlState": "42703",
+          "cleanupFailures": [],
+          "databases": [
+            {
+              "name": "whms_pg01_793953dbb87e43e797cc40da61f490fa_failure",
+              "created": true,
+              "cleanupAttempted": true,
+              "removed": true,
+              "cleanupFailure": null
+            }
+          ],
+          "processes": []
         },
         {
-          "archiveMember": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/fixture.json",
-          "sha256": "9a7378571070c55cecdc2f3831ac4a9ee0a6077f2eb9615a0a0105c11e70d821",
-          "bytes": 15275
+          "path": "artifacts/16675717468/runtime/process-cleanup-failure/fixture.json",
+          "sha256": "3044f189de3f53e6cccbf15dfa8d34d471cd7bacba09e9aaeb81401cb87b1d5b",
+          "status": "FAIL",
+          "primarySqlState": "42703",
+          "cleanupFailures": [
+            {
+              "type": "System.InvalidOperationException",
+              "message": "Process 'stalled-drain' wait/drain deadline failed.",
+              "innerType": "System.TimeoutException"
+            },
+            {
+              "type": "System.InvalidOperationException",
+              "message": "Process 'failed-drain' wait/drain failed.",
+              "innerType": "System.IO.IOException"
+            }
+          ],
+          "databases": [
+            {
+              "name": "whms_pg01_3a568610efdd418ebebadb0356a3785e_failure",
+              "created": true,
+              "cleanupAttempted": true,
+              "removed": true,
+              "cleanupFailure": null
+            }
+          ],
+          "processes": [
+            {
+              "label": "failed-drain",
+              "exitCode": 0,
+              "cleanupTimeoutMilliseconds": 500,
+              "cleanupElapsedMilliseconds": 0.3025,
+              "streamsDrained": false
+            },
+            {
+              "label": "stalled-drain",
+              "exitCode": 0,
+              "cleanupTimeoutMilliseconds": 500,
+              "cleanupElapsedMilliseconds": 507.098,
+              "streamsDrained": false
+            }
+          ]
         }
       ],
+      "applicationStop": {
+        "exitCode": 137,
+        "stoppedByFixture": true,
+        "gracefulShutdownClaimed": false
+      },
       "rawHostedFields": {
         "PG01-10": "PENDING",
         "PG01-11": "PENDING",
         "PG01-12": "PENDING_COMPOSITE"
       },
-      "rawHostedFieldsUnmodified": true,
-      "scratchCleanup": "REMOVED",
-      "allThreeOwnedDatabasesRemoved": true
+      "derivedHostedComposite": {
+        "PG01-10": {
+          "status": "PASS",
+          "basis": "Successful PostgreSQL job, pinned service, source/artifact/fixture bindings and complete 140-assertion raw set",
+          "runId": 49112647316
+        },
+        "PG01-11": {
+          "status": "PASS",
+          "basis": "Same-source SQL Server 84/84 each OS, migration and UOW lifecycle outcomes, Windows foundation/routing and vendor jobs",
+          "runIds": [
+            49112647355,
+            49112647353
+          ]
+        },
+        "PG01-12": {
+          "status": "PASS",
+          "basis": "Joined complete local scope, hosted executions and Linux/Windows storage proofs with raw failures and limitations retained",
+          "rawReceiptsModified": false
+        }
+      },
+      "innerOuterBinding": {
+        "rawInnerSha256": "306d592e8df9fbd3a8cd1947363e5f44bdfd7f54486c4e1b8fd77c5c473c5cdd",
+        "rawHashMatches": true,
+        "literalEmbeddedStringEquality": false,
+        "semanticPayloadEquality": true,
+        "timestampFormattingDifferences": [
+          {
+            "path": "/assertions/109/actual/Entities/0/InsertDate",
+            "kind": "value",
+            "outer": "2014-01-01T00:00:00Z",
+            "inner": "2014-01-01T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/1/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/2/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/3/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/4/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/5/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/6/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/7/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/8/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/9/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/10/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/11/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/12/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/13/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/14/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/15/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/16/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/17/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/18/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/19/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/20/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/21/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/22/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/23/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/24/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/25/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/26/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/27/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/28/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/29/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/30/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/31/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T00:00:00Z",
+            "inner": "2020-01-02T00:00:00.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/109/actual/Entities/32/InsertDate",
+            "kind": "value",
+            "outer": "2020-01-02T03:04:05Z",
+            "inner": "2020-01-02T03:04:05.000Z",
+            "equalUtcInstant": true
+          },
+          {
+            "path": "/assertions/134/actual/childReceipt/startedUtc",
+            "kind": "value",
+            "outer": "2026-12-13T13:02:12.238911+00:00",
+            "inner": "2026-12-13T13:02:12.2389110+00:00",
+            "equalUtcInstant": true
+          }
+        ],
+        "timestampDifferenceInventorySha256": "527cf93d2a6751655c147993ab7730ebf91d728e61c7308d6c6769a006047be4",
+        "normalizationBoundary": "Only the listed 34 actual timestamp paths; removal of trailing zero fractional digits only. UTC instants also compared. No generic type, timezone-offset, key, list, case or string coercion."
+      },
+      "outerReceipt": {
+        "archiveMember": "hosted/final-fix/artifacts/16675717468/runtime/postgres-smoke.json",
+        "sha256": "eb1354bfcbc40f14f74f1cbf8c38cecb874b431be5556145794b1addd205ba9c",
+        "bytes": 499756
+      },
+      "innerReceipt": {
+        "archiveMember": "hosted/final-fix/artifacts/16675717468/runtime/fixture.json",
+        "sha256": "306d592e8df9fbd3a8cd1947363e5f44bdfd7f54486c4e1b8fd77c5c473c5cdd",
+        "bytes": 470670
+      },
+      "publishManifest": {
+        "archiveMember": "hosted/final-fix/artifacts/16675717468/build/publish-provenance.json",
+        "sha256": "d803a4485ee338fef52c636351c168c5ecd1b0b9459aed3c9c3b744b0a7005e6",
+        "bytes": 305890
+      },
+      "serviceIdentity": {
+        "archiveMember": "hosted/final-fix/artifacts/16675717468/service-identity.json",
+        "sha256": "599cd8f31942d74999bbda6fadd3cae45d62a2fb42945acead5fcf81d252457a",
+        "bytes": 591
+      },
+      "hostedPublishBinariesRetained": false,
+      "rawReceiptBytesRewritten": false
     },
     "sqlServer": [
       {
-        "os": "ubuntu-24.04",
-        "serverVersion": "16.0.4305.5",
-        "observedAssertions": 79,
+        "os": "windows",
+        "jobId": 151075764109,
+        "runtimeArtifactId": 16675457829,
+        "buildArtifactId": 16675268485,
+        "assertions": 84,
+        "pass": 84,
+        "previousAssertionsRetained": 79,
+        "lifecycleOutcomeAssertions": 4,
+        "lifecycleCompletenessAssertions": 1,
         "versions": {
           "fresh": 28,
           "repeat": 28,
           "baseline": 4,
           "upgrade": 28
         },
-        "assemblySha256": "41F480C5867F4606A023B22D1C480ACA3F643BEA7E2F08D2613B48F752ECF8C2",
+        "sqlVersion": "17.0.4025.3",
+        "runtimeReceiptSha256": "692131fd74a2eca2c86a9e6ae45ae7b1c99d97fb080422fb1a2fbda359ae5315",
         "artifactSourceSha": null,
-        "sourceBinding": "Observed same-source GitHub job checkout, same-job Default build receipts and workflow publish directory, then runtime DLL hash. Retained ordinary path does not supply qualified-cache source context.",
-        "status": "PASS",
-        "buildProfile": "Default",
-        "qualifiedCachePublication": false,
+        "publishAssemblySha256": "c4065432c91c07da66888054782e8326a2ad2ced3442d4e6883808527ad371ae",
+        "sourceBinding": "Same-job ordinary Default path; no qualified manifest fabricated.",
+        "unitOfWorkLifecycle": [
+          {
+            "completion": "sync-commit",
+            "expectedNumber": "PGLCA-000001",
+            "actualNumber": "PGLCA-000001",
+            "expectedPersisted": 1,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 1,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 1,
+            "predecessorRollbacks": 0,
+            "successorCommits": 1,
+            "successorRollbacks": 0
+          },
+          {
+            "completion": "sync-dispose",
+            "expectedNumber": "PGLCB-000001",
+            "actualNumber": "PGLCB-000001",
+            "expectedPersisted": 0,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 0,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 0,
+            "predecessorRollbacks": 1,
+            "successorCommits": 0,
+            "successorRollbacks": 1
+          },
+          {
+            "completion": "async-commit",
+            "expectedNumber": "PGLCC-000001",
+            "actualNumber": "PGLCC-000001",
+            "expectedPersisted": 1,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 1,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 1,
+            "predecessorRollbacks": 0,
+            "successorCommits": 1,
+            "successorRollbacks": 0
+          },
+          {
+            "completion": "async-dispose",
+            "expectedNumber": "PGLCD-000001",
+            "actualNumber": "PGLCD-000001",
+            "expectedPersisted": 0,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 0,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 0,
+            "predecessorRollbacks": 1,
+            "successorCommits": 0,
+            "successorRollbacks": 1
+          }
+        ],
         "runtimeReceipt": {
-          "archiveMember": "hosted/artifacts/16672275404/runtime-smoke.json",
-          "sha256": "7ff6784ee173ce22bf09c2f4b5cd19ac567b05e3a9e089531a5e9f4c31b4774f",
-          "bytes": 46802
+          "archiveMember": "hosted/final-fix/artifacts/16675457829/runtime-smoke.json",
+          "sha256": "692131fd74a2eca2c86a9e6ae45ae7b1c99d97fb080422fb1a2fbda359ae5315",
+          "bytes": 51743
         },
-        "buildArtifactId": 16672086303,
-        "currentHttpScope": "Real UserData, SessionStatus query binding, UnitMeasure list and user/role permission mutation; no full browser or business-suite claim."
+        "buildMachineSettings": {
+          "archiveMember": "hosted/final-fix/artifacts/16675268485/machine-settings.json",
+          "sha256": "0c1e9d321d8ebbf22598fc0dcf93d212fade58ca35d4b4f654e279ba1ed90b7c",
+          "bytes": 1063
+        }
       },
       {
-        "os": "windows-2025",
-        "serverVersion": "17.0.4025.3",
-        "observedAssertions": 79,
+        "os": "linux",
+        "jobId": 151075764373,
+        "runtimeArtifactId": 16675846871,
+        "buildArtifactId": 16675836996,
+        "assertions": 84,
+        "pass": 84,
+        "previousAssertionsRetained": 79,
+        "lifecycleOutcomeAssertions": 4,
+        "lifecycleCompletenessAssertions": 1,
         "versions": {
           "fresh": 28,
           "repeat": 28,
           "baseline": 4,
           "upgrade": 28
         },
-        "assemblySha256": "DFE4C41E6D5C8D62A073F391EE60D590A134C00FC810DAD1FF68C946A4B15F98",
+        "sqlVersion": "16.0.4305.5",
+        "runtimeReceiptSha256": "f906c88cf8929ac8db55574be787d9ac2137f0e9078168930c628a02d08c1abf",
         "artifactSourceSha": null,
-        "sourceBinding": "Observed same-source GitHub job checkout, same-job Default build receipts and workflow publish directory, then runtime DLL hash. Retained ordinary path does not supply qualified-cache source context.",
-        "status": "PASS",
-        "buildProfile": "Default",
-        "qualifiedCachePublication": false,
+        "publishAssemblySha256": "346022aefdfd140f0666c1ce47b045356d8ddef45152fbb91cce6027abfbef78",
+        "sourceBinding": "Same-job ordinary Default path; no qualified manifest fabricated.",
+        "unitOfWorkLifecycle": [
+          {
+            "completion": "sync-commit",
+            "expectedNumber": "PGLCA-000001",
+            "actualNumber": "PGLCA-000001",
+            "expectedPersisted": 1,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 1,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 1,
+            "predecessorRollbacks": 0,
+            "successorCommits": 1,
+            "successorRollbacks": 0
+          },
+          {
+            "completion": "sync-dispose",
+            "expectedNumber": "PGLCB-000001",
+            "actualNumber": "PGLCB-000001",
+            "expectedPersisted": 0,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 0,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 0,
+            "predecessorRollbacks": 1,
+            "successorCommits": 0,
+            "successorRollbacks": 1
+          },
+          {
+            "completion": "async-commit",
+            "expectedNumber": "PGLCC-000001",
+            "actualNumber": "PGLCC-000001",
+            "expectedPersisted": 1,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 1,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 1,
+            "predecessorRollbacks": 0,
+            "successorCommits": 1,
+            "successorRollbacks": 0
+          },
+          {
+            "completion": "async-dispose",
+            "expectedNumber": "PGLCD-000001",
+            "actualNumber": "PGLCD-000001",
+            "expectedPersisted": 0,
+            "before": 0,
+            "afterRejected": 0,
+            "pending": 1,
+            "persisted": 0,
+            "sameConnection": true,
+            "predecessorStarted": true,
+            "ownershipRejection": "This operation requires the active transaction of a business unit of work.",
+            "noEarlyCompletion": true,
+            "predecessorCommits": 0,
+            "predecessorRollbacks": 1,
+            "successorCommits": 0,
+            "successorRollbacks": 1
+          }
+        ],
         "runtimeReceipt": {
-          "archiveMember": "hosted/artifacts/16671788568/runtime-smoke.json",
-          "sha256": "ffba27620334a131b22c85561228bf48c0d146899beafa9427e22b6a8f363529",
-          "bytes": 48336
+          "archiveMember": "hosted/final-fix/artifacts/16675846871/runtime-smoke.json",
+          "sha256": "f906c88cf8929ac8db55574be787d9ac2137f0e9078168930c628a02d08c1abf",
+          "bytes": 50110
         },
-        "buildArtifactId": 16671544646,
-        "currentHttpScope": "Real UserData, SessionStatus query binding, UnitMeasure list and user/role permission mutation; no full browser or business-suite claim."
+        "buildMachineSettings": {
+          "archiveMember": "hosted/final-fix/artifacts/16675836996/machine-settings.json",
+          "sha256": "b8c343579251e95ad4320cad589dba0f0883a37c2a2a634f3963c7c2e235f0dc",
+          "bytes": 1029
+        }
       }
     ],
     "storage": [
       {
-        "os": "ubuntu-24.04",
-        "metrics": 40,
-        "cleanup": 35,
-        "status": "PASS",
-        "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-        "artifactId": 16672275160
+        "os": "windows",
+        "artifactId": 16675129582,
+        "metricsAssertions": 36,
+        "cleanupChecks": 27,
+        "status": "PASS"
       },
       {
-        "os": "windows-2025",
-        "metrics": 36,
-        "cleanup": 27,
-        "status": "PASS",
-        "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-        "artifactId": 16670879939
+        "os": "linux",
+        "artifactId": 16675836689,
+        "metricsAssertions": 40,
+        "cleanupChecks": 35,
+        "status": "PASS"
       }
     ],
     "windowsFoundationPractice": {
       "status": "PASS",
-      "artifactId": 16671802390,
+      "groups": 7,
+      "baselineVersions": 28,
       "receipt": {
-        "archiveMember": "hosted/artifacts/16671802390/foundation-practice.json",
-        "sha256": "0bc2d8d5d048484f306fc7603a8a01e82440208da2ec34825e7e6c80fe57d15b",
+        "archiveMember": "hosted/final-fix/artifacts/16675912456/foundation-practice.json",
+        "sha256": "4e151a81813986f39ced2ab18a90f39e5ba4b96024fe9c6e5fc1ccc0faa433b8",
         "bytes": 3993
       }
     },
     "windowsRoutingHarness": {
       "status": "PASS",
-      "artifactId": 16672280416,
-      "scope": "Existing qualification selection/path regression; synthetic success/failure receipts are not real browser/business execution."
+      "pathChecks": 11,
+      "businessContractPreflightAssertions": 125,
+      "scope": "Synthetic selected-qualification routing; not full SQL/browser business execution."
+    },
+    "vendor": {
+      "status": "PASS",
+      "jobs": 2,
+      "regressionTestsPerJob": 4
     },
     "artifacts": [
       {
-        "id": 16670879939,
+        "id": 16675129582,
         "name": "qualification-storage-windows-2025",
-        "digest": "sha256:dc41aa5b3957a4964a9af114b0e71bbb4e00370c9c7f0acef98a73e441ee760b",
-        "downloadedBytes": 3062,
+        "digest": "sha256:e5ab01b603f788aa896e7e379264e9f9460c493ba75e197a4badccdcd57dcb97",
+        "downloadedBytes": 3069,
         "originalZip": {
-          "archiveMember": "hosted/artifacts/16670879939.zip",
-          "sha256": "dc41aa5b3957a4964a9af114b0e71bbb4e00370c9c7f0acef98a73e441ee760b",
-          "bytes": 3062
+          "archiveMember": "hosted/final-fix/artifacts/16675129582.zip",
+          "sha256": "e5ab01b603f788aa896e7e379264e9f9460c493ba75e197a4badccdcd57dcb97",
+          "bytes": 3069
         },
         "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16670879939/download-verification.json",
-          "sha256": "4c4066e4410604b8727efe58839b7766037e2a903954391c6759f29465aced9a",
-          "bytes": 394
+          "archiveMember": "hosted/final-fix/artifacts/16675129582/download-verification.json",
+          "sha256": "7e98f9d1e48481b205d23ea4dd8521388d4a5ce31ee68f110a6146bf5cae0031",
+          "bytes": 920
         }
       },
       {
-        "id": 16671544646,
-        "name": "build-vendor-windows-2025",
-        "digest": "sha256:68498e145f841726389b2fdd69739840f43d6cc3959e9e91c5ae417fd0688066",
-        "downloadedBytes": 59274,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16671544646.zip",
-          "sha256": "68498e145f841726389b2fdd69739840f43d6cc3959e9e91c5ae417fd0688066",
-          "bytes": 59274
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16671544646/download-verification.json",
-          "sha256": "8449969e80061098cd83ec7df1d9f5f917d7bb0586120f47384784df7af91906",
-          "bytes": 636
-        }
-      },
-      {
-        "id": 16671788568,
-        "name": "runtime-sql-windows-2025",
-        "digest": "sha256:17bce10de2e7c70ddac36d407fc6bec856af5663a5cfb67e7e4c45ad1707d8e7",
-        "downloadedBytes": 4036,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16671788568.zip",
-          "sha256": "17bce10de2e7c70ddac36d407fc6bec856af5663a5cfb67e7e4c45ad1707d8e7",
-          "bytes": 4036
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16671788568/download-verification.json",
-          "sha256": "5a68dce3c7c1a9a7332da9404d8eb94e667e3532fb144dbedffa731ea8ce7382",
-          "bytes": 330
-        }
-      },
-      {
-        "id": 16671802390,
-        "name": "foundation-practice-windows",
-        "digest": "sha256:adec4560b5e349aa2dea584adab254316cf88e89f3ae4833df819e5d93203dea",
-        "downloadedBytes": 59536,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16671802390.zip",
-          "sha256": "adec4560b5e349aa2dea584adab254316cf88e89f3ae4833df819e5d93203dea",
-          "bytes": 59536
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16671802390/download-verification.json",
-          "sha256": "46b5f18b5e360291414fca8f9a316c147c075e18de1a985fb72394469cc23143",
-          "bytes": 387
-        }
-      },
-      {
-        "id": 16672086303,
-        "name": "build-vendor-ubuntu-24.04",
-        "digest": "sha256:6286a7980b250988d0d49690c4a35d76aa779aaf98aebba0f51b1002b83439b7",
-        "downloadedBytes": 58710,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16672086303.zip",
-          "sha256": "6286a7980b250988d0d49690c4a35d76aa779aaf98aebba0f51b1002b83439b7",
-          "bytes": 58710
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16672086303/download-verification.json",
-          "sha256": "498c533e1e49521707fb6317a34d18908ed671df89be0fb3249b84d5ad501518",
-          "bytes": 636
-        }
-      },
-      {
-        "id": 16672275160,
-        "name": "qualification-storage-ubuntu-24.04",
-        "digest": "sha256:ba455256b4ec9afd1f0459d583ad0e7c199cf213685986a8b62e4aa7dd95549d",
-        "downloadedBytes": 3050,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16672275160.zip",
-          "sha256": "ba455256b4ec9afd1f0459d583ad0e7c199cf213685986a8b62e4aa7dd95549d",
-          "bytes": 3050
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16672275160/download-verification.json",
-          "sha256": "b3d8017889979c3e549854ae8bd3965341331067e894a4f671d00f0b5827148a",
-          "bytes": 394
-        }
-      },
-      {
-        "id": 16672275404,
-        "name": "runtime-sql-ubuntu-24.04",
-        "digest": "sha256:145098b43df471643a9c53916355562d11fa17b9ba4cca41bde1996a66c2cbff",
-        "downloadedBytes": 4357,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16672275404.zip",
-          "sha256": "145098b43df471643a9c53916355562d11fa17b9ba4cca41bde1996a66c2cbff",
-          "bytes": 4357
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16672275404/download-verification.json",
-          "sha256": "da2544f2620c9bdb9238df5f0633fe3ec22d0f8af717fc00e51950f8fd5f7b1c",
-          "bytes": 356
-        }
-      },
-      {
-        "id": 16672275446,
-        "name": "postgres-foundation-93b46aec2478f480b28567d1da62a8d4fc71cd73-49103619032-1",
-        "digest": "sha256:f50a69ffee2037330168984e7f5fa5a05d5633e57fdaf98d5149d119f37b25fa",
-        "downloadedBytes": 207281,
-        "originalZip": {
-          "archiveMember": "hosted/artifacts/16672275446.zip",
-          "sha256": "f50a69ffee2037330168984e7f5fa5a05d5633e57fdaf98d5149d119f37b25fa",
-          "bytes": 207281
-        },
-        "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16672275446/download-verification.json",
-          "sha256": "b17261c1fa728ce86c6c7b38fb598a0a4a2ed66b67dd356ac954af90df0b1a74",
-          "bytes": 2093
-        }
-      },
-      {
-        "id": 16672280416,
+        "id": 16675264172,
         "name": "qualification-routing-windows",
-        "digest": "sha256:fd36ea92e10e253f4afe3ef6097ebd9bbd48606ac21e03a0c715c9082abd7892",
-        "downloadedBytes": 133954,
+        "digest": "sha256:a8ab26cc9d232be0752f197ceff9f92b265b1727d11bb3a4e31d0cdabe97f16b",
+        "downloadedBytes": 134047,
         "originalZip": {
-          "archiveMember": "hosted/artifacts/16672280416.zip",
-          "sha256": "fd36ea92e10e253f4afe3ef6097ebd9bbd48606ac21e03a0c715c9082abd7892",
-          "bytes": 133954
+          "archiveMember": "hosted/final-fix/artifacts/16675264172.zip",
+          "sha256": "a8ab26cc9d232be0752f197ceff9f92b265b1727d11bb3a4e31d0cdabe97f16b",
+          "bytes": 134047
         },
         "downloadVerification": {
-          "archiveMember": "hosted/artifacts/16672280416/download-verification.json",
-          "sha256": "dd8590197129880fd743a896d0b6353c9029cac7ef753697333ececd81e95532",
-          "bytes": 4886
+          "archiveMember": "hosted/final-fix/artifacts/16675264172/download-verification.json",
+          "sha256": "8992d2ba6d505257f6ad143e9c0125a160d124fedf2c5c97c73130552fc9ce1f",
+          "bytes": 16665
+        }
+      },
+      {
+        "id": 16675268485,
+        "name": "build-vendor-windows-2025",
+        "digest": "sha256:60667c886a73a1578e2d1d1750017e0356b558728fffa18842386d99d5339824",
+        "downloadedBytes": 59266,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675268485.zip",
+          "sha256": "60667c886a73a1578e2d1d1750017e0356b558728fffa18842386d99d5339824",
+          "bytes": 59266
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675268485/download-verification.json",
+          "sha256": "4009c53f16a0d9aaa08d0a634a8305180919913e2d8ae4d4b2a9a72200941ba5",
+          "bytes": 2692
+        }
+      },
+      {
+        "id": 16675457829,
+        "name": "runtime-sql-windows-2025",
+        "digest": "sha256:f1ddcc69b226b7ab94d1e04bc669a4ada8c1d6a41631f4487368173dff2c14b9",
+        "downloadedBytes": 4379,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675457829.zip",
+          "sha256": "f1ddcc69b226b7ab94d1e04bc669a4ada8c1d6a41631f4487368173dff2c14b9",
+          "bytes": 4379
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675457829/download-verification.json",
+          "sha256": "21fdd22e8ae5193b0defde80c050a7c48026279cd967022bdb208cba7e67dd69",
+          "bytes": 554
+        }
+      },
+      {
+        "id": 16675717468,
+        "name": "postgres-foundation-65cc659bf12c3a7572edf8b119c77ca340890e1e-49112647316-1",
+        "digest": "sha256:2d52ffb833d56b1b746165e6712dae9f2dfdfe505c88e7e662be4b0fcaf23eef",
+        "downloadedBytes": 217546,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675717468.zip",
+          "sha256": "2d52ffb833d56b1b746165e6712dae9f2dfdfe505c88e7e662be4b0fcaf23eef",
+          "bytes": 217546
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675717468/download-verification.json",
+          "sha256": "9e94b9e170e2315bba4ac54b70ce38cdf0786723ae5973ff133b9941235ee36d",
+          "bytes": 8979
+        }
+      },
+      {
+        "id": 16675836689,
+        "name": "qualification-storage-ubuntu-24.04",
+        "digest": "sha256:fa6f168a0f31295945efc7803a06c38b7ee5d54c2256a15d7255a31fb052ead1",
+        "downloadedBytes": 3060,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675836689.zip",
+          "sha256": "fa6f168a0f31295945efc7803a06c38b7ee5d54c2256a15d7255a31fb052ead1",
+          "bytes": 3060
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675836689/download-verification.json",
+          "sha256": "738684fbb0701a0f157ef6bcbb0865d3b71abc1e9cd1dc8a2bdc2edf27be55ea",
+          "bytes": 920
+        }
+      },
+      {
+        "id": 16675836996,
+        "name": "build-vendor-ubuntu-24.04",
+        "digest": "sha256:4ee9a13e0d42f48174ab343074f902e58667305e2d0156cdd6cacc0ec200ae89",
+        "downloadedBytes": 58706,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675836996.zip",
+          "sha256": "4ee9a13e0d42f48174ab343074f902e58667305e2d0156cdd6cacc0ec200ae89",
+          "bytes": 58706
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675836996/download-verification.json",
+          "sha256": "0d4cead02b8ea2bf60543175c0f60dd5b744fd956188c9990b328b685eb8a639",
+          "bytes": 2692
+        }
+      },
+      {
+        "id": 16675846871,
+        "name": "runtime-sql-ubuntu-24.04",
+        "digest": "sha256:af75871b75ba18c56ff32179a1cd5863e2033839a42f736e7d512328d5067c35",
+        "downloadedBytes": 4733,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675846871.zip",
+          "sha256": "af75871b75ba18c56ff32179a1cd5863e2033839a42f736e7d512328d5067c35",
+          "bytes": 4733
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675846871/download-verification.json",
+          "sha256": "7dbb1f90b2647e9b5edc92b71c54f1517da1537611c3d613dd14677da5ea112b",
+          "bytes": 731
+        }
+      },
+      {
+        "id": 16675912456,
+        "name": "foundation-practice-windows",
+        "digest": "sha256:272c7a2f8618802b003cfea3c67f53c8eeda8645ed14adc80fc53084292bf609",
+        "downloadedBytes": 59528,
+        "originalZip": {
+          "archiveMember": "hosted/final-fix/artifacts/16675912456.zip",
+          "sha256": "272c7a2f8618802b003cfea3c67f53c8eeda8645ed14adc80fc53084292bf609",
+          "bytes": 59528
+        },
+        "downloadVerification": {
+          "archiveMember": "hosted/final-fix/artifacts/16675912456/download-verification.json",
+          "sha256": "00eb06b5f30e43f637a06dbd819c85f8ec3c4f622d5adc3d3ded09683ea1e10e",
+          "bytes": 913
         }
       }
     ],
     "coordinatorDataCorrections": [
-      "Normalized job API omits html_url; retained actual parent run URL plus actual job ID. No source/fixture change or test rerun.",
-      "Initial reconciliation expected optional artifactSourceSha on retained unqualified Default SQLServer path. Source confirms it remains null unless expected qualified build context is supplied. Raw receipts unchanged; corrected binding uses existing same-job source/build/runtime evidence and records the qualified-cache limitation. Original provisional FAIL reconciliation retained; no application/CI failure or rerun."
+      {
+        "initialCheck": "pg-raw-receipt-binding",
+        "initialAssumption": "Outer embedded JSON strings would be literally identical to the standalone inner JSON.",
+        "observedEvidence": "Raw inner SHA matches; exactly 34 ISO timestamp spellings remove only trailing zero fractional digits on PowerShell reserialization; recursive comparison found no other difference.",
+        "disposition": "Bind original raw bytes by digest and record bounded equivalent timestamp projection; preserve both originals."
+      },
+      {
+        "initialCheck": "windows-foundation-logs",
+        "initialAssumption": "Human-friendly workflow step names would also occur literally in GitHub job log text.",
+        "observedEvidence": "Named steps match jobs.json; job log contains actual script commands, receipt validation and artifact publication, while retained practice/cleanup-fault logs contain actual output.",
+        "disposition": "Use metadata for names and real command/output text for log binding. No missing metadata field or runtime evidence was invented."
+      }
     ],
-    "provisionalCoordinatorFail": {
-      "archiveMember": "hosted/ci-reconciliation-optional-field-assumption.json",
-      "sha256": "9504cdfbb59fb1e4814458e0f319fc523027bac21602ca93f83148363b506cab",
-      "bytes": 14162
-    }
+    "limits": [
+      "This is a read-only integrity and consistency reconciliation of saved terminal GitHub metadata, job logs and original artifact ZIPs. No application, build, DB, test or CI rerun was performed.",
+      "All runs are push/v2 attempt 1 at the published source SHA. These are not PR or main-merge executions, native laptop/target-host qualification, Owner acceptance or a go-live decision.",
+      "The saved jobs metadata is a normalized export: independent per-job head_sha/run_attempt/timestamps and logs_url are absent or null. Identity is bounded by job run_id, parent run attempt 1/source/tree, artifact workflow_run metadata and same-job source checkout logs; missing fields were not invented.",
+      "Published binary files are not included in these receipt ZIPs. The 563-entry PostgreSQL manifest and DLL/fixture hashes were reconciled among raw receipts and source inputs, not independently rehashed against a downloaded publish directory. All archived receipt/log bytes and source fixture/adapter blobs were independently rehashed.",
+      "SQL Server artifactSourceSha remains null on the ordinary Default build path. Source binding is through same-job checkout/build heads, observed profile, publish-directory runtime invocation, runtime head/DLL hash and success logs; no qualified publish provenance was synthesized.",
+      "The outer embedded fixture JSON reserializes 34 ISO timestamps by removing only trailing zero fractional digits (33 InsertDate values and one nested startedUtc). The raw inner SHA matches exactly; all other structure and values match. Literal embedded string/byte equality is not claimed.",
+      "Raw PG hosted fields remain PENDING/PENDING_COMPOSITE; this derived report joins their local results with the independently observed terminal hosted runs and same-source SQL/storage evidence.",
+      "The two application processes exited 137 with stoppedByFixture=true. This proves fixture-directed stopping and drained logs, not graceful application shutdown. The deliberate child receipts retain FAIL/42703 and injected cleanup diagnostics; two partial stdout logs remain undrained.",
+      "The archive-only runtime/login.html member was CRC-read and hashed within its original ZIP, but not extracted. Standalone metrics/routing log files not present in their ZIPs are not claimed; retained same-job logs plus JSON fixture receipts provide the corresponding evidence.",
+      "Windows selected-routing fixture receipts intentionally refer to synthetic fixture source identities. They prove routing contracts, not hosted application SQL/browser execution at those synthetic SHAs.",
+      "Scope is PG01 foundation and scoped SQL Server regressions. No PostgreSQL stock ledger, costing/reservation business parity, catalog-equality implementation, full WHMS-06A, deployment or recovery qualification is claimed."
+    ]
   },
   "reviews": {
     "task1": {
@@ -1016,272 +1616,1797 @@
       }
     },
     "wholeChange": {
-      "status": "PENDING_ROOT_REVIEW",
-      "reviewedSha": null
+      "status": "APPROVED_AFTER_SCOPED_FINAL_FIX",
+      "integratedBase": "03f70f882282daaafd5065207a0a6017d27d3df5",
+      "integratedHead": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+      "originalVerdict": "NEEDS_FIXES",
+      "originalFinding": {
+        "id": "FR-I1",
+        "severity": "Important",
+        "disposition": "ADDRESSED"
+      },
+      "originalReview": {
+        "archiveMember": "reviews/final-fix/final-review.md",
+        "sha256": "2baff87a2103d9284bb1e37ec1a5c9c3c176431769c1942dae80028f2d869d3b",
+        "bytes": 27027
+      },
+      "originalContext": {
+        "archiveMember": "reviews/final-fix/final-review-context.md",
+        "sha256": "427f7f54c9e9fa95f15fe1c468f1e258440afae2ac54d886d7ee0ba59b5c6c64",
+        "bytes": 3962
+      },
+      "scopedFixBase": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+      "scopedFixHead": "befccdae0721af1bab5382bf52770bc9d5908fb0",
+      "scopedFixVerdict": "APPROVED",
+      "scopedFixReview": {
+        "archiveMember": "reviews/final-fix/final-review-fix.md",
+        "sha256": "73252cfdfbb08a1af778e07fcc3c81d96ae3489db2def94b19dd36e9767c45b5",
+        "bytes": 17454
+      },
+      "implementationReport": {
+        "archiveMember": "reviews/final-fix/final-fix-report.md",
+        "sha256": "5f4fc970966fb9a250dedf4f1974b8170e2578a1f3723d38d92e5ad84812b0b4",
+        "bytes": 28096
+      },
+      "brief": {
+        "archiveMember": "reviews/final-fix/final-fix-brief.md",
+        "sha256": "c050a3445eb58702dd6cc04df65565eeece2b1548faaef879bcd2f8ffb32c82b",
+        "bytes": 15504
+      },
+      "newFindings": {
+        "Critical": 0,
+        "Important": 0,
+        "Minor": 0
+      },
+      "declinedToJudgeCount": 20,
+      "method": "Original integrated review followed by one bounded correction and scoped re-review. The original Needs fixes report remains unchanged; no second broad review or self-certified evidence review is claimed.",
+      "scopeBoundary": "Reviewed closing target befccda; later c0157da is a separate Owner-policy documentation commit with unchanged executable inputs. Owner implementation acceptance remains NOT_RECORDED."
     }
   },
-  "reuseAndPublication": {
-    "applicationToFixture": {
-      "from": "6295ce33b178da3fe64b42c21d5ae888020140a1",
-      "to": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
-      "changedPaths": [
-        "scripts/build/Invoke-PostgresSmoke.ps1",
-        "tests/postgres/ApplicationProcess.cs",
-        "tests/postgres/FixtureRegressionCases.cs",
-        "tests/postgres/FoundationContract.cs",
-        "tests/postgres/PostgresDatabase.cs",
-        "tests/postgres/Program.cs",
-        "tests/postgres/README.md",
-        "tests/postgres/Receipt.cs"
-      ],
-      "rationale": "Complete delta is fixture/adapter/readme only. Original app inventory and identity retained; affected fixture cases executed at e40588a."
+  "sourcePublication": {
+    "localHead": "c0157dafc086b5def3f9deb82cab99c00d6d43a9",
+    "publishedHead": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+    "commonTree": "a784d96d2c23fa02345c6b97180b5280b914d0ae",
+    "publishedLocalPairs": 11,
+    "publicationMap": {
+      "archiveMember": "source/final-fix/publication-map.json",
+      "sha256": "19fa700cf86a5e157517a803bea0dae7061b8a93b29628f4834a85b75976f3ce",
+      "bytes": 4059
     },
-    "fixtureToHostedSource": {
-      "from": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
-      "to": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
-      "changedPaths": [
-        "docs/superpowers/plans/2026-12-13-whms-pg-foundation.md"
-      ],
-      "rationale": "Only the implementation-plan handoff changed; hosted CI builds its own published-source artifact."
+    "remoteCommitObjects": {
+      "archiveMember": "source/final-fix/remote-commit-objects.json",
+      "sha256": "57c9e9d38d3ad7f2274a012d01e61034b3eeba3edf354b3ac3cc189889ce2bc0",
+      "bytes": 16357
     },
-    "connectedPublication": {
-      "reason": "CLI credential unavailable; authorized GitHub Git-data connection used without changing access controls.",
-      "pairsChecked": 20,
-      "allSourceTreesEqual": true,
-      "fastForwardOnly": true,
-      "originalBackupRef": "local/pg-foundation-reviewed-36154e4",
-      "map": {
-        "archiveMember": "source/publication-map.json",
-        "sha256": "12ea492f380a0189b52561e548dcf4fe93c9963614e9f592815207d95cb01a3d",
-        "bytes": 5515
+    "originalLocalBundle": {
+      "archiveMember": "source/final-fix/local-candidate-c0157da.bundle",
+      "sha256": "db39de1a389a498c8d6c2024c64794b2099bd8ba2f36929ee78ce5c3d1ee6c6b",
+      "bytes": 5092184
+    },
+    "bundlePrerequisite": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+    "bundleVerifyExit": 0,
+    "remoteUpdate": "Observed expected93b46ae fast-forward/CAS with force=false; root-owned connected Git-data API publication. Localrefs intentionally remain on original local history.",
+    "original20PairMap": {
+      "archiveMember": "source/publication-map.json",
+      "sha256": "12ea492f380a0189b52561e548dcf4fe93c9963614e9f592815207d95cb01a3d",
+      "bytes": 5515
+    },
+    "originalReviewedBundle": {
+      "archiveMember": "source/local-review-36154e4.bundle",
+      "sha256": "f08eadf672cb1eff6ff165d9f400bd1e1e83e9c56940221fc4f4292d51e90558",
+      "bytes": 126325
+    },
+    "originalBundlePrerequisite": "03f70f882282daaafd5065207a0a6017d27d3df5",
+    "testedToCloseoutDocumentationPaths": [
+      "docs/acceptance/WHMS-PG-01.md",
+      "docs/acceptance/evidence/WHMS-PG-01-FINAL-FIX.md",
+      "docs/engineering/WHMS-PG.md"
+    ],
+    "closeoutToPolicyDocumentationPaths": [
+      "AGENTS.md",
+      "docs/INDEX.md",
+      "docs/decisions/OPEN_DECISIONS.md",
+      "docs/decisions/OWNER_DECISIONS.md",
+      "docs/decisions/PG02-STRING-01-CATALOG-NAMES.md",
+      "docs/roadmap/WHMS-PG-ROADMAP.md"
+    ],
+    "protectedInputDifferenceTestedToPolicyHead": []
+  },
+  "finalFixAttempts": [
+    {
+      "run": "red-4009d0f-app6295ce3",
+      "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+      "fixtureSourceSha": "4009d0f25782b4801481623b85202fbb32bcf539",
+      "status": "FAIL",
+      "observed": 47,
+      "passed": 46,
+      "required": 136,
+      "receiptSha256": "91d650e9192caa3b998ec4d114fe370b6da44cb63b2be9544afb87ab808cd08b",
+      "classification": "Actual original native completed-predecessor mutation RED before application fix.",
+      "scratchCleanup": "REMOVED",
+      "receipt": {
+        "archiveMember": "local/pg-final-fix/red-4009d0f-app6295ce3/receipt/fixture.json",
+        "sha256": "91d650e9192caa3b998ec4d114fe370b6da44cb63b2be9544afb87ab808cd08b",
+        "bytes": 121394
       },
-      "bundle": {
-        "archiveMember": "source/local-review-36154e4.bundle",
-        "sha256": "f08eadf672cb1eff6ff165d9f400bd1e1e83e9c56940221fc4f4292d51e90558",
-        "bytes": 126325
-      },
-      "bundlePrerequisite": "03f70f882282daaafd5065207a0a6017d27d3df5"
+      "outerReceipt": {
+        "archiveMember": "local/pg-final-fix/red-4009d0f-app6295ce3/receipt/postgres-smoke.json",
+        "sha256": "d424b248aa452ad9906f799c21a2869df40910fd1ac829ac9873e011973b2b32",
+        "bytes": 131392
+      }
     },
-    "relabelledOriginalReceipts": false
+    {
+      "run": "green-41e085f",
+      "artifactSourceSha": "41e085f0beabe5e6de3aede06c7fd8380ba92cd3",
+      "fixtureSourceSha": "41e085f0beabe5e6de3aede06c7fd8380ba92cd3",
+      "status": "FAIL",
+      "observed": 47,
+      "passed": 46,
+      "required": 136,
+      "receiptSha256": "05d4ec89d37927ac33fce0074b1fe6be28fb3d1a5ebf78cfb76758313bd609ca",
+      "classification": "Failed/incomplete first candidate: native rejection succeeded; fixture assumed provider transaction object was detached/distinct.",
+      "scratchCleanup": "REMOVED",
+      "receipt": {
+        "archiveMember": "local/pg-final-fix/green-41e085f/receipt/fixture.json",
+        "sha256": "05d4ec89d37927ac33fce0074b1fe6be28fb3d1a5ebf78cfb76758313bd609ca",
+        "bytes": 125574
+      },
+      "outerReceipt": {
+        "archiveMember": "local/pg-final-fix/green-41e085f/receipt/postgres-smoke.json",
+        "sha256": "d3607c1e9e3da239cc6851f6ec2ed01f2ccc75a0051ee08f838c2a70a6b290d7",
+        "bytes": 135602
+      }
+    },
+    {
+      "run": "diagnostic-58839b5-app41e085f",
+      "artifactSourceSha": "41e085f0beabe5e6de3aede06c7fd8380ba92cd3",
+      "fixtureSourceSha": "58839b5fb437b3fa491cf6d1da046db43e04fe4f",
+      "status": "FAIL",
+      "observed": 46,
+      "passed": 46,
+      "required": 136,
+      "receiptSha256": "e16b64ade25684038ab510a88b2995bc7ee76c2e496488f65b1ad00402753956",
+      "classification": "Diagnostic fixture property-access failure: ObjectDisposedException; not an application qualification result.",
+      "scratchCleanup": "REMOVED",
+      "receipt": {
+        "archiveMember": "local/pg-final-fix/diagnostic-58839b5-app41e085f/receipt/fixture.json",
+        "sha256": "e16b64ade25684038ab510a88b2995bc7ee76c2e496488f65b1ad00402753956",
+        "bytes": 122474
+      },
+      "outerReceipt": {
+        "archiveMember": "local/pg-final-fix/diagnostic-58839b5-app41e085f/receipt/postgres-smoke.json",
+        "sha256": "f7508accab4b20b553899287466d3f4e96a33ee28fa8d814e4e0391e8970a867",
+        "bytes": 132387
+      }
+    },
+    {
+      "run": "diagnostic-af4238e-app41e085f",
+      "artifactSourceSha": "41e085f0beabe5e6de3aede06c7fd8380ba92cd3",
+      "fixtureSourceSha": "af4238e2006b3047908396e64979b8e340ebbbd5",
+      "status": "FAIL",
+      "observed": 55,
+      "passed": 54,
+      "required": 136,
+      "receiptSha256": "4903d35d1f41d62c89ee2ef301866850facff7fa3c790259e1ecde9cc7ace824",
+      "classification": "Actual bound completed-predecessor mutation RED with provider object reuse; motivates Ruling14.",
+      "scratchCleanup": "REMOVED",
+      "receipt": {
+        "archiveMember": "local/pg-final-fix/diagnostic-af4238e-app41e085f/receipt/fixture.json",
+        "sha256": "4903d35d1f41d62c89ee2ef301866850facff7fa3c790259e1ecde9cc7ace824",
+        "bytes": 144701
+      },
+      "outerReceipt": {
+        "archiveMember": "local/pg-final-fix/diagnostic-af4238e-app41e085f/receipt/postgres-smoke.json",
+        "sha256": "d37003e85f8313180906fa58b19038069f45160bc649444bc882c43368f8eca9",
+        "bytes": 155763
+      }
+    }
+  ],
+  "historicalFoundation": {
+    "scope": "Original pre-FR-I1 foundation execution/review package. Its96PG/79SQL observations remain true for those executed conditions; they do not qualify the later completed-owner correction.",
+    "compositeSnapshot": {
+      "archiveMember": "snapshots/composite-cdc01ce.json",
+      "sha256": "dee4afa303414b233f03119f727e8c0290d101e47a7b5d49638fe086c0eaf957",
+      "bytes": 53139
+    },
+    "documentationCommit": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+    "localExecution": {
+      "status": "PASS",
+      "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+      "fixtureSourceSha": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
+      "scope": "PG01-01 through PG01-09 only; no local SQL Server database execution.",
+      "profile": "Default",
+      "adapterExit": 0,
+      "fixtureExit": 0,
+      "applicationAssemblySha256": "1196320fa67b0cdc0ba088b66414eacff156bbd4271b1ba3a59b9944b06af8f3",
+      "fixtureAssemblySha256": "6127e4e8f6121a468fc7e1309cb97ee1287f2a6352f10f2b3233bb8640c26650",
+      "publicationManifest": {
+        "archiveMember": "local/pg-task3/build-6295ce3/publish-provenance.json",
+        "sha256": "a2acc430dc81b356367e98b032f46dd7092acf4ed3794f8b369561de2dc2725a",
+        "bytes": 303994
+      },
+      "publicationFileCount": 563,
+      "buildIdentityKey": "93d44d69d87acdc17f0315dba9c09c60c7c4427584320de3685e716fb17467db",
+      "sourceInventorySha256": "03cd299157482971517864e41cee43b062e6d050259136005d0bdd2584025320",
+      "adapterReceipt": {
+        "archiveMember": "local/pg-task3/attempt-08-e40588a/postgres-smoke.json",
+        "sha256": "43d7837160af10d2a7c95a982072df15268406cb71b3130810d97aec097e68eb",
+        "bytes": 358674
+      },
+      "fixtureReceipt": {
+        "archiveMember": "local/pg-task3/attempt-08-e40588a/fixture.json",
+        "sha256": "d714a39f1fc816c1307dcd8d85dc9ee856d43905d30accd4081789991b89d6c5",
+        "bytes": 337755
+      },
+      "ledger": {
+        "required": 96,
+        "observed": 96,
+        "passed": 96,
+        "counts": {
+          "PG01-01": 5,
+          "PG01-02": 3,
+          "PG01-07": 27,
+          "PG01-09": 8,
+          "PG01-04": 26,
+          "PG01-03": 3,
+          "PG01-08": 7,
+          "PG01-05": 5,
+          "PG01-06": 12
+        },
+        "missing": [],
+        "unexpected": [],
+        "duplicates": [],
+        "receiptCompletenessErrors": []
+      },
+      "server": {
+        "schema": "dbo",
+        "searchPath": "dbo",
+        "timezone": "Asia/Bangkok",
+        "version": "PostgreSQL 18.7 on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+        "versionNumber": "180007",
+        "encoding": "UTF8",
+        "collation": "C.UTF-8",
+        "ctype": "C.UTF-8"
+      },
+      "localServerBuildLimit": "Official PostgreSQL source build without ICU/readline/zlib; distinct from the hosted pinned container.",
+      "processes": [
+        {
+          "label": "migrate-fresh",
+          "exitCode": 0,
+          "stoppedByFixture": false,
+          "streamsDrained": true
+        },
+        {
+          "label": "migrate-repeat",
+          "exitCode": 0,
+          "stoppedByFixture": false,
+          "streamsDrained": true
+        },
+        {
+          "label": "migrate-rejected",
+          "exitCode": 1,
+          "stoppedByFixture": false,
+          "streamsDrained": true
+        },
+        {
+          "label": "application-first",
+          "exitCode": 137,
+          "stoppedByFixture": true,
+          "streamsDrained": true
+        },
+        {
+          "label": "application-restart",
+          "exitCode": 137,
+          "stoppedByFixture": true,
+          "streamsDrained": true
+        },
+        {
+          "label": "failure-child",
+          "exitCode": 1,
+          "stoppedByFixture": false,
+          "streamsDrained": true
+        },
+        {
+          "label": "cleanup-failure-child",
+          "exitCode": 1,
+          "stoppedByFixture": false,
+          "streamsDrained": true
+        }
+      ],
+      "processExit137Meaning": "Fixture-initiated application stop; no graceful exit-0 claim.",
+      "expectedFailureReceipts": [
+        {
+          "archiveMember": "local/pg-task3/attempt-08-e40588a/deliberate-failure/fixture.json",
+          "sha256": "be6257695f27c5f946bbeb6201d630d8af3fff0e6e00696689b8e6a42655b63a",
+          "bytes": 6980
+        },
+        {
+          "archiveMember": "local/pg-task3/attempt-08-e40588a/process-cleanup-failure/fixture.json",
+          "sha256": "3ef41a85724273c6064eeed0a6162f864c91a2bb69d3e70cc8d9fa6bb54522fb",
+          "bytes": 15382
+        }
+      ],
+      "negativeFailureScope": {
+        "originalSqlState": "42703",
+        "combinedCleanupErrors": [
+          "System.IO.IOException",
+          "System.TimeoutException"
+        ],
+        "deadlineMs": 500,
+        "schedulingAllowanceMs": 1500,
+        "controlledStallMs": 5000,
+        "observedFullStalledDisposalMs": 510.6672,
+        "partialStreams": 2,
+        "allOwnedDatabasesRemoved": true
+      },
+      "rawHostedFields": {
+        "PG01-10": "PENDING",
+        "PG01-11": "PENDING",
+        "PG01-12": "PENDING_COMPOSITE"
+      },
+      "rawHostedFieldInterpretation": "Intentionally unchanged: local/hosted fixture proves only PG01-01..09. Composite external run/job/artifact evidence is required for PG01-10..12."
+    },
+    "focusedFixExecution": {
+      "status": "PASS",
+      "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+      "fixtureSourceSha": "e40588af9f08461e7c3fe42d3bbe5afc0a4df2a6",
+      "scope": "I1/I2 regression only; overlaps full local execution and is not additive.",
+      "ledger": {
+        "required": 26,
+        "observed": 26,
+        "passed": 26,
+        "counts": {
+          "PG01-03": 2,
+          "PG01-04": 20,
+          "PG01-09": 4
+        },
+        "missing": [],
+        "unexpected": [],
+        "duplicates": [],
+        "receiptCompletenessErrors": []
+      },
+      "fixtureAssemblySha256": "b64738390dfdcc0ee0ba0e61587bbf8552860ea025547085d8e7d3bee9a04699",
+      "adapterReceipt": {
+        "archiveMember": "local/pg-task3/review-r1-focused-e40588a/verification.json",
+        "sha256": "28ff4b20661451bc4532f15191fb6b837178e210c9db0da00cccd0352e2a25b7",
+        "bytes": 70135
+      },
+      "fixtureReceipt": {
+        "archiveMember": "local/pg-task3/review-r1-focused-e40588a/fixture.json",
+        "sha256": "0e28173c42f2501495f11fe32d278a9b3827007ad24cda9b80d0669ee18744cb",
+        "bytes": 62939
+      },
+      "observedStalledDisposalMs": 510.2664
+    },
+    "otherLocalEvidence": [
+      {
+        "scope": "Owned-link logical metrics",
+        "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+        "status": "PASS",
+        "assertions": 40,
+        "receipt": {
+          "archiveMember": "local/pg-task3/storage-6295ce3-metrics/report.json",
+          "sha256": "5b522f2cf25e099e56d75949e7d20a187b83da837bf1f5f0f4df97f112b82c09",
+          "bytes": 2542
+        }
+      },
+      {
+        "scope": "Owned-link cache/cleanup boundaries",
+        "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+        "status": "PASS",
+        "checks": 35,
+        "receipt": {
+          "archiveMember": "local/pg-task3/storage-6295ce3-cleanup/cache-cleanup.json",
+          "sha256": "a9a3a26dc171f66f0ac4b89451ed7998774b6e057fa71151df5679eacca5b210",
+          "bytes": 11304
+        }
+      },
+      {
+        "scope": "Exhaustive retained failed-build alias inventory",
+        "sourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+        "status": "PASS",
+        "directoryAliases": 5,
+        "fileAliases": 1,
+        "logicalFileLengthBytesCountedOnce": 912712533,
+        "allocatedBytes": "UNAVAILABLE",
+        "diskIo": "UNAVAILABLE",
+        "limitation": "Live walk, not an atomic snapshot or a storage-saving claim.",
+        "receipt": {
+          "archiveMember": "local/pg-task3/storage-6295ce3-retained-link-inventory.json",
+          "sha256": "ad74d27a40da18837330eaad241cf6034bc8122a38152939635d545e11ab2ca8",
+          "bytes": 4484
+        }
+      },
+      {
+        "scope": "Retained RuntimeFixture compilation and registration-only assertions; no SQL Server database work",
+        "artifactSourceSha": "6295ce33b178da3fe64b42c21d5ae888020140a1",
+        "fixtureSourceSha": "9016b7b3108495156adf57e1b8051d3c1a1319e2",
+        "status": "PASS",
+        "assertions": 21,
+        "receipt": {
+          "archiveMember": "local/pg-task3/retained-provider-9016b7b/verification.json",
+          "sha256": "cbba3ebaeb101347ba83403ad1177dc52233c37efb045fb6ddbe74442faa2325",
+          "bytes": 5071
+        }
+      }
+    ],
+    "hostedExecution": {
+      "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+      "reconciliationStatus": "PASS",
+      "expectedJobs": 5,
+      "successfulJobs": 5,
+      "rootReconciliation": {
+        "archiveMember": "hosted/ci-reconciliation.json",
+        "sha256": "bf35b5af9b78d35bd326c9613359b44bc7724d7656eaa31ed4c7ac2e7139795b",
+        "bytes": 16563
+      },
+      "rootReconciliationChecks": 53,
+      "archivePreparationValidation": "validation/hosted-integrity.json",
+      "runs": [
+        {
+          "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
+          "status": "completed",
+          "conclusion": "success",
+          "attempt": 1,
+          "runId": 49103618986,
+          "rawRun": {
+            "archiveMember": "hosted/49103618986/run.json",
+            "sha256": "6a710b218d80c1c8f7c47d874777c30488edf179388860e8cc99c2c1e633820f",
+            "bytes": 13311
+          },
+          "rawJobs": {
+            "archiveMember": "hosted/49103618986/jobs.json",
+            "sha256": "4cfd3f18b712ee19fb777fcfaf94c4f7049e02ba83dad0bd9d39af5576567621",
+            "bytes": 6885
+          },
+          "rawArtifacts": {
+            "archiveMember": "hosted/49103618986/artifacts.json",
+            "sha256": "71816a2ffc5ab671a29cac65d6702017b88208b8518a6feed83f346149f78938",
+            "bytes": 6387
+          }
+        },
+        {
+          "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
+          "status": "completed",
+          "conclusion": "success",
+          "attempt": 1,
+          "runId": 49103619032,
+          "rawRun": {
+            "archiveMember": "hosted/49103619032/run.json",
+            "sha256": "b4bee0425626d0d70d14ba5e022e99060894d097402b2bf4c190ece03d940fbf",
+            "bytes": 13295
+          },
+          "rawJobs": {
+            "archiveMember": "hosted/49103619032/jobs.json",
+            "sha256": "64eb88a3d35b964d3578cd9f900ed2487e8d74854ff2ae388c9f3bfe91806864",
+            "bytes": 2874
+          },
+          "rawArtifacts": {
+            "archiveMember": "hosted/49103619032/artifacts.json",
+            "sha256": "ef32dc617866445d84d5bc5cb5d6901ccecd9d3159c75acacac1eb97b64d8f63",
+            "bytes": 867
+          }
+        },
+        {
+          "url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
+          "status": "completed",
+          "conclusion": "success",
+          "attempt": 1,
+          "runId": 49103618971,
+          "rawRun": {
+            "archiveMember": "hosted/49103618971/run.json",
+            "sha256": "4ca56e990f6d2b5dd06c3f7f3a4a47aaeee101c0df87698e01cb8bfafcf58262",
+            "bytes": 13294
+          },
+          "rawJobs": {
+            "archiveMember": "hosted/49103618971/jobs.json",
+            "sha256": "7124c30aebd4110d8cca3f262825891d0dc8327a1e898cfb23adea9456dcd8d5",
+            "bytes": 3004
+          },
+          "rawArtifacts": {
+            "archiveMember": "hosted/49103618971/artifacts.json",
+            "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9",
+            "bytes": 22
+          }
+        }
+      ],
+      "jobs": [
+        {
+          "id": 151047121340,
+          "name": "Build and runtime (ubuntu-24.04)",
+          "conclusion": "success",
+          "runId": 49103618986,
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
+          "retainedLog": {
+            "archiveMember": "hosted/job-151047121340.log",
+            "sha256": "fdd5afeef18ba55162892d45328d81d55b866204f7e62b00d04c5e5385d36475",
+            "bytes": 42659
+          }
+        },
+        {
+          "id": 151047121465,
+          "name": "Build and runtime (windows-2025)",
+          "conclusion": "success",
+          "runId": 49103618986,
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618986",
+          "retainedLog": {
+            "archiveMember": "hosted/job-151047121465.log",
+            "sha256": "680ea6c536d56b0fee91cb8be7961c42f1dfeac8d3c77463c0fe3c862ac0b1e4",
+            "bytes": 707044
+          }
+        },
+        {
+          "id": 151047122244,
+          "name": "PostgreSQL foundation (ubuntu-24.04)",
+          "conclusion": "success",
+          "runId": 49103619032,
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
+          "retainedLog": {
+            "archiveMember": "hosted/job-151047122244.log",
+            "sha256": "97b5e38f669f93efcba8196231505ab11c9d83338b0999e3b39bc2eb7c348e56",
+            "bytes": 48514
+          }
+        },
+        {
+          "id": 151047121458,
+          "name": "Verify source (windows-latest)",
+          "conclusion": "success",
+          "runId": 49103618971,
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
+          "retainedLog": {
+            "archiveMember": "hosted/job-151047121458.log",
+            "sha256": "62d291a46d7ec313d95737173bfd16291a5cb5620e6423e46cba15865807ecdc",
+            "bytes": 28365
+          }
+        },
+        {
+          "id": 151047121727,
+          "name": "Verify source (ubuntu-latest)",
+          "conclusion": "success",
+          "runId": 49103618971,
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103618971",
+          "retainedLog": {
+            "archiveMember": "hosted/job-151047121727.log",
+            "sha256": "1835136a34d68bef41695ff89b8de15eb8003743c85b869428600efeb7c76349",
+            "bytes": 24614
+          }
+        }
+      ],
+      "postgres": {
+        "assertions": 96,
+        "caseCounts": {
+          "PG01-01": 5,
+          "PG01-02": 3,
+          "PG01-07": 27,
+          "PG01-09": 8,
+          "PG01-04": 26,
+          "PG01-03": 3,
+          "PG01-08": 7,
+          "PG01-05": 5,
+          "PG01-06": 12
+        },
+        "logHashCounts": {
+          "outer": 20,
+          "inner": 18,
+          "partial": 2
+        },
+        "server": {
+          "schema": "dbo",
+          "searchPath": "dbo",
+          "timezone": "Etc/UTC",
+          "version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg12+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "versionNumber": "180007",
+          "encoding": "UTF8",
+          "collation": "en_US.utf8",
+          "ctype": "en_US.utf8"
+        },
+        "service": {
+          "observedRepoDigests": "postgres@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
+          "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+          "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49103619032",
+          "runId": "49103619032",
+          "health": "healthy",
+          "observedImageId": "sha256:b13c09fd6715320d084ad6f6f91373d07129f4678d3776b63291f1354a838be3",
+          "configuredImage": "postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
+          "runAttempt": "1",
+          "githubSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73"
+        },
+        "assemblySha256": "679470178f20e9eb531445907cf25b79400e663330e6e719eba039215c15a5ee",
+        "fixtureAssemblySha256": "470799fb9744afe0083d8a96aa0e6427ccedda2e980d6de7f16b931cb33374ed",
+        "manifestSha256": "ff18e61082e7249bab6cc1126cb6fec5d8cccea5098ae7ab9266fec83dbacc07",
+        "fixtureReceiptSha256": "f847b07904a207c0fb348d83a00488d75a20e158cb29a584ffd75fd9e457f459",
+        "status": "PASS",
+        "artifactSourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+        "fixtureSourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+        "buildProfile": "Default",
+        "qualifiedPublication": true,
+        "publicationFileCount": 563,
+        "closedLedger": {
+          "required": 96,
+          "observed": 96,
+          "passed": 96,
+          "counts": {
+            "PG01-01": 5,
+            "PG01-02": 3,
+            "PG01-07": 27,
+            "PG01-09": 8,
+            "PG01-04": 26,
+            "PG01-03": 3,
+            "PG01-08": 7,
+            "PG01-05": 5,
+            "PG01-06": 12
+          },
+          "missing": [],
+          "unexpected": [],
+          "duplicates": [],
+          "receiptCompletenessErrors": []
+        },
+        "adapterReceipt": {
+          "archiveMember": "hosted/artifacts/16672275446/runtime/postgres-smoke.json",
+          "sha256": "19710d17efba154a1b34192dae7dde37eb33cb23ceac2ea1ac13c23fcd0cca16",
+          "bytes": 359573
+        },
+        "fixtureReceipt": {
+          "archiveMember": "hosted/artifacts/16672275446/runtime/fixture.json",
+          "sha256": "f847b07904a207c0fb348d83a00488d75a20e158cb29a584ffd75fd9e457f459",
+          "bytes": 337047
+        },
+        "publicationManifest": {
+          "archiveMember": "hosted/artifacts/16672275446/build/publish-provenance.json",
+          "sha256": "ff18e61082e7249bab6cc1126cb6fec5d8cccea5098ae7ab9266fec83dbacc07",
+          "bytes": 305726
+        },
+        "serviceIdentity": {
+          "archiveMember": "hosted/artifacts/16672275446/service-identity.json",
+          "sha256": "119888111be3ab5e7ab5242043f274ccf3d116d2de0328bd28569508262e218a",
+          "bytes": 591
+        },
+        "processes": [
+          {
+            "label": "migrate-fresh",
+            "exitCode": 0,
+            "stoppedByFixture": false,
+            "streamsDrained": true
+          },
+          {
+            "label": "migrate-repeat",
+            "exitCode": 0,
+            "stoppedByFixture": false,
+            "streamsDrained": true
+          },
+          {
+            "label": "migrate-rejected",
+            "exitCode": 1,
+            "stoppedByFixture": false,
+            "streamsDrained": true
+          },
+          {
+            "label": "application-first",
+            "exitCode": 137,
+            "stoppedByFixture": true,
+            "streamsDrained": true
+          },
+          {
+            "label": "application-restart",
+            "exitCode": 137,
+            "stoppedByFixture": true,
+            "streamsDrained": true
+          },
+          {
+            "label": "failure-child",
+            "exitCode": 1,
+            "stoppedByFixture": false,
+            "streamsDrained": true
+          },
+          {
+            "label": "cleanup-failure-child",
+            "exitCode": 1,
+            "stoppedByFixture": false,
+            "streamsDrained": true
+          }
+        ],
+        "expectedFailureReceipts": [
+          {
+            "archiveMember": "hosted/artifacts/16672275446/runtime/deliberate-failure/fixture.json",
+            "sha256": "d84504d314ed133063456891b07b04b5e461a1d8c3b3cd3c30e889cac467f51d",
+            "bytes": 6951
+          },
+          {
+            "archiveMember": "hosted/artifacts/16672275446/runtime/process-cleanup-failure/fixture.json",
+            "sha256": "9a7378571070c55cecdc2f3831ac4a9ee0a6077f2eb9615a0a0105c11e70d821",
+            "bytes": 15275
+          }
+        ],
+        "rawHostedFields": {
+          "PG01-10": "PENDING",
+          "PG01-11": "PENDING",
+          "PG01-12": "PENDING_COMPOSITE"
+        },
+        "rawHostedFieldsUnmodified": true,
+        "scratchCleanup": "REMOVED",
+        "allThreeOwnedDatabasesRemoved": true
+      },
+      "sqlServer": [
+        {
+          "os": "ubuntu-24.04",
+          "serverVersion": "16.0.4305.5",
+          "observedAssertions": 79,
+          "versions": {
+            "fresh": 28,
+            "repeat": 28,
+            "baseline": 4,
+            "upgrade": 28
+          },
+          "assemblySha256": "41F480C5867F4606A023B22D1C480ACA3F643BEA7E2F08D2613B48F752ECF8C2",
+          "artifactSourceSha": null,
+          "sourceBinding": "Observed same-source GitHub job checkout, same-job Default build receipts and workflow publish directory, then runtime DLL hash. Retained ordinary path does not supply qualified-cache source context.",
+          "status": "PASS",
+          "buildProfile": "Default",
+          "qualifiedCachePublication": false,
+          "runtimeReceipt": {
+            "archiveMember": "hosted/artifacts/16672275404/runtime-smoke.json",
+            "sha256": "7ff6784ee173ce22bf09c2f4b5cd19ac567b05e3a9e089531a5e9f4c31b4774f",
+            "bytes": 46802
+          },
+          "buildArtifactId": 16672086303,
+          "currentHttpScope": "Real UserData, SessionStatus query binding, UnitMeasure list and user/role permission mutation; no full browser or business-suite claim."
+        },
+        {
+          "os": "windows-2025",
+          "serverVersion": "17.0.4025.3",
+          "observedAssertions": 79,
+          "versions": {
+            "fresh": 28,
+            "repeat": 28,
+            "baseline": 4,
+            "upgrade": 28
+          },
+          "assemblySha256": "DFE4C41E6D5C8D62A073F391EE60D590A134C00FC810DAD1FF68C946A4B15F98",
+          "artifactSourceSha": null,
+          "sourceBinding": "Observed same-source GitHub job checkout, same-job Default build receipts and workflow publish directory, then runtime DLL hash. Retained ordinary path does not supply qualified-cache source context.",
+          "status": "PASS",
+          "buildProfile": "Default",
+          "qualifiedCachePublication": false,
+          "runtimeReceipt": {
+            "archiveMember": "hosted/artifacts/16671788568/runtime-smoke.json",
+            "sha256": "ffba27620334a131b22c85561228bf48c0d146899beafa9427e22b6a8f363529",
+            "bytes": 48336
+          },
+          "buildArtifactId": 16671544646,
+          "currentHttpScope": "Real UserData, SessionStatus query binding, UnitMeasure list and user/role permission mutation; no full browser or business-suite claim."
+        }
+      ],
+      "storage": [
+        {
+          "os": "ubuntu-24.04",
+          "metrics": 40,
+          "cleanup": 35,
+          "status": "PASS",
+          "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+          "artifactId": 16672275160
+        },
+        {
+          "os": "windows-2025",
+          "metrics": 36,
+          "cleanup": 27,
+          "status": "PASS",
+          "sourceSha": "93b46aec2478f480b28567d1da62a8d4fc71cd73",
+          "artifactId": 16670879939
+        }
+      ],
+      "windowsFoundationPractice": {
+        "status": "PASS",
+        "artifactId": 16671802390,
+        "receipt": {
+          "archiveMember": "hosted/artifacts/16671802390/foundation-practice.json",
+          "sha256": "0bc2d8d5d048484f306fc7603a8a01e82440208da2ec34825e7e6c80fe57d15b",
+          "bytes": 3993
+        }
+      },
+      "windowsRoutingHarness": {
+        "status": "PASS",
+        "artifactId": 16672280416,
+        "scope": "Existing qualification selection/path regression; synthetic success/failure receipts are not real browser/business execution."
+      },
+      "artifacts": [
+        {
+          "id": 16670879939,
+          "name": "qualification-storage-windows-2025",
+          "digest": "sha256:dc41aa5b3957a4964a9af114b0e71bbb4e00370c9c7f0acef98a73e441ee760b",
+          "downloadedBytes": 3062,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16670879939.zip",
+            "sha256": "dc41aa5b3957a4964a9af114b0e71bbb4e00370c9c7f0acef98a73e441ee760b",
+            "bytes": 3062
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16670879939/download-verification.json",
+            "sha256": "4c4066e4410604b8727efe58839b7766037e2a903954391c6759f29465aced9a",
+            "bytes": 394
+          }
+        },
+        {
+          "id": 16671544646,
+          "name": "build-vendor-windows-2025",
+          "digest": "sha256:68498e145f841726389b2fdd69739840f43d6cc3959e9e91c5ae417fd0688066",
+          "downloadedBytes": 59274,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16671544646.zip",
+            "sha256": "68498e145f841726389b2fdd69739840f43d6cc3959e9e91c5ae417fd0688066",
+            "bytes": 59274
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16671544646/download-verification.json",
+            "sha256": "8449969e80061098cd83ec7df1d9f5f917d7bb0586120f47384784df7af91906",
+            "bytes": 636
+          }
+        },
+        {
+          "id": 16671788568,
+          "name": "runtime-sql-windows-2025",
+          "digest": "sha256:17bce10de2e7c70ddac36d407fc6bec856af5663a5cfb67e7e4c45ad1707d8e7",
+          "downloadedBytes": 4036,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16671788568.zip",
+            "sha256": "17bce10de2e7c70ddac36d407fc6bec856af5663a5cfb67e7e4c45ad1707d8e7",
+            "bytes": 4036
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16671788568/download-verification.json",
+            "sha256": "5a68dce3c7c1a9a7332da9404d8eb94e667e3532fb144dbedffa731ea8ce7382",
+            "bytes": 330
+          }
+        },
+        {
+          "id": 16671802390,
+          "name": "foundation-practice-windows",
+          "digest": "sha256:adec4560b5e349aa2dea584adab254316cf88e89f3ae4833df819e5d93203dea",
+          "downloadedBytes": 59536,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16671802390.zip",
+            "sha256": "adec4560b5e349aa2dea584adab254316cf88e89f3ae4833df819e5d93203dea",
+            "bytes": 59536
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16671802390/download-verification.json",
+            "sha256": "46b5f18b5e360291414fca8f9a316c147c075e18de1a985fb72394469cc23143",
+            "bytes": 387
+          }
+        },
+        {
+          "id": 16672086303,
+          "name": "build-vendor-ubuntu-24.04",
+          "digest": "sha256:6286a7980b250988d0d49690c4a35d76aa779aaf98aebba0f51b1002b83439b7",
+          "downloadedBytes": 58710,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16672086303.zip",
+            "sha256": "6286a7980b250988d0d49690c4a35d76aa779aaf98aebba0f51b1002b83439b7",
+            "bytes": 58710
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16672086303/download-verification.json",
+            "sha256": "498c533e1e49521707fb6317a34d18908ed671df89be0fb3249b84d5ad501518",
+            "bytes": 636
+          }
+        },
+        {
+          "id": 16672275160,
+          "name": "qualification-storage-ubuntu-24.04",
+          "digest": "sha256:ba455256b4ec9afd1f0459d583ad0e7c199cf213685986a8b62e4aa7dd95549d",
+          "downloadedBytes": 3050,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16672275160.zip",
+            "sha256": "ba455256b4ec9afd1f0459d583ad0e7c199cf213685986a8b62e4aa7dd95549d",
+            "bytes": 3050
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16672275160/download-verification.json",
+            "sha256": "b3d8017889979c3e549854ae8bd3965341331067e894a4f671d00f0b5827148a",
+            "bytes": 394
+          }
+        },
+        {
+          "id": 16672275404,
+          "name": "runtime-sql-ubuntu-24.04",
+          "digest": "sha256:145098b43df471643a9c53916355562d11fa17b9ba4cca41bde1996a66c2cbff",
+          "downloadedBytes": 4357,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16672275404.zip",
+            "sha256": "145098b43df471643a9c53916355562d11fa17b9ba4cca41bde1996a66c2cbff",
+            "bytes": 4357
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16672275404/download-verification.json",
+            "sha256": "da2544f2620c9bdb9238df5f0633fe3ec22d0f8af717fc00e51950f8fd5f7b1c",
+            "bytes": 356
+          }
+        },
+        {
+          "id": 16672275446,
+          "name": "postgres-foundation-93b46aec2478f480b28567d1da62a8d4fc71cd73-49103619032-1",
+          "digest": "sha256:f50a69ffee2037330168984e7f5fa5a05d5633e57fdaf98d5149d119f37b25fa",
+          "downloadedBytes": 207281,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16672275446.zip",
+            "sha256": "f50a69ffee2037330168984e7f5fa5a05d5633e57fdaf98d5149d119f37b25fa",
+            "bytes": 207281
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16672275446/download-verification.json",
+            "sha256": "b17261c1fa728ce86c6c7b38fb598a0a4a2ed66b67dd356ac954af90df0b1a74",
+            "bytes": 2093
+          }
+        },
+        {
+          "id": 16672280416,
+          "name": "qualification-routing-windows",
+          "digest": "sha256:fd36ea92e10e253f4afe3ef6097ebd9bbd48606ac21e03a0c715c9082abd7892",
+          "downloadedBytes": 133954,
+          "originalZip": {
+            "archiveMember": "hosted/artifacts/16672280416.zip",
+            "sha256": "fd36ea92e10e253f4afe3ef6097ebd9bbd48606ac21e03a0c715c9082abd7892",
+            "bytes": 133954
+          },
+          "downloadVerification": {
+            "archiveMember": "hosted/artifacts/16672280416/download-verification.json",
+            "sha256": "dd8590197129880fd743a896d0b6353c9029cac7ef753697333ececd81e95532",
+            "bytes": 4886
+          }
+        }
+      ],
+      "coordinatorDataCorrections": [
+        "Normalized job API omits html_url; retained actual parent run URL plus actual job ID. No source/fixture change or test rerun.",
+        "Initial reconciliation expected optional artifactSourceSha on retained unqualified Default SQLServer path. Source confirms it remains null unless expected qualified build context is supplied. Raw receipts unchanged; corrected binding uses existing same-job source/build/runtime evidence and records the qualified-cache limitation. Original provisional FAIL reconciliation retained; no application/CI failure or rerun."
+      ],
+      "provisionalCoordinatorFail": {
+        "archiveMember": "hosted/ci-reconciliation-optional-field-assumption.json",
+        "sha256": "9504cdfbb59fb1e4814458e0f319fc523027bac21602ca93f83148363b506cab",
+        "bytes": 14162
+      }
+    },
+    "requiredCases": [
+      {
+        "id": "PG01-01",
+        "status": "PASS",
+        "requiredLocalAssertions": 5,
+        "passedLocalAssertions": 5,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 5
+      },
+      {
+        "id": "PG01-02",
+        "status": "PASS",
+        "requiredLocalAssertions": 3,
+        "passedLocalAssertions": 3,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 3
+      },
+      {
+        "id": "PG01-03",
+        "status": "PASS",
+        "requiredLocalAssertions": 3,
+        "passedLocalAssertions": 3,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 3
+      },
+      {
+        "id": "PG01-04",
+        "status": "PASS",
+        "requiredLocalAssertions": 26,
+        "passedLocalAssertions": 26,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 26
+      },
+      {
+        "id": "PG01-05",
+        "status": "PASS",
+        "requiredLocalAssertions": 5,
+        "passedLocalAssertions": 5,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 5
+      },
+      {
+        "id": "PG01-06",
+        "status": "PASS",
+        "requiredLocalAssertions": 12,
+        "passedLocalAssertions": 12,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 12
+      },
+      {
+        "id": "PG01-07",
+        "status": "PASS",
+        "requiredLocalAssertions": 27,
+        "passedLocalAssertions": 27,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 27
+      },
+      {
+        "id": "PG01-08",
+        "status": "PASS",
+        "requiredLocalAssertions": 7,
+        "passedLocalAssertions": 7,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 7
+      },
+      {
+        "id": "PG01-09",
+        "status": "PASS",
+        "requiredLocalAssertions": 8,
+        "passedLocalAssertions": 8,
+        "source": [
+          "localExecution",
+          "hostedExecution.postgres"
+        ],
+        "passedHostedAssertions": 8
+      },
+      {
+        "id": "PG01-10",
+        "status": "PASS",
+        "requiredEvidence": "Terminal PostgreSQL job, service/image, qualified Default publication, 96 required assertions and uploaded payload reconciliation.",
+        "evidence": "hostedExecution.postgres; actual terminal run 49103619032 and source-qualified artifact 16672275446"
+      },
+      {
+        "id": "PG01-11",
+        "status": "PASS",
+        "requiredEvidence": "Four retained jobs; both SQL Server fresh/repeat/upgrade and bounded current HTTP regressions; both OS storage checks.",
+        "evidence": "hostedExecution.jobs, sqlServer, storage and Windows foundation practice; four retained jobs at93b46ae"
+      },
+      {
+        "id": "PG01-12",
+        "status": "PASS",
+        "requiredEvidence": "All scoped source/artifact/receipt/required-case/hosted identities reconciled. Independent documentation and whole-change review remain a separate root-owned gate.",
+        "evidence": "Source/artifact/receipt/ledger/ZIP digest and portable archive reconciliation; Task1..3 approved source reviews; later whole-change review separate."
+      }
+    ],
+    "integrity": {
+      "validationMember": "validation/local-integrity.json",
+      "finalLocalLogChecks": [
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "outer",
+          "field": "logHashes",
+          "checked": 20,
+          "mismatches": 0
+        },
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "outer",
+          "field": "partialLogHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "fixture.json",
+          "field": "logHashes",
+          "checked": 18,
+          "mismatches": 0
+        },
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        },
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "logHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "run": "attempt-08-e40588a",
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "outer",
+          "field": "logHashes",
+          "checked": 10,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "outer",
+          "field": "partialLogHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "fixture.json",
+          "field": "logHashes",
+          "checked": 8,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "logHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "run": "review-r1-focused-e40588a",
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        }
+      ],
+      "historicalStaleHashDispositions": [
+        {
+          "receipt": "local/pg-task3/attempt-04-6295ce3/fixture.json",
+          "log": "fixture.stdout.log",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actualSha256": "665280e95b0d0474b4bb3314c3b2460941ef89625543da341374b649143e1943",
+          "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
+        },
+        {
+          "receipt": "local/pg-task3/attempt-04-6295ce3/fixture.json",
+          "log": "fixture.stderr.log",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actualSha256": "43305a1a519524794f0fb671b587e92bf2b24092f0215c1d19e7449f46117b62",
+          "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
+        },
+        {
+          "receipt": "local/pg-task3/attempt-05-c78efe9/fixture.json",
+          "log": "fixture.stdout.log",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actualSha256": "5d921ab93714c41339a298f7bdd212e24618f085689a419d8dabced02ec3db4e",
+          "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
+        },
+        {
+          "receipt": "local/pg-task3/attempt-05-c78efe9/fixture.json",
+          "log": "fixture.stderr.log",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actualSha256": "44a17f55b66aa1236b5b6a828e325821b7cedfbeaf6ef67b7d4b8d007843321b",
+          "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
+        },
+        {
+          "receipt": "local/pg-task3/attempt-06-533d822/fixture.json",
+          "log": "fixture.stdout.log",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "actualSha256": "ad9bdd61bac4305147769e595c8a0411cfebc339e01de37a0042e52589c42704",
+          "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
+        }
+      ],
+      "fixtureInputHashesMatchedGitObjects": 10,
+      "originalVendorAndSqlServerMigrationChangedPaths": [],
+      "markdownLinksAndStatusChecks": {
+        "status": "PASS",
+        "markdownFiles": 12,
+        "localLinks": 356,
+        "fragments": 40,
+        "unresolved": 0,
+        "compositeArchiveReferences": 61,
+        "requiredAcceptanceTextUnchanged": true,
+        "allowedDocumentationPaths": 15,
+        "sourceWorkflowRuntimeChanges": 0,
+        "independentReview": "Not performed by this validation. Subsequent independent Task 4 review is Approved for 93b46ae..779c5fa; whole-branch review remains pending.",
+        "scope": "Original Task 4 documentation validation at 779c5fa; counts retained as historical results."
+      },
+      "newBuildOrDatabaseExecutionInDocumentationTask": false,
+      "hostedValidationMember": "validation/hosted-integrity.json",
+      "hostedLogChecks": [
+        {
+          "receipt": "postgres-smoke.json",
+          "field": "logHashes",
+          "checked": 20,
+          "mismatches": 0
+        },
+        {
+          "receipt": "postgres-smoke.json",
+          "field": "partialLogHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "receipt": "fixture.json",
+          "field": "logHashes",
+          "checked": 18,
+          "mismatches": 0
+        },
+        {
+          "receipt": "fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        },
+        {
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "logHashes",
+          "checked": 2,
+          "mismatches": 0
+        },
+        {
+          "receipt": "process-cleanup-failure/fixture.json",
+          "field": "partialLogHashes",
+          "checked": 0,
+          "mismatches": 0
+        }
+      ],
+      "originalHostedZipsApiDigestVerified": 9,
+      "separatelyExtractedHostedMembersMatchedZip": 159,
+      "minorM1DocumentationCloseoutChecks": {
+        "status": "PASS",
+        "base": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+        "changedDocumentationEvidencePaths": 14,
+        "markdownFiles": 11,
+        "localLinksChecked": 347,
+        "fragmentsChecked": 39,
+        "unresolvedLinks": 0,
+        "compositeArchiveReferencesReconciled": 68,
+        "archiveMembersIncludingManifest": 554,
+        "memberHashesChecked": 553,
+        "existingPayloadMembersByteIdentical": 551,
+        "newImmutableReportMembers": 2,
+        "originalManifestEntriesUnchanged": 551,
+        "originalZipBytes": 533260,
+        "advisoryAndCompilerSummaryLogsChecked": 4,
+        "all12RulingsAndHistoricalEvidenceUnchanged": true,
+        "requiredAcceptanceTextUnchanged": true,
+        "runtimeMetadataAndSourceIdentitiesUnchanged": true,
+        "task4Review": "APPROVED: 93b46ae..779c5fa",
+        "wholeBranchReview": "PENDING_ROOT_REVIEW",
+        "ownerImplementationAcceptance": "NOT_RECORDED",
+        "sourceWorkflowRuntimeChangedPaths": [],
+        "gitDiffCheckExit": 0,
+        "scope": "Minor M1 documentation/status/archive-extension verification only; no runtime, build, database, network, source review or whole-branch review execution."
+      }
+    },
+    "buildDiagnostics": {
+      "scope": "Final successful local qualified application build and the retained PostgreSQL, Ubuntu foundation and Windows foundation hosted build logs.",
+      "compilerSummary": {
+        "warnings": 0,
+        "errors": 0,
+        "meaning": "C# compiler/MSBuild summary; it does not summarize every npm diagnostic in the complete build output."
+      },
+      "npmInstallScripts": {
+        "status": "NONFATAL_ADVISORY_RETAINED",
+        "package": "esbuild@0.28.2",
+        "script": "postinstall: node install.js",
+        "message": "1 package has install scripts not yet covered by allowScripts",
+        "disposition": "Observed in all four successful build logs. M1 is addressed by evidence clarification; no dependency or script policy was changed and no runtime rerun was performed. The recorded foundation PASS remains unchanged."
+      },
+      "logs": [
+        {
+          "archiveMember": "local/pg-task3/build-6295ce3.stdout.log",
+          "sha256": "c60656d7dcaa83fa9ece66c653338c852c454ed3c64c154508cdd4d8d86d83c9",
+          "bytes": 5293,
+          "advisoryLines": [
+            17,
+            20
+          ],
+          "compilerWarningSummaryLine": 63
+        },
+        {
+          "archiveMember": "hosted/artifacts/16672275446/build.stdout.log",
+          "sha256": "a0957f8f397808eda45d0feeaa42ff635e67df97bafea6609ee670d3274a28b2",
+          "bytes": 5461,
+          "advisoryLines": [
+            17,
+            20
+          ],
+          "compilerWarningSummaryLine": 68
+        },
+        {
+          "archiveMember": "hosted/artifacts/16672086303/build-smoke.log",
+          "sha256": "eaecc6d57db87cf4c358809a8d6029fa5cdea4401af5b49229cb2af99308f8a2",
+          "bytes": 5322,
+          "advisoryLines": [
+            17,
+            20
+          ],
+          "compilerWarningSummaryLine": 68
+        },
+        {
+          "archiveMember": "hosted/artifacts/16671544646/build-smoke.log",
+          "sha256": "60377ad3fe2f85daa2c96db35929aed5a71a183e30d733313089d0ff9e7f992d",
+          "bytes": 3525,
+          "advisoryLines": [
+            17,
+            20
+          ],
+          "compilerWarningSummaryLine": 53
+        }
+      ],
+      "originalTask3Report": {
+        "archiveMember": "reviews/task-3-report.md",
+        "sha256": "5ab02964022f00305017a9f690de4b7d393d2596b5fd7445ddf0c6c768808434",
+        "bytes": 47863
+      },
+      "originalReportInterpretation": "The original Task 3 report is preserved byte-for-byte. Its zero-warnings statement describes the compiler summary; the complete logs also retain the nonfatal npm advisory."
+    },
+    "rulings": {
+      "count": 12,
+      "verbatimArchiveMember": "reviews/progress.md",
+      "reasonAndCostRecord": "WHMS-PG-01-IMPLEMENTATION.md#recorded-scope-rulings"
+    },
+    "archiveRevision": {
+      "file": "WHMS-PG-01-RAW-EVIDENCE.tar.gz",
+      "sha256": "8284d93a67765e620bcdbb529ea73341752f935c51d370830c4ccb56c8c9d0a4",
+      "bytes": 2510586,
+      "membersIncludingManifest": 554,
+      "manifest": "WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json",
+      "manifestArchiveMember": "MANIFEST.json",
+      "manifestSha256": "13addd150821a3de0a77c8e08b3df27e776bb3631fe777f15fcaaac3ae397037",
+      "portablePathsMember": "PORTABLE-PATHS.json",
+      "allMembersRehashedAfterArchiveWrite": true,
+      "rawRecordsRewritten": false,
+      "exclusions": [
+        "application publications",
+        "DLL caches",
+        "obj/node_modules/build workspaces",
+        "database files",
+        "credential/environment files",
+        "data-protection keys",
+        "separately extracted captured login HTML; immutable original hosted ZIP includes its synthetic HTML unchanged"
+      ],
+      "originalHostedZipCount": 9,
+      "signedDownloadUrlsStored": false,
+      "minorM1Extension": {
+        "previousDocumentationCommit": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
+        "previousArchiveSha256": "1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e",
+        "previousArchiveBytes": 2502764,
+        "previousMembersIncludingManifest": 552,
+        "previousManifestSha256": "2a73b33b489961c0b33091a586ada83fe79f1317d677e9b3f981e4018a6d2c4a",
+        "existingPayloadMembersPreservedByteForByte": 551,
+        "existingPayloadMembersChanged": 0,
+        "addedMembers": [
+          "reviews/task-4-report.md",
+          "reviews/task-4-review.md"
+        ],
+        "historicalReportScope": "The added immutable report and review describe 93b46ae..779c5fa and its original 552-member archive. Their historical archive hashes, counts and pending statuses remain unchanged. Current package facts are in the outer composite and implementation record."
+      }
+    },
+    "referenceScope": "Preserved case source paths are relative to this historicalFoundation object and its archived original composite, not to the current top-level execution objects."
+  },
+  "buildDiagnostics": {
+    "compilerSummary": {
+      "warnings": 0,
+      "errors": 0,
+      "scope": "Final local and current three hosted build logs; C# compiler/MSBuild summary only."
+    },
+    "npmInstallScripts": {
+      "status": "NONFATAL_ADVISORY_RETAINED",
+      "package": "esbuild@0.28.2",
+      "script": "postinstall: node install.js",
+      "meaning": "Not yet covered by allowScripts; retained separately from zero-warning compiler summaries. No dependency/script-policy change in the evidence closeout."
+    },
+    "logs": [
+      {
+        "archiveMember": "local/pg-final-fix/build-d66789d.command.stdout.log",
+        "sha256": "20856ed7f3f8f9ec937e950e318a2f257831280e245a8b62ad7bf5b405759599",
+        "bytes": 23142
+      },
+      {
+        "archiveMember": "hosted/final-fix/artifacts/16675717468/build.stdout.log",
+        "sha256": "d1146604fa37cd9f9a26044ab0d94832bea1049c29d4c8dad6032e9160508c2d",
+        "bytes": 5460
+      },
+      {
+        "archiveMember": "hosted/final-fix/artifacts/16675836996/build-smoke.log",
+        "sha256": "887968b9ad85f7cd9b5cf0ba53730c4f1c11df4632dfceb0f3886c4f73adad28",
+        "bytes": 5323
+      },
+      {
+        "archiveMember": "hosted/final-fix/artifacts/16675268485/build-smoke.log",
+        "sha256": "1e66ce5628655acab2bb78491aa11985dd665d1b31ebddadbc3ef8ecd376a5f2",
+        "bytes": 3525
+      }
+    ],
+    "originalM1Report": {
+      "archiveMember": "reviews/final-fix/task-4-minor-m1-report.md",
+      "sha256": "ab0738dc379fea01b9b3b5e970d71de3c42b8b56ea4ae6c649fe02617d9732e3",
+      "bytes": 7760
+    }
   },
   "integrity": {
-    "validationMember": "validation/local-integrity.json",
-    "finalLocalLogChecks": [
+    "status": "PASS",
+    "validation": {
+      "archiveMember": "validation/final-fix-integrity.json",
+      "sha256": "c4b9b1b2f7a014a7753bcbdf64cbfc1b56f36ff9c844a30136a3ef038e2e7613",
+      "bytes": 42599
+    },
+    "existingPayloadsPreservedByteForByte": 553,
+    "existingManifestEntriesUnchanged": 553,
+    "newPayloads": 323,
+    "newHostedZipDigestsVerified": 9,
+    "allOriginalHostedZipDigestsVerified": 18,
+    "newZipMembersVerified": 160,
+    "allOriginalZipMembersRetained": 320,
+    "newSelectedExtractionsMatched": 159,
+    "allSelectedExtractionsRetained": 318,
+    "publicationMapTreeAndParentPairsVerified": 11,
+    "fixtureInputHashesMatchedGitObjects": {
+      "local": 11,
+      "hosted": 11,
+      "runtimeProviderOnly": 2
+    },
+    "finalLogHashChecks": [
       {
-        "run": "attempt-08-e40588a",
+        "run": "local",
         "receipt": "outer",
         "field": "logHashes",
-        "checked": 20,
+        "count": 20,
         "mismatches": 0
       },
       {
-        "run": "attempt-08-e40588a",
+        "run": "local",
         "receipt": "outer",
         "field": "partialLogHashes",
-        "checked": 2,
+        "count": 2,
         "mismatches": 0
       },
       {
-        "run": "attempt-08-e40588a",
-        "receipt": "fixture.json",
+        "run": "local",
+        "receipt": "inner",
         "field": "logHashes",
-        "checked": 18,
+        "count": 18,
         "mismatches": 0
       },
       {
-        "run": "attempt-08-e40588a",
-        "receipt": "fixture.json",
+        "run": "local",
+        "receipt": "inner",
         "field": "partialLogHashes",
-        "checked": 0,
+        "count": 0,
         "mismatches": 0
       },
       {
-        "run": "attempt-08-e40588a",
-        "receipt": "process-cleanup-failure/fixture.json",
+        "run": "local",
+        "receipt": "deliberate-child",
         "field": "logHashes",
-        "checked": 2,
+        "count": 0,
         "mismatches": 0
       },
       {
-        "run": "attempt-08-e40588a",
-        "receipt": "process-cleanup-failure/fixture.json",
+        "run": "local",
+        "receipt": "deliberate-child",
         "field": "partialLogHashes",
-        "checked": 0,
+        "count": 0,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
+        "run": "local",
+        "receipt": "cleanup-child",
+        "field": "logHashes",
+        "count": 2,
+        "mismatches": 0
+      },
+      {
+        "run": "local",
+        "receipt": "cleanup-child",
+        "field": "partialLogHashes",
+        "count": 0,
+        "mismatches": 0
+      },
+      {
+        "run": "hosted",
         "receipt": "outer",
         "field": "logHashes",
-        "checked": 10,
+        "count": 20,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
+        "run": "hosted",
         "receipt": "outer",
         "field": "partialLogHashes",
-        "checked": 2,
+        "count": 2,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
-        "receipt": "fixture.json",
+        "run": "hosted",
+        "receipt": "inner",
         "field": "logHashes",
-        "checked": 8,
+        "count": 18,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
-        "receipt": "fixture.json",
+        "run": "hosted",
+        "receipt": "inner",
         "field": "partialLogHashes",
-        "checked": 0,
+        "count": 0,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
-        "receipt": "process-cleanup-failure/fixture.json",
+        "run": "hosted",
+        "receipt": "deliberate-child",
         "field": "logHashes",
-        "checked": 2,
+        "count": 0,
         "mismatches": 0
       },
       {
-        "run": "review-r1-focused-e40588a",
-        "receipt": "process-cleanup-failure/fixture.json",
+        "run": "hosted",
+        "receipt": "deliberate-child",
         "field": "partialLogHashes",
-        "checked": 0,
+        "count": 0,
+        "mismatches": 0
+      },
+      {
+        "run": "hosted",
+        "receipt": "cleanup-child",
+        "field": "logHashes",
+        "count": 2,
+        "mismatches": 0
+      },
+      {
+        "run": "hosted",
+        "receipt": "cleanup-child",
+        "field": "partialLogHashes",
+        "count": 0,
         "mismatches": 0
       }
     ],
-    "historicalStaleHashDispositions": [
-      {
-        "receipt": "local/pg-task3/attempt-04-6295ce3/fixture.json",
-        "log": "fixture.stdout.log",
-        "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "actualSha256": "665280e95b0d0474b4bb3314c3b2460941ef89625543da341374b649143e1943",
-        "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
-      },
-      {
-        "receipt": "local/pg-task3/attempt-04-6295ce3/fixture.json",
-        "log": "fixture.stderr.log",
-        "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "actualSha256": "43305a1a519524794f0fb671b587e92bf2b24092f0215c1d19e7449f46117b62",
-        "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
-      },
-      {
-        "receipt": "local/pg-task3/attempt-05-c78efe9/fixture.json",
-        "log": "fixture.stdout.log",
-        "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "actualSha256": "5d921ab93714c41339a298f7bdd212e24618f085689a419d8dabced02ec3db4e",
-        "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
-      },
-      {
-        "receipt": "local/pg-task3/attempt-05-c78efe9/fixture.json",
-        "log": "fixture.stderr.log",
-        "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "actualSha256": "44a17f55b66aa1236b5b6a828e325821b7cedfbeaf6ef67b7d4b8d007843321b",
-        "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
-      },
-      {
-        "receipt": "local/pg-task3/attempt-06-533d822/fixture.json",
-        "log": "fixture.stdout.log",
-        "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "actualSha256": "ad9bdd61bac4305147769e595c8a0411cfebc339e01de37a0042e52589c42704",
-        "disposition": "Original historical receipt preserved unchanged; superseded for qualification."
-      }
-    ],
-    "fixtureInputHashesMatchedGitObjects": 10,
-    "originalVendorAndSqlServerMigrationChangedPaths": [],
-    "markdownLinksAndStatusChecks": {
-      "status": "PASS",
-      "markdownFiles": 12,
-      "localLinks": 356,
-      "fragments": 40,
-      "unresolved": 0,
-      "compositeArchiveReferences": 61,
-      "requiredAcceptanceTextUnchanged": true,
-      "allowedDocumentationPaths": 15,
-      "sourceWorkflowRuntimeChanges": 0,
-      "independentReview": "Not performed by this validation. Subsequent independent Task 4 review is Approved for 93b46ae..779c5fa; whole-branch review remains pending.",
-      "scope": "Original Task 4 documentation validation at 779c5fa; counts retained as historical results."
+    "hostedEmbeddedProjection": {
+      "status": "SEMANTICALLY_EQUAL_EXCEPT_TIMESTAMP_SPELLING",
+      "differences": [
+        {
+          "path": "$.assertions[109].actual.Entities[0].InsertDate",
+          "original": "2014-01-01T00:00:00.000Z",
+          "embedded": "2014-01-01T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[1].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[2].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[3].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[4].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[5].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[6].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[7].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[8].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[9].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[10].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[11].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[12].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[13].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[14].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[15].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[16].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[17].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[18].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[19].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[20].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[21].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[22].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[23].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[24].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[25].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[26].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[27].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[28].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[29].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[30].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[31].InsertDate",
+          "original": "2020-01-02T00:00:00.000Z",
+          "embedded": "2020-01-02T00:00:00Z"
+        },
+        {
+          "path": "$.assertions[109].actual.Entities[32].InsertDate",
+          "original": "2020-01-02T03:04:05.000Z",
+          "embedded": "2020-01-02T03:04:05Z"
+        },
+        {
+          "path": "$.assertions[134].actual.childReceipt.startedUtc",
+          "original": "2026-12-13T13:02:12.2389110+00:00",
+          "embedded": "2026-12-13T13:02:12.238911+00:00"
+        }
+      ],
+      "count": 34,
+      "InsertDateCount": 33,
+      "nestedStartedUtcCount": 1,
+      "method": "Recursive exact structure/value comparison; each differing string has identical timestamp prefix/zone and fractional digits after removing only trailing zeroes. Raw inner SHA is exact; embedded byte/string equality is not claimed.",
+      "rawRecordsRewritten": false
     },
     "newBuildOrDatabaseExecutionInDocumentationTask": false,
-    "hostedValidationMember": "validation/hosted-integrity.json",
-    "hostedLogChecks": [
-      {
-        "receipt": "postgres-smoke.json",
-        "field": "logHashes",
-        "checked": 20,
-        "mismatches": 0
-      },
-      {
-        "receipt": "postgres-smoke.json",
-        "field": "partialLogHashes",
-        "checked": 2,
-        "mismatches": 0
-      },
-      {
-        "receipt": "fixture.json",
-        "field": "logHashes",
-        "checked": 18,
-        "mismatches": 0
-      },
-      {
-        "receipt": "fixture.json",
-        "field": "partialLogHashes",
-        "checked": 0,
-        "mismatches": 0
-      },
-      {
-        "receipt": "process-cleanup-failure/fixture.json",
-        "field": "logHashes",
-        "checked": 2,
-        "mismatches": 0
-      },
-      {
-        "receipt": "process-cleanup-failure/fixture.json",
-        "field": "partialLogHashes",
-        "checked": 0,
-        "mismatches": 0
-      }
-    ],
-    "originalHostedZipsApiDigestVerified": 9,
-    "separatelyExtractedHostedMembersMatchedZip": 159,
-    "minorM1DocumentationCloseoutChecks": {
+    "sourceWorkflowRuntimeChangedPaths": [],
+    "documentationChecks": {
       "status": "PASS",
-      "base": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
-      "changedDocumentationEvidencePaths": 14,
-      "markdownFiles": 11,
-      "localLinksChecked": 347,
-      "fragmentsChecked": 39,
+      "scope": "Final evidence-extension documentation/metadata/archive/link verification only; no application/build/database/test/CI mutation or new broad review.",
+      "base": "c0157dafc086b5def3f9deb82cab99c00d6d43a9",
+      "documentationEvidencePaths": 16,
+      "markdownFiles": 13,
+      "localLinks": 370,
+      "headingFragments": 41,
       "unresolvedLinks": 0,
-      "compositeArchiveReferencesReconciled": 68,
-      "archiveMembersIncludingManifest": 554,
-      "memberHashesChecked": 553,
-      "existingPayloadMembersByteIdentical": 551,
-      "newImmutableReportMembers": 2,
-      "originalManifestEntriesUnchanged": 551,
-      "originalZipBytes": 533260,
-      "advisoryAndCompilerSummaryLogsChecked": 4,
-      "all12RulingsAndHistoricalEvidenceUnchanged": true,
+      "compositeArchiveReferences": 147,
+      "archiveMembersIncludingManifest": 877,
+      "memberHashesChecked": 876,
+      "oldPayloadsByteIdentical": 553,
+      "oldManifestEntriesUnchanged": 553,
+      "addedPayloads": 323,
+      "addedCopiedRawFiles": 317,
+      "addedGitSnapshots": 3,
+      "addedGeneratedFiles": 3,
+      "originalZipApiDigestChecks": 18,
+      "originalZipBytes": 1077594,
+      "requiredCases": 12,
       "requiredAcceptanceTextUnchanged": true,
-      "runtimeMetadataAndSourceIdentitiesUnchanged": true,
-      "task4Review": "APPROVED: 93b46ae..779c5fa",
-      "wholeBranchReview": "PENDING_ROOT_REVIEW",
-      "ownerImplementationAcceptance": "NOT_RECORDED",
-      "sourceWorkflowRuntimeChangedPaths": [],
-      "gitDiffCheckExit": 0,
-      "scope": "Minor M1 documentation/status/archive-extension verification only; no runtime, build, database, network, source review or whole-branch review execution."
+      "originalRulingsUnchanged": 12,
+      "allRulings": 14,
+      "futureMilestonesStillPlanned": 5,
+      "canonicalOwnerDecisionUnchanged": true,
+      "currentPostgresAssertionsEachSource": 140,
+      "currentSqlAssertionsEachOs": 84,
+      "independentCiChecks": 89,
+      "historicalResultsSeparated": true,
+      "timestampStringDifferences": 34,
+      "timestampDifferenceBoundary": "33 InsertDate and one nested startedUtc; trailing fractional zero formatting only; raw inner hash exact.",
+      "sourceWorkflowRuntimeDelta": [],
+      "gitDiffCheckExit": 0
     }
   },
   "archive": {
     "file": "WHMS-PG-01-RAW-EVIDENCE.tar.gz",
-    "sha256": "8284d93a67765e620bcdbb529ea73341752f935c51d370830c4ccb56c8c9d0a4",
-    "bytes": 2510586,
-    "membersIncludingManifest": 554,
+    "sha256": "3214fa97285121ec6a8f1ff378b24a33c1f33ad746c777e67367a94ba52fddcf",
+    "bytes": 9285157,
+    "membersIncludingManifest": 877,
+    "payloadMembers": 876,
     "manifest": "WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json",
     "manifestArchiveMember": "MANIFEST.json",
-    "manifestSha256": "13addd150821a3de0a77c8e08b3df27e776bb3631fe777f15fcaaac3ae397037",
+    "manifestSha256": "ce4ee06b859186276f0a28736a3602aaed9a99cae18a1fd1ee171b2a55233529",
     "portablePathsMember": "PORTABLE-PATHS.json",
+    "portablePathExtensions": [
+      "PORTABLE-PATHS-FINAL-FIX.json"
+    ],
+    "supplementalReadme": "FINAL-FIX-README.md",
     "allMembersRehashedAfterArchiveWrite": true,
     "rawRecordsRewritten": false,
     "exclusions": [
@@ -1291,39 +3416,56 @@
       "database files",
       "credential/environment files",
       "data-protection keys",
-      "separately extracted captured login HTML; immutable original hosted ZIP includes its synthetic HTML unchanged"
+      "separately extracted captured login HTML; immutable original hosted ZIP includes its synthetic HTML unchanged",
+      "redundant transfer/base64 exports"
     ],
-    "originalHostedZipCount": 9,
+    "originalHostedZipCount": 18,
+    "newHostedZipCount": 9,
+    "originalHostedZipBytes": 1077594,
     "signedDownloadUrlsStored": false,
-    "minorM1Extension": {
-      "previousDocumentationCommit": "779c5fa08830ee8999995b5d6c6a4e65e2655537",
-      "previousArchiveSha256": "1480c9cf31b4c3eb45890833b6319187177c5918fe0e30845a2605f017f0809e",
-      "previousArchiveBytes": 2502764,
-      "previousMembersIncludingManifest": 552,
-      "previousManifestSha256": "2a73b33b489961c0b33091a586ada83fe79f1317d677e9b3f981e4018a6d2c4a",
-      "existingPayloadMembersPreservedByteForByte": 551,
-      "existingPayloadMembersChanged": 0,
-      "addedMembers": [
-        "reviews/task-4-report.md",
-        "reviews/task-4-review.md"
-      ],
-      "historicalReportScope": "The added immutable report and review describe 93b46ae..779c5fa and its original 552-member archive. Their historical archive hashes, counts and pending statuses remain unchanged. Current package facts are in the outer composite and implementation record."
-    }
+    "previousDocumentationCommit": "cdc01ce5cb6b12f4c304abf967953ef7300268b3",
+    "previousArchiveSha256": "8284d93a67765e620bcdbb529ea73341752f935c51d370830c4ccb56c8c9d0a4",
+    "previousArchiveBytes": 2510586,
+    "previousManifestSha256": "13addd150821a3de0a77c8e08b3df27e776bb3631fe777f15fcaaac3ae397037",
+    "existingPayloadMembersPreservedByteForByte": 553,
+    "existingPayloadMembersChanged": 0,
+    "newPayloadMembers": 323
   },
   "rulings": {
-    "count": 12,
-    "verbatimArchiveMember": "reviews/progress.md",
+    "count": 14,
+    "verbatimArchiveMember": "reviews/final-fix/progress-terminal-c0157da.md",
+    "verbatimSnapshot": {
+      "archiveMember": "reviews/final-fix/progress-terminal-c0157da.md",
+      "sha256": "689324c259f3d7f2226a564eae5e22f94545cdb1fbe47a038de1dadee287dcbe",
+      "bytes": 49862
+    },
+    "originalTwelveSnapshot": "reviews/progress.md",
+    "originalTwelvePreserved": true,
     "reasonAndCostRecord": "WHMS-PG-01-IMPLEMENTATION.md#recorded-scope-rulings"
   },
+  "pg02NameDecision": {
+    "id": "PG02-STRING-01",
+    "status": "OWNER_APPROVED_POLICY_ONLY",
+    "sourceCommit": "c0157dafc086b5def3f9deb82cab99c00d6d43a9",
+    "canonicalDocument": "../../decisions/PG02-STRING-01-CATALOG-NAMES.md",
+    "snapshot": {
+      "archiveMember": "snapshots/PG02-STRING-01-CATALOG-NAMES-c0157da.md",
+      "sha256": "72150e69bdbb8cad314ea65de384552152eddbcd22de68c1c9984dea8317445f",
+      "bytes": 2863
+    },
+    "uniqueness": "Case-insensitive, accent-sensitive, NFC-equivalent, ignore leading/trailing whitespace; preserve entered display case/accents with native trimming. Applies to the eight existing uniquely named catalogs only.",
+    "implementation": "PLANNED / NOT_VERIFIED",
+    "sqlObservationOnlyBlocker": false
+  },
   "pending": [
-    "Independent whole-branch review with its exact reviewed source identity; root-owned. Task 4 documentation review is Approved for 93b46ae..779c5fa.",
-    "Owner implementation acceptance remains separate and NOT_RECORDED; no closure, main merge or production authorization."
+    "Owner implementation acceptance remains NOT_RECORDED; no OWNER_ACCEPTED/CLOSED/main merge or production authorization.",
+    "Evidence documentation publication remains root-owned; executed source is65cc659, separate from this later local documentation commit."
   ],
   "nextIncrement": {
     "id": "WHMS-PG-02",
-    "status": "PLANNED",
-    "authorization": "Existing approved PG-00 through PG-06 roadmap remains in force.",
-    "dependentOpenPolicy": "PG02-STRING-01 catalog equality: unanswered; no case/accent/NFC/trim policy selected."
+    "status": "PLANNED / NOT_VERIFIED",
+    "authorization": "Existing roadmap approval remains in force.",
+    "namePolicy": "Answered by the separate canonical PG02-STRING-01 Owner decision; implement and qualify in PG-02 without repeated policy approval."
   },
   "notQualified": [
     "full business parity",
@@ -1336,70 +3478,8 @@
     "production or target-host qualification",
     "G-DEPLOY",
     "main merge",
-    "Owner implementation acceptance"
-  ],
-  "scope": "PG01-01..12 foundation execution/provenance evidence. Independent Task 4 documentation review Approved at 93b46ae..779c5fa; whole-branch review remains pending. No Owner acceptance or closure claim.",
-  "buildDiagnostics": {
-    "scope": "Final successful local qualified application build and the retained PostgreSQL, Ubuntu foundation and Windows foundation hosted build logs.",
-    "compilerSummary": {
-      "warnings": 0,
-      "errors": 0,
-      "meaning": "C# compiler/MSBuild summary; it does not summarize every npm diagnostic in the complete build output."
-    },
-    "npmInstallScripts": {
-      "status": "NONFATAL_ADVISORY_RETAINED",
-      "package": "esbuild@0.28.2",
-      "script": "postinstall: node install.js",
-      "message": "1 package has install scripts not yet covered by allowScripts",
-      "disposition": "Observed in all four successful build logs. M1 is addressed by evidence clarification; no dependency or script policy was changed and no runtime rerun was performed. The recorded foundation PASS remains unchanged."
-    },
-    "logs": [
-      {
-        "archiveMember": "local/pg-task3/build-6295ce3.stdout.log",
-        "sha256": "c60656d7dcaa83fa9ece66c653338c852c454ed3c64c154508cdd4d8d86d83c9",
-        "bytes": 5293,
-        "advisoryLines": [
-          17,
-          20
-        ],
-        "compilerWarningSummaryLine": 63
-      },
-      {
-        "archiveMember": "hosted/artifacts/16672275446/build.stdout.log",
-        "sha256": "a0957f8f397808eda45d0feeaa42ff635e67df97bafea6609ee670d3274a28b2",
-        "bytes": 5461,
-        "advisoryLines": [
-          17,
-          20
-        ],
-        "compilerWarningSummaryLine": 68
-      },
-      {
-        "archiveMember": "hosted/artifacts/16672086303/build-smoke.log",
-        "sha256": "eaecc6d57db87cf4c358809a8d6029fa5cdea4401af5b49229cb2af99308f8a2",
-        "bytes": 5322,
-        "advisoryLines": [
-          17,
-          20
-        ],
-        "compilerWarningSummaryLine": 68
-      },
-      {
-        "archiveMember": "hosted/artifacts/16671544646/build-smoke.log",
-        "sha256": "60377ad3fe2f85daa2c96db35929aed5a71a183e30d733313089d0ff9e7f992d",
-        "bytes": 3525,
-        "advisoryLines": [
-          17,
-          20
-        ],
-        "compilerWarningSummaryLine": 53
-      }
-    ],
-    "originalTask3Report": {
-      "archiveMember": "reviews/task-3-report.md",
-      "sha256": "5ab02964022f00305017a9f690de4b7d393d2596b5fd7445ddf0c6c768808434",
-      "bytes": 47863
-    },
-    "originalReportInterpretation": "The original Task 3 report is preserved byte-for-byte. Its zero-warnings statement describes the compiler summary; the complete logs also retain the nonfatal npm advisory."
-  }
+    "Owner implementation acceptance",
+    "Unknown-outcome/failed/cancelled commit policy, direct provider transaction completion, concurrent use of one UOW or wrapping an already-used native owner.",
+    "PG02 catalog equality implementation; approved policy is a separate prospective decision."
+  ]
 }
