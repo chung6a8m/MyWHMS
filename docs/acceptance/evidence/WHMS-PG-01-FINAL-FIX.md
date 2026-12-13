@@ -1,5 +1,7 @@
 # PG-01 final-review correction — FR-I1
 
+**Current correction:** IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED for the PostgreSQL foundation at `d66789deb81e1d671e3b895647534d3ed2bb09b4`: **140/140** required assertions PASS, including all 44 added lifecycle checks. Current RuntimeFixture compilation and its 21 provider-only checks also PASS. Actual fixed-source hosted PostgreSQL/SQL Server execution, composite reconciliation and scoped re-review remain **PENDING**. Owner implementation acceptance remains **NOT_RECORDED**. No main merge or production activation is implied.
+
 ## Impact plan (recorded before execution)
 
 Reviewed source/FIX_BASE: `cdc01ce5cb6b12f4c304abf967953ef7300268b3`. Work starts from the clean plan amendment `c3db544f643a4b438f9e5a18f56360938527ca60` on `v2`. This is the single final-review fix wave for completed-unit-of-work ownership. Whole-branch re-review, fixed-source hosted obligations and Owner implementation acceptance remain pending.
@@ -53,4 +55,41 @@ One superseding qualified Default publication is authorized because the first ca
 
 The final diagnostic's receipt SHA-256 is `4903d35d1f41d62c89ee2ef301866850facff7fa3c790259e1ecde9cc7ace824`. All four attempts retained original error/receipt/logs, removed the owned main database and temporary application copy, and reported no cleanup failure. The full `runtime/pg-final-fix/lifetime-gap-diagnosis.json` joins their exact identities and outcomes. The oracle corrections preserve the required ownership behavior: completed supplied owner rejection, unchanged rows and usable successor; they remove an invalid assumption about provider object allocation.
 
-Correction: **IMPLEMENTED_CANDIDATE**. Fixed-source local qualification, hosted PG/SQL Server, composite reconciliation and scoped re-review: **PENDING**. Owner implementation acceptance: **NOT_RECORDED**.
+## Final local execution
+
+The superseding qualified Default/Release publication and both current fixtures use clean commit `d66789deb81e1d671e3b895647534d3ed2bb09b4`. Build source tree is `40e0fcd42c774d62b893162c7422faf1dd4ca289`; source inventory SHA-256 is `8049eca70714c0e22a71befb2c319990518a8cce6696ccc5d102d1228bc9e5cf`; effective source SHA-256 is `2ff744debb1f2f72c191926df169ddd888e7c91716b2957ade0bc6ec291d4ba9`. Qualification has an empty source overlay. The exact toolchain remains SDK 10.0.405, both shared frameworks 10.0.16, Serenity 10.12.1, FluentMigrator 8.0.1, Npgsql 10.0.3, Node 24.23.0 and PowerShell 7.7.1.
+
+| Artifact or receipt | SHA-256 |
+|---|---|
+| Final `MyWHMS.Web.dll` | `87e9a0a6c31794fc6997e84e07fd8d154e768ad76ffc094d143e29adeba3c3fe` |
+| Final `publish-provenance.json` | `4e7f3af9cc48576d7b43731db08961bb4d286ba6668ac707134ed5094f237e03` |
+| Final PostgreSQL fixture DLL | `89517ac5e07730c3eb214055f7b36b2b2a2429d5e58071844191c715d3d65e77` |
+| Final `fixture.json` | `eb8eeae58ef0f9af18377789cc59c8fc915305b38d9e44cb40573bf00958e559` |
+| Final `postgres-smoke.json` | `716da63860fea8c44cf562838a52c30e079be942328d6f88d280a15c77f77546` |
+| RuntimeFixture DLL (compile/provider-only) | `a47f321e612d52fc5bca97c2da77a3c9126178cba20da9f099ce99deed136af8` |
+| Runtime compile/provider-only receipt | `0e4b50f059b6b1d4aa6a90511a35c169562557c795c19ea9c0e74bae692752dc` |
+
+Full evidence root: `/workspace/scratch/10409cdfdd6e/runtime/pg-final-fix`. Final build is `build-d66789d`; full foundation receipt/logs are `green-d66789d/receipt`; bounded SQL fixture compilation/provider-only evidence is `sql-provider-d66789d`. `local-reconciliation-d66789d.json` independently joins complete tested-source deltas, every changed input hash, all publication inventories, both profile locks, every execution attempt and final required counts. Root owns archival/composite/hosted reconciliation; original evidence archives are unchanged.
+
+| Local case | Required / observed / PASS |
+|---|---|
+| PG01-01 | 5 / 5 / 5 |
+| PG01-02 | 3 / 3 / 3 |
+| PG01-03 | 3 / 3 / 3 |
+| PG01-04 | 26 / 26 / 26 |
+| PG01-05 | 5 / 5 / 5 |
+| PG01-06 | 12 / 12 / 12 |
+| PG01-07 | 71 / 71 / 71 |
+| PG01-08 | 7 / 7 / 7 |
+| PG01-09 | 8 / 8 / 8 |
+| **Total** | **140 / 140 / 140** |
+
+The single full final candidate run exited 0; its body ran from `2026-12-13T12:43:07.3075921+00:00` to `2026-12-13T12:43:21.4154781+00:00`. No parent primary failure, cleanup failure or completeness error was recorded. All 44 new checks ran in the ordinary full vector, alongside the original 96. The four prior incomplete/failed attempts are not added to the PASS count. Native transaction-object reuse was observed in all 16 predecessor rejection cases and all four native completion callbacks. Completed-owner rows stayed unchanged; valid successors remained usable. Successor and native-endpoint commits expired the real UserPermissions group, and role changes also expired RolePermissions; rollback preserved both row/cache state and native event ownership. Actual HTTP user/role mutations and all original concurrency, stored-spelling, isolation and missing-parent cases passed.
+
+`RuntimeFixture.cs` and its unchanged project compile with zero warnings/errors against the final artifact. Its normal `--providers` path passes exactly 21 registration/rejection assertions and exits 0. The new SQL business-lifecycle method is compiled but **not executed locally**; it remains a required hosted outcome in the existing two OS runtime jobs. Its body resolves only public application APIs after `!historical`, so historical compilation has no new static type or dependency requirement. No historical runtime run is claimed.
+
+The final qualified build reports zero compiler warnings/errors, locked/generated source parity, 57 published ES modules and the 563-file inventory. Its raw npm output retains the existing esbuild install-script advisory; the whole log is not represented as warning-free. Build phase timing totals 44.387 seconds; this is the measured sum of phases, not a performance guarantee. Temporary source-build storage measured 912,925,694 logical bytes before guarded cleanup and zero afterward. The original, intermediate and final publication inventories were rehashed after execution: each has exactly 563 matching files with no missing/changed/unexpected file. Final publication size is 838,276,943 logical bytes; the intermediate is 838,276,919; the original is 838,273,847. Both profile locks, vendor tree, historical SQL Server migration tree, both repositories, BusinessServiceEndpoint, workflow definitions and RuntimeFixture.csproj remain unchanged from FIX_BASE.
+
+Every attempt removed its owned main database and guarded application copy. The final two deliberately failing children retain their real SQLSTATE 42703 and their own removed-database records. Parent processes all have recorded exits and drained streams; application exits 137 are explicit fixture-initiated stops, not graceful-shutdown proof. Build/runtime/PG owned scratch roots are empty. The loopback cluster was stopped by the runner trap; final `pg_isready` returned 2/no response on 127.0.0.1:55432. About 6.5 GiB remained in the workspace and 3.1 GiB in `/tmp`. No blanket cleanup, credentials in commands/log summaries, provider/history/package broadening or automatic-approval retry occurred in this wave.
+
+Remaining gates: actual new hosted PostgreSQL and both SQL Server runtime results (including four lifecycle observations and the completeness assertion), the retained vendor jobs, root's evidence/composite update, and the single scoped re-review. The common lifetime change does not qualify business parity, failed/unknown-outcome commit policy, direct provider-transaction manipulation, concurrent use of one unit of work, PG-02 capabilities, production readiness or Owner acceptance. Later documentation-only closeout commits retain the actual `d66789d` build/execution identity.

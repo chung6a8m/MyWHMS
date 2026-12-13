@@ -6,7 +6,7 @@
 
 **Scope:** additional PostgreSQL support with continued SQL Server support, one Serenity application and unchanged business policy. [Roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Audited source map](WHMS-PG-SOURCE-MAP.md).
 
-**Final-review correction FR-I1:** the 96-assertion local/hosted results above are historical executions. The integrated review identified a completed permission unit of work being accepted when a successor owns its connection. The [scoped correction record](../acceptance/evidence/WHMS-PG-01-FINAL-FIX.md) preserves the actual old-application RED and the new candidate's separate qualification. Fixed-source local/hosted qualification and scoped re-review are pending until explicitly recorded there; the original CI_VERIFIED status does not qualify this correction.
+**Final-review correction FR-I1:** the 96-assertion local/hosted results above are historical executions. The integrated review identified a completed permission unit of work being accepted when a successor owns its connection. The [scoped correction record](../acceptance/evidence/WHMS-PG-01-FINAL-FIX.md) preserves the actual old-application RED, provider-reuse diagnostics and separate **140/140 local PostgreSQL PASS** at `d66789deb81e1d671e3b895647534d3ed2bb09b4`. The SQL Server fixture compiles and passes 21 provider-only checks locally; actual fixed-source SQL Server/hosted PostgreSQL execution, composite reconciliation and scoped re-review remain pending. The original CI_VERIFIED status does not qualify this correction.
 
 ## Operating boundaries
 

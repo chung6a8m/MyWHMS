@@ -10,7 +10,7 @@
 
 **Scope:** real PostgreSQL foundation capability, separate from business parity, PostgreSQL upgrades, production qualification, merge authorization and Owner implementation acceptance.
 
-**FR-I1 correction:** the 96/96 results and table statuses below describe the original executions at their recorded sources. The completed-predecessor/active-successor defect was reproduced against the unchanged old qualified application. The correction expands the normal local vector to **140** required assertions (**71** in PG01-07), with fixed-source local/hosted qualification and scoped re-review pending until recorded in the [final-fix evidence](evidence/WHMS-PG-01-FINAL-FIX.md). Prior CI_VERIFIED does not qualify the new ownership behavior.
+**FR-I1 correction:** the 96/96 results and table statuses below describe the original executions at their recorded sources. The completed-predecessor/active-successor defect was reproduced against the unchanged old qualified application, and provider transaction reuse exposed a necessary native-completion marker. The corrected publication and fixture at `d66789deb81e1d671e3b895647534d3ed2bb09b4` pass **140/140** local assertions (**71/71** in PG01-07). The current SQL Server fixture compiles and passes **21/21 provider-only** checks; this is not a SQL Server database execution. Fixed-source hosted PostgreSQL/SQL Server, composite reconciliation and scoped re-review remain pending in the [final-fix evidence](evidence/WHMS-PG-01-FINAL-FIX.md). Prior CI_VERIFIED does not qualify the new ownership behavior.
 
 ## Inputs and execution
 
