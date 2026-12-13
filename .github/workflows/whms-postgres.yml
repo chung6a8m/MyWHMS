@@ -1,0 +1,110 @@
+name: WHMS PostgreSQL foundation
+
+on:
+  pull_request:
+  push:
+    branches: [main, v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whms-postgres-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-foundation:
+    name: PostgreSQL foundation (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: whms_pg_ci
+          POSTGRES_PASSWORD: pg01-disposable-ci-only
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd "pg_isready -U whms_pg_ci -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+      - name: Record service and source identity
+        shell: pwsh
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          New-Item -ItemType Directory -Force $report | Out-Null
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve checked-out source.' }
+          $image = docker inspect --format '{{.Image}}' $env:POSTGRES_CONTAINER_ID
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot observe PostgreSQL image ID.' }
+          $digests = docker image inspect --format '{{json .RepoDigests}}' $image
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot observe PostgreSQL image digests.' }
+          $health = docker inspect --format '{{.State.Health.Status}}' $env:POSTGRES_CONTAINER_ID
+          if ($LASTEXITCODE -ne 0 -or $health -cne 'healthy') { throw 'PostgreSQL service is not healthy.' }
+          @{ sourceSha = $head; githubSha = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT;
+             runUrl = "https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID";
+             configuredImage = 'postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35';
+             observedImageId = $image; observedRepoDigests = ($digests | ConvertFrom-Json); health = $health } |
+            ConvertTo-Json -Depth 8 | Set-Content (Join-Path $report 'service-identity.json')
+      - name: Publish one qualified Default candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          & ./scripts/build/Invoke-BuildSmoke.ps1 -Qualification -BuildProfile Default -ReportDirectory (Join-Path $report 'build') 1> (Join-Path $report 'build.stdout.log') 2> (Join-Path $report 'build.stderr.log')
+          if ($LASTEXITCODE -ne 0) { throw "Qualified Default build exited $LASTEXITCODE." }
+      - name: Run real PostgreSQL foundation fixture
+        shell: pwsh
+        env:
+          WHMS_PG_ADMIN_CONNECTION: Host=127.0.0.1;Port=55432;Database=postgres;Username=whms_pg_ci;Password=pg01-disposable-ci-only;Search Path=dbo
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          $publish = Join-Path $root 'build/published'
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve fixture source.' }
+          $hash = (Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 -PublishDirectory $publish -ReportDirectory (Join-Path $root 'runtime') -ExpectedPublishHead $head -ExpectedPublishAssemblySha256 $hash -DisposableServer
+      - name: Retain service logs
+        if: always()
+        shell: pwsh
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          New-Item -ItemType Directory -Force $root | Out-Null
+          docker logs $env:POSTGRES_CONTAINER_ID 1> (Join-Path $root 'postgres.stdout.log') 2> (Join-Path $root 'postgres.stderr.log')
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retain PostgreSQL service logs.' }
+      - name: Upload PostgreSQL evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: postgres-foundation-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mywhms-postgres/*.json
+            ${{ runner.temp }}/mywhms-postgres/*.log
+            ${{ runner.temp }}/mywhms-postgres/build/*.json
+            ${{ runner.temp }}/mywhms-postgres/build/*.txt
+            ${{ runner.temp }}/mywhms-postgres/runtime/**/*.json
+            ${{ runner.temp }}/mywhms-postgres/runtime/**/*.log
+            ${{ runner.temp }}/mywhms-postgres/runtime/login.html
+          if-no-files-found: error
+          retention-days: 14

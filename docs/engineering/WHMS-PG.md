@@ -149,6 +149,21 @@ SQL Server retains its configured super-admin privileges. These implementation
 details are a candidate contract, not a claim that all PG01 cases or hosted
 regressions have passed.
 
+### Permission-key mutation compatibility
+
+Native user and role permission repositories identify keys with
+`StringComparer.OrdinalIgnoreCase`. When a user's matched permission changes
+`Granted`, the update must target the fetched `UserPermissionId` together with
+the existing user scope. It preserves the stored key spelling and native
+`ExpectedRows.One` validation. Matching by the differently cased incoming text
+instead can affect zero rows on PostgreSQL and cause the native update to throw;
+this is a failed mutation, not a silent success or an authorization bypass.
+Case-only equal-grant requests remain no-ops; removals use the stored key.
+Role-permission set comparison and mutation remain unchanged. PG01-07 exercises
+the case transitions through real HTTP on PostgreSQL and the current SQL Server
+candidate. This rule does not change collation, schema, historical migrations or
+catalog-name equality policy.
+
 ## Transaction and business portability
 
 PG-03 owns provider-specific equivalents for transaction-scoped locks, deterministic lock ordering, first-row contention, savepoints, rollback after statement failure, constraint errors, deadlocks and serialization failures. Map SQL Server `sp_getapplock`, lock hints, `SAVE TRANSACTION` and `XACT_STATE()` to reviewed PostgreSQL behavior; lexical translation cannot establish equivalence. Keep one active Serenity `BusinessUnitOfWork` across scope validation and all command effects. Bound retries and reuse the original operation identity; do not retry only a fragment of an atomic business command.

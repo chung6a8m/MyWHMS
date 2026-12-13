@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="MyWHMS.Web" HintPath="$(SmokePublishDirectory)/MyWHMS.Web.dll" />
+    <Reference Include="Npgsql" HintPath="$(SmokePublishDirectory)/Npgsql.dll" />
+    <Reference Include="FluentMigrator" HintPath="$(SmokePublishDirectory)/FluentMigrator.dll" />
+    <Reference Include="FluentMigrator.Abstractions" HintPath="$(SmokePublishDirectory)/FluentMigrator.Abstractions.dll" />
+    <Reference Include="FluentMigrator.Runner.Core" HintPath="$(SmokePublishDirectory)/FluentMigrator.Runner.Core.dll" />
+    <Reference Include="Serenity.Extensions" HintPath="$(SmokePublishDirectory)/Serenity.Extensions.dll" />
+    <Reference Include="Serenity.Net.Core" HintPath="$(SmokePublishDirectory)/Serenity.Net.Core.dll" />
+    <Reference Include="Serenity.Net.Data" HintPath="$(SmokePublishDirectory)/Serenity.Net.Data.dll" />
+    <Reference Include="Serenity.Net.Services" HintPath="$(SmokePublishDirectory)/Serenity.Net.Services.dll" />
+    <Reference Include="Serenity.Net.Web" HintPath="$(SmokePublishDirectory)/Serenity.Net.Web.dll" />
+  </ItemGroup>
+</Project>

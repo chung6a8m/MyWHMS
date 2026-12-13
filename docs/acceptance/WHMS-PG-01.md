@@ -33,6 +33,17 @@ The fixture creates uniquely named databases on an explicitly disposable server,
 
 Every required case needs its stated subassertions; the presence of its ID alone is insufficient. A local runtime receipt records PG01-01–PG01-09 and its provenance assertions. PG01-10/PG01-11 require actual hosted evidence; the composite record keeps them pending until those runs exist. PG01-12 reconciles local and hosted artifacts. A green workflow or runner-registration check cannot substitute for the full vector.
 
+PG01-07 also qualifies the existing native case-insensitive permission-key
+identity. Through real HTTP, update a stored user grant true-to-false and
+false-to-true with changed request casing, keeping its original row ID and stored
+key spelling with one row. Cover a case-only equal-grant no-op, removal, retained
+unrelated grants and another user's scope. Verify the unchanged role-permission
+case-insensitive set behavior for a case-only no-op and a retained key alongside
+add/removal. The current-only SQL Server fixture executes the bounded equivalent
+while historical fixtures retain their original expectations. Keep native
+affected-row validation; no collation or catalog-name equivalence change is part
+of this correction. [Functional compatibility rule](../engineering/WHMS-PG.md#permission-key-mutation-compatibility).
+
 ## Expected foundation schema
 
 The initial ordered applied migration vector is exactly:

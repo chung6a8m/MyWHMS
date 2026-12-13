@@ -635,11 +635,96 @@ internal sealed class RuntimeFixture(string receiptPath, string sqlTarget, bool 
             using var dashboard = await client.GetAsync("/", token);
             Check("authenticated dashboard returns HTML", dashboard.StatusCode == HttpStatusCode.OK &&
                 dashboard.Content.Headers.ContentType?.MediaType == "text/html", (int)dashboard.StatusCode);
+            if (!historical)
+                await CheckCurrentProviderRoutes(client, cookies, token);
         }
         finally
         {
             await Stop(process);
         }
+    }
+
+    // Current shared-provider contract only. Historical binaries retain their original expectations.
+    private async Task CheckCurrentProviderRoutes(HttpClient client, CookieContainer cookies, CancellationToken token)
+    {
+        using var directResponse = await client.GetAsync("/DynamicData/RemoteData.UserData", token);
+        var direct = await directResponse.Content.ReadFromJsonAsync<JsonElement>(token);
+        var userId = direct.GetProperty("UserId").GetInt32();
+        bool Envelope(JsonElement data) => data.GetProperty("UserId").GetInt32() == userId &&
+            data.GetProperty("Username").GetString() == "admin" && data.GetProperty("IsAdmin").GetBoolean() &&
+            new[] { "Administration:Security", "Warehouse:View", "MasterData:Read" }
+                .All(key => data.GetProperty("Permissions").TryGetProperty(key, out var allowed) && allowed.GetBoolean());
+        Check("current SQLServer UserData preserves admin, foundation, warehouse and master-data grants",
+            directResponse.StatusCode == HttpStatusCode.OK && Envelope(direct));
+        async Task<(HttpStatusCode Status, JsonElement Json)> Send(string path, object? body = null,
+            Dictionary<string, string>? form = null)
+        {
+            using var request = new HttpRequestMessage(body != null ? HttpMethod.Post : HttpMethod.Get, path);
+            request.Headers.Add("X-MyWHMS-Account", userId.ToString(CultureInfo.InvariantCulture));
+            if (cookies.GetCookies(client.BaseAddress!)["CSRF-TOKEN"]?.Value is { } csrf)
+                request.Headers.Add("X-CSRF-TOKEN", Uri.UnescapeDataString(csrf));
+            if (body != null) request.Content = JsonContent.Create(body);
+            if (form != null) request.Content = new FormUrlEncodedContent(form);
+            using var response = await client.SendAsync(request, token);
+            return (response.StatusCode, await response.Content.ReadFromJsonAsync<JsonElement>(token));
+        }
+        static bool Success((HttpStatusCode Status, JsonElement Json) response) =>
+            response.Status == HttpStatusCode.OK && !response.Json.TryGetProperty("Error", out _);
+        var status = await Send("/Account/SessionStatus?refreshToken=true&refreshAuthorization=true");
+        Check("current SQLServer matching-account query refresh preserves permission envelope",
+            Success(status) && status.Json.GetProperty("UserId").GetString() == userId.ToString(CultureInfo.InvariantCulture) &&
+            !status.Json.GetProperty("AccountInactive").GetBoolean() && Envelope(status.Json.GetProperty("UserData")));
+        var alternate = await Send("/Account/SessionStatus", form: new() { ["refreshAuthorization"] = "true", ["refreshWarehouseScope"] = "true" });
+        Check("current SQLServer SessionStatus form cannot select query-only refresh flags", Success(alternate) &&
+            (!alternate.Json.TryGetProperty("UserData", out var userData) || userData.ValueKind == JsonValueKind.Null) &&
+            (!alternate.Json.TryGetProperty("Warehouses", out var warehouses) || warehouses.ValueKind == JsonValueKind.Null));
+        var query = await Send("/Account/SessionStatus?refreshAuthorization=true&refreshWarehouseScope=false", form: new() { ["refreshAuthorization"] = "false", ["refreshWarehouseScope"] = "true" });
+        Check("current SQLServer SessionStatus explicit query overrides alternate form values", Success(query) &&
+            Envelope(query.Json.GetProperty("UserData")) && (!query.Json.TryGetProperty("Warehouses", out var queryWarehouses) || queryWarehouses.ValueKind == JsonValueKind.Null));
+        var master = await Send("/Services/MasterData/UnitMeasure/List", new { Take = 1 });
+        Check("current SQLServer actual master-data List remains available", Success(master) && master.Json.GetProperty("Entities").ValueKind == JsonValueKind.Array);
+
+        async Task<JsonElement[]> Permissions()
+        {
+            var response = await Send("/Services/Administration/UserPermission/List", new { UserID = userId });
+            Check("current SQLServer permission List succeeds", Success(response));
+            return response.Json.GetProperty("Entities").EnumerateArray().Select(x => x.Clone()).ToArray();
+        }
+        var initial = await Permissions();
+        Check("current SQLServer disposable admin starts without explicit permission rows", initial.Length == 0);
+        var seed = await Send("/Services/Administration/UserPermission/Update", new { UserID = userId,
+            Permissions = new[] { new { PermissionKey = "Administration:Translation", Granted = true } } });
+        Check("current SQLServer permission mutation seed succeeds", Success(seed));
+        var stored = (await Permissions()).Single();
+        var rowId = stored.GetProperty("UserPermissionId").GetInt64();
+        foreach (var (key, granted, label) in new[] { ("administration:translation", false, "true-to-false"),
+            ("ADMINISTRATION:TRANSLATION", true, "false-to-true"), ("administration:TRANSLATION", true, "case-only no-op") })
+        {
+            var update = await Send("/Services/Administration/UserPermission/Update", new { UserID = userId,
+                Permissions = new[] { new { PermissionKey = key, Granted = granted } } });
+            var rows = await Permissions();
+            Check("current SQLServer permission " + label + " preserves stored row ID and spelling", Success(update) && rows.Length == 1 &&
+                rows[0].GetProperty("UserPermissionId").GetInt64() == rowId && rows[0].GetProperty("PermissionKey").GetString() == "Administration:Translation" &&
+                rows[0].GetProperty("Granted").GetBoolean() == granted);
+        }
+        var removed = await Send("/Services/Administration/UserPermission/Update", new { UserID = userId, Permissions = Array.Empty<object>() });
+        Check("current SQLServer permission removal clears stored row", Success(removed) && (await Permissions()).Length == 0);
+        var role = await Send("/Services/Administration/Role/Create", new { Entity = new { RoleName = "PG foundation compatibility fixture" } });
+        Check("current SQLServer permission set fixture role created", Success(role));
+        var roleId = role.Json.GetProperty("EntityId").GetInt32();
+        var roleSeed = await Send("/Services/Administration/RolePermission/Update", new { RoleID = roleId, Permissions = new[] { "Administration:Translation" } });
+        var roleNoop = await Send("/Services/Administration/RolePermission/Update", new { RoleID = roleId, Permissions = new[] { "administration:translation" } });
+        var roleAdded = await Send("/Services/Administration/RolePermission/Update", new { RoleID = roleId, Permissions = new[] { "ADMINISTRATION:TRANSLATION", "Administration:Security" } });
+        var roleList = await Send("/Services/Administration/RolePermission/List", new { RoleID = roleId });
+        Check("current SQLServer role permission case-only retention and add keep stored spelling", Success(roleSeed) && Success(roleNoop) && Success(roleAdded) && Success(roleList) &&
+            roleList.Json.GetProperty("Entities").EnumerateArray().Select(x => x.GetString()).Order().SequenceEqual(new[] { "Administration:Security", "Administration:Translation" }));
+        var roleRemoved = await Send("/Services/Administration/RolePermission/Update", new { RoleID = roleId, Permissions = new[] { "administration:security" } });
+        var roleRemaining = await Send("/Services/Administration/RolePermission/List", new { RoleID = roleId });
+        Check("current SQLServer role permission removal retains the matched stored key", Success(roleRemoved) && Success(roleRemaining) &&
+            roleRemaining.Json.GetProperty("Entities").EnumerateArray().Select(x => x.GetString()).SequenceEqual(new[] { "Administration:Security" }));
+        var roleClear = await Send("/Services/Administration/RolePermission/Update", new { RoleID = roleId, Permissions = Array.Empty<string>() });
+        var roleDelete = await Send("/Services/Administration/Role/Delete", new { EntityId = roleId });
+        Check("current SQLServer permission fixture role cleaned", Success(roleClear) && Success(roleDelete));
     }
 
     private static bool IsLoginRedirect(HttpResponseMessage response, Uri baseAddress) =>

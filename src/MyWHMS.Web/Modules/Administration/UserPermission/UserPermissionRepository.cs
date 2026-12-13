@@ -11,17 +11,17 @@ public class UserPermissionRepository(IRequestContext context) : BaseRepository(
         ArgumentNullException.ThrowIfNull(request);
 
         var userID = ArgumentChecks.NotNull(request.UserID);
-        var oldList = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var oldList = new Dictionary<string, MyRow>(StringComparer.OrdinalIgnoreCase);
         var fld = MyRow.Fields;
         foreach (var p in GetExisting(uow.Connection, userID))
-            oldList[p.PermissionKey!] = p.Granted!.Value;
+            oldList[p.PermissionKey!] = p;
 
         var newList = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in ArgumentChecks.NotNull(request.Permissions))
             newList[p.PermissionKey!] = p.Granted ?? false;
 
         if (oldList.Count == newList.Count &&
-            oldList.All(x => newList.ContainsKey(x.Key) && newList[x.Key] == x.Value))
+            oldList.All(x => newList.ContainsKey(x.Key) && newList[x.Key] == x.Value.Granted))
             return new SaveResponse();
 
         foreach (var k in oldList.Keys)
@@ -38,7 +38,7 @@ public class UserPermissionRepository(IRequestContext context) : BaseRepository(
 
         foreach (var k in newList.Keys)
         {
-            if (!oldList.TryGetValue(k, out bool value))
+            if (!oldList.TryGetValue(k, out var existing))
             {
                 uow.Connection.Insert(new MyRow
                 {
@@ -47,12 +47,12 @@ public class UserPermissionRepository(IRequestContext context) : BaseRepository(
                     Granted = newList[k]
                 });
             }
-            else if (value != newList[k])
+            else if (existing.Granted != newList[k])
             {
                 new SqlUpdate(fld.TableName)
                     .Where(
                         fld.UserId == userID &
-                        fld.PermissionKey == k)
+                        fld.UserPermissionId == existing.UserPermissionId!.Value)
                     .Set(fld.Granted, newList[k])
                     .Execute(uow.Connection);
             }
