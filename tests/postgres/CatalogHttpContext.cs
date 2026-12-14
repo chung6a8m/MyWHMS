@@ -94,6 +94,13 @@ internal sealed class CatalogHttpContext : IDisposable
     public async Task<Response> Status(HttpCases.Session session, string query = "?refreshAuthorization=true&refreshWarehouseScope=true") =>
         new(await session.Send("GET", "/Account/SessionStatus" + query, Token), null);
     public void Check(string group, string child, string step, bool passed, object? expected, object? actual) => Book.Check(group, child, step, passed, expected, actual);
+    public static bool PrivateNoStore(string? cache)
+    {
+        var directives = cache?.Split(',', StringSplitOptions.TrimEntries);
+        return directives is { Length: 2 } &&
+            ((string.Equals(directives[0], "private", StringComparison.OrdinalIgnoreCase) && string.Equals(directives[1], "no-store", StringComparison.OrdinalIgnoreCase)) ||
+             (string.Equals(directives[0], "no-store", StringComparison.OrdinalIgnoreCase) && string.Equals(directives[1], "private", StringComparison.OrdinalIgnoreCase)));
+    }
     public static bool Error(Response response, string code, string? arguments = null, int status = 400)
     {
         var value = response.Result;

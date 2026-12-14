@@ -119,7 +119,7 @@ internal static class CatalogHttpCapabilityCases
         f.Receipt.Check("PG02-10", "native-cookie-antiforgery", auth.Length == FoundationContract.Required["PG01-06"].Length && auth.All(x => x.Passed),
             "Complete current native foundation login/cookie/antiforgery/logout observations", auth);
     }
-    private static bool NativeNotFound(HttpCases.Result response) => response.Status == 404 && response.Capability == null && response.Cache == "private, no-store" &&
+    private static bool NativeNotFound(HttpCases.Result response) => response.Status == 404 && response.Capability == null && PrivateNoStore(response.Cache) &&
         response.EntityBytes.SequenceEqual(System.Text.Encoding.UTF8.GetBytes("File not found!"));
     private static async Task<(bool Passed, object Actual)> DynamicAccountPrecedence(CatalogHttpContext f)
     {
@@ -135,7 +135,7 @@ internal static class CatalogHttpCapabilityCases
             var bodies = new[] { unbound, bound, wrong, denied }.Select(response => f.Evidence.Capture("GET", path, "PG02-10/dynamic-account-precedence", response)).ToArray();
             var good = NativeNotFound(unbound) && Error(new(bound, bodies[1]), "NotLoggedIn", status: 401) && bound.SessionError == "NotLoggedIn" && bound.Cache == "no-store" &&
                 Error(new(wrong, bodies[2]), "AccountChanged", status: 409) && wrong.SessionError == "AccountChanged" && wrong.Cache == "no-store" &&
-                denied.Status == 403 && denied.EntityBytes.Length == 0 && denied.Cache == "private, no-store" && denied.Capability == null;
+                denied.Status == 403 && denied.EntityBytes.Length == 0 && PrivateNoStore(denied.Cache) && denied.Capability == null;
             passed &= good; observations.Add(new { path, good, originals = bodies, unbound = unbound.Observation, bound = bound.Observation, wrong = wrong.Observation, denied = denied.Observation });
         }
         var clients = new[] { actor.Session.Clone(), actor.Session.Clone() }; Exception? primary = null;

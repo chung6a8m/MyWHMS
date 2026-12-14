@@ -294,7 +294,7 @@ internal static class CatalogHttpScopeCases
         {
             var response = await f.Dynamic(actor.Session, name, script, label + "/" + name);
             bool good;
-            if (!allowed) good = response.Result.Status == 403 && response.Result.EntityBytes.Length == 0 && response.Result.Capability == null && response.Result.Cache == "private, no-store";
+            if (!allowed) good = response.Result.Status == 403 && response.Result.EntityBytes.Length == 0 && response.Result.Capability == null && PrivateNoStore(response.Result.Cache);
             else
             {
                 var items = CatalogHttpNameCases.LookupItems(response, script);
