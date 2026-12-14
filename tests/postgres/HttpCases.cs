@@ -34,7 +34,7 @@ internal static class HttpCases
         private string? initialAuthCookie;
         private HttpClient Client => client ??= new(handler) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         public string? Account { get; set; }
-        public string Culture { get; set; } = safeAuthEvidence ? "en-US" : "";
+        public string Culture { get; set; } = "en-US";
         public int LoginCalls { get; private set; }
         [System.Text.Json.Serialization.JsonIgnore]
         public string? Csrf => handler.CookieContainer.GetCookies(address)["CSRF-TOKEN"]?.Value is { } value ? Uri.UnescapeDataString(value) : null;
