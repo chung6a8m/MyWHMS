@@ -627,20 +627,34 @@ internal static class CatalogSchemaCases
                 new { stage.PrefixLength, stage.Versions, before, after, currentStageRejected = rejected });
         }
 
+        List<object> guardObservations = [];
+        receipt.Facts["schemaGuardNegatives"] = guardObservations;
         async Task<object> RejectMutation(string id, string sql, int prefix = 7)
         {
             await using var transaction = await connection.BeginTransactionAsync(token);
             if (prefix != 7) await CreateIndependentStage(connection, CatalogContract.SourceStages[prefix], token);
             await Sql(connection, sql, token);
+            Receipt.Failure? changedCheckSemantics = null;
+            if (id == "grant-check-grouping")
+            {
+                // PG02-01/nulls-not-distinct already proves an all grant is admitted
+                // by the approved shape. This regrouping rejects that same shape.
+                changedCheckSemantics = await ExpectedStatementError(connection,
+                    "INSERT INTO dbo.\"UserWarehouseGrant\" (\"UserId\",\"AllWarehouses\") VALUES (1,true)",
+                    "23514", "CK_UserWarehouseGrant_Scope", token);
+            }
             var before = await StageFingerprint(connection, token);
             var inputError = GuardRejection(connection, "ValidateMigrationInput");
             var currentError = GuardRejection(connection, "RequireCatalogStage");
             var after = await StageFingerprint(connection, token);
             await transaction.RollbackAsync(token);
             var restored = original == await StageFingerprint(connection, token);
+            var observation = new { id, prefix, changedCheckSemantics, inputError, currentError, before, after, restored };
+            guardObservations.Add(observation);
+            receipt.Save();
             if (inputError == null || currentError == null || before != after || !restored)
                 throw new InvalidOperationException("Stage rejection or state preservation failed: " + id);
-            return new { id, prefix, inputError, currentError, before, after, restored };
+            return observation;
         }
         var mutations = new (string Id, string Sql)[]
         {
@@ -681,6 +695,7 @@ internal static class CatalogSchemaCases
             (7, "grant-reference", "ALTER TABLE dbo.\"UserWarehouseGrant\" DROP CONSTRAINT \"FK_UserWarehouseGrant_WarehouseId\""),
             (7, "name-function-semantics", "CREATE OR REPLACE FUNCTION dbo.\"CatalogNameKey\"(input_name text) RETURNS text LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE RETURN pg_catalog.lower(input_name)"),
             (7, "grant-unique-null-semantics", "DROP INDEX dbo.\"UX_UserWarehouseGrant_UserId_WarehouseId\"; CREATE UNIQUE INDEX \"UX_UserWarehouseGrant_UserId_WarehouseId\" ON dbo.\"UserWarehouseGrant\" (\"UserId\",\"WarehouseId\")"),
+            (7, "grant-check-grouping", "ALTER TABLE dbo.\"UserWarehouseGrant\" DROP CONSTRAINT \"CK_UserWarehouseGrant_Scope\"; ALTER TABLE dbo.\"UserWarehouseGrant\" ADD CONSTRAINT \"CK_UserWarehouseGrant_Scope\" CHECK ((\"AllWarehouses\" AND \"WarehouseId\" IS NULL OR NOT \"AllWarehouses\") AND \"WarehouseId\" IS NOT NULL)"),
             (7, "extra-sequence", "CREATE SEQUENCE dbo.\"UnexpectedSequence\""),
             (7, "public-view", "CREATE VIEW public.\"Product\" AS SELECT 1 AS \"Id\"")
         };
