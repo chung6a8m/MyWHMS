@@ -9,10 +9,11 @@ The bounded recovery search did not recover original `1dcff9fbea5c9feb71595d37a9
 | Task 2 schema/upgrade | `7ea73dd2405c45b43afd5ab1bcbbd647d99b1f19`; [Schema170 evidence](WHMS-PG-02-TASK2-RECOVERY-20261214.md) | Independent review Approved after I1 correction |
 | Task 6 scope | `8fcd43c3427c60cc97890202b2b13645d07292f0`; [Scope47 and covering Schema170 evidence](WHMS-PG-02-TASK6-RECOVERY-20261214.md) | Independent review Approved |
 | Task 3 names | `07bd6e35e613257b51b6579c6f467803e7fdb77c`; [Names134 evidence](WHMS-PG-02-TASK3-RECOVERY-20261214.md), including native sync/async prechecks | Independent review Approved |
-| Tasks 5, 4, 7 | UOM/history, complete catalog/numbering and native HTTP | Not yet recreated |
+| Task 5 UOM/history | `377d88b92fece18ffeced84fc877f881f01f3e93`; [original Uom53 evidence](WHMS-PG-02-TASK5-RECOVERY-20261214.md) with all 12 non-equivalent adapter numeric projections enumerated | Original focused execution passed; independent review pending |
+| Tasks 4, 7 | Complete catalog/numbering and native HTTP | Not yet recreated |
 | Tasks 8/9 | Browser, complete Full, hosted and selected SQL proof | Pending actual implementation/execution |
 
-The Task3 original documentary archive and technical clarifications are published at `e57e0dee3dbb3f67cc2552d36c152f85d62723f6`; its application/fixture test identity remains `07bd6e35`, not that documentation SHA. Read the actual current branch and the linked task records before continuing. The ordered recovery sequence remains Task2 → Task6 → Task3 → Task5 → Task4 → Task7 → Tasks8/9. Task3 independent review is Approved; continue with Task5 from the final Task3 documentary checkpoint. The exact65 baseline was genuinely rebuilt with its own new hashes; all focused results remain ineligible for Full/composite qualification.
+The Task3 original documentary archive and technical clarifications are published at `e57e0dee3dbb3f67cc2552d36c152f85d62723f6`; its application/fixture test identity remains `07bd6e35`, not that documentation SHA. Read the actual current branch and the linked task records before continuing. The ordered recovery sequence remains Task2 → Task6 → Task3 → Task5 → Task4 → Task7 → Tasks8/9. Task3 independent review is Approved. Task5 now has a new qualified application and original Uom53 result; finish its independent review before releasing Task4. The exact65 baseline was genuinely rebuilt with its own new hashes; all focused results remain ineligible for Full/composite qualification.
 
 **Task 7 and PG-02 remain incomplete.** The historical handoff below is preserved as history; it cannot qualify the newly recreated source. No main merge, Owner result acceptance or production activation is implied.
 
