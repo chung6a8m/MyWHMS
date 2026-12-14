@@ -193,7 +193,10 @@ internal static class Program
                 try
                 {
                     var purposes = receipt.Stage == PostgresStage.PG01 ? new[] { "fresh" } : CatalogContract.DatabasePurposes(receipt.CheckSet);
-                    var allOwned = databases.Count == purposes.Length && receipt.Databases.Count == purposes.Length &&
+                    // Nested schema/upgrade work keeps its original owner in a local
+                    // try/finally. Reconcile facts for every actual owner, not list scope.
+                    var allOwned = receipt.Databases.Count == purposes.Length &&
+                        databases.All(owned => receipt.Databases.Count(fact => fact.Name == owned.Name && fact.Purpose == owned.Purpose) == 1) &&
                         receipt.Databases.Select(x => x.Purpose).Order(StringComparer.Ordinal).SequenceEqual(purposes.Order(StringComparer.Ordinal)) &&
                         receipt.Databases.All(x => x.Created && x.CleanupAttempted && x.Removed);
                     var cleanupCase = receipt.Stage == PostgresStage.PG02 && receipt.Focused ? "PG02-14" : "PG01-09";
@@ -201,6 +204,9 @@ internal static class Program
                         new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
                     receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "processes-stopped" : "all-owned-processes", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
                         "Every created process has a retained artifact identity, exit code and drained logs", receipt.Processes);
+                    if (receipt.Stage == PostgresStage.PG02 && receipt.CheckSet == PostgresCheckSet.Schema &&
+                        receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0)
+                        CatalogSchemaCases.CompleteHarness(receipt);
                 }
                 catch (Exception ex) { receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); }
                 receipt.CompletenessErrors = Receipt.Validate(receipt.Assertions, receipt.Required);
