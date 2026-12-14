@@ -1,6 +1,7 @@
 namespace MyWHMS.MasterData;
 
-public sealed class CatalogNameUniqueBehavior(ITextLocalizer localizer) : BaseUniqueConstraintSaveBehavior, IImplicitBehavior
+// Re-list the sync interface so its default hook maps to this class's method.
+public sealed class CatalogNameUniqueBehavior(ITextLocalizer localizer) : BaseUniqueConstraintSaveBehavior, IImplicitBehavior, ISaveBehaviorSync
 {
     public bool ActivateFor(IRow row) => CatalogNameEquality.AppliesTo(row);
 
