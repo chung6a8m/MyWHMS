@@ -96,10 +96,8 @@ try {
             for (const [field, lookup] of fields) {
                 currentCheck = checkName(table, field, variant);
                 const ids = seedIds.get(lookup);
-                const dropdown = await openLookup(field, labels[0]);
-                for (const text of labels) await exactOption(dropdown, text).waitFor();
-                const options = await dropdown.locator(".select2-result-label:visible").allInnerTexts();
-                assert.deepEqual(options.slice().sort(), labels.slice().sort(), "Exact native dropdown options");
+                const dropdown = await openLookup(field);
+                const options = await completeLookupSearch(dropdown, labels[0], labels);
                 await page.screenshot({ path: join(reportDirectory, table + "-" + field + "-" + variant + "-options.png") });
                 await exactOption(dropdown, label).click();
                 const selected = await selectedChoice(field, label);
@@ -212,11 +210,39 @@ async function openPage(table) {
     assert.equal(await page.locator("html").getAttribute("lang"), "vi-VN");
     await page.locator(".slick-header-columns .slick-header-column").first().waitFor();
 }
-async function openLookup(field, term) {
+async function openLookup(field) {
     await page.locator(".field." + field + " .select2-choice:visible").click();
-    const dropdown = page.locator(".select2-drop:visible");
-    await dropdown.locator(".select2-input").fill(term);
-    return dropdown;
+    return page.locator(".select2-drop:visible");
+}
+
+// Native Select2 retains its old results while the new term is debounced.
+// Waiting for expected label presence alone accepts the old, unfiltered list.
+// Observe the replacement of a previously rendered native result and the
+// loading marker clearing, then assert the entire visible result multiset.
+// Even when initial and searched labels are identical, require a new render.
+async function completeLookupSearch(dropdown, term, expected) {
+    const search = dropdown.locator(".select2-input:visible");
+    const idle = dropdown.locator(".select2-input:visible:not(.select2-active)");
+    const labels = dropdown.locator(".select2-result-label:visible");
+    await idle.waitFor();
+    await labels.first().waitFor();
+    assert.equal(await search.inputValue(), "", "Native lookup must start with an empty search");
+    assert.equal(await dropdown.locator(".select2-more-results:visible").count(), 0, "Unexpected initial pagination in small fixture");
+    const before = await labels.first().elementHandle();
+    assert.ok(before, "Initial native result missing");
+    try {
+        await search.fill(term);
+        const replaced = await page.waitForFunction(old => !old.isConnected, before, { timeout: 8000 });
+        await replaced.dispose();
+        await idle.waitFor();
+        assert.equal(await search.inputValue(), term, "Native search term changed");
+        assert.equal(await dropdown.locator(".select2-more-results:visible, .select2-no-results:visible, .select2-ajax-error:visible, .select2-searching:visible").count(), 0, "Incomplete or failed native lookup results");
+        const options = await labels.allInnerTexts();
+        assert.deepEqual(options.slice().sort(), expected.slice().sort(), "Exact native dropdown options");
+        return options;
+    } finally {
+        await before.dispose();
+    }
 }
 // Match the complete native result label, not a nested .select2-match
 // highlight. Exact duplicate option labels still fail Playwright strict mode.
@@ -225,13 +251,11 @@ function exactOption(dropdown, label) {
     return dropdown.locator(".select2-result-label:visible").filter({ hasText: new RegExp("^" + escaped + "$") });
 }
 async function selectConversionProduct(variant) {
-    const dropdown = await openLookup("ProductId", conversionProduct);
+    const dropdown = await openLookup("ProductId");
     // Both names come from the preceding decimal slice. Keep the actual prefix
     // collision in the regression; do not remove or rename the competing record.
     const expected = [conversionProduct, conversionProduct + " English"];
-    for (const label of expected) await exactOption(dropdown, label).waitFor();
-    const options = await dropdown.locator(".select2-result-label:visible").allInnerTexts();
-    assert.deepEqual(options.slice().sort(), expected.slice().sort(), "Native conversion product prefix pair");
+    const options = await completeLookupSearch(dropdown, conversionProduct, expected);
     await page.screenshot({ path: join(reportDirectory, "ProductUnitConversion-ProductId-" + variant + "-options.png") });
     await exactOption(dropdown, conversionProduct).click();
     const selected = await selectedChoice("ProductId", conversionProduct);
