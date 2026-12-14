@@ -88,7 +88,8 @@ internal static class CatalogHttpStageCases
                           AND "AppliedOn"=TIMESTAMP '2026-12-14 00:00:00' AND "Description"='PG02 HTTP unsupported-stage fixture'
                         """);
                     restored = await f.Rows("VersionInfo");
-                    var exact = Same(restored, beforeVersions) && beforeRelations.SequenceEqual(await Relations(f));
+                    var restoredRelations = await Relations(f);
+                    var exact = Same(restored, beforeVersions) && beforeRelations.SequenceEqual(restoredRelations);
                     f.Receipt.Facts["httpLiveStageRestoration"] = new { fixtureOnlyVersion = LaterVersion, markerOwned, exact, beforeVersions, restored, identity = Identity() };
                     f.Receipt.Save();
                     if (!exact) throw new InvalidOperationException("The owned later-version marker was not restored exactly.");
