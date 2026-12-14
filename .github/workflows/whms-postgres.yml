@@ -114,7 +114,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot observe npm version.' }
           $playwright = Get-Content (Join-Path $packages 'node_modules/playwright/package.json') -Raw | ConvertFrom-Json
           if ($playwright.version -cne '1.65.1') { throw 'Playwright version differs from locked input.' }
-          foreach ($script in @('./tests/masterdata/Browser/exact-decimal.mjs', './tests/masterdata/Browser/master-grid-excel.mjs', './tests/masterdata/Browser/accent-lookup.mjs')) {
+          foreach ($script in @('./tests/masterdata/Browser/exact-decimal.mjs', './tests/masterdata/Browser/master-grid-excel.mjs', './tests/masterdata/Browser/accent-lookup.mjs', './tests/masterdata/Browser/warehouse-scope.mjs')) {
             & node --check $script
             if ($LASTEXITCODE -ne 0) { throw 'Browser source syntax check failed.' }
           }
