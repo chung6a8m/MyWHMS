@@ -13,6 +13,10 @@ internal static class WarehouseSecurityMatrix
     const int LookupColumnSelection = 5;
 
     static readonly string[] OperatorPermissions = ["Warehouse:View", "Warehouse:Create", "Warehouse:Update", "Warehouse:Delete", "MasterData:Read"];
+    sealed record RoleTuple(int RoleId, string RoleName);
+    sealed record UserRoleTuple(long UserRoleId, int UserId, int RoleId);
+    sealed record RolePermissionTuple(long RolePermissionId, int RoleId, string PermissionKey);
+    sealed record RoleSnapshot(RoleTuple[] Roles, UserRoleTuple[] UserRoles, RolePermissionTuple[] RolePermissions);
 
     public static async Task Run(Session admin, Session user, int adminId, int userId, string connectionString,
         Uri address, CancellationToken token)
@@ -121,6 +125,8 @@ internal static class WarehouseSecurityMatrix
         const string scopeManagementCheck = "01R-SEC-04";
         const string accountCheck = "01R-SEC-05";
         const string originalDescription = "Updated through role-derived permission";
+        const string renamedDescription = "Updated after native role rename";
+        const string renamedRoleName = "Warehouse role fixture renamed";
         const string finalDescription = "Update after restoring role permissions";
         const string deniedValue = "Unexpected role-related write";
         const string username = "warehouseRoleFixture";
@@ -145,6 +151,68 @@ internal static class WarehouseSecurityMatrix
         await AssertRows(actor, "role-derived View is limited to the assigned warehouse", new { }, [assigned], roleCheck);
         var updated = await actor.Post(Warehouse + "/Update", new { EntityId = assigned, Entity = new { Description = originalDescription } });
         Check("role-derived Update allows writing the assigned warehouse", updated.Success, updated, roleCheck);
+        await AssertWarehouseState(database, assigned, originalDescription, token, roleCheck);
+
+        Check("warm role requests retain the original cookie after exactly one sign-in",
+            actor.LoginCalls == 1 && actor.SameInitialCookie, test: roleCheck);
+        var beforeRename = await ReadRoleSnapshot(database, token);
+        var membershipBefore = beforeRename.UserRoles.Where(row => row.UserId == userId).ToArray();
+        var permissionsBefore = beforeRename.RolePermissions.Where(row => row.RoleId == roleId).ToArray();
+        Check("SQL observes the exact native role assignment before rename",
+            membershipBefore.Length == 1 && membershipBefore[0].UserRoleId > 0 && membershipBefore[0].RoleId == roleId &&
+            permissionsBefore.All(row => row.RolePermissionId > 0) &&
+            permissionsBefore.Select(row => row.PermissionKey).Order(StringComparer.Ordinal).SequenceEqual(allPermissions.Order(StringComparer.Ordinal)) &&
+            beforeRename.Roles.Any(row => row.RoleId == roleId && row.RoleName == "Warehouse role fixture"), test: roleCheck);
+        var renamed = await admin.Post("Administration/Role/Update", new { EntityId = roleId, Entity = new { RoleName = renamedRoleName } });
+        Check("native role Update renames the warmed role", renamed.Success, renamed, roleCheck);
+        var retrievedRole = await admin.Post("Administration/Role/Retrieve", new { EntityId = roleId });
+        Check("native role Retrieve returns the same identity and renamed label", retrievedRole.Success &&
+            retrievedRole.Value.GetProperty("Entity").GetProperty("RoleId").GetInt32() == roleId &&
+            retrievedRole.Value.GetProperty("Entity").GetProperty("RoleName").GetString() == renamedRoleName, retrievedRole, roleCheck);
+        var afterRename = await ReadRoleSnapshot(database, token);
+        Console.WriteLine($"OBSERVE {roleCheck} native-role-rename {JsonSerializer.Serialize(new { beforeRename, afterRename, actor.LoginCalls, actor.SameInitialCookie })}");
+        Check("SQL preserves every original role-binding tuple and changes only the intended role name",
+            beforeRename.UserRoles.SequenceEqual(afterRename.UserRoles) &&
+            beforeRename.RolePermissions.SequenceEqual(afterRename.RolePermissions) &&
+            beforeRename.Roles.Select(row => row.RoleId == roleId ? row with { RoleName = renamedRoleName } : row).SequenceEqual(afterRename.Roles), test: roleCheck);
+        Check("role rename retains the original actor cookie without sign-in or refresh",
+            actor.LoginCalls == 1 && actor.SameInitialCookie, test: roleCheck);
+
+        // The first actor requests after rename must precede any refresh,
+        // permission/membership mutation or new sign-in.
+        var renamedList = await actor.Post(Warehouse + "/List", new { });
+        Check("renamed role immediately lists only the assigned warehouse on the original cookie", renamedList.Success &&
+            renamedList.Value.GetProperty("TotalCount").GetInt32() == 1 &&
+            Rows(renamedList).Select(row => row.GetProperty("Id").GetInt32()).SequenceEqual([assigned]) &&
+            actor.LoginCalls == 1 && actor.SameInitialCookie, renamedList, roleCheck);
+        updated = await actor.Post(Warehouse + "/Update", new { EntityId = assigned, Entity = new { Description = renamedDescription } });
+        Check("renamed role immediately commits Update on the original cookie",
+            updated.Success && actor.LoginCalls == 1 && actor.SameInitialCookie, updated, roleCheck);
+        await AssertWarehouseState(database, assigned, renamedDescription, token, roleCheck);
+        await AssertGrantState(database, userId, grantId, assigned, token, roleCheck);
+
+        using (var refresh = await actor.Get("/Account/SessionStatus?refreshAuthorization=true&refreshWarehouseScope=true", userId))
+        {
+            var status = JsonSerializer.Deserialize<JsonElement>(await refresh.Content.ReadAsStringAsync(token));
+            Check("separate native refresh keeps the active account and original cookie", refresh.StatusCode == HttpStatusCode.OK &&
+                status.GetProperty("UserId").GetString() == userId.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
+                !status.GetProperty("AccountInactive").GetBoolean() && actor.LoginCalls == 1 && actor.SameInitialCookie, test: roleCheck);
+            var userData = status.GetProperty("UserData");
+            var refreshedPermissions = userData.GetProperty("Permissions").EnumerateObject().ToArray();
+            Check("separate authorization refresh returns exactly the role-derived permissions",
+                userData.GetProperty("UserId").GetInt32() == userId && userData.GetProperty("Username").GetString() == username &&
+                !userData.GetProperty("IsAdmin").GetBoolean() && !userData.TryGetProperty("Roles", out _) &&
+                refreshedPermissions.All(permission => permission.Value.ValueKind == JsonValueKind.True) &&
+                refreshedPermissions.Select(permission => permission.Name).Order(StringComparer.Ordinal).SequenceEqual(allPermissions.Order(StringComparer.Ordinal)), test: roleCheck);
+            var refreshedWarehouses = status.GetProperty("Warehouses").EnumerateArray().ToArray();
+            Check("separate scope refresh returns exactly the assigned warehouse", refreshedWarehouses.Length == 1 &&
+                refreshedWarehouses[0].GetProperty("Id").GetInt32() == assigned &&
+                refreshedWarehouses[0].GetProperty("Name").GetString() == AssignedName, test: roleCheck);
+        }
+        await AssertRows(actor, "same session retains scoped View after the separate refresh", new { }, [assigned], roleCheck);
+        updated = await actor.Post(Warehouse + "/Update", new { EntityId = assigned, Entity = new { Description = originalDescription } });
+        Check("same session retains Update after refresh and restores the revocation baseline",
+            updated.Success && actor.LoginCalls == 1 && actor.SameInitialCookie, updated, roleCheck);
         await AssertWarehouseState(database, assigned, originalDescription, token, roleCheck);
 
         await AssertAdminLookups(actor, HttpStatusCode.OK, token, scopeManagementCheck);
@@ -203,6 +271,25 @@ internal static class WarehouseSecurityMatrix
         await ReplaceRolePermissions(admin, roleId, [], accountCheck);
         await DeleteRow(admin, "Administration/Role", roleId, "administrator cleans up the fixture role", accountCheck);
         await DeleteRow(admin, "Administration/User", userId, "administrator cleans up the fixture account", accountCheck);
+    }
+
+    static async Task<RoleSnapshot> ReadRoleSnapshot(SqlConnection database, CancellationToken token)
+    {
+        using var sql = new SqlCommand("""
+            SELECT RoleId, RoleName FROM dbo.Roles ORDER BY RoleId;
+            SELECT UserRoleId, UserId, RoleId FROM dbo.UserRoles ORDER BY UserRoleId;
+            SELECT RolePermissionId, RoleId, PermissionKey FROM dbo.RolePermissions ORDER BY RolePermissionId;
+            """, database);
+        await using var rows = await sql.ExecuteReaderAsync(token);
+        List<RoleTuple> roles = [];
+        while (await rows.ReadAsync(token)) roles.Add(new(rows.GetInt32(0), rows.GetString(1)));
+        if (!await rows.NextResultAsync(token)) throw new FixtureFailure("Role observer is missing the user-role result.");
+        List<UserRoleTuple> userRoles = [];
+        while (await rows.ReadAsync(token)) userRoles.Add(new(rows.GetInt64(0), rows.GetInt32(1), rows.GetInt32(2)));
+        if (!await rows.NextResultAsync(token)) throw new FixtureFailure("Role observer is missing the role-permission result.");
+        List<RolePermissionTuple> rolePermissions = [];
+        while (await rows.ReadAsync(token)) rolePermissions.Add(new(rows.GetInt64(0), rows.GetInt32(1), rows.GetString(2)));
+        return new(roles.ToArray(), userRoles.ToArray(), rolePermissions.ToArray());
     }
 
     static async Task ReplaceRolePermissions(Session admin, int roleId, string[] permissions, string test)

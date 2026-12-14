@@ -466,19 +466,31 @@ sealed class Session(Uri address, CancellationToken token) : IDisposable
 {
     readonly HttpClientHandler handler = new() { AllowAutoRedirect = false, UseProxy = false };
     HttpClient? client;
+    string? initialAuthCookie;
     HttpClient Client => client ??= new HttpClient(handler) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+    string? AuthCookie => handler.CookieContainer.GetCookies(address)[".AspNetAuth"]?.Value;
+    public int LoginCalls { get; private set; }
+    public bool SameInitialCookie => initialAuthCookie != null && AuthCookie == initialAuthCookie;
 
     public Task<HttpResponseMessage> Get(string path) => Client.GetAsync(path, token);
+    public async Task<HttpResponseMessage> Get(string path, int expectedAccount)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-MyWHMS-Account", expectedAccount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return await Client.SendAsync(request, token);
+    }
     public void SetCulture(string culture) => handler.CookieContainer.Add(address, new Cookie("LanguagePreference", culture, "/"));
 
     public async Task SignIn(string loginPath, string username, string password)
     {
+        LoginCalls++;
         using var page = await Get(loginPath);
         if (!page.IsSuccessStatusCode)
             throw new FixtureFailure("Native sign-in page is unavailable.");
         var result = await PostPath(loginPath, new { Username = username, Password = password });
         if (!result.Success || handler.CookieContainer.GetCookies(address)[".AspNetAuth"] is null)
             throw new FixtureFailure($"Fixture sign-in failed (HTTP {(int)result.Status}, code {result.SafeErrorCode}).");
+        initialAuthCookie ??= AuthCookie;
         // A view response refreshes Serenity's antiforgery cookie for the authenticated identity.
         using var authenticated = await Get("/");
         if (!authenticated.IsSuccessStatusCode)

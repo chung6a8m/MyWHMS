@@ -12,6 +12,7 @@ public class RoleSaveHandler(IRequestContext context)
         base.InvalidateCacheOnCommit();
 
         Cache.InvalidateOnCommit(UnitOfWork, UserPermissionRow.Fields);
+        Cache.InvalidateOnCommit(UnitOfWork, UserRoleRow.Fields);
         Cache.InvalidateOnCommit(UnitOfWork, RolePermissionRow.Fields);
     }
 }
