@@ -157,8 +157,14 @@ async function createClient(key, name) {
         });
         p.on("response", r => {
             const path = new URL(r.url()).pathname;
-            if (/\/(DynamicData\/RemoteData\.UserData|DynJS\.axd\/RemoteData\.UserData\.js)$/i.test(path))
-                c.nativeUserData.push({ path, status: r.status() });
+            if (/\/DynamicData\/RemoteData\.UserData$/i.test(path)) {
+                // Retain only the safe authorization projection from actual page traffic.
+                c.nativeUserData.push((async () => {
+                    const headers = await r.request().allHeaders();
+                    return { path, status: r.status(), accountHeader: headers["x-mywhms-account"] ?? null,
+                        data: r.status() === 200 ? projectUserData(await r.json()) : null };
+                })().catch(error => ({ path, status: r.status(), captureError: redact(String(error)) })));
+            }
         });
     });
     await context.addCookies([{ name: "LanguagePreference", value: "vi-VN", url: base.href }]);
@@ -220,6 +226,10 @@ async function navigation(c) {
     assert.deepEqual(unported, [], "Unported navigation must be absent");
     return { paths, warehouse: paths.includes(warehouse), product: paths.includes(product), unported };
 }
+function projectUserData(body) {
+    return { userId: asId(body.UserId), username: body.Username, isAdmin: body.IsAdmin === true,
+        permissions: Object.keys(body.Permissions ?? {}).filter(k => body.Permissions[k] === true).sort() };
+}
 async function userData(c) {
     // Explicit bound server supplement, not a synthetic page bootstrap or a
     // substitute for the actual navigation and native grid observations.
@@ -229,9 +239,10 @@ async function userData(c) {
     const body = await response.json();
     assert.equal(asId(body.UserId), c.id);
     assert.equal(body.Username, c.username);
-    return { userId: asId(body.UserId), username: body.Username, isAdmin: body.IsAdmin === true,
-        permissions: Object.keys(body.Permissions ?? {}).filter(k => body.Permissions[k] === true).sort(),
-        source: "bound-dynamic-data-supplement", nativeRequests: [...c.nativeUserData] };
+    const projected = projectUserData(body);
+    assert.equal(projected.isAdmin, false, "Restricted PostgreSQL uses explicit capability keys, even for admin");
+    const nativeRequests = await Promise.all([...c.nativeUserData]);
+    return { ...projected, source: "bound-dynamic-data-supplement", nativeRequests };
 }
 async function scopeStatus(c, ids, expectedNames) {
     const response = await c.context.request.get(new URL("Account/SessionStatus?refreshWarehouseScope=true", base).href,
