@@ -82,7 +82,7 @@ $receipt = [ordered]@{
     fixtureSourceSha = $head; buildProfile = 'Default'; publishProvenance = $null
     baselineSourceRepository = $baselineRepository; baselineToolchainSourceRef = $BaselineToolchainSourceRef
     baselinePublishProvenance = $null; baselineArtifact = $null; currentArtifact = $null
-    fixtureInputs = @(); fixtureAssemblySha256 = $null; fixtureExit = $null; fixture = $null
+    fixtureInputs = @(); browserInputs = @(); fixtureAssemblySha256 = $null; fixtureExit = $null; fixture = $null
     toolchain = @{ pins = $pins; sdk = $sdk; dotnet = $dotnet; runtimes = @(& $dotnet --list-runtimes); powerShell = $PSVersionTable.PSVersion.ToString() }; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}; partialLogHashes = @{}
     hosted = $(if ($Stage -ceq 'PG02') { @{ 'PG02-12' = 'PENDING'; 'PG02-13' = 'PENDING'; 'PG02-14' = 'PENDING_COMPOSITE' } } else { @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' } })
     ci = @{ githubSha = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT;
@@ -128,6 +128,14 @@ try {
     $inputs = @(Get-ChildItem -LiteralPath $fixtureSource -File | Where-Object Extension -In '.cs', '.csproj')
     foreach ($input in $inputs) { Copy-Item -LiteralPath $input.FullName -Destination $compile }
     $receipt.fixtureInputs = @(foreach ($input in $inputs) { @{ path = "tests/postgres/$($input.Name)"; sha256 = (Get-FileHash -LiteralPath $input.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
+    if ($Stage -ceq 'PG02' -and $CheckSet -cin 'Browser', 'Full') {
+        $browserInputs = @('tests/masterdata/Browser/exact-decimal.mjs', 'tests/masterdata/Browser/master-grid-excel.mjs',
+            'tests/masterdata/Browser/package.json', 'tests/masterdata/Browser/package-lock.json')
+        $receipt.browserInputs = @(foreach ($relative in $browserInputs) {
+            $path = Join-Path $repo $relative
+            @{ path = $relative; sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+        })
+    }
     $receipt.adapterSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
     $receipt.phase = 'fixture compilation'
     Save-PostgresReceipt

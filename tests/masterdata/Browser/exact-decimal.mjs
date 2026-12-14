@@ -2,9 +2,20 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createInterface } from "node:readline";
 
+// The SQL Server caller keeps its original EOF input protocol. PG02 alone
+// uses one input line plus acknowledgements from a read-only SQL observer.
+const pg02Observe = process.env.MYWHMS_PG02_SQL_OBSERVE === "1";
+const pg02Lines = pg02Observe ? createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]() : null;
 let inputJson = "";
-for await (const chunk of process.stdin) inputJson += chunk;
+if (pg02Lines) {
+    const first = await pg02Lines.next();
+    assert.equal(first.done, false, "Missing PG02 browser input");
+    inputJson = first.value;
+} else {
+    for await (const chunk of process.stdin) inputJson += chunk;
+}
 const { address, password } = JSON.parse(inputJson);
 const url = new URL(address);
 assert.equal(url.hostname, "127.0.0.1", "Use the acceptance fixture's loopback app");
@@ -39,16 +50,19 @@ try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
     receipt.chrome = browser.version();
     const context = await browser.newContext({ viewport: receipt.viewport });
+    // Attach before creating the first page, including any real popup.
+    context.on("page", observed => {
+        observed.on("pageerror", error => receipt.pageErrors.push(error.message.replaceAll(password, "[redacted]")));
+        observed.on("console", message => {
+            if (message.type() === "error") receipt.consoleErrors.push(message.text().replaceAll(password, "[redacted]"));
+            if (message.type() === "warning") receipt.consoleWarnings.push(message.text().replaceAll(password, "[redacted]"));
+        });
+    });
     page = await context.newPage();
     page.setDefaultTimeout(8000);
-    page.on("pageerror", error => receipt.pageErrors.push(error.message));
     page.on("request", request => {
         if (request.method() === "POST" && /\/Services\/.*\/(Create|Update)$/.test(new URL(request.url()).pathname))
             saveRequests++;
-    });
-    page.on("console", message => {
-        if (message.type() === "error") receipt.consoleErrors.push(message.text());
-        if (message.type() === "warning") receipt.consoleWarnings.push(message.text());
     });
 
     await page.goto(new URL("Account/Login", url).href);
@@ -149,8 +163,15 @@ try {
     console.error(`FAIL ${currentCheck}: ${receipt.failure.detail}`);
     process.exitCode = 1;
 } finally {
-    await browser?.close();
-    await writeFile(join(reportDirectory, "exact-decimal-browser.json"), JSON.stringify(receipt, null, 2) + "\n");
+    try {
+        if (browser) {
+            await browser.close();
+            receipt.browserClosed = true;
+        }
+    } finally {
+        await writeFile(join(reportDirectory, "exact-decimal-browser.json"), JSON.stringify(receipt, null, 2) + "\n");
+        if (pg02Lines) await pg02Lines.return();
+    }
 }
 
 function pass(check, observation = {}) {
@@ -250,6 +271,14 @@ async function save(test, action, expected, check) {
 async function get(test, expected) {
     const { Entity } = await service(test.path, "Retrieve", { EntityId: test.id });
     assert.equal(Entity[test.field], expected);
+    if (pg02Lines) {
+        // No credentials or cookies enter the protocol. Wait for an independent
+        // typed SQL read after every actual browser mutation/rejection.
+        console.log("PG02-SQL " + JSON.stringify({ check: currentCheck, path: test.path, field: test.field, id: test.id, expected }));
+        const answer = await pg02Lines.next();
+        assert.equal(answer.done, false, "PG02 SQL observer disconnected");
+        assert.equal(JSON.parse(answer.value).ok, true, "PG02 independent SQL observation failed");
+    }
     return Entity;
 }
 

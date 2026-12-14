@@ -13,14 +13,20 @@ assert.match(password, /^[a-f0-9]{32}$/);
 
 const { chromium } = await import(pathToFileURL(process.env.MYWHMS_BROWSER_PLAYWRIGHT));
 const directory = join(process.env.MYWHMS_BROWSER_REPORT, "master-grid-excel");
-const receipt = { status: "failed", checks: [], pageErrors: [] };
+const receipt = { status: "failed", checks: [], pageErrors: [], consoleErrors: [], consoleWarnings: [] };
 await mkdir(directory, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 receipt.chrome = browser.version();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+context.on("page", observed => {
+    observed.on("pageerror", error => receipt.pageErrors.push(error.message.replaceAll(password, "[redacted]")));
+    observed.on("console", message => {
+        if (message.type() === "error") receipt.consoleErrors.push(message.text().replaceAll(password, "[redacted]"));
+        if (message.type() === "warning") receipt.consoleWarnings.push(message.text().replaceAll(password, "[redacted]"));
+    });
+});
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
-page.on("pageerror", error => receipt.pageErrors.push(error.message));
 
 try {
     await page.goto(new URL("Account/Login", base).href);
@@ -73,6 +79,7 @@ try {
         }
     }
     assert.deepEqual(receipt.pageErrors, []);
+    if (process.env.MYWHMS_PG02_BROWSER === "1") assert.deepEqual(receipt.consoleErrors, []);
     receipt.status = "passed";
 } catch (error) {
     receipt.error = error.stack.replaceAll(password, "[redacted]");
