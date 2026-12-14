@@ -656,7 +656,9 @@ internal static class CatalogSchemaCases
                 // ordinary names cannot prevent construction of the altered index.
                 var approvedWrites = await Sql(connection, "INSERT INTO dbo.\"UnitMeasure\" (\"Name\") VALUES ('Each'),('01'),('1')", token);
                 var approvedNames = await Strings(connection, "SELECT \"Name\" FROM dbo.\"UnitMeasure\" ORDER BY \"Name\" COLLATE pg_catalog.\"C\"", token);
-                await Sql(connection, "DELETE FROM dbo.\"UnitMeasure\"", token);
+                // Index construction may evaluate recently deleted tuples. Recreate
+                // the independent stage so the altered index scans a new relation.
+                await CreateIndependentStage(connection, CatalogContract.SourceStages[prefix], token);
                 await Sql(connection, sql, token);
                 var definition = (string)(await Row(connection, "SELECT pg_catalog.pg_get_indexdef('dbo.\"UX_UnitMeasure_Name\"'::regclass)", token))[0]!;
                 var ordinaryNameError = await ExpectedStatementError(connection,
