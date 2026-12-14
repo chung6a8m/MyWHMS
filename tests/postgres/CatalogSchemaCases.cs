@@ -646,8 +646,38 @@ internal static class CatalogSchemaCases
         async Task<object> RejectMutation(string id, string sql, int prefix = 7)
         {
             await using var transaction = await connection.BeginTransactionAsync(token);
-            if (prefix != 7) await CreateIndependentStage(connection, CatalogContract.SourceStages[prefix], token);
-            await Sql(connection, sql, token);
+            if (prefix != 7 || id == "name-index-numeric-cast")
+                await CreateIndependentStage(connection, CatalogContract.SourceStages[prefix], token);
+            object? changedIndexSemantics = null;
+            var indexSemanticsVerified = true;
+            if (id == "name-index-numeric-cast")
+            {
+                // A full independent stage supplies an empty table, so existing
+                // ordinary names cannot prevent construction of the altered index.
+                var approvedWrites = await Sql(connection, "INSERT INTO dbo.\"UnitMeasure\" (\"Name\") VALUES ('Each'),('01'),('1')", token);
+                var approvedNames = await Strings(connection, "SELECT \"Name\" FROM dbo.\"UnitMeasure\" ORDER BY \"Name\" COLLATE pg_catalog.\"C\"", token);
+                await Sql(connection, "DELETE FROM dbo.\"UnitMeasure\"", token);
+                await Sql(connection, sql, token);
+                var definition = (string)(await Row(connection, "SELECT pg_catalog.pg_get_indexdef('dbo.\"UX_UnitMeasure_Name\"'::regclass)", token))[0]!;
+                var ordinaryNameError = await ExpectedStatementError(connection,
+                    "INSERT INTO dbo.\"UnitMeasure\" (\"Name\") VALUES ('Each')", "22P02", null, token);
+                var numericWrite = await Sql(connection, "INSERT INTO dbo.\"UnitMeasure\" (\"Name\") VALUES ('01')", token);
+                var numericSpellingError = await ExpectedStatementError(connection,
+                    "INSERT INTO dbo.\"UnitMeasure\" (\"Name\") VALUES ('1')", "23505", "UX_UnitMeasure_Name", token);
+                var alteredNames = await Strings(connection, "SELECT \"Name\" FROM dbo.\"UnitMeasure\" ORDER BY \"Name\" COLLATE pg_catalog.\"C\"", token);
+                Receipt.Failure? observerError = null;
+                try { await PostgresDatabase.ObserveIndexes(connection, "UnitMeasure", token, PostgresStage.PG02); }
+                catch (InvalidOperationException exception) when (exception.Message ==
+                    "Unexpected invalid, partial or expression index: dbo.UnitMeasure.UX_UnitMeasure_Name.")
+                { observerError = Receipt.Failure.From(exception); }
+                string[] expectedApprovedNames = ["01", "1", "Each"];
+                string[] expectedAlteredNames = ["01"];
+                indexSemanticsVerified = approvedWrites == 3 && approvedNames.SequenceEqual(expectedApprovedNames) &&
+                    numericWrite == 1 && alteredNames.SequenceEqual(expectedAlteredNames) && observerError != null;
+                changedIndexSemantics = new { approvedWrites, approvedNames, definition, ordinaryNameError,
+                    numericWrite, numericSpellingError, alteredNames, observerError };
+            }
+            else await Sql(connection, sql, token);
             Receipt.Failure? changedCheckSemantics = null;
             if (id == "grant-check-grouping")
             {
@@ -663,10 +693,10 @@ internal static class CatalogSchemaCases
             var after = await StageFingerprint(connection, token);
             await transaction.RollbackAsync(token);
             var restored = original == await StageFingerprint(connection, token);
-            var observation = new { id, prefix, changedCheckSemantics, inputError, currentError, before, after, restored };
+            var observation = new { id, prefix, changedIndexSemantics, changedCheckSemantics, inputError, currentError, before, after, restored };
             guardObservations.Add(observation);
             receipt.Save();
-            if (inputError == null || currentError == null || before != after || !restored)
+            if (inputError == null || currentError == null || before != after || !restored || !indexSemanticsVerified)
                 throw new InvalidOperationException("Stage rejection or state preservation failed: " + id);
             return observation;
         }
@@ -704,6 +734,7 @@ internal static class CatalogSchemaCases
             (5, "normalized-nullability", "ALTER TABLE dbo.\"Users\" ALTER COLUMN \"NormalizedUsername\" DROP NOT NULL"),
             (6, "key-function", "DROP FUNCTION dbo.\"CatalogNameKey\"(text) CASCADE"),
             (6, "key-expression", "DROP INDEX dbo.\"UX_UnitMeasure_Name\"; CREATE UNIQUE INDEX \"UX_UnitMeasure_Name\" ON dbo.\"UnitMeasure\" (lower(\"Name\"))"),
+            (7, "name-index-numeric-cast", "DROP INDEX dbo.\"UX_UnitMeasure_Name\"; CREATE UNIQUE INDEX \"UX_UnitMeasure_Name\" ON dbo.\"UnitMeasure\" ((dbo.\"CatalogNameKey\"(((\"Name\")::numeric)::text) COLLATE pg_catalog.\"C\"))"),
             (6, "catalog-column", "ALTER TABLE dbo.\"Product\" DROP COLUMN \"BaseUnitMeasureId\" CASCADE"),
             (7, "identity-always", "ALTER TABLE dbo.\"Warehouse\" ALTER COLUMN \"Id\" SET GENERATED BY DEFAULT"),
             (7, "grant-reference", "ALTER TABLE dbo.\"UserWarehouseGrant\" DROP CONSTRAINT \"FK_UserWarehouseGrant_WarehouseId\""),
