@@ -4,9 +4,9 @@ using System.Text.Json;
 
 namespace PostgresFixture;
 
-// Task 8 executable decimal and lookup slices. The Browser selection remains the closed 26-row
+// Task 8 executable decimal, lookup and native scope slices. The Browser selection remains the closed 26-row
 // contract; the unimplemented parents are not replaced with passing placeholders.
-internal static class CatalogBrowserCases
+internal static partial class CatalogBrowserCases
 {
     private sealed record DecimalCase(string Key, string Table, string Field, string Minimum, string Maximum, string Exact);
     private static readonly DecimalCase[] DecimalCases =
@@ -25,7 +25,7 @@ internal static class CatalogBrowserCases
             ?? throw new InvalidOperationException("Missing Browser artifact plan.");
         plan.Verify(receipt.Stage, receipt.CheckSet, report, receipt.ArtifactSourceSha);
         var browserInputs = new[] { "tests/masterdata/Browser/exact-decimal.mjs", "tests/masterdata/Browser/master-grid-excel.mjs",
-            "tests/masterdata/Browser/accent-lookup.mjs", "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
+            "tests/masterdata/Browser/accent-lookup.mjs", "tests/masterdata/Browser/warehouse-scope.mjs", "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
         using var adapter = JsonDocument.Parse(File.ReadAllText(Path.Combine(report, "postgres-smoke.json")));
         var hashes = adapter.RootElement.GetProperty("browserInputs").EnumerateArray()
             .ToDictionary(x => x.GetProperty("path").GetString()!, x => x.GetProperty("sha256").GetString()!, StringComparer.Ordinal);
@@ -132,11 +132,15 @@ internal static class CatalogBrowserCases
         await RunAccentLookup(database, receipt, artifact, report, Path.Combine(plan.SourceRepository, browserInputs[2]),
             playwright, server.Address!, root.GetProperty("chrome").GetString()!, token);
 
+        receipt.Save(); // Preserve the complete lookup slice if scope fails.
+        await RunWarehouseScope(database, receipt, artifact, report, Path.Combine(plan.SourceRepository, browserInputs[3]),
+            playwright, server.Address!, root.GetProperty("chrome").GetString()!, token);
+
         // Deliberately keep the remaining original vector unverified. The health
-        // of the decimal and lookup journeys is not the health of the entire Browser suite.
+        // of the decimal, lookup and scope journeys is not the health of the entire Browser suite.
         receipt.Facts["browserOutstanding"] = receipt.Required["PG02-11"].Except(receipt.Assertions.Where(x => x.Case == "PG02-11").Select(x => x.Id)).ToArray();
         receipt.Save();
-        throw new NotSupportedException("Task 8 decimal and lookup slices finished; native scope, XLSX and whole-suite browser health remain mandatory and unimplemented.");
+        throw new NotSupportedException("Task 8 decimal, lookup and native scope slices finished; XLSX and whole-suite browser health remain mandatory and unimplemented.");
     }
 
     private sealed record LookupSlot(string Table, string Field, string Lookup);
