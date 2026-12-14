@@ -13,9 +13,9 @@
     <h1>@ViewData["Title"]</h1>
 }
 
-@if (Capabilities.IsPostgresFoundation)
+@if (Capabilities.IsRestrictedPostgres)
 {
-    <p class="text-body-secondary" role="status">@Text(MyWHMS.Common.DatabaseCapabilityTexts.Foundation)</p>
+    <p class="text-body-secondary" role="status">@Text(MyWHMS.Common.DatabaseCapabilityTexts.Catalogs)</p>
 }
 else if (Permissions.HasPermission(WarehousePermissionKeys.View))
 {

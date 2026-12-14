@@ -1,4 +1,4 @@
 {
-  "Site.DatabaseCapability.Unavailable": "Tính năng này chưa khả dụng trong phiên bản nền tảng PostgreSQL.",
-  "Site.DatabaseCapability.Foundation": "Nền tảng PostgreSQL đã sẵn sàng. Bạn có thể quản lý tài khoản, vai trò, ngôn ngữ và quyền theo quyền hạn được cấp. Các tính năng kho và nghiệp vụ sẽ được mở trong những giai đoạn tiếp theo."
+  "Site.DatabaseCapability.Unavailable": "Tính năng này chưa khả dụng trong giai đoạn danh mục PostgreSQL.",
+  "Site.DatabaseCapability.Catalogs": "Các danh mục và thiết lập trên PostgreSQL khả dụng theo quyền được cấp. Quyền truy cập kho tuân theo phạm vi kho được phân quyền."
 }

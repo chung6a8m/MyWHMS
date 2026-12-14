@@ -3,6 +3,6 @@
 export const DatabaseCapabilityTexts: {
     asKey(): typeof DatabaseCapabilityTexts;
     asTry(): typeof DatabaseCapabilityTexts;
-    readonly Foundation: string;
+    readonly Catalogs: string;
     readonly Unavailable: string;
 } = /*#__PURE__*/ proxyTexts({}, 'Site.DatabaseCapability.', {}) as any;

@@ -31,14 +31,14 @@ public class UserDataScript(ITwoLevelCache cache, IPermissionService permissions
         result.DisplayName = user.DisplayName;
         // Corelib treats IsAdmin as an unconditional permission grant. PostgreSQL admins
         // receive the explicit implemented keys instead, using authoritative server checks.
-        result.IsAdmin = !capabilities.IsPostgresFoundation && permissionOptions?.Value?.IsSuperAdmin(user.Username) == true;
+        result.IsAdmin = !capabilities.IsRestrictedPostgres && permissionOptions?.Value?.IsSuperAdmin(user.Username) == true;
 
         var keys = cache.GetLocalStoreOnly("PermissionsUsedFromScript", TimeSpan.Zero, RoleRow.Fields.GenerationKey,
             () => permissionKeyLister.ListPermissionKeys(includeRoles: false).ToArray())!;
         result.Permissions = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in keys)
         {
-            if (permissions.HasPermission(key))
+            if (capabilities.IsPermissionAvailable(key) && permissions.HasPermission(key))
                 result.Permissions[key] = true;
         }
 

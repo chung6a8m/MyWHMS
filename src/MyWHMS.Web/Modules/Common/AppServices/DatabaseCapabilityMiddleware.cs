@@ -47,7 +47,7 @@ public sealed class DatabaseCapabilityMiddleware(RequestDelegate next)
 
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers[ErrorHeader] = "PostgresFoundation";
+        context.Response.Headers[ErrorHeader] = "PostgresCatalogs";
         await WriteError(context, new ServiceResponse
         {
             Error = new ServiceError
