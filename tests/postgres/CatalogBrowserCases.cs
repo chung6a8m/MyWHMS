@@ -148,9 +148,10 @@ internal static class CatalogBrowserCases
         start.Environment["MYWHMS_BROWSER_PLAYWRIGHT"] = playwright;
         start.Environment["MYWHMS_PG02_SQL_OBSERVE"] = "1";
         start.ArgumentList.Add(script);
+        var cleanupTimeout = TimeSpan.FromSeconds(10);
         var fact = new ProcessFact("browser-exact-decimal", Path.Combine(report, "browser-exact-decimal.stdout.log"),
             Path.Combine(report, "browser-exact-decimal.stderr.log"))
-        { Artifact = artifact, WorkingDirectory = browserReport, ExecutionIdentity = receipt.ExecutionIdentity, CleanupTimeoutMilliseconds = 10000 };
+        { Artifact = artifact, WorkingDirectory = browserReport, ExecutionIdentity = receipt.ExecutionIdentity, CleanupTimeoutMilliseconds = cleanupTimeout.TotalMilliseconds };
         receipt.Processes.Add(fact);
         receipt.Save();
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start owned Chrome browser driver.");
@@ -162,7 +163,6 @@ internal static class CatalogBrowserCases
         var drains = Task.WhenAll(stdout, stderr);
         _ = drains.ContinueWith(task => { _ = task.Exception; }, CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        var elapsed = Stopwatch.StartNew();
         try
         {
             await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { address, password }));
@@ -174,23 +174,49 @@ internal static class CatalogBrowserCases
         }
         finally
         {
+            // Measure the cleanup phase only, not the native browser journey.
+            // Termination, exit observation and both drains share one budget.
+            var elapsed = Stopwatch.StartNew();
+            using var deadline = new CancellationTokenSource(cleanupTimeout);
             fact.CleanupAttempted = true;
             try
             {
                 if (!process.HasExited) { fact.StoppedByFixture = true; process.Kill(entireProcessTree: true); }
-                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
-                fact.ExitCode = process.ExitCode;
-                await drains.WaitAsync(TimeSpan.FromSeconds(10));
             }
-            catch (Exception ex)
+            catch (Exception ex) { RecordCleanupFailure("termination", ex); }
+            try
             {
-                var failure = Receipt.Failure.From(new InvalidOperationException("Owned browser process cleanup/drain failed.", ex));
-                fact.CleanupFailures.Add(failure); receipt.CleanupFailures.Add(failure);
+                await process.WaitForExitAsync(deadline.Token);
+                fact.ExitCode = process.ExitCode;
+                await drains.WaitAsync(deadline.Token);
             }
+            catch (OperationCanceledException ex) when (deadline.IsCancellationRequested)
+            {
+                RecordCleanupFailure("wait/drain deadline", new TimeoutException(
+                    $"Owned browser process cleanup exceeded {cleanupTimeout.TotalMilliseconds} ms.", ex));
+            }
+            catch (Exception ex) { RecordCleanupFailure("wait/drain", ex); }
             fact.StdoutDrained = stdout.IsCompletedSuccessfully;
             fact.StderrDrained = stderr.IsCompletedSuccessfully;
-            fact.CleanupElapsedMilliseconds = elapsed.Elapsed.TotalMilliseconds;
+            var cleanupElapsed = elapsed.Elapsed.TotalMilliseconds;
+            fact.CleanupElapsedMilliseconds = cleanupElapsed;
+            if (cleanupElapsed > fact.CleanupTimeoutMilliseconds && fact.CleanupFailures.Count == 0)
+                RecordCleanupFailure("elapsed budget", new TimeoutException(
+                    $"Owned browser process cleanup exceeded {cleanupTimeout.TotalMilliseconds} ms."));
             receipt.Save();
+        }
+
+        // Only a successfully completed, bounded cleanup may support the decimal
+        // parents. On an earlier runtime exception the original failure remains
+        // primary; cleanup failures are recorded separately in the receipt.
+        if (fact.CleanupFailures.Count != 0 || fact.ExitCode != 0 || !fact.StreamsDrained)
+            throw new InvalidOperationException("Owned browser process did not complete and drain within its cleanup contract.");
+
+        void RecordCleanupFailure(string phase, Exception ex)
+        {
+            var failure = Receipt.Failure.From(new InvalidOperationException($"Owned browser process {phase} failed.", ex));
+            fact.CleanupFailures.Add(failure);
+            receipt.CleanupFailures.Add(failure);
         }
 
         async Task PumpOutput()
