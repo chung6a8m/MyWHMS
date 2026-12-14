@@ -1,0 +1,740 @@
+{
+  "changes": [
+    {
+      "fromSha": "0b872b75e8d50dd764d50d8e6e594d0b9c97543a",
+      "toSha": "__CANDIDATE_SHA__",
+      "paths": [
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-CHECKPOINT-20261214.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Appends the new recovery entry and preserves the historical handoff; neither selected SQL runner reads this Markdown. Its earlier Task4 status table is not a substitute for the final Task4 record or current source observation.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-SEARCH-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Sanitized bounded recovery-search observations, retained as evidence bytes; neither selected suite consumes this JSON as a runtime, fixture, plan or configuration input. It is not Markdown documentation under the validator rule.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-REIMPLEMENTATION-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Records recreated task sources, focused evidence and remaining gates; it changes no input executed by either selected suite and grants no reuse or current-SHA result by itself.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task2 schema/upgrade recovery narrative with original source and artifact identities; neither current SQL suite loads this document.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REREVIEW-I1-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Independent Task2 index-expression correction rereview record; documentary review evidence, not a SQL fixture or selected execution input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Original Task2 independent review and finding dispositions; it does not change native SQL Server execution in either selected suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task3 native Name recovery report and preserved focused run identities; both selected suites execute candidate source rather than this report.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task3 independent source-review record, including narrow native Name corrections; no selected SQL execution input is changed by the document.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task4 catalog/numbering recovery report and new focused evidence identities; neither selected runner interprets it as an execution plan or runtime input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task4 independent approval/finding record at the fixed reading checkpoint; it is not proof that either selected SQL suite executed that checkpoint.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task5 UOM/history focused evidence report with an explicit source-specific raw/adapter projection limitation; neither selected suite consumes this Markdown or inherits its result.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task5 independent review and numeric-evidence qualification boundary; documentary only for the selected current SQL execution paths.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task6 warehouse-scope recovery evidence narrative; it does not alter either selected SQL fixture, publication or command.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task6 independent review record; the selected suites still require their own current source-bound SQL execution and do not consume the record as test input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-PG01-CI-6e9fd681.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived original PG01 CI recovery evidence; neither selected candidate-only suite extracts or executes it. Preserve its original source/run identity without treating it as current SQL proof.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-TASK2-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived recreated Task2 source-bound diagnostics and focused PostgreSQL evidence; not an input to either selected current SQL runner.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD2-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Task2 build2 owned-publication retirement observation; archival JSON with no effect on either selected suite configuration, code or fixture data.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD3-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Task2 build3 owned-publication retirement observation; neither selected SQL suite reads or reuses this resource record.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-REVIEW-FIX-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived Task2 correction/rereview diagnostics at their actual sources; not extracted into either current selected SQL publication or fixture.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD2-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Task3 build2 retirement observation; preserved generated evidence rather than a consumed selected-suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD3-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Task3 build3 retirement observation; no SQL handler, runner, schema or browser input is modified by this archival JSON.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived Task3 Name RED/focused diagnostics with original identities; both selected SQL suites execute current source and do not consume this archive.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK4-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived Task4 catalog/numbering diagnostics and focused results; no selected SQL execution result is imported or manufactured from this archive.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-BUILD1-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Original Task5 build1 retirement record, retained after its use; not used to prepare or configure either selected current candidate publication.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived original Task5 UOM/history diagnostics and pair-specific projection audits; neither selected suite consumes this archive or generalizes its numeric allowance.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK6-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Archived Task6 scope and covering-schema focused diagnostics; not a runtime or fixture input to either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-02.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Refines the approved PostgreSQL Name/search technical contract; existing selected SQL fixtures do not read Markdown to derive runtime expectations. Final review must still reconcile specification and source.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-13-whms-pg02-catalogs.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Records recovery order, exact65 baseline and bounded compatibility corrections; it is an implementation plan, not the JSON plan executed by Invoke-Requalification.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-browser-full-recovery-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Held browser/Full source preparation and evidence boundary; no selected SQL executable/script changes are supplied by this draft document.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-external-evidence-crosswalk-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Held source-only mapping of the23 external obligations; neither selected suite reads it, and it cannot manufacture actual GitHub, history, browser or cleanup evidence.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-hosted-recovery-preflight.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Held hosted checkout/selected-plan preparation; no workflow or selected driver change has landed in this path, and neither suite executes the Markdown.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-native-binding-addendum.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Declares future native-binding and RoleRename proof requirements; this source-only addendum does not implement or execute the SQL companion regression.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-recovery-ledger-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Draft future HTTP child ledger and contract crosswalk; it is not an implemented HTTP fixture or an original result consumed by either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0100_MasterData.cs",
+          "status": "A",
+          "category": "migration",
+          "rationale": "Adds a PostgresMigration subtype with master-data DDL/seeds to the shared application assembly. Conservatively affect both SQL suites: their fresh/repeat exact28 DefaultDB checks must exclude the new type through MigrationStream. PostgreSQL DDL correctness remains separately owned by PG Full.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0200_WarehouseAccess.cs",
+          "status": "A",
+          "category": "migration",
+          "rationale": "Adds the PostgreSQL grant migration to shared migration discovery. Both SQL suites must retain their exact28 historical DefaultDB selection and schema on fresh/repeat; their execution does not qualify the PostgreSQL-specific grant DDL.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/DataMigrations.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes the shared migrate path with provider validation, PostgreSQL pre/post admission and exception handling. Both selected SQL suites run published fresh/repeat migration and require the original SQL Server selection/schema and failure behavior to remain intact.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/PostgresSchemaContract.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "New PostgreSQL catalog/Unicode guard, called only from PostgresMigration bodies or provider-guarded DataMigrations/InventoryMasterData paths. The current SQL suites do not execute its PostgreSQL queries or oracles; PG Full owns their proof. Shared caller dispatch is separately marked affected.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/Authentication/SessionContext.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Routes authenticated warehouse choices through dialect-selected SQL and ordering. Masterdata current HTTP/browser exercises the web/session and scope path. Inventory current runs direct native contracts and SQL, without account-cookie/session-choice HTTP, so its execution path is unaffected by this change.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Inventory/Services/InventoryMasterData.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes shared product/company lock selection and history dispatch. Masterdata contracts exercise native Product/base-UOM mutations; inventory current executes QuantityPosting and actual Product/Company durable-history freezes. Both need SQL lock/history behavior preserved rather than PostgreSQL false-history admission.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/CustomerCategory/RequestHandlers/CustomerCategoryListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes CustomerCategory List handler base to CatalogNameListHandler; masterdata current native lists and grid/Excel use the SQL delegation path. Inventory current has no CustomerCategory List handler or browser route, and neither schema nor inventory posting logic changes here.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/CustomerGroup/RequestHandlers/CustomerGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes CustomerGroup List handler inheritance; masterdata current must retain SQL list/filter and grid/Excel behavior. Inventory current does not invoke this catalog List handler, so no inventory native service or fixture path is changed by this file.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Product/ProductRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Adds a Postgres-specific UnitPriceText projection while retaining SQL CONVERT. Masterdata current native List/Retrieve, decimal browser and workbook paths cover SQL exact text. Inventory current uses native table-field Product mutations and numeric SQL/service facts, not this projected display/text list field.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Product/RequestHandlers/ProductSaveHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Adds provider dispatch to the conversion-existence query during native base-unit changes. Masterdata UOM contract and inventory historical Product edits both execute this handler and must retain SQL BaseUnitChange/history rejection and durable state.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/ProductGroup/RequestHandlers/ProductGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes ProductGroup List handler base; masterdata current native list/filter and grid/Excel must continue SQL native semantics. Inventory current creates/uses product groups as data without this List handler, so its direct inventory route is unaffected.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/ProductUnitConversion/ProductUnitConversionRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Adds a Postgres-specific FactorText expression and leaves SQL CONVERT intact. Masterdata current covers conversion List/Retrieve and exact decimal/UI output. Inventory current captures numeric factors through service SQL and frozen snapshots, not the projected FactorText list field.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameEquality.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "Adds the closed eligible-row predicate and trusted PostgreSQL Name criteria used by new catalog list/unique hooks. Masterdata current exercises the SQL native delegation/no-key path. Inventory current does not execute these eligible catalog Name lists/saves or expression criteria; its Product/Company history rows are outside the predicate.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameListHandler.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "New base class now lies on eight native catalog List/Excel paths and must delegate unchanged to base on SQL Server. Masterdata current covers those HTTP/browser lists. Inventory current invokes no catalog List handlers, so the changed Name/filter/search overrides are outside its route.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameUniqueBehavior.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "Registers native sync/async uniqueness hooks for the eight Name catalog row types, with actual SQL work gated to PostgreSQL. Masterdata current covers native catalog saves and SQL behavior discovery/delegation. Inventory current native history saves target Product/Company, not these eligible Name rows; its direct catalog setup does not invoke this behavior.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/DocumentNumberAllocator.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Adds provider-selected UPDATE RETURNING and a provider-aware isolation check to the shared transaction-bound allocator. Masterdata current exercises allocation, overflow/rollback/concurrency; inventory current document workflows allocate numbers. Both must preserve SQL OUTPUT semantics and transaction ownership.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/ProductUnitSnapshots.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes shared Preview/Capture and parent/factor lock SQL plus provider-aware isolation admission. Masterdata current runs explicit UOM/lock/owner contracts; inventory current workflows consume frozen UOM snapshots and quantities. Both require unchanged SQL precision, lock order and commit/rollback semantics.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/UnitMeasure/RequestHandlers/UnitMeasureListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes UnitMeasure List handler inheritance to provider-aware Name filtering; masterdata current native catalog and grid/Excel reads cover SQL delegation. Inventory current uses stored unit IDs and numeric snapshot services, not UnitMeasure List HTTP/handler execution.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/VendorCategory/RequestHandlers/VendorCategoryListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes VendorCategory List base; masterdata current must retain native SQL lists/filtering and workbook behavior. Inventory current creates/uses vendor data through direct fixture/service paths without this List handler.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/VendorGroup/RequestHandlers/VendorGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes VendorGroup List inheritance; masterdata current HTTP/browser grid/Excel covers SQL delegation. Inventory current does not invoke VendorGroup List and no inventory posting, migration or number logic is changed here.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Warehouse/RequestHandlers/WarehouseListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes Warehouse List base while retaining scoped PrepareQuery composition. Masterdata current native scoped List/Summary/Excel/browser checks cover SQL behavior. Inventory current authorizes writes through WarehouseScope services, not this List handler; that shared scope file is separately affected for both suites.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Settings/Tax/RequestHandlers/TaxListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes Tax List inheritance to the catalog Name base. Masterdata current native List/Excel and browser reads cover SQL fallback; inventory current uses numeric/document tax facts without invoking Tax List, so this HTTP/query-handler change is outside its route.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Settings/Tax/TaxRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Adds a Postgres-specific PercentageText expression with unchanged SQL CONVERT. Masterdata current native exact-decimal/UI/workbook output covers the projected SQL text; inventory current numeric tax facts do not select this display/text field.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/WarehouseSecurity/Services/WarehouseScope.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Changes shared read criteria, write authorization and provider-specific lock/isolation dispatch. Masterdata current exercises native scope HTTP/contracts; inventory current invokes WarehouseScope during posting/workflows and scope revocation/replay checks. Both must retain SQL permission, lock and durable-state behavior.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "tests/postgres/CatalogCrudCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL focused catalog native CRUD/projection assertions; neither selected SQL runner compiles or launches tests/postgres. Current PG focused/Full evidence must cover this fixture independently.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogNameCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL native Name comparison, precheck and search scenarios; the two selected SQL suites use their existing masterdata/inventory fixture projects, not this PG fixture source.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogNumberCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL numbering and transaction/concurrency probes. Selected SQL contracts do not import this file; the shared application allocator change is separately affected for both suites.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogSchemaCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL schema, separately rebuilt baseline upgrade and stage-negative observations; neither selected current SQL suite compiles this fixture or uses its PG baseline. Required PG Full remains external.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogUnitCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL UOM/history-admission and race cases; selected SQL tests execute their own native UOM and actual durable-history contracts, with shared application changes classified separately.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/FocusedHarnessCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PG focused receipt/provenance/ownership finalization; it is compiled only by the PostgreSQL fixture path, not either selected SQL suite or application project.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/Program.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL stage/focused dispatch and ownership integration. Selected SQL suites launch MasterDataHttp/MasterDataContracts/WarehouseSecurityContracts or InventoryContracts, not this PostgreSQL entry point.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/WarehouseScopeCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Adds PostgreSQL scope read/write/lock/race fixtures; it is outside both selected SQL fixture builds. Shared WarehouseScope application changes remain affected for both and PG execution remains independently required.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser",
+            "pg02-sql-inventory-current"
+          ]
+        }
+      ]
+    }
+  ]
+}
