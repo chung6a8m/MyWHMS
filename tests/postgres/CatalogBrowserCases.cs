@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace PostgresFixture;
 
-// Task 8 first executable slice. The Browser selection remains the closed 26-row
+// Task 8 executable decimal and lookup slices. The Browser selection remains the closed 26-row
 // contract; the unimplemented parents are not replaced with passing placeholders.
 internal static class CatalogBrowserCases
 {
@@ -25,7 +25,7 @@ internal static class CatalogBrowserCases
             ?? throw new InvalidOperationException("Missing Browser artifact plan.");
         plan.Verify(receipt.Stage, receipt.CheckSet, report, receipt.ArtifactSourceSha);
         var browserInputs = new[] { "tests/masterdata/Browser/exact-decimal.mjs", "tests/masterdata/Browser/master-grid-excel.mjs",
-            "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
+            "tests/masterdata/Browser/accent-lookup.mjs", "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
         using var adapter = JsonDocument.Parse(File.ReadAllText(Path.Combine(report, "postgres-smoke.json")));
         var hashes = adapter.RootElement.GetProperty("browserInputs").EnumerateArray()
             .ToDictionary(x => x.GetProperty("path").GetString()!, x => x.GetProperty("sha256").GetString()!, StringComparer.Ordinal);
@@ -128,15 +128,145 @@ internal static class CatalogBrowserCases
                         (test.Key == "product" && x.Check == Precision)).ToArray(), browserReceiptSha256 = Receipt.Hash(path) });
             }
 
+        receipt.Save(); // Preserve the completed decimal slice if lookup fails.
+        await RunAccentLookup(database, receipt, artifact, report, Path.Combine(plan.SourceRepository, browserInputs[2]),
+            playwright, server.Address!, root.GetProperty("chrome").GetString()!, token);
+
         // Deliberately keep the remaining original vector unverified. The health
-        // of the decimal journey is not the health of the entire Browser suite.
+        // of the decimal and lookup journeys is not the health of the entire Browser suite.
         receipt.Facts["browserOutstanding"] = receipt.Required["PG02-11"].Except(receipt.Assertions.Where(x => x.Case == "PG02-11").Select(x => x.Id)).ToArray();
         receipt.Save();
-        throw new NotSupportedException("Task 8 decimal slice finished; native lookup, scope, XLSX and whole-suite browser health remain mandatory and unimplemented.");
+        throw new NotSupportedException("Task 8 decimal and lookup slices finished; native scope, XLSX and whole-suite browser health remain mandatory and unimplemented.");
+    }
+
+    private sealed record LookupSlot(string Table, string Field, string Lookup);
+    private static readonly LookupSlot[] LookupSlots =
+    [
+        new("Product", "BaseUnitMeasureId", "UnitMeasure"),
+        new("Product", "ProductGroupId", "ProductGroup"),
+        new("ProductUnitConversion", "UnitMeasureId", "UnitMeasure"),
+        new("Customer", "CustomerGroupId", "CustomerGroup"),
+        new("Customer", "CustomerCategoryId", "CustomerCategory"),
+        new("Vendor", "VendorGroupId", "VendorGroup"),
+        new("Vendor", "VendorCategoryId", "VendorCategory")
+    ];
+    private static readonly string[] LookupLabels = ["PG02 Lookup Ca", "PG02 Lookup Cá"];
+    private static readonly string[] LookupVariants = ["plain", "marked"];
+
+    private static async Task RunAccentLookup(PostgresDatabase database, Receipt receipt, ApplicationArtifact artifact,
+        string report, string script, string playwright, Uri address, string chrome, CancellationToken token)
+    {
+        var browserReport = Path.Combine(report, "browser-lookup");
+        Directory.CreateDirectory(browserReport);
+        var expected = LookupSlots.SelectMany(slot => LookupVariants.Select((variant, index) =>
+            (Check: $"PG02 lookup {slot.Table}/{slot.Field}/{variant}", Slot: slot, Variant: variant, Index: index)))
+            .ToDictionary(x => x.Check, StringComparer.Ordinal);
+        var observed = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        var entityIds = new Dictionary<(string Table, string Variant), int>();
+        var sqlPath = Path.Combine(browserReport, "sql-lookup-observations.jsonl");
+        using var sqlEvidence = new StreamWriter(new FileStream(sqlPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
+
+        await RunBrowser(receipt, artifact, report, browserReport, script, playwright, address, database.Password, async request =>
+        {
+            var check = request.GetProperty("check").GetString()!;
+            if (!expected.TryGetValue(check, out var entry) || observed.ContainsKey(check))
+                throw new InvalidOperationException("Unexpected or duplicate accent lookup observation.");
+            var slot = entry.Slot;
+            var label = LookupLabels[entry.Index];
+            var entityName = slot.Table == "ProductUnitConversion" ? "01R browser price" : $"PG02 Lookup {slot.Table} {entry.Variant}";
+            if (request.GetProperty("table").GetString() != slot.Table ||
+                request.GetProperty("field").GetString() != slot.Field ||
+                request.GetProperty("lookup").GetString() != slot.Lookup ||
+                request.GetProperty("variant").GetString() != entry.Variant ||
+                request.GetProperty("entityName").GetString() != entityName ||
+                request.GetProperty("createRoute").GetString() != $"/Services/MasterData/{slot.Table}/Create" ||
+                request.GetProperty("createStatus").GetInt32() != 200 ||
+                request.GetProperty("retrieveStatus").GetInt32() != 200 ||
+                request.GetProperty("selectedLabel").GetString() != label ||
+                request.GetProperty("reopenedLabel").GetString() != label ||
+                !request.GetProperty("options").EnumerateArray().Select(x => x.GetString())
+                    .OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(LookupLabels.OrderBy(x => x, StringComparer.Ordinal)))
+                throw new InvalidOperationException("Native lookup action or exact displayed spelling differs from the fixed vector.");
+
+            await using var connection = await database.Open(token);
+            // All identifiers come from the source-authored slot list. Neither browser-provided
+            // IDs nor API lookup results determine the independent expected identity.
+            var pair = new int[2];
+            for (var index = 0; index < LookupLabels.Length; index++)
+            {
+                var row = await PostgresDatabase.Row(connection,
+                    $"SELECT \"Id\",\"Name\" FROM dbo.\"{slot.Lookup}\" WHERE \"Name\" COLLATE pg_catalog.\"C\"=@name",
+                    token, PostgresDatabase.P("name", LookupLabels[index]));
+                if (row[0] is not int pairId || pairId <= 0 || row[1] is not string stored || stored != LookupLabels[index])
+                    throw new InvalidOperationException("Independent accent-pair SQL row differs from the declared spelling/identity.");
+                pair[index] = pairId;
+            }
+            if (pair[0] == pair[1] || !request.GetProperty("seedIds").EnumerateArray().Select(x => x.GetInt32()).SequenceEqual(pair))
+                throw new InvalidOperationException("Native seed identities do not match distinct independent SQL lookup identities.");
+            var expectedId = pair[entry.Index];
+            var postedValue = request.GetProperty("postedValue");
+            var postedId = postedValue.ValueKind == JsonValueKind.Number ? postedValue.GetInt32() :
+                int.Parse(postedValue.GetString()!, NumberStyles.None, CultureInfo.InvariantCulture);
+            if (postedId != expectedId || new[] { "selectedId", "postedId", "retrievedId", "reopenedId" }
+                    .Any(field => request.GetProperty(field).GetInt32() != expectedId))
+                throw new InvalidOperationException("Native selected/posted/retrieved/reopened FK did not retain the expected distinct identity.");
+
+            // Locate the saved row by an independent fixture name (or product/unit pair),
+            // not by trusting a browser-returned EntityId. Require an exact single SQL row.
+            var join = $"JOIN dbo.\"{slot.Lookup}\" r ON r.\"Id\"=e.\"{slot.Field}\"";
+            var persisted = slot.Table == "ProductUnitConversion"
+                ? await PostgresDatabase.Row(connection,
+                    $"SELECT e.\"Id\",e.\"{slot.Field}\",r.\"Name\",p.\"BaseUnitMeasureId\" FROM dbo.\"{slot.Table}\" e {join} " +
+                    "JOIN dbo.\"Product\" p ON p.\"Id\"=e.\"ProductId\" WHERE p.\"Name\" COLLATE pg_catalog.\"C\"=@name AND r.\"Name\" COLLATE pg_catalog.\"C\"=@label",
+                    token, PostgresDatabase.P("name", entityName), PostgresDatabase.P("label", label))
+                : await PostgresDatabase.Row(connection,
+                    $"SELECT e.\"Id\",e.\"{slot.Field}\",r.\"Name\" FROM dbo.\"{slot.Table}\" e {join} WHERE e.\"Name\" COLLATE pg_catalog.\"C\"=@name",
+                    token, PostgresDatabase.P("name", entityName));
+            if (persisted[0] is not int entityId || entityId <= 0 ||
+                persisted[1] is not int actualId || actualId != expectedId ||
+                persisted[2] is not string actualLabel || actualLabel != label ||
+                request.GetProperty("entityId").GetInt32() != entityId || request.GetProperty("retrievedEntityId").GetInt32() != entityId ||
+                (slot.Table == "ProductUnitConversion" && (persisted[3] is not int baseId || pair.Contains(baseId))))
+                throw new InvalidOperationException("Independent saved SQL identity, FK, spelling or conversion base differs from the native observation.");
+            var entityKey = (slot.Table, entry.Variant);
+            if (entityIds.TryGetValue(entityKey, out var boundId) ? boundId != entityId :
+                entityIds.Any(x => x.Key.Table == slot.Table && x.Value == entityId))
+                throw new InvalidOperationException("Lookup observations must bind each variant to a distinct native record.");
+            entityIds[entityKey] = entityId;
+            observed.Add(check, request.Clone());
+            var evidence = new { browser = request.Clone(), sql = new { pairIds = pair, pairNames = LookupLabels,
+                entityId, expectedId, actualId, actualLabel, conversionBaseId = slot.Table == "ProductUnitConversion" ? persisted[3] : null } };
+            sqlEvidence.WriteLine(JsonSerializer.Serialize(evidence, new JsonSerializerOptions(Receipt.Json) { WriteIndented = false }));
+        }, token, "browser-accent-lookup");
+
+        var path = Path.Combine(browserReport, "accent-lookup-browser.json");
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var root = document.RootElement;
+        var checks = root.GetProperty("checks").EnumerateArray().ToArray();
+        var requiredChecks = expected.Keys.Concat(["PG02 lookup native sign-in", "PG02 lookup browser runtime health"])
+            .OrderBy(x => x, StringComparer.Ordinal);
+        if (root.GetProperty("status").GetString() != "passed" ||
+            root.GetProperty("node").GetString() != "v24.23.0" || root.GetProperty("playwright").GetString() != "1.65.1" ||
+            root.GetProperty("chrome").GetString() != chrome || !root.GetProperty("browserClosed").GetBoolean() ||
+            root.GetProperty("pageErrors").GetArrayLength() != 0 || root.GetProperty("consoleErrors").GetArrayLength() != 0 ||
+            observed.Count != 14 || entityIds.Count != 8 || checks.Any(x => x.GetProperty("status").GetString() != "passed") ||
+            !checks.Select(x => x.GetProperty("check").GetString()).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(requiredChecks) ||
+            checks.Where(x => expected.ContainsKey(x.GetProperty("check").GetString()!))
+                .Any(x => !JsonElement.DeepEquals(x.GetProperty("observation"), observed[x.GetProperty("check").GetString()!])))
+            throw new InvalidOperationException("Incomplete or mismatched native lookup browser/SQL evidence.");
+        var facts = new { browserReceipt = Path.GetRelativePath(report, path), sha256 = Receipt.Hash(path),
+            sqlObservations = Path.GetRelativePath(report, sqlPath), sqlSha256 = Receipt.Hash(sqlPath),
+            expectedCount = expected.Count, actualCount = observed.Count, chrome, playwright = "1.65.1" };
+        receipt.Facts["browserLookup"] = facts;
+        receipt.Check("PG02-11", "lookup-accent-distinct-selection", true,
+            "All seven native lookup slots select both distinct IDs, post through actual Create/Save, reopen and match independent SQL FK", facts);
+        receipt.Check("PG02-11", "lookup-preserved-spelling", true,
+            "All fourteen observations preserve both exact visible options, selected and reopened labels and independent SQL spelling", facts);
     }
 
     private static async Task RunBrowser(Receipt receipt, ApplicationArtifact artifact, string report, string browserReport,
-        string script, string playwright, Uri address, string password, Func<JsonElement, Task> observe, CancellationToken token)
+        string script, string playwright, Uri address, string password, Func<JsonElement, Task> observe, CancellationToken token,
+        string label = "browser-exact-decimal")
     {
         ArtifactPreflight.PlainFile(script);
         var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
@@ -149,8 +279,8 @@ internal static class CatalogBrowserCases
         start.Environment["MYWHMS_PG02_SQL_OBSERVE"] = "1";
         start.ArgumentList.Add(script);
         var cleanupTimeout = TimeSpan.FromSeconds(10);
-        var fact = new ProcessFact("browser-exact-decimal", Path.Combine(report, "browser-exact-decimal.stdout.log"),
-            Path.Combine(report, "browser-exact-decimal.stderr.log"))
+        var fact = new ProcessFact(label, Path.Combine(report, label + ".stdout.log"),
+            Path.Combine(report, label + ".stderr.log"))
         { Artifact = artifact, WorkingDirectory = browserReport, ExecutionIdentity = receipt.ExecutionIdentity, CleanupTimeoutMilliseconds = cleanupTimeout.TotalMilliseconds };
         receipt.Processes.Add(fact);
         receipt.Save();
@@ -170,7 +300,7 @@ internal static class CatalogBrowserCases
             await process.WaitForExitAsync(token);
             await drains.WaitAsync(token);
             if (process.ExitCode != 0 || observationFailure != null)
-                throw new InvalidOperationException("Native exact-decimal browser or independent SQL failed; see owned browser receipts and logs.", observationFailure);
+                throw new InvalidOperationException($"Native {label} browser or independent SQL failed; see owned browser receipts and logs.", observationFailure);
         }
         finally
         {
