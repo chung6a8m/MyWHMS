@@ -7,7 +7,8 @@ import { createInterface } from "node:readline";
 // The SQL Server caller keeps its original EOF input protocol. PG02 alone
 // uses one input line plus acknowledgements from a read-only SQL observer.
 const pg02Observe = process.env.MYWHMS_PG02_SQL_OBSERVE === "1";
-const pg02Lines = pg02Observe ? createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]() : null;
+const pg02Reader = pg02Observe ? createInterface({ input: process.stdin, crlfDelay: Infinity }) : null;
+const pg02Lines = pg02Reader?.[Symbol.asyncIterator]() ?? null;
 let inputJson = "";
 if (pg02Lines) {
     const first = await pg02Lines.next();
@@ -170,7 +171,12 @@ try {
         }
     } finally {
         await writeFile(join(reportDirectory, "exact-decimal-browser.json"), JSON.stringify(receipt, null, 2) + "\n");
-        if (pg02Lines) await pg02Lines.return();
+        if (pg02Reader) {
+            // The observer intentionally keeps the input pipe open while waiting
+            // for the browser exit. Closing the iterator alone does not close it.
+            pg02Reader.close();
+            process.stdin.destroy();
+        }
     }
 }
 
