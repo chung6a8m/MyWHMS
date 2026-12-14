@@ -183,9 +183,24 @@ internal static partial class CatalogBrowserCases
                     var data = request.GetProperty("userData");
                     Require(data.GetProperty("userId").GetInt32() == currentActor &&
                         Text(data, "username") == (isAdmin ? "admin" : ScopeUsername) &&
-                        data.GetProperty("isAdmin").GetBoolean() == isAdmin &&
-                        (isAdmin || data.GetProperty("permissions").EnumerateArray().Select(x => x.GetString()).SequenceEqual(permissionKeys)),
+                        !data.GetProperty("isAdmin").GetBoolean(),
+                        "Restricted PostgreSQL UserData must carry explicit capabilities, not unconditional admin");
+                    var visiblePermissions = data.GetProperty("permissions").EnumerateArray().Select(x => x.GetString()!).ToArray();
+                    Require(isAdmin ? ScopePermissions.All(visiblePermissions.Contains) : visiblePermissions.SequenceEqual(permissionKeys),
                         "Bound UserData differs from the actor's persisted authorization");
+                    if (probe.Key is "admin-empty" or "actor-empty")
+                    {
+                        Require(data.GetProperty("nativeRequests").EnumerateArray().Any(x =>
+                            x.GetProperty("status").GetInt32() == 200 &&
+                            x.TryGetProperty("data", out var actual) && actual.ValueKind == JsonValueKind.Object &&
+                            Text(x, "path") == "/DynamicData/RemoteData.UserData" &&
+                            Text(x, "accountHeader") == currentActor.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
+                            actual.GetProperty("userId").GetInt32() == currentActor &&
+                            Text(actual, "username") == Text(data, "username") &&
+                            !actual.GetProperty("isAdmin").GetBoolean() &&
+                            actual.GetProperty("permissions").EnumerateArray().Select(v => v.GetString()).SequenceEqual(visiblePermissions)),
+                            "Actual page bootstrap UserData must match the bound authorization projection");
+                    }
                     if (probe.MissingPermission == "Warehouse:View")
                     {
                         Require(Text(request, "pagePath") == "/MasterData/Product", "View removal must be observed on real permitted page");
