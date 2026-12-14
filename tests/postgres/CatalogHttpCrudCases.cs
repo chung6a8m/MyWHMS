@@ -286,12 +286,12 @@ internal static class CatalogHttpCrudCases
                 "Explicit null clears both FK and native joined projection; complete original contact row restored", new { cleared.Observation, cleared.Result.Json, original, stored = clearedStored });
             var filtered = await f.Call(table, "List", E(("Criteria", And(Domain([id, f.Ids[table]]), new object[] { "is null", Field(field) }))), "C/" + child + "/filter");
             f.Check("C", child, "filter", Selection(filtered, [id]), new[] { id }, new { filtered.Observation, filtered.Result.Json });
-            var nullExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("ExportColumns", new[] { "Number", party + "Number" })), "C/" + child + "/export-null", "en-US");
+            var nullExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("IncludeColumns", new[] { "Number", party + "Number" }), ("ExportColumns", new[] { "Number", party + "Number" })), "C/" + child + "/export-null", "en-US");
             var caption = party + " Number";
             f.Check("C", child, "export-null", NullableContactWorkbook(nullExport, (string)original["Number"]!, caption, out var nullBook),
                 new { contactNumber = original["Number"], parentNumber = (string?)null, exactHeaderAndDataRows = true }, nullBook);
             await f.Update(table, id, E((field, f.Ids[party])));
-            var linkedExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("ExportColumns", new[] { party + "Number" })), "C/" + child + "/export-linked", "en-US");
+            var linkedExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("IncludeColumns", new[] { party + "Number" }), ("ExportColumns", new[] { party + "Number" })), "C/" + child + "/export-linked", "en-US");
             f.Check("C", child, "export-linked", Workbook(linkedExport, caption, [(string)f.Expected[party]["Number"]!], out var linkedBook), "Exact native joined business Number", linkedBook);
             var parentFiltered = await f.Export(f.Admin, table, E(("EqualityFilter", E((field, f.Ids[party]))), ("Criteria", Domain([id, f.Excluded[table]])), ("ExportColumns", new[] { "Name" })), "C/" + child + "/export-parent-filter", "en-US");
             f.Check("C", child, "export-parent-filter", Workbook(parentFiltered, "Name", [(string)input["Name"]!], out var parentBook), "Different-parent excluded contact is absent", parentBook);
