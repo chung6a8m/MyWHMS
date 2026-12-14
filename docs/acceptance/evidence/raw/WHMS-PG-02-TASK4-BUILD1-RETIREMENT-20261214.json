@@ -1,0 +1,114 @@
+{
+  "manifestSha256": "4a2c47e16f4ea87b9f93a225763b1ef1e8a334d2e376be2e557bf72eecd044ec",
+  "originalSlot": {
+    "token": "77313db907394cacb231792848ec0733",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q77313db90739",
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications"
+  },
+  "storage": {
+    "name": "superseded Task4 build1",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q77313db90739/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838350731,
+    "observedLogicalBytes": 838350731,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  },
+  "documents": [
+    {
+      "sha256": "0655c1f726cda7b441044c347f5c818148a44a9dcc29700faa0c6f9630bd5d1a",
+      "bytes": 5156,
+      "name": "build-outputs.txt"
+    },
+    {
+      "sha256": "a4200e32ea41b590988641b492ea44eea90a3a1a43da376b5377f5dc6d2844d1",
+      "bytes": 4975,
+      "name": "build-phases.json"
+    },
+    {
+      "sha256": "834721f8cbf18e467da544c5f4176759aa915fbbb93fc2c42f2e770305cfcba1",
+      "bytes": 3850,
+      "name": "build-profile.json"
+    },
+    {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "name": "build.stderr.log"
+    },
+    {
+      "sha256": "8650f978a31619ce8bf30516d3f2cfea36163ff54171fc113bede02edb85fa8e",
+      "bytes": 22751,
+      "name": "build.stdout.log"
+    },
+    {
+      "sha256": "c548326c70d588da5c60ec23d45ddce04c55f8b43b046f0924bd19d093d557a9",
+      "bytes": 143926,
+      "name": "compiler.txt"
+    },
+    {
+      "sha256": "87322eadec29bde0b7cccafb52ec207760b6291564c185cfc0120c0716145bc3",
+      "bytes": 322,
+      "name": "coordinator-command.json"
+    },
+    {
+      "sha256": "e1780b6e5634f7abbe7ea9677317df022c86f2290eaa932095a05b680fa5b70f",
+      "bytes": 896716,
+      "name": "evaluated-inputs.json"
+    },
+    {
+      "sha256": "1d372890eac511dc6446a168e2646ec890c0b8fc6456ed929baf42d8bbc87451",
+      "bytes": 1029,
+      "name": "machine-settings.json"
+    },
+    {
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e",
+      "bytes": 28398,
+      "name": "publish-outputs.txt"
+    },
+    {
+      "sha256": "4a2c47e16f4ea87b9f93a225763b1ef1e8a334d2e376be2e557bf72eecd044ec",
+      "bytes": 306731,
+      "name": "publish-provenance.json"
+    },
+    {
+      "sha256": "d2c3cc6b545242bd456df40f6946bbb8ddf4135f020fed902f0d589e17308c8b",
+      "bytes": 119165,
+      "name": "publish.txt"
+    },
+    {
+      "sha256": "1ff74d5d22e7a85cdf82c70aa4e81c26fd6d32b8dfc876f53b2b9c4705d93a4e",
+      "bytes": 11583,
+      "name": "restored-packages.json"
+    },
+    {
+      "sha256": "e73d55d362358382a3290696e7d908f1a56635f2589a5ad09b9240d65a9a4e8c",
+      "bytes": 1093,
+      "name": "scratch-cleanup.json"
+    },
+    {
+      "sha256": "d3b52e23be6b66642ff5b023ad01c7db57aa2b7cc7d79507c86ddd6319257579",
+      "bytes": 1545,
+      "name": "toolchain-pins.json"
+    },
+    {
+      "sha256": "2a1beaf9d15f5e1ca46e27506c46b11c30afc20389378e90813056383d860dd9",
+      "bytes": 48683,
+      "name": "typescript-compiler.txt"
+    },
+    {
+      "sha256": "77e069e3f89720529f9025baab52859f15f6fefebb7a94488c33740ffb58eeab",
+      "bytes": 67162,
+      "name": "typescript.txt"
+    }
+  ],
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task4-build1",
+  "sourceSha": "a12ef49ea401abf01e59094a66262899202c2307",
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q77313db90739/build/published",
+  "reason": "Task4 Catalog71 and its independent review remain preserved at their original source and artifact identities. The actual Task7 capability RED has consumed this unchanged Task4 application; the new qualified Task7 application 844a19db reached the meaningful warmed-role rename regression in task7-http-role-red8 at fixture 6717484f: successful original-cookie warm read and committed update, unchanged binding tuples after native rename, then immediate AccessDenied. The coordinator independently confirmed the actual original bytes and has authorized only this superseded publication retirement. Original Task4 archive and Task7 capability-RED archive retain the consumed original build documents and raw results. This preceding publication then has no remaining execution consumer. Keep exact65 baseline and the qualified current Task7 publication.",
+  "completedUtc": "2026-12-14T11:15:47.9963494+00:00",
+  "assemblySha256": "53f41da66df83085cc1e9efa6b3344cdb5330d9b8e29813463d526f93ee17a12"
+}
