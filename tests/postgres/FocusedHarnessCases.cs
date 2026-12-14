@@ -15,6 +15,7 @@ internal static class FocusedHarnessCases
             PostgresCheckSet.Scope => 47,
             PostgresCheckSet.Names => 134,
             PostgresCheckSet.Uom => 53,
+            PostgresCheckSet.Catalog => 71,
             _ => throw new NotSupportedException("This focused check set has no implemented finalizer.")
         };
         var baselineRequired = receipt.CheckSet == PostgresCheckSet.Schema;

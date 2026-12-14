@@ -204,7 +204,7 @@ internal static class Program
                         new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
                     receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "processes-stopped" : "all-owned-processes", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
                         "Every created process has a retained artifact identity, exit code and drained logs", receipt.Processes);
-                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom) &&
+                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog) &&
                         receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0)
                         FocusedHarnessCases.Complete(receipt);
                 }
@@ -233,7 +233,7 @@ internal static class Program
         List<PostgresDatabase> databases, string report, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom)
+        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog)
         {
             var database = new PostgresDatabase(receipt, disposable: true, failureProbe: false);
             databases.Add(database);
@@ -273,6 +273,21 @@ internal static class Program
                         throw new InvalidOperationException("The verified current application did not establish the exact Uom schema.");
                 }
                 await CatalogUnitCases.Run(host.Services, database, receipt, token);
+            }
+            else if (checkSet == PostgresCheckSet.Catalog)
+            {
+                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-catalog", artifacts.Current, database.ConnectionString))
+                {
+                    var exit = await migrate.Wait(token);
+                    var selected = migrate.SelectedVersions();
+                    receipt.Facts["catalogMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
+                    receipt.Save();
+                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
+                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
+                        throw new InvalidOperationException("The verified current application did not establish the exact Catalog schema.");
+                }
+                await CatalogCrudCases.Run(host.Services, database, receipt, token);
+                await CatalogNumberCases.Run(host.Services, database, receipt, token);
             }
             else
             {
