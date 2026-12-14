@@ -5,6 +5,7 @@ using FluentMigrator.Runner.Initialization;
 using FluentMigrator.Runner.Processors;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Serenity.Services;
 using System.IO;
 
 namespace MyWHMS.AppServices;
@@ -116,6 +117,12 @@ public class DataMigrations(ITypeSource typeSource,
             runner.MigrateUp();
             if (postgres != null)
                 PostgresSchemaContract.RequireCatalogStage(postgres);
+        }
+        catch (ValidationError ex) when (ex.ErrorCode == "PostgresSchemaIncompatible")
+        {
+            // The migrate command reports the outer message, so retain this named
+            // compatibility rejection instead of masking it with a generic error.
+            throw;
         }
         catch (Exception ex)
         {

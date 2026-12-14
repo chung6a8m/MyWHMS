@@ -185,8 +185,11 @@ public static class PostgresSchemaContract
             constraints.Where(x => x[1] == "p").Select(x => x[0] + "|" + x[3]), "Application primary keys are incompatible.");
         Equal(tables.SelectMany(table => table.ForeignKeys.Select(key => Join([table.Name, key.Name, key.Column, "dbo", key.Target, key.TargetColumn, "a", key.Delete, "s"]))),
             constraints.Where(x => x[1] == "f").Select(x => Join([x[0], x[2], x[3], x[4], x[5], x[6], x[7], x[8], x[12]])), "Application foreign keys are incompatible.");
-        Equal(tables.SelectMany(table => table.Checks.Select(check => table.Name + "|" + check.Name + "|" + CanonicalSql(check.Predicate))),
-            constraints.Where(x => x[1] == "c").Select(x => x[0] + "|" + x[2] + "|" + CanonicalSql(x[13][6..])), "Application check constraints are incompatible.");
+        // These eight predicates are the reviewed pg_get_constraintdef(..., true)
+        // output for the required PostgreSQL 18.7. Compare it verbatim: parentheses,
+        // NOT, casts and quoted values must retain their meaning.
+        Equal(tables.SelectMany(table => table.Checks.Select(check => table.Name + "|" + check.Name + "|CHECK (" + check.Predicate + ")")),
+            constraints.Where(x => x[1] == "c").Select(x => x[0] + "|" + x[2] + "|" + x[13]), "Application check constraints are incompatible.");
     }
 
     private static void ValidateFunction(IDbConnection connection, int prefix)
@@ -333,14 +336,14 @@ public static class PostgresSchemaContract
             [Id(), V("Number", 32), V("Name", 120), V("Description", 500, true), C("Physical", "boolean", value: "true"),
              C("UnitPrice", "numeric(19,6)", value: "0"), C("BaseUnitMeasureId", "integer"), C("ProductGroupId", "integer")],
             [Unique("Product", "Number")], [Reference("Product", "BaseUnitMeasureId", "UnitMeasure"), Reference("Product", "ProductGroupId", "ProductGroup")],
-            [Constraint("Product", "UnitPrice", "\"UnitPrice\" >= 0 AND \"UnitPrice\" <> 'NaN'::numeric")]),
+            [Constraint("Product", "UnitPrice", "\"UnitPrice\" >= 0::numeric AND \"UnitPrice\" <> 'NaN'::numeric")]),
         new("ProductUnitConversion", 6, "Id", [Id(), C("ProductId", "integer"), C("UnitMeasureId", "integer"), C("Factor", "numeric(19,9)")],
             [new("UX_ProductUnitConversion_ProductId_UnitMeasureId", true, "ProductId ASC,UnitMeasureId ASC")],
             [Reference("ProductUnitConversion", "ProductId", "Product"), Reference("ProductUnitConversion", "UnitMeasureId", "UnitMeasure")],
-            [Constraint("ProductUnitConversion", "Factor", "\"Factor\" > 0 AND \"Factor\" <> 'NaN'::numeric")]),
+            [Constraint("ProductUnitConversion", "Factor", "\"Factor\" > 0::numeric AND \"Factor\" <> 'NaN'::numeric")]),
         Party("Customer"), Contact("Customer"), Party("Vendor"), Contact("Vendor"),
         new("Tax", 6, "Id", [Id(), V("Name", 120), V("Description", 500, true), C("Percentage", "numeric(9,6)")], [NameIndex("Tax")], [],
-            [Constraint("Tax", "Percentage", "\"Percentage\" >= 0 AND \"Percentage\" <= 100")]),
+            [Constraint("Tax", "Percentage", "\"Percentage\" >= 0::numeric AND \"Percentage\" <= 100::numeric")]),
         new("CompanySettings", 6, "Id",
             [Id(), V("Name", 120), V("Description", 500, true), C("BaseCurrency", "character(3)", value: "'VND'::bpchar"),
              C("DisplayDecimals", "smallint", value: "0"), V("BusinessTimeZone", 100, value: "'Asia/Ho_Chi_Minh'::character varying"),
@@ -349,7 +352,7 @@ public static class PostgresSchemaContract
             [Constraint("CompanySettings", "Singleton", "\"Id\" = 1"), Constraint("CompanySettings", "DisplayDecimals", "\"DisplayDecimals\" >= 0 AND \"DisplayDecimals\" <= 6")]),
         new("NumberSequence", 6, "Id", [Id(), V("SequenceKey", 40), V("Prefix", 8), C("LastValue", "integer")],
             [Unique("NumberSequence", "SequenceKey"), Unique("NumberSequence", "Prefix")], [],
-            [Constraint("NumberSequence", "Prefix", "\"Prefix\" COLLATE \"C\" ~ '^[A-Z]+$'::text"), Constraint("NumberSequence", "LastValue", "\"LastValue\" >= 0")]),
+            [Constraint("NumberSequence", "Prefix", "(\"Prefix\"::text COLLATE \"C\") ~ '^[A-Z]+$'::text"), Constraint("NumberSequence", "LastValue", "\"LastValue\" >= 0")]),
         new("UserWarehouseGrant", 7, "Id", [Id(), C("UserId", "integer"), C("WarehouseId", "integer", true), C("AllWarehouses", "boolean", value: "false")],
             [new("UX_UserWarehouseGrant_UserId_WarehouseId", true, "UserId ASC,WarehouseId ASC", NullsNotDistinct: true)],
             [Reference("UserWarehouseGrant", "UserId", "Users", "UserId", "c"), Reference("UserWarehouseGrant", "WarehouseId", "Warehouse")],

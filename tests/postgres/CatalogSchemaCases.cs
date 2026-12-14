@@ -588,16 +588,18 @@ internal static class CatalogSchemaCases
         await using var connection = await database.Open(token);
         await Sql(connection, "CREATE TABLE dbo.\"InventoryLedger\" (\"Id\" integer)", token);
         var before = await StageFingerprint(connection, token);
+        var foundationBefore = await database.Snapshot(token, PostgresStage.PG01, includeIdentityState: true);
         await using (var rejected = ApplicationProcess.Migration(receipt, report, "preflight-rejected", current, database.ConnectionString))
         {
             var exit = await rejected.Wait(token);
             var after = await StageFingerprint(connection, token);
+            var foundationAfter = await database.Snapshot(token, PostgresStage.PG01, includeIdentityState: true);
             var stderr = File.ReadAllText(rejected.Fact.Stderr);
             var versions = VersionIds(await database.Versions(token));
-            receipt.Check("PG02-06", "preflight-before-migrate", exit == 1 && Bound(rejected, current) && before == after &&
+            receipt.Check("PG02-06", "preflight-before-migrate", exit == 1 && Bound(rejected, current) && before == after && foundationBefore == foundationAfter &&
                 versions.SequenceEqual(FoundationContract.Versions) && stderr.Contains(CompatibilityCode, StringComparison.Ordinal),
-                "A real candidate migrate rejects unsupported PG01 source before adding either pending migration; schema/rows/versions unchanged",
-                new { exit, before, after, versions, stderr, process = rejected.Fact });
+                "A real candidate migrate rejects unsupported PG01 source before adding either pending migration; schema, foundation rows/identities and versions unchanged",
+                new { exit, before, after, foundationBefore, foundationAfter, versions, stderr, process = rejected.Fact });
         }
         await Sql(connection, "DROP TABLE dbo.\"InventoryLedger\"", token);
     }
