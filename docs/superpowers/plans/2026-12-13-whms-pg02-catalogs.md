@@ -24,6 +24,10 @@ Apply the checkpoint's four exact HTTP parent additions only to Http/Full, yield
 
 The original HTTP child-ID vectors were not recovered. Preserve the checkpoint's reported 174/5/39/127 child totals as historical information only. Before Task 7 execution, freeze a new explicit child-ID ledger and crosswalk to every approved CRUD, live-stage, scope and Name obligation; do not pad or drop cases to reproduce an unavailable historical vector. Record the new vector/counts at their actual source. The four parent additions, closed focused parent counts and Full591 contract remain unchanged.
 
+Task 3 recovery R12 permits the narrowly demonstrated PostgreSQL `UPPER(Name)` field-mapping repair described in specification §2.3 after actual RED at fixture `f6b444c9` / application `8fcd43c3`. Validate the original native field/function first, preserve UPPER semantics and bound values, and retain negative field/read/filter checks. Do not canonicalize explicit transformations or rewrite raw empty IN/NOT IN semantics. This is a technical compatibility correction, not a new Name policy or permission bypass.
+
+Task 3 recovery R13 permits a narrow PostgreSQL Name literal-backslash correction for Contains/StartsWith after the actual failed literal child at application `e39de5cd` / fixture `c9732fc7`. Keep native bound LIKE/UPPER operators and an explicit retained escape, with original preconditions. Raw intentional LIKE, non-Name fields/modes, SQL Server and vendor remain unchanged; the literal/search parent identities and expected correct matches stay required.
+
 ## Global Constraints
 
 - PG02-STRING-01 is approved: case-insensitive, accent-sensitive, NFC-equivalent, leading/trailing whitespace ignored for uniqueness, display spelling preserved with native input trimming. Apply only to Warehouse, UnitMeasure, ProductGroup, CustomerGroup, CustomerCategory, VendorGroup, VendorCategory and Tax. No repeated policy question.
