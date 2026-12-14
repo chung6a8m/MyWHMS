@@ -553,7 +553,8 @@ internal static class CatalogSchemaCases
         {
             await server.Ready(token);
             var after = await database.Snapshot(token, includeIdentityState: true);
-            var unchanged = before == after && versions.SequenceEqual(await database.Versions(token));
+            var startedVersions = await database.Versions(token);
+            var unchanged = before == after && versions.SequenceEqual(startedVersions);
             receipt.Check("PG01-05", "startup-preservation", unchanged, before, after);
             receipt.Check("PG02-02", "current-start", unchanged && !server.HasExited && server.Fact.Artifact == current,
                 "Current process is ready and preserves the populated stage", new { after, process = server.Fact });
@@ -562,7 +563,8 @@ internal static class CatalogSchemaCases
         {
             await server.Ready(token);
             var after = await database.Snapshot(token, includeIdentityState: true);
-            var unchanged = before == after && versions.SequenceEqual(await database.Versions(token));
+            var restartedVersions = await database.Versions(token);
+            var unchanged = before == after && versions.SequenceEqual(restartedVersions);
             receipt.Check("PG01-05", "restart-preservation", unchanged, before, after);
             receipt.Check("PG02-02", "current-restart", unchanged && !server.HasExited && server.Fact.Artifact == current,
                 "A separate restarted current process preserves every populated stage fact", new { after, process = server.Fact });
