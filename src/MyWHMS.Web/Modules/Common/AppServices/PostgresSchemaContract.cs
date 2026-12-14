@@ -154,13 +154,15 @@ public static class PostgresSchemaContract
         var expected = tables.SelectMany(table => table.Indexes.Where(index => prefix >= 5 || !index.Name.StartsWith("IX_Users_Normalized", StringComparison.Ordinal))
             .Select(index =>
             {
-                var expression = index.Expression ? CanonicalSql(NameExpression) : "";
+                var expression = index.Expression ? NameExpression : "";
                 var collation = index.Expression ? "pg_catalog.C" : string.Join(',', index.Columns.Split(',')
                     .Select(key => table.Columns.Single(x => x.Name == key.Split(' ')[0])).Where(x => Collatable(x.Type)).Select(_ => "pg_catalog.default"));
                 return Join([table.Name, index.Name, index.Unique.ToString(), index.Columns, expression, collation, index.NullsNotDistinct.ToString()]);
             }));
-        Equal(expected, indexes.Select(x => Join([x[0], x[1], x[2], x[3], CanonicalSql(x[4].Replace("\"CatalogNameKey\"", "dbo.\"CatalogNameKey\"", StringComparison.Ordinal)
-            .Replace("dbo.dbo.", "dbo.", StringComparison.Ordinal)), x[5], x[6]])), "Application index definitions are incompatible.");
+        // PostgreSQL 18.7 may omit the visible dbo qualifier. Admit only these two
+        // exact forms; cast types, their positions and parentheses are semantic.
+        Equal(expected, indexes.Select(x => Join([x[0], x[1], x[2], x[3],
+            x[4] == "\"CatalogNameKey\"((\"Name\")::text)" ? NameExpression : x[4], x[5], x[6]])), "Application index definitions are incompatible.");
     }
 
     private static void ValidateConstraints(IDbConnection connection, Table[] tables)
