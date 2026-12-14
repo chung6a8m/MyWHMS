@@ -509,6 +509,8 @@ internal static class CatalogUnitCases
             using var connection = Connection();
             using var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
             var identity = kind == "product" ? InventoryProduct(connection, product.Id) : InventoryCompany(connection);
+            if (identity is null)
+                return new(false, new { entry = "internal-" + kind + "-capture", commit, error = "Native capture returned no identity." });
             var holder = Backend(connection);
             var table = kind == "product" ? "Product" : "CompanySettings";
             var id = kind == "product" ? product.Id : 1;
@@ -527,7 +529,7 @@ internal static class CatalogUnitCases
             finally { result = await ReleaseAndJoin(owner, commit, rival.Completion); }
             var after = await ReadState(product.Id);
             var released = await CanLock(table, id, "UPDATE");
-            return new(identity != null && sharesCoexist && noKeyUpdateBlocked && blocked && Distinct(holder, waiter) && released && result.Error == null && Matches(entry, before, after, result),
+            return new(sharesCoexist && noKeyUpdateBlocked && blocked && Distinct(holder, waiter) && released && result.Error == null && Matches(entry, before, after, result),
                 new { entry = "internal-" + kind + "-capture", commit, identity = identity.ToString(), observerPid, holder, waiter,
                     sharesCoexist, noKeyUpdateBlocked, blocked, result, before, after, released });
         }

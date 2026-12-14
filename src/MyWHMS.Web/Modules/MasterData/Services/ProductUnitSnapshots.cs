@@ -23,7 +23,15 @@ public static class ProductUnitSnapshots
         ArgumentNullException.ThrowIfNull(connection);
         ValidateInputQuantity(inputQuantity, localizer);
 
-        const string sql = """
+        var sql = connection.GetDialect().ServerType == "Postgres" ? """
+            SELECT product."BaseUnitMeasureId",
+                CASE WHEN product."BaseUnitMeasureId" = @UnitMeasureId THEN CAST(1 AS numeric(19, 9))
+                    ELSE conversion."Factor" END
+            FROM dbo."Product" AS product
+            LEFT JOIN dbo."ProductUnitConversion" AS conversion
+                ON conversion."ProductId" = product."Id" AND conversion."UnitMeasureId" = @UnitMeasureId
+            WHERE product."Id" = @ProductId;
+            """ : """
             SELECT product.BaseUnitMeasureId,
                 CASE WHEN product.BaseUnitMeasureId = @UnitMeasureId THEN CAST(1 AS decimal(19, 9))
                     ELSE conversion.Factor END
@@ -72,7 +80,10 @@ public static class ProductUnitSnapshots
 
         var factor = baseUnit == unitMeasureId
             ? 1m
-            : connection.Query<decimal?>("""
+            : connection.Query<decimal?>(connection.GetDialect().ServerType == "Postgres" ? """
+                SELECT "Factor" FROM dbo."ProductUnitConversion"
+                WHERE "ProductId" = @productId AND "UnitMeasureId" = @unitMeasureId FOR SHARE;
+                """ : """
                 SELECT Factor FROM dbo.ProductUnitConversion WITH (HOLDLOCK)
                 WHERE ProductId = @productId AND UnitMeasureId = @unitMeasureId;
                 """, new { productId, unitMeasureId }).SingleOrDefault();
@@ -112,14 +123,37 @@ public static class ProductUnitSnapshots
 
 internal static class ProductUnitConfiguration
 {
-    internal static int? LockBaseUnitForCapture(IDbConnection connection, int productId) =>
-        connection.Query<int?>("SELECT BaseUnitMeasureId FROM dbo.Product WITH (HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
+    internal static int? LockBaseUnitForCapture(IDbConnection connection, int productId)
+    {
+        RequireReadCommitted(connection);
+        return connection.Query<int?>(connection.GetDialect().ServerType == "Postgres"
+            ? "SELECT \"BaseUnitMeasureId\" FROM dbo.\"Product\" WHERE \"Id\" = @productId FOR SHARE;"
+            : "SELECT BaseUnitMeasureId FROM dbo.Product WITH (HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
             new { productId }).SingleOrDefault();
+    }
 
-    internal static int? LockBaseUnitForChange(IUnitOfWork unitOfWork, int productId) =>
-        BusinessUnitOfWork.RequireActiveConnection(unitOfWork).Query<int?>(
-            "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
+    internal static int? LockBaseUnitForChange(IUnitOfWork unitOfWork, int productId)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        RequireReadCommitted(connection);
+        return connection.Query<int?>(connection.GetDialect().ServerType == "Postgres"
+            ? "SELECT \"BaseUnitMeasureId\" FROM dbo.\"Product\" WHERE \"Id\" = @productId FOR UPDATE;"
+            : "SELECT BaseUnitMeasureId FROM dbo.Product WITH (UPDLOCK, HOLDLOCK, ROWLOCK, INDEX(1)) WHERE Id = @productId;",
             new { productId }).SingleOrDefault();
+    }
+
+    internal static void RequireReadCommitted(IDbConnection connection)
+    {
+        if (connection.GetDialect().ServerType != "Postgres")
+            return;
+
+        // SET TRANSACTION can change server isolation while Npgsql retains its
+        // original property. Parent-lock rereads require the actual current view.
+        if (connection.GetCurrentActualTransaction()?.IsolationLevel != IsolationLevel.ReadCommitted ||
+            SqlHelper.ExecuteScalar(connection, "SHOW transaction_isolation") is not string isolation ||
+            isolation != "read committed")
+            throw new NotSupportedException("PostgreSQL catalog configuration requires ReadCommitted isolation.");
+    }
 }
 
 [NestedLocalTexts(Prefix = "WHMS.Validation.")]

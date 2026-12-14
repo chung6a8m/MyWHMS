@@ -52,7 +52,9 @@ public class ProductSaveHandler(IRequestContext context) :
 
             // Alternate-unit edits lock this same product before checking conversions.
             if (baseUnitChanged && connection.Query<int>(
-                "SELECT TOP (1) Id FROM dbo.ProductUnitConversion WHERE ProductId = @productId",
+                connection.GetDialect().ServerType == "Postgres"
+                    ? "SELECT \"Id\" FROM dbo.\"ProductUnitConversion\" WHERE \"ProductId\" = @productId LIMIT 1"
+                    : "SELECT TOP (1) Id FROM dbo.ProductUnitConversion WHERE ProductId = @productId",
                 new { productId }).Any())
             {
                 throw new ValidationError("BaseUnitChange", nameof(Row.BaseUnitMeasureId),
