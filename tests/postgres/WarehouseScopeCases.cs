@@ -153,7 +153,8 @@ internal static class WarehouseScopeCases
                 "Native pagination/counting applies the warehouse scope before skip/take",
                 new { allIds = Ids(page), allTotal = page.TotalCount, specificIds = Ids(restrictedPage), specificTotal = restrictedPage.TotalCount });
             var retrieved = await Retrieve(specific, first);
-            receipt.Check("PG02-07", "retrieve", retrieved.Entity.Id == first && retrieved.Entity.Name == "Scope A" && retrieved.Entity.Description == Original,
+            receipt.Check("PG02-07", "retrieve", retrieved.Entity is { } retrievedRow &&
+                retrievedRow.Id == first && retrievedRow.Name == "Scope A" && retrievedRow.Description == Original,
                 new { id = first, name = "Scope A", description = Original }, retrieved.Entity);
 
             var summary = await Summary(specific);
@@ -761,11 +762,11 @@ internal static class WarehouseScopeCases
                 using (var connection = Connection())
                 using (var work = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
                     referenceError = Validation(() => Scope(actor).RequireForWrite(work, WarehousePermissionKeys.Update, warehouse), "WarehouseScopeDenied");
-                var durable = await Value(warehouse);
+                var afterDenial = await Value(warehouse);
                 var committedMutation = await MutationCommitted(kind, actor.Id, warehouse, grant);
-                var expectedAfter = kind == "warehouse-deletion" ? !durable.Exists && mutation.DeletedDescription == Original : durable == before;
-                return new(mutation.Affected == 1 && committedMutation && expectedAfter && afterMutation == durable && error != null && referenceError != null,
-                    new { scenario, observerPid, waiter, before, mutation, committedMutation, afterMutation, error, referenceError, durable });
+                var expectedAfter = kind == "warehouse-deletion" ? !afterDenial.Exists && mutation.DeletedDescription == Original : afterDenial == before;
+                return new(mutation.Affected == 1 && committedMutation && expectedAfter && afterMutation == afterDenial && error != null && referenceError != null,
+                    new { scenario, observerPid, waiter, before, mutation, committedMutation, afterMutation, error, referenceError, durable = afterDenial });
             }
 
             using var writer = Connection();
