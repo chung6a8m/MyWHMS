@@ -1,0 +1,114 @@
+{
+  "originalSlot": {
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q88ab87ad2648",
+    "token": "88ab87ad26484ed387d1aebc49d2422a"
+  },
+  "reason": "Complete original Task5 Uom53 passes at377d88b9, and independent Task5 review is Approved. The exact source-bound twelve numeric adapter differences are separately enumerated and raw fixture evidence remains authoritative. Prior Task3 build3 has no remaining execution consumer after Task5 review; original Names134 and Task5 behavioral RED receipts/documentary inputs are preserved. Keep exact65 baseline and current Task5 build1 for Task4.",
+  "completedUtc": "2026-12-14T07:57:59.0622671+00:00",
+  "manifestSha256": "907b619aa4fa77a048bf63df0ffbe131c2a2478f3b2a6720946fe8e67119e5aa",
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task3-build3",
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "assemblySha256": "16f62fbf5927068b069881450888d5b8cf5dfbc53e5ddeaa1b8b3d17d31d49bc",
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q88ab87ad2648/build/published",
+  "documents": [
+    {
+      "sha256": "751a34a38af45dafa5607619d4a6b26585a3a5ae57905b289246038c9d75d254",
+      "name": "build-outputs.txt",
+      "bytes": 5156
+    },
+    {
+      "sha256": "d6c8db7f7d688532869cfa11f0570ec81f74fedbc3a4c73711b5cf97496d5277",
+      "name": "build-phases.json",
+      "bytes": 4978
+    },
+    {
+      "sha256": "132d95f64792531d706bcba71c3071ed5b45772c5211214945347c748d75c907",
+      "name": "build-profile.json",
+      "bytes": 3850
+    },
+    {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "build.stderr.log",
+      "bytes": 0
+    },
+    {
+      "sha256": "3b8969c4e589436f5a239b3d86b67f0d17c610f82e7906a3f21342383c458a89",
+      "name": "build.stdout.log",
+      "bytes": 22752
+    },
+    {
+      "sha256": "63ff19b657342b7b15c80ce884da7deb9762d9bb06057a6d00843813a81adbf4",
+      "name": "compiler.txt",
+      "bytes": 143926
+    },
+    {
+      "sha256": "39d452f372bb1d5a3f9a5e50a77f6e08115affeb1a08e4cc3a19e0657e86409e",
+      "name": "coordinator-command.json",
+      "bytes": 322
+    },
+    {
+      "sha256": "5076d716d9593e0eb6ec13620e94b11347b44f1f0f110abdea47f71aac14b08a",
+      "name": "evaluated-inputs.json",
+      "bytes": 896716
+    },
+    {
+      "sha256": "4e57ac514fc4561b4e3be8d69cc4e1f9626df95d7023f17687bef2dc8e48e24c",
+      "name": "machine-settings.json",
+      "bytes": 1029
+    },
+    {
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e",
+      "name": "publish-outputs.txt",
+      "bytes": 28398
+    },
+    {
+      "sha256": "907b619aa4fa77a048bf63df0ffbe131c2a2478f3b2a6720946fe8e67119e5aa",
+      "name": "publish-provenance.json",
+      "bytes": 306261
+    },
+    {
+      "sha256": "5a88af76bc58672cba620904943450b9a59b92385cafab4ce6b779a9c70026c2",
+      "name": "publish.txt",
+      "bytes": 119165
+    },
+    {
+      "sha256": "397104bb7ef8678173d0755a1ea64608fd0736699864caa3f3d7276e99cd232f",
+      "name": "restored-packages.json",
+      "bytes": 11583
+    },
+    {
+      "sha256": "392d5884d082a44d420b40ec9bdf0d1eb40414ad0335f6f3284c06b99361640b",
+      "name": "scratch-cleanup.json",
+      "bytes": 1093
+    },
+    {
+      "sha256": "2bafbd9df6cf73a6d1547e6891877dda5025de69e28ec532b3086cc70820de71",
+      "name": "toolchain-pins.json",
+      "bytes": 1545
+    },
+    {
+      "sha256": "f2386de5728811d89e4312c0658ec4f60655f7de593b2efd3a7b4773a25f35bf",
+      "name": "typescript-compiler.txt",
+      "bytes": 48683
+    },
+    {
+      "sha256": "ccb95ccb3dc2fe51755e839cac59183bb8d857daa2cd4bccebb7104426dd995c",
+      "name": "typescript.txt",
+      "bytes": 67162
+    }
+  ],
+  "sourceSha": "07bd6e35e613257b51b6579c6f467803e7fdb77c",
+  "storage": {
+    "name": "superseded Task3 build3",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q88ab87ad2648/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838347519,
+    "observedLogicalBytes": 838347519,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  }
+}
