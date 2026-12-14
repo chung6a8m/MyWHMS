@@ -16,7 +16,7 @@ const { address, password } = JSON.parse(first.value);
 const base = new URL(address);
 assert.equal(base.hostname, "127.0.0.1");
 assert.equal(base.protocol, "http:");
-assert.match(password, /^[a-f0-9]{32}$/);
+assert.ok(/^[a-f0-9]{32}$/.test(password), "Synthetic password shape");
 const directory = process.env.MYWHMS_BROWSER_REPORT;
 const playwrightPath = pathToFileURL(process.env.MYWHMS_BROWSER_PLAYWRIGHT);
 const { chromium } = await import(playwrightPath);
@@ -54,7 +54,7 @@ try {
 
     actor = await createClient("ordinary", username);
     assert.equal(actor.id, actorId);
-    assert.notEqual(actor.initialCookie, admin.initialCookie);
+    assert.ok(actor.initialCookie !== admin.initialCookie, "Distinct browser authentication contexts");
     await observeGrid("actor-empty", actor, [], [], "navigate");
     let specific = await grant(actorId, a, false);
     await observeGrid("actor-specific", actor, [a], [names[0]], "reload");
@@ -110,7 +110,7 @@ try {
     assert.equal(oldStatus.status(), 200);
     const oldData = await oldStatus.json();
     assert.equal(oldData.UserId, "", "Account reactivation must not revive the original signed-out session");
-    assert.equal(await authCookie(actor), undefined);
+    assert.ok((await authCookie(actor)) === undefined, "Old actor auth cookie must be absent");
     assert.equal(actor.loginCalls, 1);
     const lock = await sessionLock(actor);
     await observe(currentCheck, actor, { oldSession: { status: oldStatus.status(), userId: oldData.UserId,
@@ -135,7 +135,11 @@ try {
     }
 }
 
-function redact(value) { return String(value).replaceAll(password, "[redacted]"); }
+function redact(value) {
+    let safe = String(value).replaceAll(password, "[redacted]");
+    for (const c of [admin, actor]) if (c?.initialCookie) safe = safe.replaceAll(c.initialCookie, "[redacted-cookie]");
+    return safe;
+}
 function asId(value) {
     assert.ok(typeof value === "number" || (typeof value === "string" && /^[1-9]\d*$/.test(value)));
     const id = Number(value);
@@ -163,7 +167,7 @@ async function createClient(key, name) {
                     const headers = await r.request().allHeaders();
                     return { path, status: r.status(), accountHeader: headers["x-mywhms-account"] ?? null,
                         data: r.status() === 200 ? projectUserData(await r.json()) : null };
-                })().catch(error => ({ path, status: r.status(), captureError: redact(String(error)) })));
+                })().catch(error => ({ path, status: r.status(), captureError: error.name ?? "CaptureError" })));
             }
         });
     });
@@ -279,7 +283,7 @@ async function observeGrid(check, c, ids, expectedNames, method, exportVisible =
     const nav = await navigation(c);
     assert.equal(nav.warehouse, true);
     const cookie = await authCookie(c);
-    assert.equal(cookie, c.initialCookie, "Do not replace the existing login");
+    assert.ok(cookie === c.initialCookie, "Do not replace the existing login");
     const headers = await response.request().allHeaders();
     assert.equal(headers["x-mywhms-account"], String(c.id));
     assert.ok(requestUsedCookie(headers.cookie, c.initialCookie));
@@ -323,7 +327,7 @@ async function sessionLock(c) {
 async function staleSave(c, edit, kind) {
     assert.equal(await description(c).inputValue(), edit.unsaved, "Retain the actual unsaved edit");
     const before = await authCookie(c);
-    assert.equal(before, c.initialCookie);
+    assert.ok(before === c.initialCookie, "Retain original actor login before stale Save");
     const attempts = [];
     const listener = request => {
         if (new URL(request.url()).pathname === warehouseService + "Update" && request.method() === "POST")
