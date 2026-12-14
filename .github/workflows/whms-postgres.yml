@@ -1,4 +1,6 @@
 name: WHMS PostgreSQL foundation
+# Interim PG02 Task 7 diagnostic; Task 9 owns the Full hosted gate.
+run-name: PostgreSQL PG02/Http focused (not Full)
 
 on:
   pull_request:
@@ -15,7 +17,7 @@ concurrency:
 
 jobs:
   postgres-foundation:
-    name: PostgreSQL foundation (ubuntu-24.04)
+    name: PostgreSQL PG02/Http focused (ubuntu-24.04)
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -74,18 +76,25 @@ jobs:
           $report = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
           & ./scripts/build/Invoke-BuildSmoke.ps1 -Qualification -BuildProfile Default -ReportDirectory (Join-Path $report 'build') 1> (Join-Path $report 'build.stdout.log') 2> (Join-Path $report 'build.stderr.log')
           if ($LASTEXITCODE -ne 0) { throw "Qualified Default build exited $LASTEXITCODE." }
-      - name: Run real PostgreSQL foundation fixture
+      - name: Run real PostgreSQL PG02/Http focused fixture
         shell: pwsh
         env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           WHMS_PG_ADMIN_CONNECTION: Host=127.0.0.1;Port=55432;Database=postgres;Username=whms_pg_ci;Password=pg01-disposable-ci-only;Search Path=dbo
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
           $publish = Join-Path $root 'build/published'
           $head = git rev-parse HEAD
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve fixture source.' }
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:EXPECTED_SOURCE_SHA) { throw 'Fixture checkout differs from the requested source.' }
           $hash = (Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
-          & ./scripts/build/Invoke-PostgresSmoke.ps1 -PublishDirectory $publish -ReportDirectory (Join-Path $root 'runtime') -ExpectedPublishHead $head -ExpectedPublishAssemblySha256 $hash -DisposableServer
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 -PublishDirectory $publish -ReportDirectory (Join-Path $root 'runtime') -ExpectedPublishHead $head -ExpectedPublishAssemblySha256 $hash -DisposableServer -Stage PG02 -CheckSet Http
+      - name: Reconcile PG02/Http focused receipts and original HTTP evidence
+        shell: pwsh
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          & ./tests/postgres/Assert-PG02Task7HostedEvidence.ps1 -ReportDirectory (Join-Path $env:RUNNER_TEMP 'mywhms-postgres/runtime') -ExpectedSourceSha $env:EXPECTED_SOURCE_SHA
       - name: Retain service logs
         if: always()
         shell: pwsh
@@ -100,7 +109,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: postgres-foundation-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: postgres-pg02-http-focused-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/mywhms-postgres/*.json
             ${{ runner.temp }}/mywhms-postgres/*.log
@@ -108,6 +117,7 @@ jobs:
             ${{ runner.temp }}/mywhms-postgres/build/*.txt
             ${{ runner.temp }}/mywhms-postgres/runtime/**/*.json
             ${{ runner.temp }}/mywhms-postgres/runtime/**/*.log
-            ${{ runner.temp }}/mywhms-postgres/runtime/login.html
+            ${{ runner.temp }}/mywhms-postgres/runtime/**/*.jsonl
+            ${{ runner.temp }}/mywhms-postgres/runtime/http-business/**
           if-no-files-found: error
           retention-days: 14
