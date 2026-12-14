@@ -99,12 +99,23 @@ public class DataMigrations(ITypeSource typeSource,
             .BuildServiceProvider();
         try
         {
+            // Compatibility admission precedes runner construction/MigrateUp: a later
+            // or partial source must never be mutated into an apparently valid stage.
+            using var postgres = DatabaseProviderPolicy.ValidateProvider(connection) == ServerType.Postgres
+                ? sqlConnections.NewByKey(databaseKey) : null;
+            if (postgres != null)
+            {
+                postgres.Open();
+                PostgresSchemaContract.ValidateMigrationInput(postgres);
+            }
             using var scope = serviceProvider.CreateScope();
             var selected = scope.ServiceProvider.GetRequiredService<IMigrationInformationLoader>().LoadMigrations();
             foreach (var migration in selected)
                 Console.WriteLine($"Selected migration {migration.Key}: {migration.Value.Migration.GetType().FullName}");
             var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
             runner.MigrateUp();
+            if (postgres != null)
+                PostgresSchemaContract.RequireCatalogStage(postgres);
         }
         catch (Exception ex)
         {
