@@ -118,15 +118,24 @@ internal static class CatalogSchemaCases
             Equals(expanded[0], new string('s', 240)) && Equals(expanded[1], true) &&
             Enumerable.Range(0, 0x10000).Where(x => char.IsWhiteSpace((char)x)).SequenceEqual(CatalogContract.TrimCodePoints),
             new { vector = CatalogContract.NameCases, expandedLength = 240, nullPreserved = true, whitespace = CatalogContract.TrimCodePoints }, new { semantics, expanded });
+        var nameKeyAttributes = await Strings(connection, """
+            SELECT t.relname||'.'||a.attname||':'||t.relkind::text
+            FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class t ON t.oid=a.attrelid
+            JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
+            WHERE n.nspname='dbo' AND a.attnum>0 AND NOT a.attisdropped AND a.attname ILIKE '%NameKey%'
+            ORDER BY t.relname,a.attname
+            """, token);
         var extras = await Row(connection, """
             SELECT (SELECT count(*) FROM pg_catalog.pg_trigger g JOIN pg_catalog.pg_class t ON t.oid=g.tgrelid
                     JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='dbo' AND NOT g.tgisinternal),
                    (SELECT count(*) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class t ON t.oid=a.attrelid
-                    JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='dbo' AND a.attnum>0 AND NOT a.attisdropped AND a.attname ILIKE '%NameKey%'),
+                    JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='dbo' AND t.relkind IN ('r','p','f','v','m')
+                        AND a.attnum>0 AND NOT a.attisdropped AND a.attname ILIKE '%NameKey%'),
                    (SELECT count(*) FROM pg_catalog.pg_collation c JOIN pg_catalog.pg_namespace n ON n.oid=c.collnamespace WHERE n.nspname='dbo')
             """, token);
         receipt.Check("PG02-01", "no-triggers-or-namekey-columns", extras.SequenceEqual(new object[] { 0L, 0L, 0L }),
-            "No application triggers, NameKey columns or application collation objects", extras);
+            "No application triggers, relation NameKey columns or application collation objects; approved expression-index attributes are separate",
+            new { counts = extras, nameKeyAttributes });
         foreach (var table in CatalogContract.NamedTables)
         {
             var indexes = await PostgresDatabase.ObserveIndexes(connection, table, token, PostgresStage.PG02);
