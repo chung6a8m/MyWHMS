@@ -1,6 +1,22 @@
 # WHMS-PG-02 recovery checkpoint — 2026-12-14
 
-## Status and purpose
+## Current continuation using new source — 2026-12-14
+
+The bounded recovery search did not recover original `1dcff9fbea5c9feb71595d37a968571da12bd9a6`, its application publication or original raw evidence. The [new recovery record](WHMS-PG-02-REIMPLEMENTATION-20261214.md) and [sanitized search record](WHMS-PG-02-RECOVERY-SEARCH-20261214.json) now govern continuation from authentic remote `0b872b75`. Do not repeat the completed search without a new recovery lead, and do not assign historical source or binary identities to the recreated implementation.
+
+| Recreated task | Actual new implementation/evidence | Current gate |
+|---|---|---|
+| Task 2 schema/upgrade | `7ea73dd2405c45b43afd5ab1bcbbd647d99b1f19`; [Schema170 evidence](WHMS-PG-02-TASK2-RECOVERY-20261214.md) | Independent review Approved after I1 correction |
+| Task 6 scope | `8fcd43c3427c60cc97890202b2b13645d07292f0`; [Scope47 and covering Schema170 evidence](WHMS-PG-02-TASK6-RECOVERY-20261214.md) | Independent review Approved |
+| Task 3 names | `07bd6e35e613257b51b6579c6f467803e7fdb77c`; [Names134 evidence](WHMS-PG-02-TASK3-RECOVERY-20261214.md), including native sync/async prechecks | Independent review Approved |
+| Tasks 5, 4, 7 | UOM/history, complete catalog/numbering and native HTTP | Not yet recreated |
+| Tasks 8/9 | Browser, complete Full, hosted and selected SQL proof | Pending actual implementation/execution |
+
+The Task3 original documentary archive and technical clarifications are published at `e57e0dee3dbb3f67cc2552d36c152f85d62723f6`; its application/fixture test identity remains `07bd6e35`, not that documentation SHA. Read the actual current branch and the linked task records before continuing. The ordered recovery sequence remains Task2 → Task6 → Task3 → Task5 → Task4 → Task7 → Tasks8/9. Task3 independent review is Approved; continue with Task5 from the final Task3 documentary checkpoint. The exact65 baseline was genuinely rebuilt with its own new hashes; all focused results remain ineligible for Full/composite qualification.
+
+**Task 7 and PG-02 remain incomplete.** The historical handoff below is preserved as history; it cannot qualify the newly recreated source. No main merge, Owner result acceptance or production activation is implied.
+
+## Historical status and purpose
 
 **SOURCE_SYNC_BLOCKED / HISTORICAL_LOCAL_RESULTS_NOT_CURRENTLY_RETRIEVABLE.**
 
@@ -143,7 +159,7 @@ The previous local Chrome launcher was broken/required Chrome absent. The accept
 
 PG-03 through PG-06 had only scratch preparation, not implementation or verification. Purchasing follows the transaction/core qualification stage.
 
-## Next-session entry
+## Original next-session entry (historical)
 
 Start by reading this checkpoint and current `v2`, then attempt recovery of the original `1dcff9f` checkout/bundle/evidence. The original directory path and SHA alone are not a recoverable code backup. Do not claim that this documentation commit has synchronized the missing source, that historical raw files were revalidated, or that PG-02 is CI-qualified.
 

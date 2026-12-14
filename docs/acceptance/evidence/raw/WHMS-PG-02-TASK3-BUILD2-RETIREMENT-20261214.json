@@ -1,0 +1,114 @@
+{
+  "documents": [
+    {
+      "bytes": 5156,
+      "name": "build-outputs.txt",
+      "sha256": "76d861bd14fd01786195a74d8b372068b99fbcd6da066b9459c8e752af3ebc83"
+    },
+    {
+      "bytes": 4974,
+      "name": "build-phases.json",
+      "sha256": "a1403c1479a9328334059344572db29a40e76f601ecf5a3d8339bce7ad8b3ca2"
+    },
+    {
+      "bytes": 3850,
+      "name": "build-profile.json",
+      "sha256": "2c84e54f72bea60e0eaabe38096a392a7d68f9af7c1cdbac5d301a250774a08d"
+    },
+    {
+      "bytes": 0,
+      "name": "build.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 22751,
+      "name": "build.stdout.log",
+      "sha256": "0e30be2203a5a00beab638db099fea857f991fb96489592ea66c97ff8d04f9e2"
+    },
+    {
+      "bytes": 143926,
+      "name": "compiler.txt",
+      "sha256": "8e6a2c2bbe5085d2afbe8fe5d289d0ffd52c4905da477dbd2600d2b398676ffb"
+    },
+    {
+      "bytes": 322,
+      "name": "coordinator-command.json",
+      "sha256": "f85e35e2e7d5c2183173ff1d8054f3131730c3290f79a59a6e120a1fbfeb57f7"
+    },
+    {
+      "bytes": 896716,
+      "name": "evaluated-inputs.json",
+      "sha256": "b3a8a1ddaf2997e62aaf37ff6baab876d0ee136f638027bd2a19ba9989470d61"
+    },
+    {
+      "bytes": 1029,
+      "name": "machine-settings.json",
+      "sha256": "b846b7d0a92c5cee084346212616daf67926984117d4ae7db47aaa5d99cfd059"
+    },
+    {
+      "bytes": 28398,
+      "name": "publish-outputs.txt",
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e"
+    },
+    {
+      "bytes": 306261,
+      "name": "publish-provenance.json",
+      "sha256": "96f0550c72e74631d33f79f88784e085d930de589faa1243c4f7691dfe83764b"
+    },
+    {
+      "bytes": 119165,
+      "name": "publish.txt",
+      "sha256": "18f7f5f8e7f2fadb6decda24309d3d1fa4fa435e15c14f63cdaa62d3c25ba829"
+    },
+    {
+      "bytes": 11583,
+      "name": "restored-packages.json",
+      "sha256": "d506b0b124f06e19c052b4d260118e19572a8c20d6f858f578145a2f0a93891f"
+    },
+    {
+      "bytes": 1093,
+      "name": "scratch-cleanup.json",
+      "sha256": "d3a18464941420266f0e9ae2e0d78e2561ffb351c317ef74ed84ed2ae0967316"
+    },
+    {
+      "bytes": 1545,
+      "name": "toolchain-pins.json",
+      "sha256": "347bdeefa45fdbcba41080786b0c20b8eb67da59c428253d0dfe70b33a903ecd"
+    },
+    {
+      "bytes": 48683,
+      "name": "typescript-compiler.txt",
+      "sha256": "e9003fd772d1f70a290230ecff9bfa9e0ddc257f419ceff05f7bd3df5b2d4436"
+    },
+    {
+      "bytes": 67162,
+      "name": "typescript.txt",
+      "sha256": "85cf741164bd8168c6fdb195144d708dc454f24bd66a8acbee3cd70593230481"
+    }
+  ],
+  "sourceSha": "f204043730be806f61fadc13d877da5aa39c286f",
+  "assemblySha256": "9d7db704c091b870a6613e7b90b8f9d3bcfca969a600064b56f2fd7518b7fb7a",
+  "reason": "Complete Task3 Names134 passes at07bd6e35 after the real sync RED and minimal interface fix. Independent Task3 review is Approved; original Scope47f204 and Schema1708fcd impact reuse is explicit. Prior build2 has no remaining execution consumer; all original async passes and sync RED receipts/documentary inputs are preserved. Keep exact65 baseline and current Task3build3 for Task5.",
+  "storage": {
+    "name": "superseded Task3 build2",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q7f5de1cc8d8e/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838347523,
+    "observedLogicalBytes": 838347523,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  },
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task3-build2",
+  "originalSlot": {
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q7f5de1cc8d8e",
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications",
+    "token": "7f5de1cc8d8e49dea5e372e743f9df82"
+  },
+  "manifestSha256": "96f0550c72e74631d33f79f88784e085d930de589faa1243c4f7691dfe83764b",
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "completedUtc": "2026-12-14T06:52:30.3936806+00:00",
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q7f5de1cc8d8e/build/published"
+}

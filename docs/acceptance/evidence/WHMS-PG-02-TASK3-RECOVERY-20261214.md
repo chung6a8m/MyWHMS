@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**FOCUSED_IMPLEMENTATION_VERIFIED / REVIEW_PENDING. Complete Names134, including real synchronous and asynchronous native saves, passed at `07bd6e35`. The affected Scope47 result at `f2040437` and unchanged Schema170 result at `8fcd43c3` retain their original tested identities under the bounded impact analysis. Independent review is pending. Task 7 and PG-02 remain incomplete.**
+**FOCUSED_IMPLEMENTATION_VERIFIED / INDEPENDENT_REVIEW_APPROVED. Complete Names134, including real synchronous and asynchronous native saves, passed at `07bd6e35`. The affected Scope47 result at `f2040437` and unchanged Schema170 result at `8fcd43c3` retain their original tested identities under the bounded impact analysis. Independent source review is Approved. Task 7 and PG-02 remain incomplete.**
 
 This is new execution after the [recovery search](WHMS-PG-02-REIMPLEMENTATION-20261214.md), not recovery of the unavailable `1dcff9f` source or its historical Names result. Task 3 starts from the Task 6 approval/documentary checkpoint `5cdcca39833ef5600ae700c90c84be660fa8e355`. Its closed contract remains **Names134: 125 business observations plus nine harness observations**.
 
@@ -132,7 +132,7 @@ The coordinator independently rechecked all retained report hashes and original 
 
 [WHMS-PG-02-TASK3-RECOVERY-20261214.zip](raw/WHMS-PG-02-TASK3-RECOVERY-20261214.zip) preserves 153 entries, 1,028,738 compressed bytes and 13,425,879 original uncompressed bytes. Its SHA-256 is `215fb170f3ba290f53df62b8c1e9defbfe256b73df5ef6244aa163d5c63c7b0c`. The archive includes the preceding consumed Task6 publication documents, all three Task3 publication documents, both predecessor retirement receipts, every retained failed and successful Task3 run, original raw/adapter bytes, logs, source/artifact plans and the independent reconciliation reports. Its manifest enumerates each preserved entry's length and SHA-256; the coordinator checked all entries after creation.
 
-No application binaries, database contents or credentials are included. Original failure statuses and mixed source identities remain authoritative; the archive itself confers no qualification. The independent review is still pending at this documentary checkpoint.
+No application binaries, database contents or credentials are included. Original failure statuses and mixed source identities remain authoritative; the archive itself confers no qualification. The initial documentary checkpoint preceded independent review; its bytes and hash remain unchanged. The final review and later retirement receipt are recorded separately below.
 
 ## Impact plan and outstanding gates
 
@@ -142,4 +142,12 @@ Schema170 can be carried forward from `8fcd43c3`, retaining its original source 
 
 The nullable fixture warning requires an explicit missing-entity guard, not suppression. The pre-existing nonfatal npm esbuild install-script warning remains separately disclosed by the publication record; it is not a compiler warning.
 
-The synchronous fix and new complete Names execution are verified above. The original documentary archive is preserved above; independent source review remains required before Task3 approval. Affected SQL Server runtime, native HTTP/session, Browser, Full, hosted/composite evidence, Owner acceptance, main merge and production activation remain separate obligations. Task 7 and PG-02 remain incomplete.
+The synchronous fix and new complete Names execution are verified above. The original documentary archive and independent Task3 approval are preserved here. Task5 is the next authorized recovery implementation after this final documentary checkpoint. Affected SQL Server runtime, native HTTP/session, Browser, Full, hosted/composite evidence, Owner acceptance, main merge and production activation remain separate obligations. Task 7 and PG-02 remain incomplete.
+
+## Final independent review and successor boundary
+
+The [independent Task3 review](WHMS-PG-02-TASK3-RECOVERY-REVIEW-20261214.md) is copied verbatim from the reviewer report. It assesses fixed source `5cdcca39833ef5600ae700c90c84be660fa8e355..07bd6e35e613257b51b6579c6f467803e7fdb77c`: specification compliance and task quality are **Approved**, with no Critical or Important findings. It explicitly accepts the bounded original-SHA Scope47/Schema170 evidence reuse and retains all later SQL Server, HTTP/session, browser, Full and hosted obligations. M1 is the already disclosed nonfatal npm install-script notice; no dependency, pin or approval-policy change is made.
+
+After approval, Task3 build2 was retired with its original ownership token. The coordinator verified all 17 retained documentary files (1,662,614 bytes), the original slot's absence and the retained exact65 baseline/current build3 DLL identities. The removed publication contained 838,347,523 logical bytes in 563 files. The [original retirement receipt](raw/WHMS-PG-02-TASK3-BUILD2-RETIREMENT-20261214.json) has SHA-256 `5d6fd6b781d0ea3930266ffb0f1c9f54b1f78d9ed93874da69346c691c596b8c`; it remains separate from the earlier immutable archive. PostgreSQL targets were untouched.
+
+Task5 starts from the final documentation checkpoint and will use the unchanged qualified Task3 build3/application `07bd6e35` for its fixture-first RED. No Task5 implementation or new execution is implied by this handoff. Task7 and PG02 remain incomplete, and no Owner result acceptance, main merge or production activation occurred.
