@@ -6,7 +6,7 @@ namespace MyWHMS.MasterData;
 public interface IWarehouseListHandler : IListHandlerAsync<MyRow, ListRequest, ListResponse<MyRow>> { }
 
 public class WarehouseListHandler(IRequestContext context, WarehouseScope scope) :
-    ListRequestHandlerAsync<MyRow, ListRequest, ListResponse<MyRow>>(context),
+    CatalogNameListHandler<MyRow>(context),
     IWarehouseListHandler
 {
     protected override Task PrepareQueryAsync(SqlQuery query, CancellationToken cancellationToken = default)

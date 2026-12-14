@@ -21,6 +21,7 @@ public sealed class TaxRow : Row<TaxRow.RowFields>, IIdRow, INameRow
     public decimal? Percentage { get => fields.Percentage[this]; set => fields.Percentage[this] = value; }
 
     [DisplayText("Percentage"), Expression("CONVERT(varchar(40), T0.[Percentage])"), Size(24), NotNull]
+    [Expression("CAST(T0.[Percentage] AS varchar(40))", ServerType.Postgres)]
     [Insertable(true), Updatable(true), MinSelectLevel(SelectLevel.List)]
     public string? PercentageText { get => fields.PercentageText[this]; set => fields.PercentageText[this] = value; }
 

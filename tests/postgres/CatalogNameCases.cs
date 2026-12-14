@@ -390,7 +390,12 @@ internal static class CatalogNameCases
                 (new Criteria("Name") == new UpperFunctionCriteria(new ValueCriteria("filter ea"))) }, capture: true));
             receipt.Facts["explicitNameTransforms"] = new { nativeUpperField, upperField, upperValue };
             receipt.Save();
-            Check("explicit-transform-native", upperField.Value?.Ids.SequenceEqual(new[] { ea }) == true && upperValue.Value?.Ids.Length == 0,
+            var nativeUpperSql = upperField.Value is { Query: { } fieldQuery } fieldResult &&
+                upperValue.Value is { Query: { } valueQuery } valueResult && fieldResult.Ids.SequenceEqual(new[] { ea }) && valueResult.Ids.Length == 0 &&
+                new[] { fieldQuery, valueQuery }.All(query => query.Sql.Contains("UPPER(", StringComparison.Ordinal) &&
+                    !query.Sql.Contains("CatalogNameKey", StringComparison.Ordinal)) &&
+                fieldQuery.Parameters.Any(x => x.Value == "FILTER EA") && valueQuery.Parameters.Any(x => x.Value == "filter ea");
+            Check("explicit-transform-native", nativeUpperSql,
                 "Explicit UPPER remains a native case transformation, not the canonical Name key; both field and bound-value forms retain valid mapped SQL",
                 new { nativeUpperField, upperField, upperValue });
 
@@ -413,7 +418,13 @@ internal static class CatalogNameCases
                 ("sql", new Criteria("Name); DROP TABLE UnitMeasure;--") == new ValueCriteria("ea"), "InvalidCriteriaField", null),
                 ("nested-criteria-value", new Criteria("Name").In(new object[] { new Criteria("Name") }), "UnsupportedCriteriaType", null),
                 ("nested-array-criteria", new Criteria("Name").In(new object[] { new object[] { new Criteria("Name") } }), "UnsupportedCriteriaType", null),
-                ("parameter", new Criteria("Name") == new ParamCriteria("@unbound"), "UnsupportedCriteriaType", null)
+                ("parameter", new Criteria("Name") == new ParamCriteria("@unbound"), "UnsupportedCriteriaType", null),
+                ("upper-alias", new UpperFunctionCriteria(new Criteria("T0.Name")) == new ValueCriteria("EA"), "InvalidCriteriaField", null),
+                ("upper-unknown", new UpperFunctionCriteria(new Criteria("MissingName")) == new ValueCriteria("EA"), "InvalidCriteriaField", "MissingName"),
+                ("upper-sql", new UpperFunctionCriteria(new Criteria("Name); DROP TABLE UnitMeasure;--")) == new ValueCriteria("EA"), "InvalidCriteriaField", null),
+                ("upper-nested-value", new UpperFunctionCriteria(new ValueCriteria(new object[] { new Criteria("Name") })) == new ValueCriteria("EA"), "UnsupportedCriteriaType", null),
+                ("upper-nested-function", new UpperFunctionCriteria(new UpperFunctionCriteria(new Criteria("Name"))) == new ValueCriteria("EA"), "UnsupportedCriteriaType", null),
+                ("upper-nonstring-value", new UpperFunctionCriteria(new ValueCriteria(7)) == new ValueCriteria("EA"), "UnsupportedCriteriaType", null)
             })
             {
                 var actual = await Observe(() => List(unit, new ListRequest { Criteria = Domain(ids) & criteria }));
@@ -423,22 +434,28 @@ internal static class CatalogNameCases
             }
             var tax = Catalog("Tax");
             var hiddenCriteria = await Observe(() => List(tax, new ListRequest { Criteria = new Criteria("Percentage") == new ValueCriteria(7m) }));
+            var hiddenUpper = await Observe(() => List(tax, new ListRequest { Criteria = new UpperFunctionCriteria(new Criteria("Percentage")) == new ValueCriteria("7") }));
             var hiddenEquality = await Observe(() => List(tax, new ListRequest { EqualityFilter = new() { ["Percentage"] = 7m } }));
             Outcome<NamedList> deniedNameCriteria;
             Outcome<NamedList> deniedNameEquality;
+            Outcome<NamedList> deniedNameUpper;
             using (var connection = Connection())
             {
                 deniedNameCriteria = await Observe(async () => From(await new DeniedNameHandler(context).ListAsync(connection,
                     new ListRequest { Criteria = new Criteria("Name") == new ValueCriteria("filter ea") }, token)));
                 deniedNameEquality = await Observe(async () => From(await new DeniedNameHandler(context).ListAsync(connection,
                     new ListRequest { EqualityFilter = new() { ["Name"] = "filter ea" } }, token)));
+                deniedNameUpper = await Observe(async () => From(await new DeniedNameHandler(context).ListAsync(connection,
+                    new ListRequest { Criteria = new UpperFunctionCriteria(new Criteria("Name")) == new ValueCriteria("FILTER EA") }, token)));
             }
             var nonName = await List(unit, new ListRequest { Criteria = new Criteria("Id") == new ValueCriteria(ids[0].ToString(CultureInfo.InvariantCulture)) });
             Check("unreadable-field-rejected", passed && hiddenCriteria.Error?.Code == "CantFilterField" && hiddenCriteria.Error.Arguments == "Percentage" &&
+                hiddenUpper.Error?.Code == "CantFilterField" && hiddenUpper.Error.Arguments == "Percentage" &&
                 hiddenEquality.Error?.Type == typeof(ArgumentOutOfRangeException).FullName && deniedNameCriteria.Error?.Code == "CantFilterField" &&
+                deniedNameUpper.Error?.Code == "CantFilterField" && deniedNameUpper.Error.Arguments == "Name" &&
                 deniedNameEquality.Error?.Type == typeof(ArgumentOutOfRangeException).FullName && nonName.Ids.SequenceEqual(new[] { ids[0] }),
                 "Original field syntax, nested-value safety, real nonfilterable Tax field, handler filter policy and non-Name native conversion stay enforced",
-                new { rejected, hiddenCriteria, hiddenEquality, deniedNameCriteria, deniedNameEquality, nonName });
+                new { rejected, hiddenCriteria, hiddenUpper, hiddenEquality, deniedNameCriteria, deniedNameEquality, deniedNameUpper, nonName });
         }
 
         public async Task WarehouseComposition()
@@ -728,8 +745,11 @@ internal static class CatalogNameCases
             var parameters = query.Params?.Select(x => new BoundParameter(x.Key, x.Value?.GetType().FullName, Convert.ToString(x.Value, CultureInfo.InvariantCulture))).ToArray() ?? [];
             return actual with { Query = new(sql, parameters) };
         }
-        public override async Task<NamedRow> Retrieve(IRequestContext context, IDbConnection connection, int id, CancellationToken token) =>
-            ToNamed((await retrieve(context).RetrieveAsync(connection, new RetrieveRequest { EntityId = id }, token)).Entity);
+        public override async Task<NamedRow> Retrieve(IRequestContext context, IDbConnection connection, int id, CancellationToken token)
+        {
+            var response = await retrieve(context).RetrieveAsync(connection, new RetrieveRequest { EntityId = id }, token);
+            return ToNamed(response.Entity ?? throw new InvalidOperationException($"Native {table} Retrieve returned no entity for Id {id}."));
+        }
     }
     private sealed class SearchModeHandler(IRequestContext context, SearchType mode) : UnitMeasureListHandler(context)
     {
