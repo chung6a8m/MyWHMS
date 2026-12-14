@@ -31,8 +31,12 @@ internal static class SessionContext
             return [];
 
         using var connection = connections.NewByKey("Default");
+        var dialect = connection.GetDialect();
+        var ordering = dialect.ServerType == "Postgres"
+            ? "\nORDER BY scopeWarehouse.\"Name\", scopeWarehouse.\"Id\";"
+            : "\nORDER BY scopeWarehouse.Name, scopeWarehouse.Id;";
         return [.. connection.Query<WarehouseChoice>(
-            WarehouseScope.ReadableWarehousesSql + "\nORDER BY scopeWarehouse.Name, scopeWarehouse.Id;",
+            WarehouseScope.GetReadableWarehousesSql(dialect) + ordering,
             new { ScopeUserId = actor })];
     }
 }

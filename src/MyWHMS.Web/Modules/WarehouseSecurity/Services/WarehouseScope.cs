@@ -1,4 +1,5 @@
 using MyWHMS.Common;
+using System.Data;
 
 namespace MyWHMS.WarehouseSecurity;
 
@@ -22,6 +23,30 @@ public sealed class WarehouseScope(IRequestContext context)
         )
         """;
 
+    private const string PostgresReadGrantTables = """
+        FROM dbo."UserWarehouseGrant" AS scopeGrant
+        INNER JOIN dbo."Users" AS scopeUser ON scopeUser."UserId" = scopeGrant."UserId"
+        """;
+    private const string PostgresReadGrantPredicate = """
+        scopeUser."IsActive" = 1 AND (scopeGrant."AllWarehouses" OR scopeGrant."WarehouseId" = scopeWarehouse."Id")
+        """;
+    private const string PostgresReadableWarehousesSql = $"""
+        SELECT scopeWarehouse."Id", scopeWarehouse."Name"
+        FROM dbo."Warehouse" AS scopeWarehouse
+        WHERE EXISTS (
+            SELECT 1
+            {PostgresReadGrantTables}
+            WHERE scopeGrant."UserId" = @ScopeUserId AND {PostgresReadGrantPredicate}
+        )
+        """;
+
+    /// <summary>Returns the provider query for existing warehouses; the caller binds ScopeUserId.</summary>
+    public static string GetReadableWarehousesSql(ISqlDialect dialect)
+    {
+        ArgumentNullException.ThrowIfNull(dialect);
+        return dialect.ServerType == "Postgres" ? PostgresReadableWarehousesSql : ReadableWarehousesSql;
+    }
+
     internal int? ReadQueryUserId(string permission)
     {
         context.Permissions.ValidatePermission(permission, context.Localizer);
@@ -41,6 +66,16 @@ public sealed class WarehouseScope(IRequestContext context)
 
         // The reference is fixed server-side row metadata. ValueCriteria binds the user ID
         // on the outer query and avoids loading a list of granted warehouse IDs.
+        if (warehouseId.Fields.Dialect.ServerType == "Postgres")
+            return new ValueCriteria(userId.Value).In(new Criteria($"""
+                (
+                    SELECT scopeGrant."UserId"
+                    {PostgresReadGrantTables}
+                    INNER JOIN dbo."Warehouse" AS scopeWarehouse ON scopeWarehouse."Id" = {warehouseId.Expression}
+                    WHERE {PostgresReadGrantPredicate}
+                )
+                """));
+
         return new ValueCriteria(userId.Value).In(new Criteria($"""
             (
                 SELECT scopeGrant.UserId
@@ -61,6 +96,7 @@ public sealed class WarehouseScope(IRequestContext context)
         var userId = RequireUser(permission);
         if (warehouseIds is not { Length: > 0 } || warehouseIds.Any(id => id <= 0))
             throw ScopeDenied();
+        RequireReadCommitted(connection);
 
         foreach (var warehouseId in warehouseIds.Distinct().Order())
         {
@@ -76,6 +112,7 @@ public sealed class WarehouseScope(IRequestContext context)
     {
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
         var userId = RequireUser(permission);
+        RequireReadCommitted(connection);
         if (!HasScope(connection, userId, warehouseId: null))
             throw ScopeDenied();
     }
@@ -86,16 +123,34 @@ public sealed class WarehouseScope(IRequestContext context)
         var userId = RequireUser(permission);
         if (warehouseId <= 0)
             throw ScopeDenied();
+        RequireReadCommitted(connection);
         RequireWarehouse(connection, userId, warehouseId, changingWarehouse: true);
+    }
+
+    private static void RequireReadCommitted(IDbConnection connection)
+    {
+        if (connection.GetDialect().ServerType != "Postgres")
+            return;
+
+        // SET TRANSACTION can change server isolation without updating Npgsql's
+        // cached property. Lock-dependent rereads require both to be ReadCommitted.
+        if (connection.GetCurrentActualTransaction()?.IsolationLevel != IsolationLevel.ReadCommitted ||
+            SqlHelper.ExecuteScalar(connection, "SHOW transaction_isolation") is not string isolation ||
+            isolation != "read committed")
+            throw new NotSupportedException("PostgreSQL warehouse authorization requires ReadCommitted isolation.");
     }
 
     private void RequireWarehouse(IDbConnection connection, int userId, int warehouseId, bool changingWarehouse)
     {
         // Direct updates and deletes will modify this row, so reserve an update lock up
         // front. Other warehouse-scoped writes only need the referenced warehouse to persist.
-        var sql = changingWarehouse
-            ? "SELECT 1 FROM dbo.Warehouse WITH (UPDLOCK, HOLDLOCK) WHERE Id = @WarehouseId;"
-            : "SELECT 1 FROM dbo.Warehouse WITH (HOLDLOCK) WHERE Id = @WarehouseId;";
+        var sql = connection.GetDialect().ServerType == "Postgres"
+            ? changingWarehouse
+                ? """SELECT 1 FROM dbo."Warehouse" WHERE "Id" = @WarehouseId FOR UPDATE;"""
+                : """SELECT 1 FROM dbo."Warehouse" WHERE "Id" = @WarehouseId FOR SHARE;"""
+            : changingWarehouse
+                ? "SELECT 1 FROM dbo.Warehouse WITH (UPDLOCK, HOLDLOCK) WHERE Id = @WarehouseId;"
+                : "SELECT 1 FROM dbo.Warehouse WITH (HOLDLOCK) WHERE Id = @WarehouseId;";
         if (SqlHelper.ExecuteScalar(connection, sql,
                 new Dictionary<string, object?> { ["@WarehouseId"] = warehouseId }) is not 1 ||
             !HasScope(connection, userId, warehouseId))
@@ -124,6 +179,29 @@ public sealed class WarehouseScope(IRequestContext context)
     {
         // These shared locks keep the authorizing grant and the active account in place
         // until the caller commits or rolls back.
+        if (connection.GetDialect().ServerType == "Postgres")
+        {
+            const string activeUserSql = """
+                SELECT 1 FROM dbo."Users"
+                WHERE "UserId" = @UserId AND "IsActive" = 1
+                FOR SHARE;
+                """;
+            if (SqlHelper.ExecuteScalar(connection, activeUserSql,
+                    new Dictionary<string, object?> { ["@UserId"] = userId }) is not 1)
+                return false;
+
+            const string grantSql = """
+                SELECT 1 FROM dbo."UserWarehouseGrant"
+                WHERE "UserId" = @UserId AND ("AllWarehouses" OR "WarehouseId" = @WarehouseId)
+                ORDER BY "Id" LIMIT 1 FOR SHARE;
+                """;
+            return SqlHelper.ExecuteScalar(connection, grantSql, new Dictionary<string, object?>
+            {
+                ["@UserId"] = userId,
+                ["@WarehouseId"] = warehouseId
+            }) is 1;
+        }
+
         const string sql = """
             SELECT TOP (1) 1
             FROM dbo.Users AS scopeUser WITH (HOLDLOCK)
