@@ -2,7 +2,7 @@
 
 ## Entry and explicit status
 
-**IMPLEMENTATION_IN_PROGRESS / NOT_VERIFIED / TASK7_NOT_COMPLETE. PG02_NOT_COMPLETE.** The Owner explicitly required new implementation and affected evidence after the original checkout/bundle could not be recovered, and prohibited marking Task7 or PG02 complete. This record preserves that boundary throughout the work.
+**IMPLEMENTED_CANDIDATE / HTTP_FOCUSED_PASS / INDEPENDENT_REVIEW_PENDING / TASK7_NOT_COMPLETE. PG02_NOT_COMPLETE.** The Owner explicitly required new implementation and affected evidence after the original checkout/bundle could not be recovered, and prohibited marking Task7 or PG02 complete. This record preserves that boundary throughout the work.
 
 The fixed Task7 BASE is `66c2a96377ac9893a6124f8f19e7eb83986713c9`, tree `84850ddef802bf78f822ae820b4a453922133a40`. Tasks2/6/3/5/4 have independent approval in the [reimplementation record](WHMS-PG-02-REIMPLEMENTATION-20261214.md). The original `1dcff9f` source and `d6a5090` publication remain unrecovered; historical HTTP128/345 totals cannot qualify this source.
 
@@ -197,3 +197,60 @@ The released three-file change is published at `93036173fb3a972d34e884ac189e8d2a
 The SQL Server `RunNativeRoleLifecycle` companion in the existing `01R-SEC-01` now freezes 25 checks: nine retained and sixteen new. It requires an original-cookie warm read and committed Update, exact typed global role/membership/permission snapshots, native rename/Retrieve, only the intended RoleName change, immediate same-cookie scoped List and durable Update before any refresh, then separately bound SessionStatus authorization/scope refresh. A real actor Update restores the prior Description before the unchanged permission/membership revocation/restoration and dependency-cleared cleanup sequence. The Session helper adds only safe login-count/cookie-equality observations and an account-bound GET overload. Cookie/token values and auth bodies are not logged.
 
 The three files add 100 lines and remove none. SQL source hashes are `b05d5506a953838c8b986cc56e612a47663503c0f7f5990771edec71c5d33e3f` for WarehouseSecurityMatrix.cs and `b6af5faf828bd373a84c3e8a098a042a3653939a85b161cd8f6a2b4e9291bf6c` for Program.cs. PostgreSQL fixture source and its 301 children / 1,546 observations are unchanged. Source review and diff-whitespace checks are not compilation or behavioral execution. At this source checkpoint, Task7 build2 has been released against the exact published application SHA; no new result is yet claimed. Actual SQL Server execution remains required in Task9.
+
+
+### Qualified role-fix publication
+
+`pg02-task7-build2` qualified exact application source `93036173fb3a972d34e884ac189e8d2a46aa4085` with Default/Release, completing at 2026-12-14T11:21:01.2220157Z. The actual Release build took 25.83s with 0 compiler/MSBuild warnings/errors. Generator failure detection, generated-source/dependency-lock parity, zero vendor compiler/TypeScript/publish paths, 57 ES modules and synthetic machine-local settings exclusion passed; owned temporary source/build cleanup succeeded. The previously disclosed npm `esbuild@0.28.2` allowScripts notice remains in the original logs.
+
+Publication slot `q42270dd8dde4` contains 563 files / 838,355,651 logical bytes. DLL SHA-256 is `97f4169fa3782cef539e1cda76aecb93f236a5ada8046101d2e5ba72db773736`; provenance SHA-256 is `1c000fb7ea2ca874ca32cf73ca2659699575e1bdebc032ac343ee01fe5a92346`. Root independently rehashed both originals. The original coordinator result retains its uppercase manifest hex; no result bytes were rewritten. Exact65 and Task7 build1 remain retained. This application qualification does not compile or execute the SQL companion.
+
+The next actual complete Http attempt is released with fixture HEAD `639a8c6edf288b22c7977146d6bd5e0b9cc598bb` and this role-fix application; its label is `task7-http-green1`. The label is an attempt name, not a result. The third bounded immutable source preflight at `6717484f` inspected the still-unexecuted post-rename role lifecycle, Name criteria/error bindings and same-process Stage restoration. It found no additional concrete must-fix in that scope and performed no execution. It does not replace the actual attempt or formal Task7 review.
+
+
+### Complete recreated HTTP candidate result
+
+`task7-http-green1` actually returned **FOCUSED_PASS, 128/128 required parents**, at fixture source `639a8c6edf288b22c7977146d6bd5e0b9cc598bb` and application source `93036173fb3a972d34e884ac189e8d2a46aa4085` / qualified Task7 build2. The fixture compiled in 7.65s with 0 warnings/errors and compile exit0; fixture exit0. There are no missing, unexpected, duplicate or failed parent IDs. This is one new complete focused Http execution, not a sum of earlier attempts and not the unrecovered historical result.
+
+| Closed native HTTP child group | Complete children | Mandatory observations |
+|---|---:|---:|
+| Catalog CRUD, exact values, validation, numbering and native exports (C) | 96 | 597 |
+| Same-process committed later-stage rejection and exact restoration (L) | 11 | 33 |
+| Permissions, roles, grants, account state and warehouse scope (S) | 50 | 201 |
+| Native exact-Name writes, filters, criteria errors and search boundaries (N) | 144 | 715 |
+| Total | **301** | **1,546** |
+
+All 1,546 distinct required observations passed. The original summary agrees with the append-only JSONL; no child errors, unexpected entries or duplicates are present. The 26 role setup/warm/rename/binding/read/write/refresh/referenced-delete observations passed. In particular, the immediate original-cookie Warehouse/List and changed committed Warehouse/Update after native rename now succeed before the separately labeled refresh. Native dependency deletion still rejects a referenced role; later removal clears dependencies in order. The running-process stage test retains its real PID/artifact/client and exact marker/restoration evidence; no restart substitutes for that test. The separately recorded `http-restart` process belongs to the retained foundation restart contract.
+
+Root independently matched all 34 committed fixture inputs to the immutable fixture SHA and validated the source-authored 301-child ledger, all JSONL membership/prefix references, exact response-index/file membership and all 1,991 original business-response byte counts/hashes. The independent HTTP audit has 0 integrity errors and reports all required observations passing. Compiled fixture SHA-256 is `68cbedb4274d9806f669123c87c8073a2e66311b6b0ced5005b0bcf0b45a4b93`.
+
+| Retained original or independent audit | SHA-256 |
+|---|---|
+| Original `fixture.json` | `22d240b7f70e051ee5146c715ea61a18b898ece2bb25aa5864ad889484e40943` |
+| Adapter `postgres-smoke.json` | `a56d59d40628546f0b41eee8ede04ff019560305f4146d713ea49f54a29c9684` |
+| Original response index | `667a9ee2c9eb40a1aecde99a5f1ecea6c5b4c94d711b6b0f821c21193795cd18` |
+| Original child ledger | `f4ea061f0e5d02851b2b3dc8659e865ea989edbe692c99a63700ad565b4ef0de` |
+| Original observation JSONL | `53cc7846211680f28da78b0aaa42fdcd2942d38691f4ecea1851419168586e9d` |
+| Original child summary | `0d1c77f3ef9b02fa2db873284a49667cb731690b636547ddfbd8e00dbfaae867` |
+| Exact raw/adapter reconciliation | `4848073311db7def235e42df3017ed5f406c00733f917464081e5365ae8f43d6` |
+| Independent source/ledger/body audit | `552264dff747dbdf717c37d69080da97bb9b8d141d80224160d3b0e1e79e4e07` |
+| Fresh source and numeric-disposition record | `72e0bdaee92604e65471fa6340fd175743392b3e903b384df3609a3a5aaf0a5c` |
+
+The new pair's arithmetic audit inspected 8,478 numeric leaves: 8,477 are equivalent and **one is not**. At `/facts/httpNumberCounterSetup/4/holderRow/UnitPrice`, original `9999999999999.123456` projects to adapter `9999999999999.123` (delta `-0.000456`). Its 94 date projections identify precisely equivalent instants. The fresh `task7-http-green1-source-and-disposition.json` binds this exact successful original/adapter pair, independently verifies the original decimal, and explicitly records `numericProjectionEquivalent=false`. Original fixture/JSONL/business bytes remain authoritative; the adapter's rounded value is not used as exact numeric evidence. Earlier allowances are not inherited and no original bytes are normalized.
+
+The disposable database was removed. Migration PID 28392 exited0; application PID 28421 and separately required restart PID 34185 were intentionally fixture-stopped with exit137. Their streams drained; primary failure, completeness errors, fixture/process cleanup failures, adapter errors and undrained-log vectors are empty. Scratch cleanup is `REMOVED`. The adapter completed at 2026-12-14T11:22:59.1692940Z. Intentional stop is not a claim of graceful server shutdown.
+
+The original receipt keeps `qualificationEligible=false` and `compositeQualificationEligible=false`, with the 463 remaining Full parents and 23 external obligations separate. Actual local Browser/Full and actual SQL companion/hosted proof are still outstanding. A fresh final affected pure contract probe and formal whole-Task7 scoped review are being prepared; neither is inferred from the HTTP result. **Task7 and PG02 remain incomplete.**
+
+
+### Final affected pure proof and immutable candidate package
+
+The separately owned `task7-final-contract` probe returned **143/143 PURE_CONTRACT_PROBE_PASS** using fixture source `639a8c6edf288b22c7977146d6bd5e0b9cc598bb` against the unchanged qualified role-fix publication. Compile and probe exits are0. Its meaningful synthetic negative checks cover ledger omissions/duplicates/failures, focused ineligibility, complete diagnostic union, immutable contracts, path/artifact admission and child-context separation. It reports Full591, Schema170, Names134, Catalog71, Uom53, Scope47, Http128 and Browser26; this does not execute those business sets. No database, application host or child application process was constructed. Root matched all 34 input hashes, every check passed, and original-token scratch cleanup was confirmed.
+
+Original pure receipt SHA-256 is `c4ef86e244def6e8f27a3c5dafcfdc283fc0ba6c2cf0abb21d514fe9a7f9db20`; stdout is `525fbe3358ab5aa3a371c2f7135c0fb7a7d324700c301a6a3dd1b0e1d3eac0a9`. Its separately compiled fixture hash is `be9e27d785f0ecebfd2cad5c6cd9aa3d917e617ddc62bd76a00084cfe6ea05e7`, not the HTTP run's compiled binary. Qualification remains false. The historical 204-check probe is not relabeled or recovered.
+
+The [immutable HTTP candidate archive](raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-CANDIDATE-20261214.zip) preserves all eleven original attempts (the two capability attempts, eight role attempts and complete green1), all three selected publication document sets, the new exact-pair dispositions/audits, and original pure-probe documents. It contains 5,733 entries (5,732 payloads plus the per-entry index), 6,162,484 archive bytes and 48,132,314 uncompressed bytes; SHA-256 is `039e5a757cdea20bc45b7bc6c0e72d0b410ad5636b342c551ac2318caf5591b9`. Root independently checked exact membership, every original payload length/hash, inclusion of the pure receipt and absence of authentication HTML. The earlier archives remain unchanged.
+
+The [candidate evidence manifest](raw/WHMS-PG-02-TASK7-RECOVERY-MANIFEST-20261214.json), 21,324 bytes / SHA-256 `f4452c49ae3112e365aefa94817eb52f18e3e514a15942520e6430fc78a9abc3`, inventories the exact source/artifact/input/attempt identities and retained limitations. It is a derived pre-review inventory, separate from its original inputs and not itself inside the preceding immutable archive. It explicitly records independent review pending, local Browser/Full not executed, hosted/SQL unverified and Task7/PG02 not complete.
+
+Only documentation and evidence have changed after the actual tested fixture SHA. No test is relabeled to the later documentary publication. Formal scoped review must inspect the entire fixed `66c2a963..candidate` range, including the capability boundary, native HTTP fixture, safe evidence, common RoleSave change and unexecuted SQL companion. Further evidence or review corrections require their own explicit source/impact disposition.

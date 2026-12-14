@@ -1,0 +1,583 @@
+{
+  "schemaVersion": "whms-pg02-task7-recovery-candidate-manifest-v1",
+  "purpose": "New Task7 implementation and original evidence inventory before independent task review; not historical recovery, Task7 completion or PG02 qualification",
+  "fixedReviewBase": "66c2a96377ac9893a6124f8f19e7eb83986713c9",
+  "unrecoveredHistoricalCommit": "1dcff9fbea5c9feb71595d37a968571da12bd9a6",
+  "successfulApplicationSourceSha": "93036173fb3a972d34e884ac189e8d2a46aa4085",
+  "successfulFixtureSourceSha": "639a8c6edf288b22c7977146d6bd5e0b9cc598bb",
+  "successfulStatus": "FOCUSED_PASS",
+  "qualificationEligible": false,
+  "compositeQualificationEligible": false,
+  "task7Complete": false,
+  "pg02Complete": false,
+  "independentReview": "PENDING",
+  "localBrowser": "NOT_EXECUTED",
+  "localFull": "NOT_EXECUTED",
+  "hostedPG02": "NOT_VERIFIED",
+  "sqlCompanionExecution": "NOT_VERIFIED",
+  "requiredParentCount": 128,
+  "checkedParentCount": 128,
+  "remainingFullParentCount": 463,
+  "sourceInputs": [
+    {
+      "sha256": "b4fa9bdec34b8261ff6b3e7d84c6184471031a8164f3271d77976ddd689113bb",
+      "path": "tests/postgres/ApplicationProcess.cs"
+    },
+    {
+      "sha256": "25c29d95e1d39547a29fdb1718ffdbc6c19917763471099385d21ecd0987e635",
+      "path": "tests/postgres/CatalogContract.cs"
+    },
+    {
+      "sha256": "b4dd0aa899bfac35da931dd00bdaf29aeb65a9ed1ccdde2536e09118ec11b66f",
+      "path": "tests/postgres/CatalogCrudCases.cs"
+    },
+    {
+      "sha256": "7e22327427d8103db07aa329009ab442ee269676a7f6a44fb8cfb3acc6b464ab",
+      "path": "tests/postgres/CatalogHttpAuthCases.cs"
+    },
+    {
+      "sha256": "6a5755b2a1af4cab2781e02571abc658022c4c66f0e92ded70e434727b5c7b82",
+      "path": "tests/postgres/CatalogHttpCapabilityCases.cs"
+    },
+    {
+      "sha256": "a8975d11f80cfee70f0cd8bdddf8085411392043b3a6293a35ac381796a0c281",
+      "path": "tests/postgres/CatalogHttpCaseBook.cs"
+    },
+    {
+      "sha256": "b4168e0172a541311c6359814cd794a9adb2a9e4b35dc8c7107adf23430183fa",
+      "path": "tests/postgres/CatalogHttpCases.cs"
+    },
+    {
+      "sha256": "5883f1f7711dfe199b67371b4d1b736effe9446113b8af94747dddec4af6cb7a",
+      "path": "tests/postgres/CatalogHttpContext.cs"
+    },
+    {
+      "sha256": "4f15ddb7353d734c9ca6116ee9a90cf5132c1c86ebfb73ccddc42d3e5defc006",
+      "path": "tests/postgres/CatalogHttpContract.cs"
+    },
+    {
+      "sha256": "8c188333e1f31cea112c2c64dd2521aca809825ca009f2906ff95a2a1c33a767",
+      "path": "tests/postgres/CatalogHttpCrudCases.cs"
+    },
+    {
+      "sha256": "eaea98e4bd8377f7b808c621751a516cfec89d3cfba29cd3a166f0fc96c04a30",
+      "path": "tests/postgres/CatalogHttpEvidence.cs"
+    },
+    {
+      "sha256": "05992ca8d2087f02aa4a31c76ceb1237cfdffb0660a536c5a916a33247b8462c",
+      "path": "tests/postgres/CatalogHttpNameCases.cs"
+    },
+    {
+      "sha256": "86e6ef79582a606cb584f49a3746bb84b856b4369f2b8e5b5bacf19fb32f24d4",
+      "path": "tests/postgres/CatalogHttpNumberCases.cs"
+    },
+    {
+      "sha256": "8111c7be15b3a47442914df79d7a564887d5a70ff2ce7e1426524822d51cdbab",
+      "path": "tests/postgres/CatalogHttpRoleCases.cs"
+    },
+    {
+      "sha256": "fb33ff875a8cdf18847a2dfb7c0723ef49d317741f684f0e8061fa1664a1297b",
+      "path": "tests/postgres/CatalogHttpScopeCases.cs"
+    },
+    {
+      "sha256": "43f1927ff815497726877e3ab374cd67cd0cd2548a2eabb9be808cb104343974",
+      "path": "tests/postgres/CatalogHttpStageCases.cs"
+    },
+    {
+      "sha256": "616201664b6d4ce88924979fadaf1c8cc89d7a06ca795915cbb83c402fd7ca5c",
+      "path": "tests/postgres/CatalogHttpValueCases.cs"
+    },
+    {
+      "sha256": "e242e8bcb1949bc7966943b99882f30eba78aafbaf9f820775e643428f4fa3c2",
+      "path": "tests/postgres/CatalogNameCases.cs"
+    },
+    {
+      "sha256": "c3b1c863b9da74b4446e61e04d3d01aedfac19838817fff47c0cde23cb3dcec6",
+      "path": "tests/postgres/CatalogNumberCases.cs"
+    },
+    {
+      "sha256": "e7cc2eb341cc0e7d81ae159a9b659c061549c1f6d47149442a7d627cb0f04768",
+      "path": "tests/postgres/CatalogSchemaCases.cs"
+    },
+    {
+      "sha256": "f204ab68eb946973f40d80dffd2a7268e2ae02aad400a36645e69e2becfd23b6",
+      "path": "tests/postgres/CatalogUnitCases.cs"
+    },
+    {
+      "sha256": "b318f7290cce728367ec1f9a048ca79bb32a824ea070f29d8de11b06788d800e",
+      "path": "tests/postgres/CatalogWorkbookOracle.cs"
+    },
+    {
+      "sha256": "2830fe0e82fc3dbb771a286b62c86ad1978df1e26785d953ebe7fbe3810ead8c",
+      "path": "tests/postgres/FixtureRegressionCases.cs"
+    },
+    {
+      "sha256": "54451fa27fd023096eedd9b803dd17d1e776362e88e681c29929ba3f6ac6d92b",
+      "path": "tests/postgres/FocusedHarnessCases.cs"
+    },
+    {
+      "sha256": "a3a801941636d4cd6edb3bc70e52b2b63dcf3a089c18bba381050d8dac884c2d",
+      "path": "tests/postgres/FoundationContract.cs"
+    },
+    {
+      "sha256": "aae22625a8e79321ff1501e5731e6c39dabb92ecea8a574dc0c4e4f98ce0c970",
+      "path": "tests/postgres/HttpCases.cs"
+    },
+    {
+      "sha256": "59b67424a1837f599567f419403c2b582da8417ef26bb1b34a623d637f709cd1",
+      "path": "tests/postgres/PermissionConcurrencyCases.cs"
+    },
+    {
+      "sha256": "0b94d9af105b7c4ba2c910d4664793a6c620ebf1fd250d1577e93a97e7af3a96",
+      "path": "tests/postgres/PermissionLifecycleCases.cs"
+    },
+    {
+      "sha256": "541bfcd1a000cf1084f321e67c42d1bf6928ce328cb4c799702bc89fbcfc0bc5",
+      "path": "tests/postgres/PostgresDatabase.cs"
+    },
+    {
+      "sha256": "f507626aa9863e42e86a93302140d0a2c02363d3358fdf45c6a86f9d8b79328c",
+      "path": "tests/postgres/PostgresFixture.csproj"
+    },
+    {
+      "sha256": "03074008dcd9370983b3b4dc1276ce4ee4e072a452e0164479977a889e4a8c27",
+      "path": "tests/postgres/Program.cs"
+    },
+    {
+      "sha256": "12557bbb647edd9782dbad4870e794f5fe1c77c70d25348a03dbad6875deedd0",
+      "path": "tests/postgres/ProviderCases.cs"
+    },
+    {
+      "sha256": "26d3d310619a5cc9da5bb288a16d74d4638c2d628fe030460680e356e66d72d0",
+      "path": "tests/postgres/Receipt.cs"
+    },
+    {
+      "sha256": "7dfcebe33a3cc5d015be189b6e2fd9d0695b05867ad4ac1df792ba71986f29c2",
+      "path": "tests/postgres/WarehouseScopeCases.cs"
+    }
+  ],
+  "fixtureAssemblySha256": "68cbedb4274d9806f669123c87c8073a2e66311b6b0ced5005b0bcf0b45a4b93",
+  "httpChildSummary": {
+    "schema": "pg02-http-child-observations-v1",
+    "ledgerHash": "f4ea061f0e5d02851b2b3dc8659e865ea989edbe692c99a63700ad565b4ef0de",
+    "requiredChildren": 301,
+    "requiredObservations": 1546,
+    "checkedObservations": 1546,
+    "groups": [
+      {
+        "group": "C",
+        "errors": [],
+        "checkedChildren": 96
+      },
+      {
+        "group": "L",
+        "errors": [],
+        "checkedChildren": 11
+      },
+      {
+        "group": "S",
+        "errors": [],
+        "checkedChildren": 50
+      },
+      {
+        "group": "N",
+        "errors": [],
+        "checkedChildren": 144
+      }
+    ],
+    "observations": "http-child-observations.jsonl",
+    "observationsSha256": "53cc7846211680f28da78b0aaa42fdcd2942d38691f4ecea1851419168586e9d"
+  },
+  "successfulOriginalFiles": {
+    "fixture.json": {
+      "bytes": 2425886,
+      "sha256": "22d240b7f70e051ee5146c715ea61a18b898ece2bb25aa5864ad889484e40943"
+    },
+    "postgres-smoke.json": {
+      "bytes": 2598108,
+      "sha256": "a56d59d40628546f0b41eee8ede04ff019560305f4146d713ea49f54a29c9684"
+    },
+    "http-business-index.json": {
+      "bytes": 856781,
+      "sha256": "667a9ee2c9eb40a1aecde99a5f1ecea6c5b4c94d711b6b0f821c21193795cd18"
+    },
+    "http-child-ledger.json": {
+      "bytes": 148375,
+      "sha256": "f4ea061f0e5d02851b2b3dc8659e865ea989edbe692c99a63700ad565b4ef0de"
+    },
+    "http-child-observations.jsonl": {
+      "bytes": 3244762,
+      "sha256": "53cc7846211680f28da78b0aaa42fdcd2942d38691f4ecea1851419168586e9d"
+    },
+    "http-child-summary.json": {
+      "bytes": 709,
+      "sha256": "0d1c77f3ef9b02fa2db873284a49667cb731690b636547ddfbd8e00dbfaae867"
+    }
+  },
+  "rootSourceAndNumericDisposition": {
+    "bytes": 1297,
+    "sha256": "72e0bdaee92604e65471fa6340fd175743392b3e903b384df3609a3a5aaf0a5c"
+  },
+  "rootHttpAudit": {
+    "bytes": 1136,
+    "sha256": "552264dff747dbdf717c37d69080da97bb9b8d141d80224160d3b0e1e79e4e07"
+  },
+  "pureContractProbe": {
+    "sourceSha": "639a8c6edf288b22c7977146d6bd5e0b9cc598bb",
+    "status": "PASS",
+    "checked": 143,
+    "allPassed": true,
+    "receipt": {
+      "bytes": 14669,
+      "sha256": "c4ef86e244def6e8f27a3c5dafcfdc283fc0ba6c2cf0abb21d514fe9a7f9db20"
+    },
+    "stdout": {
+      "bytes": 14715,
+      "sha256": "525fbe3358ab5aa3a371c2f7135c0fb7a7d324700c301a6a3dd1b0e1d3eac0a9"
+    },
+    "scope": "Pure synthetic ledger/path/artifact/child-context contract checks; no database, application host or child process launched; synthetic hosted context is not hosted execution",
+    "qualificationEligible": false
+  },
+  "publications": [
+    {
+      "label": "pg02-task4-build1",
+      "sourceSha": "a12ef49ea401abf01e59094a66262899202c2307",
+      "status": "PASS",
+      "assemblySha256": "53f41da66df83085cc1e9efa6b3344cdb5330d9b8e29813463d526f93ee17a12",
+      "manifestSha256": "4a2c47e16f4ea87b9f93a225763b1ef1e8a334d2e376be2e557bf72eecd044ec",
+      "coordinatorResult": {
+        "bytes": 512,
+        "sha256": "10547e35a624c1e27ddd5e1e3cf1ec60d506d9e485bc0d4c2488d9defeec4348"
+      },
+      "retired": true
+    },
+    {
+      "label": "pg02-task7-build1",
+      "sourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "status": "PASS",
+      "assemblySha256": "f5ceacf1206f7f5ad1e71264bdcaee22e450d910a0638c3a5f1fea730536bfbc",
+      "manifestSha256": "4e6f7eb3bf5a20ae5fc6c1e93270a53889f98ae44dcc5636222767facc2a680b",
+      "coordinatorResult": {
+        "bytes": 512,
+        "sha256": "b331d3afdd0e77ca01f0e181baf25b1ffbf8d683b69b1ef1463ba33bdcbeb48b"
+      },
+      "retired": false
+    },
+    {
+      "label": "pg02-task7-build2",
+      "sourceSha": "93036173fb3a972d34e884ac189e8d2a46aa4085",
+      "status": "PASS",
+      "assemblySha256": "97f4169fa3782cef539e1cda76aecb93f236a5ada8046101d2e5ba72db773736",
+      "manifestSha256": "1c000fb7ea2ca874ca32cf73ca2659699575e1bdebc032ac343ee01fe5a92346",
+      "coordinatorResult": {
+        "bytes": 512,
+        "sha256": "f3dc1d8bbb6c231476ada65666c50815af100beee20cba177d8445e28a098baf"
+      },
+      "retired": false
+    }
+  ],
+  "attempts": [
+    {
+      "label": "task7-http-capability-red1",
+      "applicationSourceSha": "a12ef49ea401abf01e59094a66262899202c2307",
+      "fixtureSourceSha": "f877499d23ebe639ab1a9ca47c2300026b297f19",
+      "adapter": {
+        "bytes": 9422,
+        "sha256": "89aa17c00a141c67f2b48059b490725564f1146d5006234d6f6b00afd4ae1eb7"
+      },
+      "originalFixture": null,
+      "originalStatus": null,
+      "compileExit": 1,
+      "fixtureExit": null,
+      "recordedParentCount": 0,
+      "rawProjectionEquivalent": null,
+      "numericMismatches": null,
+      "httpObservedRows": null,
+      "httpIntegrityErrors": null,
+      "originalBodyCount": null,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-capability-red2",
+      "applicationSourceSha": "a12ef49ea401abf01e59094a66262899202c2307",
+      "fixtureSourceSha": "11325bb7ebc4e32f615a6540affaad129d48cfff",
+      "adapter": {
+        "bytes": 142208,
+        "sha256": "e5881dc708a72d33b04c973b282aa0500d85a6c53d88f98726eb84eeb07ca98f"
+      },
+      "originalFixture": {
+        "bytes": 103541,
+        "sha256": "ba2d84d5b7ed31403310f1c80766aa799ea866fc12eb806cababf165a6566977"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 3,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 1,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 1,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red1",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "03852757db2dad6bfe472e6b7a158d624a550793",
+      "adapter": {
+        "bytes": 752602,
+        "sha256": "4b50f61ab5452dfa8fec90a5fa09249a4cb1f52236566e5936464c688f5d0673"
+      },
+      "originalFixture": {
+        "bytes": 682650,
+        "sha256": "00bf6ad3d9e01ec5e819de96a9847ec95612c4919335eac5d3ebd7759f542e8e"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 94,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 1,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 145,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red2",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "786a390ff485a9f8dac582222bcf1bafa15b23aa",
+      "adapter": {
+        "bytes": 826232,
+        "sha256": "3ab97839c4427fc0c0ee544a4845249681154b99d24bf70a0c5fc0ffce541cfe"
+      },
+      "originalFixture": {
+        "bytes": 753298,
+        "sha256": "fe852cea8be2495d2310c8e35980b176b5f263c8a9e073a253553d5fd914ecca"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 107,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 1,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 148,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red3",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "2898bbe3941f88f6f4502005f66decd64837a215",
+      "adapter": {
+        "bytes": 941992,
+        "sha256": "536e0cc4926efe0796cef01b63b70193bedec2634b92c5f67b06647cb850f913"
+      },
+      "originalFixture": {
+        "bytes": 863528,
+        "sha256": "4bb76a203c4f127b3acf3ab7995c4bd4e6509d33c5bcf6e0942d568f1028a716"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 109,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 50,
+      "httpIntegrityErrors": [
+        "child-summary count mismatch"
+      ],
+      "originalBodyCount": 196,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red4",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "046a292af8d0e092967e5eb5936049cb5cf1dec6",
+      "adapter": {
+        "bytes": 1035556,
+        "sha256": "2f78b811bd7c4456cdf33fe6319bfdaaa1a40fe9ee0e8d2222091d8e9b052189"
+      },
+      "originalFixture": {
+        "bytes": 952542,
+        "sha256": "ad814bea8da32e37fa080f5876c3f1f6d6700b7c077b047eb084db9e60db5f0f"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 110,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 145,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 277,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red5",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "e89b9c3246568ef6d685bca105489f1a33d8dbf3",
+      "adapter": {
+        "bytes": 1185691,
+        "sha256": "d1305aa849c8b008ed50cc6ae8a2bc9ff0f6b8329782dd81477ab2a6a61c4089"
+      },
+      "originalFixture": {
+        "bytes": 1093725,
+        "sha256": "0cfb53cdbb5f1969a859588e874f31aabec2e1c1bc6043650dd6f143b5d80f96"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 110,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 323,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 489,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red6",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "c437c99b7c5501c0620f54a27d265e69dd615278",
+      "adapter": {
+        "bytes": 1187255,
+        "sha256": "d6f48ce979a3b8934e9ac614072674ac559ab91189d6c3315ccae2a28cf17775"
+      },
+      "originalFixture": {
+        "bytes": 1095209,
+        "sha256": "70d6eafc05d52f04d8e8d8793358f707790caf72db9acfb620782252d2dba317"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 110,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 324,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 491,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red7",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "38d6cc4ca99d1dd6615e402a813858809207a280",
+      "adapter": {
+        "bytes": 1374493,
+        "sha256": "e6b48523d0fafd172f6931185f0a91d08ef68f1c7f7fe59262804030132071e7"
+      },
+      "originalFixture": {
+        "bytes": 1271460,
+        "sha256": "ccc0ece09ee9ecf5dcd3d065a75cb52ff1dc8eee188158d6f39dde9f82b6005a"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 109,
+      "rawProjectionEquivalent": true,
+      "numericMismatches": [],
+      "httpObservedRows": 522,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 760,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-role-red8",
+      "applicationSourceSha": "844a19dbb6aa6a02a544bb45190eaa31afea9f4d",
+      "fixtureSourceSha": "6717484fe67c1fe7f2eab81f47245a5eb43f5731",
+      "adapter": {
+        "bytes": 1599870,
+        "sha256": "a54de6826eba67904d25fe7a0e056f52f17c6d8326322365139bfbe70fd5538f"
+      },
+      "originalFixture": {
+        "bytes": 1482743,
+        "sha256": "b6bb5b82576357805f096c270fc90625925d183e0768ec28ee69bcfe0aca6ffb"
+      },
+      "originalStatus": "FAIL",
+      "compileExit": 0,
+      "fixtureExit": 1,
+      "recordedParentCount": 110,
+      "rawProjectionEquivalent": false,
+      "numericMismatches": [
+        {
+          "path": "/facts/httpNumberCounterSetup/4/holderRow/UnitPrice",
+          "kind": "value",
+          "original": "9999999999999.123456",
+          "projected": "9999999999999.123"
+        }
+      ],
+      "httpObservedRows": 698,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 985,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    },
+    {
+      "label": "task7-http-green1",
+      "applicationSourceSha": "93036173fb3a972d34e884ac189e8d2a46aa4085",
+      "fixtureSourceSha": "639a8c6edf288b22c7977146d6bd5e0b9cc598bb",
+      "adapter": {
+        "bytes": 2598108,
+        "sha256": "a56d59d40628546f0b41eee8ede04ff019560305f4146d713ea49f54a29c9684"
+      },
+      "originalFixture": {
+        "bytes": 2425886,
+        "sha256": "22d240b7f70e051ee5146c715ea61a18b898ece2bb25aa5864ad889484e40943"
+      },
+      "originalStatus": "FOCUSED_PASS",
+      "compileExit": 0,
+      "fixtureExit": 0,
+      "recordedParentCount": 128,
+      "rawProjectionEquivalent": false,
+      "numericMismatches": [
+        {
+          "path": "/facts/httpNumberCounterSetup/4/holderRow/UnitPrice",
+          "kind": "value",
+          "original": "9999999999999.123456",
+          "projected": "9999999999999.123"
+        }
+      ],
+      "httpObservedRows": 1546,
+      "httpIntegrityErrors": [],
+      "originalBodyCount": 1991,
+      "scratchCleanup": "REMOVED",
+      "qualificationEligible": false,
+      "compositeQualificationEligible": false
+    }
+  ],
+  "archive": {
+    "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-CANDIDATE-20261214.zip",
+    "bytes": 6162484,
+    "sha256": "039e5a757cdea20bc45b7bc6c0e72d0b410ad5636b342c551ac2318caf5591b9",
+    "entries": 5733,
+    "uncompressedBytes": 48132314
+  },
+  "limits": [
+    "One new exact-pair non-equivalent numeric adapter projection; original fixture and JSONL/business bytes remain authoritative.",
+    "Role-red3 original summary/JSONL mismatch is retained; role-red7 original fixture restoration cleanup failure is retained.",
+    "Pure in-memory contracts are separate from actual business/process/SQL/browser execution.",
+    "The archive predates this derived manifest and contains its independently identified original inputs; the manifest does not list itself.",
+    "DefaultDB migration preservation and external required CI evidence remain separate gates; no Owner result acceptance, main merge or production activation."
+  ]
+}
