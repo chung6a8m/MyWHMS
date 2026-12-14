@@ -12,6 +12,16 @@
 
 **Status:** approved-roadmap execution plan, 2026-12-13 (Asia/Bangkok); PG02 implementation and qualification are pending. Foundation evidence-extension entry is `54cee2d1a3287a940ce27be477564489d0ddcbbb`, a documentation-only follow-through after the qualified local/hosted source and Approved scoped review. Repository-relative paths below are rooted at `/workspace/scratch/10409cdfdd6e/MyWHMS` (R).
 
+### Recovery execution entry — 2026-12-14
+
+The [recovery checkpoint](../../acceptance/evidence/WHMS-PG-02-RECOVERY-CHECKPOINT-20261214.md) and [new execution record](../../acceptance/evidence/WHMS-PG-02-REIMPLEMENTATION-20261214.md) govern continuation after loss of the original checkout/publications. Start from the authentic published `v2` history at `0b872b75e8d50dd764d50d8e6e594d0b9c97543a`. Task 1 is published; original Task 2–7 source and raw evidence have not been recovered. Reimplement them with new identities and fresh affected evidence. **Task 7 and PG-02 remain incomplete under the Owner's current instruction.**
+
+The original local paths and d667 publication below are historical inputs, not available resources. Exact published PG01 source `65cc659bf12c3a7572edf8b119c77ca340890e1e` is present in the new clone; its separately qualified Default rebuild supplies the new local baseline with its own hashes. Preserve all original provenance and never assign historical binary hashes to this rebuild.
+
+Use this dependency order for recovery: **Task 2 → Task 6 → Task 3 → Task 5 → Task 4 → Task 7**, followed by the still-required Tasks 8/9. Bring the three approved dialect decimal Row projections from Task 4 into Task 3 as explicit native-read prerequisites, with their own real failing/passing evidence and scoped review. Native Warehouse Name handlers require Task 6 scope SQL, and Tax List/Retrieve selects its PercentageText expression. Task 5 can use the existing UOM fixture precedent's direct-SQL Product setup while retaining actual native conversion and existing-Product/Company mutations; its required cases do not include ProductCreate. Complete Catalog71 in Task 4 only after those UOM/history paths exist. This changes sequencing, not the closed assertion vectors or business policies.
+
+Apply the checkpoint's four exact HTTP parent additions only to Http/Full, yielding Http128 and Full591. Full must own the ordered fresh, upgrade, scope, names, uom, catalog, http and browser phases. Keep every required assertion, actual ownership fact and external obligation; no partial or synthetic Full result is permitted.
+
 ## Global Constraints
 
 - PG02-STRING-01 is approved: case-insensitive, accent-sensitive, NFC-equivalent, leading/trailing whitespace ignored for uniqueness, display spelling preserved with native input trimming. Apply only to Warehouse, UnitMeasure, ProductGroup, CustomerGroup, CustomerCategory, VendorGroup, VendorCategory and Tax. No repeated policy question.
@@ -25,7 +35,7 @@
 - Keep future inventory/document/report/attachment/Todo/profile/Mobile capabilities closed. No stub history tables, future counters, seeded warehouse grants or superadmin scope bypass.
 - Independent expected schema/case vectors precede execution. Missing, duplicate, failed, unexpected or skipped required checks cannot pass. Local execution, hosted execution, reused evidence, rebuilt baseline, Owner acceptance and production readiness remain distinct.
 - Use one coordinator/heavy slot and existing storage/target/provenance guards. No heavy restore/build/SQL/browser work starts without the coordinator's slot grant. Task/reviewer agents do not independently publish or launch parallel heavy runs.
-- Implementation continues on the existing local `v2` history. Local CLI fetch is unavailable after bounded retries; do not require the local checkout to contain remote `65cc659`. The coordinator owns tree-identical connected-GitHub publication mapping and records local/remote identities separately. No merge to main or production activation is implied.
+- Implementation continues on `v2`. The original execution lacked CLI fetch; the recovery entry now has an authentic fresh clone containing exact `65cc659`. Use the applicable entry's actual source and publication identities. The coordinator owns tree-identical connected-GitHub publication mapping when CLI write authentication is unavailable and records local/remote identities separately. No merge to main or production activation is implied.
 
 ## Review Focus
 

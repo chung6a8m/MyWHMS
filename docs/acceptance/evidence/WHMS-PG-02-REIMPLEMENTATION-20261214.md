@@ -8,7 +8,7 @@ The Owner requested continuation from `v2` at `0b872b75e8d50dd764d50d8e6e594d0b9
 
 A fresh clone on 2026-12-14 has the exact remote commit and its actual Git history. Local object checks and bounded archive searches have not found the missing checkout, original application publication or original Task 2–7 raw evidence. GitHub's commit-object endpoint also returns 404 for `1dcff9f`. No historical result is relabeled as a new execution.
 
-The published application remains the PG01 foundation. Task 1's independent PG02 contracts and artifact harness are present; `Program.RunCatalogStage` still explicitly rejects unimplemented PG02 execution. The two PostgreSQL catalog migrations, application schema guard, native name adaptations, PostgreSQL number/UOM/scope paths and Task 7 native HTTP cases have to be implemented again.
+At the recovery entry, the published application was still the PG01 foundation. Task 1's independent PG02 contracts and artifact harness were present, while the Task 2–7 implementation was absent. Task 2 has now been recreated and its closed Schema set has new focused evidence; independent review is pending. Native name adaptations, PostgreSQL number/UOM/scope paths and Task 7 native HTTP cases still require reimplementation and new execution.
 
 ## New evidence boundary
 
@@ -18,7 +18,7 @@ The published application remains the PG01 foundation. Task 1's independent PG02
 | Historical focused Schema/Scope/Names/UOM/Catalog/HTTP results | Preserve in the original checkpoint only; cannot qualify recreated code |
 | New development base | Authentic `0b872b75e8d50dd764d50d8e6e594d0b9c97543a` on `v2` |
 | Available genuine PG01 source | `65cc659bf12c3a7572edf8b119c77ca340890e1e`; present in fetched history |
-| New local PG01 baseline | Rebuild that exact source with the existing qualified Default build flow; record its new hashes and provenance before use |
+| New local PG01 baseline | Exact `65cc659` separately rebuilt and qualified with new hashes; see the [Task 2 record](WHMS-PG-02-TASK2-RECOVERY-20261214.md) |
 | Missing local d667 baseline | Do not fabricate it, reuse its hashes, or label a new build as the old publication |
 | Task 2–7 verification | New meaningful failing/passing checks and independently reviewed code at new source identities |
 | Browser, Full, hosted, affected SQL regressions | Remain required and pending until actual execution/reconciliation |
@@ -32,10 +32,12 @@ Follow the [PG02 specification](../../engineering/WHMS-PG-02.md) and [implementa
 
 Create the portable qualification runtime and owned disposable PostgreSQL target outside the repository. Use the existing `New-QualificationScratch` and `Remove-QualificationScratch` helpers for publication slots, preserve the original ownership objects, and retain raw receipts, source/input/output hashes and failure logs before retiring reproducible copies. Do not recreate markers on historical paths. The new local baseline uses available exact published PG01 source rather than the missing historical local publication.
 
-Requalify schema/upgrade and stage guards first, then native names, number/projection, UOM/history, warehouse scope and native HTTP. All shared SQL Server changes retain explicit affected regression obligations. A focused success remains `FOCUSED_PASS` and ineligible for Full qualification.
+Requalify in the dependency order Task 2 schema/upgrade → Task 6 scope → Task 3 names plus the three native-read decimal projections → Task 5 UOM/history → Task 4 complete catalog/numbering → Task 7 native HTTP. The plan records the concrete native-handler dependencies and unchanged closed vectors. All shared SQL Server changes retain explicit affected regression obligations. A focused success remains `FOCUSED_PASS` and ineligible for Full qualification.
 
 The original checkpoint corrects the required HTTP vector from 124 to 128 and Full from 587 to 591 with four exact parent rows. Its required ordered Full database phases are fresh, upgrade, scope, names, uom, catalog, http and browser. Carry those corrections into their owning implementation before execution; never convert child counts into extra top-level rows or synthetic Full evidence.
 
 ## Execution log
 
-At initial record creation, runtime setup is in progress. No new application build, schema migration or PG02 business test has yet run. Subsequent entries must record the actual source, command, artifact, expected and observed scope, failure disposition, cleanup and independent review.
+At initial record creation, runtime setup was in progress and no new application build or PG02 execution had run.
+
+The [Task 2 recovery evidence](WHMS-PG-02-TASK2-RECOVERY-20261214.md) now records the exact rebuilt baseline, recreated application source `580ac6c58c2a5dea2bbbdde925de3674fcc1a6cb`, final fixture `6e9fd681f648964bb255979f2368da276a43ac11`, meaningful REDs, retained failures and final **Schema 170/170 FOCUSED_PASS**. The final receipt is ineligible for Full/composite qualification; independent task review is pending. All 28 DefaultDB migration files remain byte-identical. Task 7 and PG-02 stay incomplete.
