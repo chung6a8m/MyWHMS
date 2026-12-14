@@ -204,9 +204,9 @@ internal static class Program
                         new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
                     receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "processes-stopped" : "all-owned-processes", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
                         "Every created process has a retained artifact identity, exit code and drained logs", receipt.Processes);
-                    if (receipt.Stage == PostgresStage.PG02 && receipt.CheckSet == PostgresCheckSet.Schema &&
+                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope) &&
                         receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0)
-                        CatalogSchemaCases.CompleteHarness(receipt);
+                        FocusedHarnessCases.Complete(receipt);
                 }
                 catch (Exception ex) { receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); }
                 receipt.CompletenessErrors = Receipt.Validate(receipt.Assertions, receipt.Required);
@@ -233,7 +233,7 @@ internal static class Program
         List<PostgresDatabase> databases, string report, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (checkSet == PostgresCheckSet.Schema)
+        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope)
         {
             var database = new PostgresDatabase(receipt, disposable: true, failureProbe: false);
             databases.Add(database);
@@ -243,8 +243,23 @@ internal static class Program
             Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
             using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
             await database.Create(token);
-            await CatalogSchemaCases.Run(host.Services, database, receipt, artifacts.Current,
-                artifacts.Baseline ?? throw new InvalidOperationException("Schema requires its separately verified baseline."), report, token);
+            if (checkSet == PostgresCheckSet.Schema)
+                await CatalogSchemaCases.Run(host.Services, database, receipt, artifacts.Current,
+                    artifacts.Baseline ?? throw new InvalidOperationException("Schema requires its separately verified baseline."), report, token);
+            else
+            {
+                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-scope", artifacts.Current, database.ConnectionString))
+                {
+                    var exit = await migrate.Wait(token);
+                    var selected = migrate.SelectedVersions();
+                    receipt.Facts["scopeMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
+                    receipt.Save();
+                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
+                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
+                        throw new InvalidOperationException("The verified current application did not establish the exact Scope schema.");
+                }
+                await WarehouseScopeCases.Run(host.Services, database, receipt, token);
+            }
             return;
         }
         receipt.Facts["unimplementedCheckSet"] = checkSet.ToString();
