@@ -1,0 +1,114 @@
+{
+  "manifestSha256": "09b9da1f6110c38dfc2d77f13627bc56cdd04f9a549dde7460e55188591a7ff6",
+  "originalSlot": {
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications",
+    "token": "9d36ed4f1d1d4f6f9874b81fb5acf23e",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q9d36ed4f1d1d"
+  },
+  "sourceSha": "377d88b92fece18ffeced84fc877f881f01f3e93",
+  "reason": "Complete original Task4 Catalog71 passes at a12ef49e, and independent Task4 review is Approved. Original RED and GREEN, consumed build reports and exact numerical audits are preserved in the immutable Task4 archive. Prior Task5 build1 has no remaining execution consumer after Task4 review; original Uom53 and its explicit twelve-value adapter limitation remain preserved at their original source identity. Keep exact65 baseline and current Task4 build1 for Task7.",
+  "assemblySha256": "5c10bd8983dd83e655bdeb9779d1a799b2bc366e629e773dd2002aee6f184290",
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "completedUtc": "2026-12-14T09:01:15.4362040+00:00",
+  "storage": {
+    "name": "superseded Task5 build1",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q9d36ed4f1d1d/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838350267,
+    "observedLogicalBytes": 838350267,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  },
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task5-build1",
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q9d36ed4f1d1d/build/published",
+  "documents": [
+    {
+      "bytes": 5156,
+      "sha256": "94d7f41d95f6d494228def6937317222ea2b524838be9b4bbf18f8df574ce444",
+      "name": "build-outputs.txt"
+    },
+    {
+      "bytes": 4977,
+      "sha256": "dfcb6c6685e322ed11d75705ed48ed5d96fe2a600f6880aea0ef5f67e4f3a6e6",
+      "name": "build-phases.json"
+    },
+    {
+      "bytes": 3850,
+      "sha256": "fc1ac0bf75e368aa3df13f905426f09a1c4799f711dc04fcc23ffe3a386be629",
+      "name": "build-profile.json"
+    },
+    {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "build.stderr.log"
+    },
+    {
+      "bytes": 22751,
+      "sha256": "c6a0c05d8db2db084c3e29a14ba6ebddd0b6a9dea4a4314526969498e4bf2612",
+      "name": "build.stdout.log"
+    },
+    {
+      "bytes": 143926,
+      "sha256": "5cdc6eb21b4370de85b054fde08427a1b9639d556af7e11ae25c6b477fce4031",
+      "name": "compiler.txt"
+    },
+    {
+      "bytes": 322,
+      "sha256": "8b97c4a9adc779aa1e9e1b59850917556fe4b7da7490a88cb40390709b7f9775",
+      "name": "coordinator-command.json"
+    },
+    {
+      "bytes": 896716,
+      "sha256": "ccac85c739fd242a200547e3e1424dfc6ffae54c41d5bac3710d120a059ef026",
+      "name": "evaluated-inputs.json"
+    },
+    {
+      "bytes": 1029,
+      "sha256": "d504fa51f461f6ccb9a6a6ad2a883e2b0133140d719247c139c6822917b4bde4",
+      "name": "machine-settings.json"
+    },
+    {
+      "bytes": 28398,
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e",
+      "name": "publish-outputs.txt"
+    },
+    {
+      "bytes": 306417,
+      "sha256": "09b9da1f6110c38dfc2d77f13627bc56cdd04f9a549dde7460e55188591a7ff6",
+      "name": "publish-provenance.json"
+    },
+    {
+      "bytes": 119165,
+      "sha256": "afd3a5a8f8799d7aee6ecddf003e353f31ec8224c89f9b0116a66dc8819f85cb",
+      "name": "publish.txt"
+    },
+    {
+      "bytes": 11583,
+      "sha256": "d006cbcb7dcc2398db44293e57059038e3347f148e86b103b9f7962c985347c3",
+      "name": "restored-packages.json"
+    },
+    {
+      "bytes": 1093,
+      "sha256": "cde18fb7b2f0b50d9540106f013e330dfbbd9d692e839554fa8af491d722e928",
+      "name": "scratch-cleanup.json"
+    },
+    {
+      "bytes": 1545,
+      "sha256": "49074aaacd15973f2180f99c302a2e79c949246115ca0f5f2d4238de22344639",
+      "name": "toolchain-pins.json"
+    },
+    {
+      "bytes": 48683,
+      "sha256": "1d8717f5b11d0cd61bc86ceb06345cdbe93a81336f8b5554e622f5258dcc45d6",
+      "name": "typescript-compiler.txt"
+    },
+    {
+      "bytes": 67162,
+      "sha256": "881e327f0c0b75b1fb818ea5527bbc70deb45246929abcb766f1d7f69a10aa61",
+      "name": "typescript.txt"
+    }
+  ]
+}
