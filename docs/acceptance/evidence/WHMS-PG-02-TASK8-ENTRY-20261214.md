@@ -1,0 +1,17 @@
+# PG02 Task 7 coordinator release / Task 8 entry — 2026-12-14
+
+**Task 7: scoped technical review APPROVED / COORDINATOR RELEASED. Task 8: implementation authorized / IN_PROGRESS. PG02: NOT_QUALIFIED.**
+
+The Owner explicitly agreed to the coordinator release and progression to Task 8 on 2026-12-14. This is the release of the task dependency, not acceptance of the entire increment or authorization to merge main. The coordinator releases one hosted qualification slot for Task 8 under the native UI addendum. No additional HTTP remediation is required for this transition.
+
+- Reviewed/tested application and fixture: `069a86e5d3cf8658810e91e0f9c859371eb10103`. Hosted run 49303755062 attempt 1: 128/128 parent assertions, 301 children, 1546 observations, 1991 original business bodies; five successful jobs at that tested revision. Preserve all original source identities, raw SHA-256 values, decimal projection limitation and review boundaries in [hosted review](WHMS-PG-02-TASK7-HOSTED-REVIEW-20261214.md).
+- Entry base: `57026eb06725584cd26475175e7c677b662c8817`. The intervening delta consists only of the review record; no application, fixture, migration, workflow or toolchain input changed. A separate push run 49308244421 at the documentary base succeeded for PG02/Http; the remaining foundation run 49308244496 was still in progress when inspected. Neither result relabels the previously reviewed evidence.
+- Task 8 authority: [native UI addendum](../../superpowers/plans/2026-12-14-whms-pg02-browser-native-ui-addendum.md), [implementation plan](../../superpowers/plans/2026-12-13-whms-pg02-catalogs.md), [PG02 acceptance](../WHMS-PG-02.md). No changed business rule, no bypass of actual browser interaction, no console-error filtering, no invented picker or alternate API substitution.
+
+## Execution boundary and impact plan
+
+Use one qualified Default/Release candidate and pinned disposable PostgreSQL 18.7 on Ubuntu CI, exact locked browser package and actual Chrome channel. Keep existing SQL Server and vendor workflows unchanged. Browser scripts and fixture changes require candidate-bound compile, actual native browser and independent typed SQL / XLSX observations. Browser focused execution must retain false Full/composite eligibility flags; the existing Task 7 HTTP focused evidence keeps its own tested SHA. Run affected HTTP/harness regressions after shared fixture changes; do not assume a browser pass from source or prior SQL Server scripts. Local browser/SQL execution remains NOT_EXECUTED unless actually observed.
+
+Task 8 must implement the unchanged 17 PG02-11 parent IDs, real native page/control actions including seven lookup slots, stale-dialog scope transitions and the existing 16 grid workbook downloads. A console/page error during an expected native denial remains a failure of the zero-error parent, not a permitted exclusion. Preserve actual raw evidence and the exact failing boundary for review. Full dispatcher/integration, historical rebuilt baseline and complete hosted PG02/Full, affected SQL Server business/browser/history and external PG02-12/13/14 obligations remain open; Task 9 is not released by this record.
+
+No implementation or runtime result for Task 8 is claimed by this entry record. Each subsequent candidate must name its actual changed files, source/artifact identities, execution and exclusions. PG02 Owner result acceptance, main merge and production activation remain separate.
