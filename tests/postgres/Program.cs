@@ -223,10 +223,24 @@ internal static class Program
     }
 
     // Each owner replaces only its named dispatcher branch. A declared vector is never an implemented test.
-    private static Task RunCatalogStage(PostgresCheckSet checkSet, ArtifactPlan artifacts, Receipt receipt,
+    private static async Task RunCatalogStage(PostgresCheckSet checkSet, ArtifactPlan artifacts, Receipt receipt,
         List<PostgresDatabase> databases, string report, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (checkSet == PostgresCheckSet.Schema)
+        {
+            var database = new PostgresDatabase(receipt, disposable: true, failureProbe: false);
+            databases.Add(database);
+            Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
+            Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
+            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
+            Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
+            using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
+            await database.Create(token);
+            await CatalogSchemaCases.Run(host.Services, database, receipt, artifacts.Current,
+                artifacts.Baseline ?? throw new InvalidOperationException("Schema requires its separately verified baseline."), report, token);
+            return;
+        }
         receipt.Facts["unimplementedCheckSet"] = checkSet.ToString();
         throw new NotSupportedException($"PG02/{checkSet} is incomplete: runtime cases have not been implemented. " +
             "The committed required vector and its outstanding Full obligations remain required.");
