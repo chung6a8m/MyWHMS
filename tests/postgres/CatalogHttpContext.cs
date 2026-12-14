@@ -104,9 +104,36 @@ internal sealed class CatalogHttpContext : IDisposable
     public static bool Error(Response response, string code, string? arguments = null, int status = 400)
     {
         var value = response.Result;
-        return value.Status == status && value.Code == code && value.Json.TryGetProperty("Error", out var error) &&
+        return value.Status == status && value.Json.ValueKind == JsonValueKind.Object &&
+            value.Json.TryGetProperty("Error", out var error) && error.ValueKind == JsonValueKind.Object && value.Code == code &&
             (arguments == null ? !error.TryGetProperty("Arguments", out _) : error.TryGetProperty("Arguments", out var field) && field.GetString() == arguments) &&
-            !error.TryGetProperty("Details", out _);
+            !error.TryGetProperty("Details", out _) &&
+            (code != "EntityNotFound" || EntityNotFoundEnvelope(value.Json));
+    }
+    // The native missing-entity envelope must not carry a success payload or
+    // other top-level data. Equal status/code alone cannot prove concealment.
+    private static bool EntityNotFoundEnvelope(JsonElement json) =>
+        json.ValueKind == JsonValueKind.Object &&
+        json.EnumerateObject().Count() == 1 &&
+        json.TryGetProperty("Error", out var error) && error.ValueKind == JsonValueKind.Object &&
+        error.EnumerateObject().All(property => property.Name is "Code" or "Message") &&
+        error.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() == error.EnumerateObject().Count();
+
+    internal static bool EntityNotFoundDisclosureGuards()
+    {
+        static bool Accept(string body)
+        {
+            using var document = JsonDocument.Parse(body);
+            return Error(new Response(new HttpCases.Result(400, body, document.RootElement,
+                "application/json", null, null, null, null, false), null), "EntityNotFound");
+        }
+
+        return Accept("""{"Error":{"Code":"EntityNotFound","Message":"Not found"}}""") &&
+            !Accept("""{"Error":{"Code":"EntityNotFound","Message":"Not found"},"Entity":{"Id":42,"Name":"Hidden"}}""") &&
+            !Accept("""{"Error":{"Code":"EntityNotFound"},"Entities":[{"Id":42}]}""") &&
+            !Accept("""{"Error":{"Code":"EntityNotFound"},"EntityId":42}""") &&
+            !Accept("""{"Error":{"Code":"EntityNotFound","Payload":{"Id":42}}}""") &&
+            !Accept("""{"Error":{"Code":"EntityNotFound"},"Error":{"Code":"EntityNotFound"}}""");
     }
     public static int EntityId(Response response) => response.Result.Success && response.Result.Json.TryGetProperty("EntityId", out var id) && id.ValueKind == JsonValueKind.Number
         ? id.GetInt32() : throw new InvalidOperationException("Expected a successful native numeric EntityId.");
