@@ -107,7 +107,7 @@ internal static class CatalogHttpNumberCases
             try
             {
                 await f.Execute("""
-                    INSERT INTO dbo."NumberSequence" ("Id","SequenceKey","Prefix","LastValue") VALUES (@id,@key,@prefix,@value)
+                    INSERT INTO dbo."NumberSequence" ("Id","SequenceKey","Prefix","LastValue") OVERRIDING SYSTEM VALUE VALUES (@id,@key,@prefix,@value)
                     ON CONFLICT ("SequenceKey") DO UPDATE SET "Prefix"=EXCLUDED."Prefix","LastValue"=EXCLUDED."LastValue"
                     """, PostgresDatabase.P("id", owned["Id"]!), PostgresDatabase.P("key", owned["SequenceKey"]!),
                     PostgresDatabase.P("prefix", owned["Prefix"]!), PostgresDatabase.P("value", owned["LastValue"]!));
