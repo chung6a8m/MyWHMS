@@ -54,9 +54,12 @@ internal static class CatalogSchemaCases
         await database.Seed(token);
         var catalogIds = await PopulateCatalogs(database, receipt, token);
         await ConstraintNegatives(database, receipt, catalogIds, token);
+        // Independent same-database guard mutations restore the fresh schema before
+        // the separately owned baseline upgrade. This also preserves their evidence
+        // when a later real migration-command rejection exposes another defect.
+        await MigrationStageRejections(database, receipt, current, report, token);
         await Upgrade(database, receipt, current, baseline, report, token);
         await PopulatedRepeat(database, receipt, current, report, token);
-        await MigrationStageRejections(database, receipt, current, report, token);
     }
 
     private static long[] VersionIds(string[] rows) => rows.Select(x => long.Parse(x.Split('|')[0], CultureInfo.InvariantCulture)).ToArray();
