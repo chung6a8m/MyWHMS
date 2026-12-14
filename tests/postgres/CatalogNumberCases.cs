@@ -665,7 +665,7 @@ internal static class CatalogNumberCases
                 actual.SequenceEqual(expected) && actual.Distinct(StringComparer.Ordinal).Count() == 12 && actual.Contains(heldNumber, StringComparer.Ordinal) &&
                 results.All(x => x.CallerPending && x.Active && x.Commits == 1 && x.Rollbacks == 0 && x.Number == "PRD-" + x.PendingLastValue.ToString("D6", CultureInfo.InvariantCulture)) &&
                 CatalogFixture.CounterChange(before, after, "Product", 12) && workers.All(x => x.IsCompletedSuccessfully),
-                "Twelve distinct real caller transactions block behind a real server holder, allocate exact consecutive unique values after its rollback, commit once each, and are all released/joined",
+                "Twelve distinct real caller transactions allocate exact consecutive unique values after holder rollback, commit once each, and are all released/joined; actual server blocking is observed for at least one worker",
                 new { before, heldNumber, observerPid, holderPid, backends, blocked, expected, actual, results, after, allWorkersJoined = workers.All(x => x.IsCompleted) });
         }
 
