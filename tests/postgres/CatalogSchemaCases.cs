@@ -812,7 +812,8 @@ internal static class CatalogSchemaCases
             libraries.TryGetProperty("Serenity.Net.Web/10.12.1", out _) &&
             browser.RootElement.GetProperty("dependencies").GetProperty("playwright").GetString() == "1.65.1",
             "Exact declared/effective toolchain, actual dependency graph, locked restore and unchanged source lock blobs",
-            new { currentPins = currentInputs.GetProperty("pins"), baselinePins = baselineInputs.GetProperty("pins"), locks, priorLocks });
+            // The receipt outlives this method's disposed manifest documents.
+            new { currentPins = currentInputs.GetProperty("pins").Clone(), baselinePins = baselineInputs.GetProperty("pins").Clone(), locks, priorLocks });
 
         using var adapter = JsonDocument.Parse(File.ReadAllText(Path.Combine(report, "postgres-smoke.json")));
         var sourceDirectory = Path.Combine(plan.SourceRepository, "tests/postgres");
