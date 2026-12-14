@@ -273,20 +273,23 @@ internal static class CatalogHttpCrudCases
             var create = await f.Call(table, "Create", E(("Entity", input)), "C/" + child + "/create-null");
             f.Check("C", child, "create-null", create.Result.Success && StoredMatches(await f.Stored(table, EntityId(create)), StorageValues(input)),
                 "Nullable contact native Create with independent exact persisted null FK", create.Observation);
-            var id = EntityId(create);
+            var id = EntityId(create); var original = await f.Stored(table, id);
             await f.Update(table, id, E((field, f.Ids[party])));
             var attached = await Retrieve(f, table, id, [field, party + "Number"]);
-            f.Check("C", child, "attach", attached.Result.Success && JsonMatches(Entity(attached), E((field, f.Ids[party]), (party + "Number", f.Expected[party]["Number"]))),
-                "Exact joined parent Number", new { attached.Observation, attached.Result.Json, stored = await f.Stored(table, id) });
+            var attachedStored = await f.Stored(table, id); var expectedAttached = Merge(original, (field, f.Ids[party]));
+            f.Check("C", child, "attach", attached.Result.Success && JsonMatches(Entity(attached), E((field, f.Ids[party]), (party + "Number", f.Expected[party]["Number"]))) && Same(expectedAttached, attachedStored),
+                new { stored = expectedAttached, joinedParentNumber = f.Expected[party]["Number"] }, new { attached.Observation, attached.Result.Json, original, stored = attachedStored });
             await f.Update(table, id, E((field, null)));
             var cleared = await Retrieve(f, table, id, [field, party + "Number"]);
-            f.Check("C", child, "clear", cleared.Result.Success && JsonMatches(Entity(cleared), E((field, null), (party + "Number", null))) && (await f.Stored(table, id))[field] == null,
-                "Explicit null clears both FK and native joined projection", new { cleared.Observation, cleared.Result.Json });
+            var clearedStored = await f.Stored(table, id);
+            f.Check("C", child, "clear", cleared.Result.Success && JsonMatches(Entity(cleared), E((field, null), (party + "Number", null))) && Same(original, clearedStored),
+                "Explicit null clears both FK and native joined projection; complete original contact row restored", new { cleared.Observation, cleared.Result.Json, original, stored = clearedStored });
             var filtered = await f.Call(table, "List", E(("Criteria", And(Domain([id, f.Ids[table]]), new object[] { "is null", Field(field) }))), "C/" + child + "/filter");
             f.Check("C", child, "filter", Selection(filtered, [id]), new[] { id }, new { filtered.Observation, filtered.Result.Json });
-            var nullExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("ExportColumns", new[] { party + "Number" })), "C/" + child + "/export-null", "en-US");
+            var nullExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("ExportColumns", new[] { "Number", party + "Number" })), "C/" + child + "/export-null", "en-US");
             var caption = party + " Number";
-            f.Check("C", child, "export-null", Workbook(nullExport, caption, [null], out var nullBook), "One blank parent cell; no other parent's value", nullBook);
+            f.Check("C", child, "export-null", NullableContactWorkbook(nullExport, (string)original["Number"]!, caption, out var nullBook),
+                new { contactNumber = original["Number"], parentNumber = (string?)null, exactHeaderAndDataRows = true }, nullBook);
             await f.Update(table, id, E((field, f.Ids[party])));
             var linkedExport = await f.Export(f.Admin, table, E(("EqualityFilter", E(("Id", id))), ("ExportColumns", new[] { party + "Number" })), "C/" + child + "/export-linked", "en-US");
             f.Check("C", child, "export-linked", Workbook(linkedExport, caption, [(string)f.Expected[party]["Number"]!], out var linkedBook), "Exact native joined business Number", linkedBook);
@@ -294,6 +297,20 @@ internal static class CatalogHttpCrudCases
             f.Check("C", child, "export-parent-filter", Workbook(parentFiltered, "Name", [(string)input["Name"]!], out var parentBook), "Different-parent excluded contact is absent", parentBook);
             await f.Delete(table, id);
         }
+    }
+    private static bool NullableContactWorkbook(Response response, string contactNumber, string parentCaption, out object actual)
+    {
+        actual = response.Observation;
+        if (!response.Result.Success || response.Result.ContentType != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+            response.Result.ContentDisposition?.StartsWith("attachment", StringComparison.OrdinalIgnoreCase) != true) return false;
+        var sheet = CatalogWorkbookOracle.Read(response.Result.EntityBytes).SingleSheet;
+        var parentCell = sheet.At(2, 2);
+        actual = new { response = response.Observation, worksheet = sheet };
+        return sheet.At(1, 1) is { Kind: CatalogWorkbookOracle.CellKind.Text, Text: "Number" } &&
+            sheet.At(1, 2) is { Kind: CatalogWorkbookOracle.CellKind.Text } parentHeader && parentHeader.Text == parentCaption &&
+            sheet.At(2, 1) is { Kind: CatalogWorkbookOracle.CellKind.Text } identity && identity.Text == contactNumber &&
+            sheet.Rows.SequenceEqual(Enumerable.Range(1, 2)) && sheet.Cells.All(x => x.Address is "A1" or "B1" or "A2" or "B2") &&
+            (parentCell == null || parentCell.Kind == CatalogWorkbookOracle.CellKind.Blank || parentCell is { Kind: CatalogWorkbookOracle.CellKind.Text, Text.Length: 0 });
     }
     private static async Task Boundaries(CatalogHttpContext f)
     {
