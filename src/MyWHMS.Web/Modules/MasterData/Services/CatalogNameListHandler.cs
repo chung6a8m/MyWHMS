@@ -45,7 +45,7 @@ public class CatalogNameListHandler<TRow>(IRequestContext context) :
     protected override void AddFieldContainsCriteria(Field field, string containsText, long? id,
         SearchType searchType, bool numericOnly, ref BaseCriteria criteria, ref bool orFalse)
     {
-        if (!UseNameKey || !ReferenceEquals(field, Row.NameField) || searchType != SearchType.Equals ||
+        if (!UseNameKey || !ReferenceEquals(field, Row.NameField) ||
             (field.Flags.HasFlag(FieldFlags.NotMapped) && MapFieldExpression(field, Query) is not string) ||
             (numericOnly && id == null))
         {
@@ -53,7 +53,25 @@ public class CatalogNameListHandler<TRow>(IRequestContext context) :
             return;
         }
 
-        criteria |= CatalogNameEquality.Key(ToCriteria(field)) == CatalogNameEquality.Key(new ValueCriteria(containsText));
+        if (searchType == SearchType.Equals)
+        {
+            criteria |= CatalogNameEquality.Key(ToCriteria(field)) == CatalogNameEquality.Key(new ValueCriteria(containsText));
+            return;
+        }
+
+        if ((searchType is SearchType.Contains or SearchType.StartsWith) && containsText.Contains('\\'))
+        {
+            // Native LIKE omits ESCAPE when its marker is absent from the mask.
+            // PostgreSQL then treats '\' as an escape. Escape each literal '\'
+            // with the same marker so native rendering retains explicit ESCAPE.
+            var escaped = Criteria.EscapeLikeWildcards(containsText).Replace("\\", "!\\", StringComparison.Ordinal);
+            var mask = (searchType == SearchType.Contains ? "%" : "") + escaped + "%";
+            criteria |= ToCriteria(field).LikeEscaped(mask,
+                upper: field is StringField && Connection.GetDialect().IsLikeCaseSensitive);
+            return;
+        }
+
+        base.AddFieldContainsCriteria(field, containsText, id, searchType, numericOnly, ref criteria, ref orFalse);
     }
 
     private sealed class NameCriteriaReplacer(IRow row, IPermissionService permissions, bool lookupAccessMode,

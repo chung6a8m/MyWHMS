@@ -493,14 +493,52 @@ internal static class CatalogNameCases
             var ids = new int[names.Length];
             for (var index = 0; index < names.Length; index++) ids[index] = await Create(unit, names[index]);
             var domain = Domain(ids);
+            var backslashNames = new[] { "Slash \\A", "Slash \\\\A", "Slash \\%A", "Slash \\_A", "Slash \\!A", "Slash \\[A",
+                "Slash \\\\%_!A", "Slash Tail\\", "Slash XA", "Slash %_!A", "Slash TailX", "Slash !\\A" };
+            var backslashIds = new int[backslashNames.Length];
+            for (var index = 0; index < backslashNames.Length; index++) backslashIds[index] = await Create(unit, backslashNames[index]);
+            var backslashDomain = Domain(backslashIds);
+            static bool LiteralSearch(NamedList actual, string input, int[] expected) => actual.Ids.SequenceEqual(expected) &&
+                actual.TotalCount == expected.Length && actual.Query is { } query && query.Sql.Contains("ESCAPE '!'", StringComparison.Ordinal) &&
+                query.Sql.Contains("UPPER(", StringComparison.Ordinal) && !query.Sql.Contains("CatalogNameKey", StringComparison.Ordinal) &&
+                !query.Sql.Contains(input, StringComparison.Ordinal) && query.Parameters.Count(x => x.Type == typeof(string).FullName) == 1;
+            async Task<NamedList> StartsWith(string input)
+            {
+                using var read = Connection();
+                var request = new ListRequest { Criteria = backslashDomain, ContainsField = "Name", ContainsText = input, Sort = [new("Id")] };
+                var actual = From(await new SearchModeHandler(context, SearchType.StartsWith).ListAsync(read, request, token));
+                var query = await ((IListQueryCaptureAsync)new SearchModeHandler(context, SearchType.StartsWith)).CaptureQueryAsync(read, request, token);
+                var sql = query.ToString();
+                var parameters = query.Params?.Select(x => new BoundParameter(x.Key, x.Value?.GetType().FullName,
+                    Convert.ToString(x.Value, CultureInfo.InvariantCulture))).ToArray() ?? [];
+                return actual with { Query = new(sql, parameters) };
+            }
             var contains = await List(unit, new ListRequest { Criteria = domain, ContainsField = "Name", ContainsText = "search al" });
             Check("native-contains", contains.Ids.SequenceEqual(new[] { ids[6] }), "Native case-insensitive Contains keeps accents distinct in this server query", contains);
             using var connection = Connection();
             var starts = From(await new SearchModeHandler(context, SearchType.StartsWith).ListAsync(connection,
                 new ListRequest { Criteria = domain, ContainsField = "Name", ContainsText = "search a", Sort = [new("Id")] }, token));
-            Check("native-startswith", starts.Ids.SequenceEqual(ids.Take(7)), "Native StartsWith retains its own pattern semantics", starts);
+            List<object> backslashStarts = [];
+            var startsPassed = true;
+            foreach (var (input, indices) in new (string, int[])[]
+            {
+                ("slash \\", [0, 1, 2, 3, 4, 5, 6]), ("slash \\\\", [1, 6]), ("slash \\%", [2]),
+                ("slash \\_", [3]), ("slash \\!", [4]), ("slash \\[", [5]), ("slash \\\\%_!", [6]),
+                ("slash tail\\", [7]), ("slash !\\", [11])
+            })
+            {
+                var expected = indices.Select(index => backslashIds[index]).ToArray();
+                var actual = await StartsWith(input);
+                var correct = LiteralSearch(actual, input, expected);
+                startsPassed &= correct;
+                backslashStarts.Add(new { input, expected, names = indices.Select(index => backslashNames[index]).ToArray(), actual, correct });
+            }
+            Check("native-startswith", starts.Ids.SequenceEqual(ids.Take(7)) && startsPassed && backslashStarts.Count == 9,
+                "Native StartsWith preserves literal backslashes, repeats and combinations with wildcard/escape characters", new { starts, backslashStarts });
             var like = await List(unit, new ListRequest { Criteria = domain & new Criteria("Name").Like("search a%b") }, capture: true);
-            Check("native-like", like.Ids.SequenceEqual(ids.Take(6)), "Explicit LIKE wildcards remain native and do not become exact-key predicates", like);
+            var rawBackslashLike = await List(unit, new ListRequest { Criteria = backslashDomain & new Criteria("Name").Like("slash \\\\a") }, capture: true);
+            Check("native-like", like.Ids.SequenceEqual(ids.Take(6)) && rawBackslashLike.Ids.SequenceEqual(new[] { backslashIds[0] }),
+                "Explicit LIKE patterns retain native wildcard and backslash-escape semantics without exact-key rewriting", new { like, rawBackslashLike });
             List<object> literals = [];
             var literalPassed = true;
             foreach (var (text, index) in new[] { ("%", 0), ("_", 1), ("\\", 2), ("!", 3), ("[", 4), ("O'EA", 8) })
@@ -510,9 +548,23 @@ internal static class CatalogNameCases
                 literalPassed &= correct;
                 literals.Add(new { text, expected = ids[index], actual, correct });
             }
+            List<object> backslashContains = [];
+            foreach (var (input, indices) in new (string, int[])[]
+            {
+                ("\\", [0, 1, 2, 3, 4, 5, 6, 7, 11]), ("\\\\", [1, 6]), ("\\%", [2, 6]),
+                ("\\_", [3]), ("\\!", [4]), ("\\[", [5]), ("\\\\%_!", [6]), ("tail\\", [7]), ("!\\", [11])
+            })
+            {
+                var expected = indices.Select(index => backslashIds[index]).ToArray();
+                var actual = await List(unit, new ListRequest { Criteria = backslashDomain, ContainsField = "Name", ContainsText = input }, capture: true);
+                var correct = LiteralSearch(actual, input, expected);
+                literalPassed &= correct;
+                backslashContains.Add(new { input, expected, names = indices.Select(index => backslashNames[index]).ToArray(), actual, correct });
+            }
             var escapedLike = await List(unit, new ListRequest { Criteria = domain & new Criteria("Name").LikeEscaped("search a!%b") }, capture: true);
-            Check("literal-wildcards-and-escape", literalPassed && escapedLike.Ids.SequenceEqual(new[] { ids[0] }),
-                "Native literal Contains and explicit ESCAPE preserve %, _, backslash, escape, bracket and apostrophe inputs", new { literals, escapedLike });
+            Check("literal-wildcards-and-escape", literalPassed && backslashContains.Count == 9 && escapedLike.Ids.SequenceEqual(new[] { ids[0] }),
+                "Literal Contains and explicit ESCAPE preserve %, _, backslashes, repeats, combinations, brackets and apostrophes",
+                new { literals, backslashContains, escapedLike });
 
             List<object> bound = [];
             var boundPassed = true;
