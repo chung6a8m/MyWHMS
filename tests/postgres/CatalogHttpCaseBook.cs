@@ -55,8 +55,9 @@ internal sealed class CatalogHttpCaseBook
         var row = new Observation(group, child, step, passed, expected, actual);
         if (definition == null || !definition.Observations.Contains(step, StringComparer.Ordinal) || observed.Any(x => Key(x) == Key(row)))
             throw new InvalidOperationException("Unexpected or duplicate HTTP child observation: " + Key(row));
+        var serialized = JsonSerializer.Serialize(row, Compact);
+        File.AppendAllText(Path.Combine(report, "http-child-observations.jsonl"), serialized + "\n");
         observed.Add(row);
-        File.AppendAllText(Path.Combine(report, "http-child-observations.jsonl"), JsonSerializer.Serialize(row, Compact) + "\n");
         if (!passed)
         {
             SaveSummary();

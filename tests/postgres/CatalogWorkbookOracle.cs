@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Text.Json.Serialization;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -12,6 +13,7 @@ internal static class CatalogWorkbookOracle
     public enum CellKind { Blank, Text, Number, Boolean }
     public sealed record Cell(int Row, int Column, string Address, CellKind Kind, string Text)
     {
+        [JsonIgnore]
         public decimal Decimal => Kind == CellKind.Number
             ? decimal.Parse(Text, NumberStyles.Float, CultureInfo.InvariantCulture)
             : throw new InvalidOperationException("Expected a numeric workbook cell: " + Address);
