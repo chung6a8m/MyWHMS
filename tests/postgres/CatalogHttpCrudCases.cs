@@ -159,21 +159,22 @@ internal static class CatalogHttpCrudCases
         }
         var beforeCounters = await f.Snapshot("NumberSequence");
         var counterRows = await f.Rows("NumberSequence");
-        var one = await Retrieve(f, "NumberSequence", "Product", ["SequenceKey", "Prefix", "LastValue"]);
         var expectedProduct = counterRows.Single(x => (string)x["SequenceKey"]! == "Product");
+        var sequenceId = (int)expectedProduct["Id"]!; f.Ids["NumberSequence"] = sequenceId;
+        var one = await Retrieve(f, "NumberSequence", sequenceId, ["SequenceKey", "Prefix", "LastValue"]);
         f.Check("C", "crud/NumberSequence", "retrieve.entity", one.Result.Success && JsonMatches(Entity(one), expectedProduct), expectedProduct, new { one.Observation, one.Result.Json });
         var all = await f.Call("NumberSequence", "List", E(("IncludeColumns", new[] { "SequenceKey", "Prefix", "LastValue" })), "C/crud/NumberSequence/list");
         f.Check("C", "crud/NumberSequence", "list.selection", all.Result.Success && Entities(all).Length == 5 && all.Result.Json.GetProperty("TotalCount").GetInt32() == 5 &&
             counterRows.All(row => Entities(all).Count(entity => JsonMatches(entity, row)) == 1), counterRows, new { all.Observation, all.Result.Json });
         foreach (var culture in new[] { "en-US", "vi-VN" })
         {
-            var export = await f.ExportOne("NumberSequence", "Product", culture);
+            var export = await f.ExportOne("NumberSequence", sequenceId, culture);
             f.Check("C", "crud/NumberSequence", "export." + culture, export.Passed, "Only the Product sequence key, native caption", export.Actual);
         }
-        var missingSequence = await f.Call("NumberSequence", "Retrieve", E(("EntityId", "2147483647")), "C/crud/NumberSequence/missing-retrieve");
+        var missingSequence = await f.Call("NumberSequence", "Retrieve", E(("EntityId", int.MaxValue)), "C/crud/NumberSequence/missing-retrieve");
         var afterCounters = await f.Snapshot("NumberSequence");
         f.Check("C", "crud/NumberSequence", "unchanged", Error(missingSequence, "EntityNotFound") && beforeCounters == afterCounters,
-            "Read/export and missing string-key Retrieve leave all five counters unchanged", new { missingSequence.Observation, beforeCounters, afterCounters });
+            "Read/export and missing numeric-Id Retrieve leave all five counters unchanged", new { missingSequence.Observation, beforeCounters, afterCounters });
     }
     private static async Task Joins(CatalogHttpContext f)
     {

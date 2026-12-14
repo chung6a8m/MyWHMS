@@ -68,8 +68,8 @@ internal sealed class CatalogHttpContext : IDisposable
         _ when CatalogContract.CatalogTableNames.Contains(table, StringComparer.Ordinal) => "MasterData/" + table,
         _ => throw new ArgumentOutOfRangeException(nameof(table))
     };
-    public static string KeyField(string table) => table == "NumberSequence" ? "SequenceKey" : "Id";
-    public object Key(string table) => table == "NumberSequence" ? "Product" : table == "CompanySettings" ? 1 : Ids[table];
+    public static string KeyField(string table) => "Id";
+    public int Key(string table) => table == "CompanySettings" ? 1 : Ids[table];
     public async Task<Response> Service(HttpCases.Session session, string route, object body, string observation)
     {
         var result = await session.Service(route, body, Token);
@@ -168,6 +168,8 @@ internal sealed class CatalogHttpContext : IDisposable
     }
     public async Task<Dictionary<string, object?>> Stored(string table, object id) =>
         (await Rows(table, "\"" + KeyField(table) + "\"=@id", PostgresDatabase.P("id", id))).Single();
+    public async Task<Dictionary<string, object?>> CounterBySequenceKey(string sequenceKey) =>
+        (await Rows("NumberSequence", "\"SequenceKey\"=@key", PostgresDatabase.P("key", sequenceKey))).Single();
     public async Task<string> Snapshot(params string[] tables)
     {
         Dictionary<string, object?> snapshot = new(StringComparer.Ordinal);

@@ -54,7 +54,7 @@ internal static class CatalogHttpNumberCases
             var baseline = await f.Rows("NumberSequence");
             var holder = await f.Create(table, f.Payload(table, "Http number collision holder " + table));
             var holderRow = await f.Stored(table, holder);
-            var holderCounter = await f.Stored("NumberSequence", table);
+            var holderCounter = await f.CounterBySequenceKey(table);
             var last = Convert.ToInt32(holderCounter["LastValue"], CultureInfo.InvariantCulture);
             Exception? primary = null;
             try
@@ -82,7 +82,7 @@ internal static class CatalogHttpNumberCases
                 {
                     await f.Execute("UPDATE dbo.\"NumberSequence\" SET \"Prefix\"=@prefix,\"LastValue\"=@value WHERE \"SequenceKey\"=@key",
                         PostgresDatabase.P("prefix", Prefixes[table]), PostgresDatabase.P("value", last), PostgresDatabase.P("key", table));
-                    counterSetups.Add(new { table, kind = "owned-number-collision", holderRow, restored = await f.Stored("NumberSequence", table) });
+                    counterSetups.Add(new { table, kind = "owned-number-collision", holderRow, restored = await f.CounterBySequenceKey(table) });
                     f.Receipt.Save();
                 }
                 catch (Exception ex) { f.Receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); if (primary == null) throw; }
@@ -107,9 +107,10 @@ internal static class CatalogHttpNumberCases
             try
             {
                 await f.Execute("""
-                    INSERT INTO dbo."NumberSequence" ("SequenceKey","Prefix","LastValue") VALUES (@key,@prefix,@value)
+                    INSERT INTO dbo."NumberSequence" ("Id","SequenceKey","Prefix","LastValue") VALUES (@id,@key,@prefix,@value)
                     ON CONFLICT ("SequenceKey") DO UPDATE SET "Prefix"=EXCLUDED."Prefix","LastValue"=EXCLUDED."LastValue"
-                    """, PostgresDatabase.P("key", table), PostgresDatabase.P("prefix", owned["Prefix"]!), PostgresDatabase.P("value", owned["LastValue"]!));
+                    """, PostgresDatabase.P("id", owned["Id"]!), PostgresDatabase.P("key", owned["SequenceKey"]!),
+                    PostgresDatabase.P("prefix", owned["Prefix"]!), PostgresDatabase.P("value", owned["LastValue"]!));
                 var restored = await f.Rows("NumberSequence");
                 facts.Add(new { table, kind = "restoration", restored, exact = Same(before, restored) });
                 if (!Same(before, restored)) throw new InvalidOperationException("Owned HTTP counter setup was not restored exactly.");
