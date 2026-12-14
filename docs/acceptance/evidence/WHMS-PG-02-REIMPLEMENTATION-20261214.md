@@ -8,7 +8,7 @@ The Owner requested continuation from `v2` at `0b872b75e8d50dd764d50d8e6e594d0b9
 
 A fresh clone on 2026-12-14 has the exact remote commit and its actual Git history. Local object checks and bounded archive searches have not found the missing checkout, original application publication or original Task 2–7 raw evidence. GitHub's commit-object endpoint also returns 404 for `1dcff9f`. No historical result is relabeled as a new execution.
 
-At the recovery entry, the published application was still the PG01 foundation. Task 1's independent PG02 contracts and artifact harness were present, while the Task 2–7 implementation was absent. Task 2 has now been recreated and its closed Schema set has new focused evidence; independent review is pending. Native name adaptations, PostgreSQL number/UOM/scope paths and Task 7 native HTTP cases still require reimplementation and new execution.
+At the recovery entry, the published application was still the PG01 foundation. Task 1's independent PG02 contracts and artifact harness were present, while the Task 2–7 implementation was absent. Task 2 has now been recreated and its closed Schema set has new focused evidence; independent review is Approved after the I1 correction at `7ea73dd2`. Native name adaptations, PostgreSQL number/UOM/scope paths and Task 7 native HTTP cases still require reimplementation and new execution.
 
 ## New evidence boundary
 
@@ -40,4 +40,4 @@ The original checkpoint corrects the required HTTP vector from 124 to 128 and Fu
 
 At initial record creation, runtime setup was in progress and no new application build or PG02 execution had run.
 
-The [Task 2 recovery evidence](WHMS-PG-02-TASK2-RECOVERY-20261214.md) now records the exact rebuilt baseline, recreated application source `580ac6c58c2a5dea2bbbdde925de3674fcc1a6cb`, final fixture `6e9fd681f648964bb255979f2368da276a43ac11`, meaningful REDs, retained failures and final **Schema 170/170 FOCUSED_PASS**. The final receipt is ineligible for Full/composite qualification; independent task review is pending. All 28 DefaultDB migration files remain byte-identical. Task 7 and PG-02 stay incomplete.
+The [Task 2 recovery evidence](WHMS-PG-02-TASK2-RECOVERY-20261214.md) now records the exact rebuilt baseline, corrected application/fixture source `7ea73dd2405c45b43afd5ab1bcbbd647d99b1f19`, meaningful REDs, retained failures and final **Schema 170/170 FOCUSED_PASS**. The final receipt is ineligible for Full/composite qualification. Independent task review is Approved after a separately recorded index-expression correction and scoped re-review. The I1 runs use a new owned PostgreSQL target after the original process session became unavailable; earlier evidence retains its original identities. Task 6 Scope implementation is next under the recorded dependency order. All 28 DefaultDB migration files remain byte-identical. Task 7 and PG-02 stay incomplete.

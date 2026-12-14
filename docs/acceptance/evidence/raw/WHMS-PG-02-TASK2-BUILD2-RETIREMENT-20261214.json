@@ -1,0 +1,114 @@
+{
+  "reason": "I1 regression and independent scoped re-review are complete. Separately qualified build3 at7ea73dd and new Schema170 resolve the index-cast defect. Original I1 RED receipts and build2 documentary inputs are preserved separately; no remaining execution consumes build2.",
+  "documents": [
+    {
+      "bytes": 5156,
+      "sha256": "a104e3f5c531fdf3ff707b4d48d4107b565db84c897822875e374c8b0fbf9953",
+      "name": "build-outputs.txt"
+    },
+    {
+      "bytes": 4976,
+      "sha256": "cf7dc7bf3c2d7ffe9109e749854dfd0c2111eaef533f0d2c4eca1e438d396f6c",
+      "name": "build-phases.json"
+    },
+    {
+      "bytes": 3850,
+      "sha256": "d9c7b96f61f180a8475dd02ce97c9f0cd4a43b73011ab530c0b2f628f44a0841",
+      "name": "build-profile.json"
+    },
+    {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "build.stderr.log"
+    },
+    {
+      "bytes": 22752,
+      "sha256": "6174de7c31ba1010d71dd1e58231a6779855a878e96a21dfce40c7260bb26108",
+      "name": "build.stdout.log"
+    },
+    {
+      "bytes": 143614,
+      "sha256": "4d168b0a2daa4ff06988a183ab2764daba818e78e0298cb789186cbbe70bc0c1",
+      "name": "compiler.txt"
+    },
+    {
+      "bytes": 322,
+      "sha256": "e00b1ec53a2f81befc9e37a53d7ea0b8030bc0733c796a3acec443178bc4e5ce",
+      "name": "coordinator-command.json"
+    },
+    {
+      "bytes": 893650,
+      "sha256": "e51607fae39bb536bb6c2d228442aab4bbea63972f237e5fec5d7f9725a721e3",
+      "name": "evaluated-inputs.json"
+    },
+    {
+      "bytes": 1029,
+      "sha256": "9600b50e11cd1fc5db5cbc954ecae3fd9307916116c5de8d1a6afa1f575b1262",
+      "name": "machine-settings.json"
+    },
+    {
+      "bytes": 28398,
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e",
+      "name": "publish-outputs.txt"
+    },
+    {
+      "bytes": 305217,
+      "sha256": "1990233a5e11eba51cee23a690ccb308dfa0119d3e6401a4c5d0669adac7f4bc",
+      "name": "publish-provenance.json"
+    },
+    {
+      "bytes": 119165,
+      "sha256": "544a66f51afa3022a311e3864c2605441cda1acb10607b4a3574986d02655c4f",
+      "name": "publish.txt"
+    },
+    {
+      "bytes": 11583,
+      "sha256": "49fa2c9a87f4bbd3e742c8caeb65bcb0ea6df17ee2fef3463c47f8e6c1103812",
+      "name": "restored-packages.json"
+    },
+    {
+      "bytes": 1093,
+      "sha256": "f9ba9ff62ad376ba13110c7a6fb4f9bafb1b6b01cd0bc7de67d96467e53d9f28",
+      "name": "scratch-cleanup.json"
+    },
+    {
+      "bytes": 1545,
+      "sha256": "64c594d8ecc78823a5ef75c4fb28c3ed4c26eb287c91658cb37d26d7672ddf6a",
+      "name": "toolchain-pins.json"
+    },
+    {
+      "bytes": 48683,
+      "sha256": "e9614cb4a17c08ccd48f2eef4e3084066d63c0e29d46c0b2b29caf4361a2c2b5",
+      "name": "typescript-compiler.txt"
+    },
+    {
+      "bytes": 67162,
+      "sha256": "58ac01454383ebb5fbf59d5fd69c705bc777fd0d35e4d81e27049b59a66ac4e1",
+      "name": "typescript.txt"
+    }
+  ],
+  "originalSlot": {
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q1c3c407925cd",
+    "token": "1c3c407925cd439da88132608fea4c92",
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications"
+  },
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task2-build2",
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "sourceSha": "580ac6c58c2a5dea2bbbdde925de3674fcc1a6cb",
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q1c3c407925cd/build/published",
+  "manifestSha256": "1990233a5e11eba51cee23a690ccb308dfa0119d3e6401a4c5d0669adac7f4bc",
+  "completedUtc": "2026-12-14T04:09:24.3272181+00:00",
+  "assemblySha256": "ff2983f8d145c7f6fbfa2f895460062184e5d29d8af5f363885c5b5a1ca1021c",
+  "storage": {
+    "name": "superseded Task2 build2",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/q1c3c407925cd/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838334055,
+    "observedLogicalBytes": 838334055,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  }
+}
