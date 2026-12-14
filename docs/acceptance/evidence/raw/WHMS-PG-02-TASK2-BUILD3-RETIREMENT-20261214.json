@@ -1,0 +1,114 @@
+{
+  "completedUtc": "2026-12-14T05:17:46.2491898+00:00",
+  "documents": [
+    {
+      "name": "build-outputs.txt",
+      "bytes": 5156,
+      "sha256": "2687d0463dc1fffaf78124a936655a03e85748399d8f8f5a285c655f521f96ca"
+    },
+    {
+      "name": "build-phases.json",
+      "bytes": 4974,
+      "sha256": "253eeeeb23afa52fdb0113075d070fe5d822b199e144c79631d9876006420092"
+    },
+    {
+      "name": "build-profile.json",
+      "bytes": 3850,
+      "sha256": "ee7b519101762ad8278eb5d71b00cc2fe337114d1697ee1f381c16990ed787e6"
+    },
+    {
+      "name": "build.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build.stdout.log",
+      "bytes": 22752,
+      "sha256": "51a63ddedcf25bdf648dfa971cfdf80174c9f57a67ca3b304fbfd8d395d9b348"
+    },
+    {
+      "name": "compiler.txt",
+      "bytes": 143614,
+      "sha256": "f22ae68d3c1799d72ebf7c8c62846e118ad943f2226f965a8ec2ec5717cfa47c"
+    },
+    {
+      "name": "coordinator-command.json",
+      "bytes": 322,
+      "sha256": "2f4bb66a9f8d17acb8493f8edd37c34e98a5acb62875ffcf904d79fa4753fb89"
+    },
+    {
+      "name": "evaluated-inputs.json",
+      "bytes": 893650,
+      "sha256": "94801bcfcdd5f591986374e4a36a0655364ef7d071a8fe21fc08bf18b569707d"
+    },
+    {
+      "name": "machine-settings.json",
+      "bytes": 1029,
+      "sha256": "61851dcb885ab1c409e90fec4c78733cfe31d0a8dbc0f350cb87770fc0fb9574"
+    },
+    {
+      "name": "publish-outputs.txt",
+      "bytes": 28398,
+      "sha256": "cb7fac2ecc3e7a4fcaab11e9ab78e22ee0b0bb0b71e35a746cd89d7a4937572e"
+    },
+    {
+      "name": "publish-provenance.json",
+      "bytes": 305217,
+      "sha256": "e65f445e6766f00d00ae429f2538ee79da89e2eea4ead21944dc33f6004e6dd9"
+    },
+    {
+      "name": "publish.txt",
+      "bytes": 119165,
+      "sha256": "5d99a159f901b2c30e6f0581fd8794d97ce30f5fe9807f870acfb048a4e82dec"
+    },
+    {
+      "name": "restored-packages.json",
+      "bytes": 11583,
+      "sha256": "fdf64fb7d47e37055c6ecf9c90d1f3b2f9b31caedbbc021c8f61f9591cd92fa7"
+    },
+    {
+      "name": "scratch-cleanup.json",
+      "bytes": 1092,
+      "sha256": "5c28188eb2336757912d0d84aa67bf9102f7b7da51e9a8b9a005e04bf3397969"
+    },
+    {
+      "name": "toolchain-pins.json",
+      "bytes": 1545,
+      "sha256": "f000072f0728503dda903fa37e872c775b89572091c8fdb97543e96407c6f6e0"
+    },
+    {
+      "name": "typescript-compiler.txt",
+      "bytes": 48683,
+      "sha256": "3d75688274a627ca8598fc24b4a13cf0d594670eca70581702724e868c5fb1a2"
+    },
+    {
+      "name": "typescript.txt",
+      "bytes": 67162,
+      "sha256": "b8f20ffcf649e2dc673a45ff8ecd2b6190322e9a685a5d5daf0ea2d4c2f3f113"
+    }
+  ],
+  "manifestSha256": "e65f445e6766f00d00ae429f2538ee79da89e2eea4ead21944dc33f6004e6dd9",
+  "assemblySha256": "3d18837dc0c9c220be8924ae59a201d32352d5bf7f88072a56ae529166dc0476",
+  "originalSlot": {
+    "token": "ed1f9ff7d8f248acb3d8421a047a58e2",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/qed1f9ff7d8f2",
+    "root": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications"
+  },
+  "status": "REMOVED_WITH_ORIGINAL_TOKEN",
+  "storage": {
+    "name": "superseded Task2 build3",
+    "path": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/qed1f9ff7d8f2/build/published",
+    "status": "MEASURED",
+    "logicalBytes": 838334051,
+    "observedLogicalBytes": 838334051,
+    "observedFileCount": 563,
+    "inaccessibleEntryCount": 0,
+    "disappearedEntryCount": 0,
+    "excludedLinkCount": 0,
+    "ownedJunctionCount": 0
+  },
+  "published": "/workspace/scratch/792eb3f6bb98/runtime/pg02-publications/qed1f9ff7d8f2/build/published",
+  "retainedReports": "/workspace/scratch/792eb3f6bb98/runtime/retired-publication-evidence/pg02-task2-build3",
+  "reason": "Task6 Scope47 and covering Schema170 pass at8fcd43c and independent Task6 review is Approved. The prior application build3 has no remaining execution consumer; its Task2/I1 and Scope RED receipts and documentary inputs are preserved. Keep the exact65 baseline and current Task6 build1.",
+  "sourceSha": "7ea73dd2405c45b43afd5ab1bcbbd647d99b1f19"
+}
