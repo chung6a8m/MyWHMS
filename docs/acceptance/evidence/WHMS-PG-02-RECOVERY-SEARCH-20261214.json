@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "whms-pg02-recovery-search-v1",
+  "observedDate": "2026-12-14",
+  "repository": "chung6a8m/MyWHMS",
+  "branch": "v2",
+  "remoteEntry": "0b872b75e8d50dd764d50d8e6e594d0b9c97543a",
+  "status": "NOT_RECOVERED_WITHIN_CHECKED_SCOPE",
+  "targetCommits": [
+    "1dcff9fbea5c9feb71595d37a968571da12bd9a6",
+    "d6a509039d4e16597540596c493da724cc858f7c",
+    "4e04f3c0073483dcd787ee1e1ab5905b8119dad2"
+  ],
+  "localObservations": {
+    "checkoutRootsChecked": 32,
+    "bareStoresChecked": 2,
+    "exactObjectChecks": 102,
+    "objectsFound": 0,
+    "directoriesVisited": 2371,
+    "archiveCandidates": 60,
+    "relevantArchivesFound": 0,
+    "originalCheckoutPresent": false,
+    "originalRuntimePresent": false,
+    "method": "Bounded filename/archive-member searches and exact git cat-file checks with GIT_NO_LAZY_FETCH=1, GIT_TERMINAL_PROMPT=0 and protocol.allow=never."
+  },
+  "remoteObservations": {
+    "originalCommitObjectHttpStatus": 404,
+    "freshCloneEntryVerified": true,
+    "availableGenuinePg01Source": "65cc659bf12c3a7572edf8b119c77ca340890e1e"
+  },
+  "limits": [
+    "Only accessible bounded locations were searched; this does not establish permanent deletion everywhere.",
+    "One unrelated filesystem directory was inaccessible and one archive candidate was invalid.",
+    "Saved-file search returned no relevant source candidate.",
+    "Historical test artifacts were not recovered or revalidated."
+  ],
+  "qualification": {
+    "task7": "INCOMPLETE",
+    "pg02": "NOT_VERIFIED",
+    "newBusinessTestsExecutedAtSearch": false
+  }
+}
