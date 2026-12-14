@@ -85,6 +85,14 @@ internal static class CatalogNameCases
             receipt.Facts["namesFixture"] = new { actor.Id, actor.Name, observerPid, tables = catalogs.Select(x => x.Table).ToArray(),
                 nativeBehaviors = context.Behaviors.GetType().FullName, permissionContext = "Explicit fixture permissions; HTTP admission belongs to Task7",
                 keyOracle = "CatalogContract's independent Unicode16 literals", taxProjectionOnly = true };
+            var syncMap = typeof(CatalogNameUniqueBehavior).GetInterfaceMap(typeof(ISaveBehaviorSync));
+            receipt.Facts["nameSyncInterfaceMap"] = syncMap.InterfaceMethods.Select((method, index) => new
+            {
+                interfaceType = method.DeclaringType?.FullName, method = method.Name,
+                targetType = syncMap.TargetMethods[index].DeclaringType?.FullName,
+                targetMethod = syncMap.TargetMethods[index].Name,
+                targetVirtual = syncMap.TargetMethods[index].IsVirtual
+            }).ToArray();
             receipt.Save();
         }
 
@@ -198,8 +206,12 @@ internal static class CatalogNameCases
                 var before = await Snapshot(catalog.Table);
                 var createError = await Rejected(catalog, equivalent);
                 var after = await Snapshot(catalog.Table);
-                Check(catalog.Table + "/create-duplicate", createError.Precheck && before == after,
-                    "Real native canonical precheck: UniqueViolation(Name), no provider error, usable caller transaction, no durable change", new { id, before, after, createError });
+                var syncCreateError = catalog.Table == "UnitMeasure" ? RejectedSync(equivalent) : null;
+                var afterSyncCreate = catalog.Table == "UnitMeasure" ? await Snapshot(catalog.Table) : null;
+                Check(catalog.Table + "/create-duplicate", createError.Precheck && before == after &&
+                    (catalog.Table != "UnitMeasure" || syncCreateError?.Precheck == true && before == afterSyncCreate),
+                    "Actual async handlers and native UnitMeasure sync handler dispatch require UniqueViolation(Name), no provider cause, usable caller transaction and unchanged rows",
+                    new { id, before, after, createError, syncCreateError, afterSyncCreate });
 
                 var otherName = "Other " + catalog.Table;
                 var other = await Create(catalog, otherName);
@@ -207,16 +219,34 @@ internal static class CatalogNameCases
                 var updateError = await Rejected(catalog, equivalent, other);
                 after = await Snapshot(catalog.Table);
                 var otherDurable = await StoredName(catalog.Table, other);
-                Check(catalog.Table + "/update-duplicate", updateError.Precheck && before == after && otherDurable == otherName,
-                    "Updating another Id to an equivalent key is rejected before mutation", new { id, other, before, after, otherDurable, updateError });
+                var syncUpdateError = catalog.Table == "UnitMeasure" ? RejectedSync(equivalent, other) : null;
+                var afterSyncUpdate = catalog.Table == "UnitMeasure" ? await Snapshot(catalog.Table) : null;
+                Check(catalog.Table + "/update-duplicate", updateError.Precheck && before == after && otherDurable == otherName &&
+                    (catalog.Table != "UnitMeasure" || syncUpdateError?.Precheck == true && before == afterSyncUpdate),
+                    "Updating another Id to an equivalent key is rejected before mutation in actual async and native UnitMeasure sync paths",
+                    new { id, other, before, after, otherDurable, updateError, syncUpdateError, afterSyncUpdate });
 
                 await Update(catalog, id, "\t " + equivalent + "\u3000");
                 var self = await Retrieve(catalog, id);
                 await Update(catalog, id, equivalent);
                 var unchanged = await Retrieve(catalog, id);
                 var selfDurable = await StoredName(catalog.Table, id);
-                Check(catalog.Table + "/self-update", self.Id == id && self.Name == equivalent && unchanged == self && selfDurable == equivalent,
-                    "Same-Id case/NFC edit and unchanged edit succeed; submitted decomposed spelling survives native trimming", new { id, self, unchanged, selfDurable });
+                NamedRow? syncSelf = null;
+                NamedRow? syncUnchanged = null;
+                string? syncDurable = null;
+                if (catalog.Table == "UnitMeasure")
+                {
+                    UpdateSync(id, "\t " + stored + "\u3000");
+                    syncSelf = await Retrieve(catalog, id);
+                    UpdateSync(id, stored);
+                    syncUnchanged = await Retrieve(catalog, id);
+                    syncDurable = await StoredName(catalog.Table, id);
+                }
+                Check(catalog.Table + "/self-update", self.Id == id && self.Name == equivalent && unchanged == self && selfDurable == equivalent &&
+                    (catalog.Table != "UnitMeasure" || syncSelf is { } syncRow && syncRow.Id == id && syncRow.Name == stored &&
+                        syncUnchanged == syncRow && syncDurable == stored),
+                    "Async and native UnitMeasure sync same-Id case/NFC edits and unchanged edits succeed with native trimming and submitted spelling",
+                    new { id, self, unchanged, selfDurable, syncSelf, syncUnchanged, syncDurable });
 
                 var display = "Display " + catalog.Table + " a\u0306\u0301 EA";
                 var displayId = await Create(catalog, "\u00A0" + display + "\u2003");
@@ -739,6 +769,35 @@ internal static class CatalogNameCases
             try { usable = Scalar(connection, "SELECT 1") is 1; }
             catch (Exception ex) when (ex is not OperationCanceledException) { probeError = Error(ex); }
             return new(error, usable, probeError);
+        }
+        private RejectedSave RejectedSync(string name, int? id = null)
+        {
+            token.ThrowIfCancellationRequested();
+            using var connection = Connection();
+            using var work = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
+            var handler = new SaveRequestHandler<UnitMeasureRow>(context);
+            var request = new SaveRequest<UnitMeasureRow> { Entity = new UnitMeasureRow { Name = name }, EntityId = id };
+            NativeError? error = null;
+            NativeError? probeError = null;
+            try
+            {
+                if (id.HasValue) handler.Update(work, request);
+                else handler.Create(work, request);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { error = Error(ex); }
+            var usable = false;
+            try { usable = Scalar(connection, "SELECT 1") is 1; }
+            catch (Exception ex) when (ex is not OperationCanceledException) { probeError = Error(ex); }
+            return new(error, usable, probeError);
+        }
+        private void UpdateSync(int id, string name)
+        {
+            token.ThrowIfCancellationRequested();
+            using var connection = Connection();
+            using var work = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
+            new SaveRequestHandler<UnitMeasureRow>(context).Update(work,
+                new SaveRequest<UnitMeasureRow> { EntityId = id, Entity = new UnitMeasureRow { Name = name } });
+            work.Commit();
         }
         private async Task<NativeError?> DirectRejected(string table, string name, int? id = null)
         {
