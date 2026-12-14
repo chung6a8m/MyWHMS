@@ -76,8 +76,9 @@ try {
             await openPage(table);
             await page.locator(".add-button:visible").click();
             await saveButton().waitFor();
+            let conversionParent;
             if (table === "ProductUnitConversion") {
-                await simpleLookup("ProductId", conversionProduct);
+                conversionParent = await selectConversionProduct(variant);
                 await input("FactorText").fill("2");
             } else {
                 await input("Name").fill(entityName);
@@ -96,11 +97,11 @@ try {
                 currentCheck = checkName(table, field, variant);
                 const ids = seedIds.get(lookup);
                 const dropdown = await openLookup(field, labels[0]);
-                for (const text of labels) await dropdown.getByText(text, { exact: true }).waitFor();
+                for (const text of labels) await exactOption(dropdown, text).waitFor();
                 const options = await dropdown.locator(".select2-result-label:visible").allInnerTexts();
                 assert.deepEqual(options.slice().sort(), labels.slice().sort(), "Exact native dropdown options");
                 await page.screenshot({ path: join(reportDirectory, table + "-" + field + "-" + variant + "-options.png") });
-                await dropdown.getByText(label, { exact: true }).click();
+                await exactOption(dropdown, label).click();
                 const selected = await selectedChoice(field, label);
                 assert.equal(selected.id, ids[index]);
                 selections.push({ field, lookup, options, seedIds: ids, selectedId: selected.id, selectedLabel: selected.label });
@@ -114,6 +115,10 @@ try {
             assert.equal(created.Error?.Code, undefined);
             const entityId = asId(created.EntityId);
             const posted = response.request().postDataJSON().Entity;
+            if (conversionParent) {
+                conversionParent.postedId = asId(posted.ProductId);
+                assert.equal(conversionParent.postedId, conversionParent.id, "Native posted conversion ProductId");
+            }
             for (const selection of selections)
                 assert.equal(asId(posted[selection.field]), selection.selectedId, "Native posted FK");
             await saveButton().waitFor({ state: "hidden" });
@@ -133,6 +138,14 @@ try {
             const retrievedEntityId = asId(reopened.Entity.Id);
             assert.equal(retrievedEntityId, entityId, "Reopen must retrieve the same created row");
             await saveButton().waitFor();
+            if (conversionParent) {
+                const reopenedProduct = await selectedChoice("ProductId", conversionProduct);
+                conversionParent.reopenedId = reopenedProduct.id;
+                conversionParent.reopenedLabel = reopenedProduct.label;
+                conversionParent.retrievedId = asId(reopened.Entity.ProductId);
+                assert.equal(conversionParent.reopenedId, conversionParent.id);
+                assert.equal(conversionParent.retrievedId, conversionParent.id);
+            }
             for (const selection of selections) {
                 currentCheck = checkName(table, selection.field, variant);
                 const reopenedChoice = await selectedChoice(selection.field, label);
@@ -143,7 +156,8 @@ try {
                     check: currentCheck, table, variant, entityName, entityId, retrievedEntityId,
                     ...selection, postedValue: posted[selection.field], postedId: asId(posted[selection.field]),
                     reopenedId: reopenedChoice.id, reopenedLabel: reopenedChoice.label, retrievedId,
-                    createRoute, createStatus: response.status(), retrieveStatus: retrieved.status()
+                    createRoute, createStatus: response.status(), retrieveStatus: retrieved.status(),
+                    ...(conversionParent ? { conversionParent } : {})
                 };
                 console.log("PG02-SQL " + JSON.stringify(observation));
                 const answer = await lines.next();
@@ -204,9 +218,24 @@ async function openLookup(field, term) {
     await dropdown.locator(".select2-input").fill(term);
     return dropdown;
 }
-async function simpleLookup(field, label) {
-    const dropdown = await openLookup(field, label);
-    await dropdown.getByText(label, { exact: true }).click();
+// Match the complete native result label, not a nested .select2-match
+// highlight. Exact duplicate option labels still fail Playwright strict mode.
+function exactOption(dropdown, label) {
+    const escaped = label.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
+    return dropdown.locator(".select2-result-label:visible").filter({ hasText: new RegExp("^" + escaped + "$") });
+}
+async function selectConversionProduct(variant) {
+    const dropdown = await openLookup("ProductId", conversionProduct);
+    // Both names come from the preceding decimal slice. Keep the actual prefix
+    // collision in the regression; do not remove or rename the competing record.
+    const expected = [conversionProduct, conversionProduct + " English"];
+    for (const label of expected) await exactOption(dropdown, label).waitFor();
+    const options = await dropdown.locator(".select2-result-label:visible").allInnerTexts();
+    assert.deepEqual(options.slice().sort(), expected.slice().sort(), "Native conversion product prefix pair");
+    await page.screenshot({ path: join(reportDirectory, "ProductUnitConversion-ProductId-" + variant + "-options.png") });
+    await exactOption(dropdown, conversionProduct).click();
+    const selected = await selectedChoice("ProductId", conversionProduct);
+    return { options, ...selected };
 }
 async function selectedChoice(field, expectedLabel) {
     const chosen = page.locator(".field." + field + " .select2-chosen:visible");
