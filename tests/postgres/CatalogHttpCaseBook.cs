@@ -105,7 +105,8 @@ internal sealed class CatalogHttpCaseBook
     {
         var exact = CatalogHttpContract.Children.Where(x => x.Group == "L")
             .SelectMany(x => x.Observations.Select(step => new Observation("L", x.Id, step, true, null, null))).ToArray();
-        return Validate(exact, "L").Length == 0 && Validate(exact[..^1], "L").Any(x => x.StartsWith("missing:", StringComparison.Ordinal)) &&
+        return CatalogHttpContext.EntityNotFoundDisclosureGuards() &&
+            Validate(exact, "L").Length == 0 && Validate(exact[..^1], "L").Any(x => x.StartsWith("missing:", StringComparison.Ordinal)) &&
             Validate([.. exact, exact[0]], "L").Any(x => x.StartsWith("duplicate:", StringComparison.Ordinal)) &&
             Validate([.. exact, new("L", "undeclared", "step", true, null, null)], "L").Any(x => x.StartsWith("unexpected:", StringComparison.Ordinal)) &&
             Validate([exact[0] with { Passed = false }, .. exact[1..]], "L").Any(x => x.StartsWith("failed:", StringComparison.Ordinal));
