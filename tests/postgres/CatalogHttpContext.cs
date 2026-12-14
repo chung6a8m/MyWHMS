@@ -231,7 +231,7 @@ internal sealed class CatalogHttpContext : IDisposable
         var username = "pg02http" + (++actorNumber).ToString("D3", CultureInfo.InvariantCulture);
         var created = await Service(Admin, "Administration/User/Create", new { Entity = new
         {
-            Username = username, DisplayName = "PG02 " + label, Email = username + "@example.invalid", Password = Database.Password, PasswordConfirm = Database.Password, IsActive = 1
+            Username = username, DisplayName = "PG02 " + label, Email = username + "@example.invalid", Password = Database.Password, PasswordConfirm = Database.Password
         } }, "setup/user-identity");
         var id = EntityId(created);
         var session = new HttpCases.Session(address, Transports, safeAuthEvidence: true);
