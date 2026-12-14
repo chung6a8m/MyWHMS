@@ -21,11 +21,13 @@ internal sealed class PostgresDatabase
     public int AdminId { get; private set; }
     public int OrdinaryId { get; private set; }
     public int RoleId { get; private set; }
-    public string Password { get; } = "Pg01!" + Guid.NewGuid().ToString("N");
+    [System.Text.Json.Serialization.JsonIgnore] public string Password { get; }
+    private bool authenticationPrepared;
 
     public PostgresDatabase(Receipt receipt, bool disposable, bool failureProbe, string purpose = "fresh")
     {
         this.receipt = receipt;
+        Password = receipt.Stage == PostgresStage.PG02 ? Guid.NewGuid().ToString("N") : "Pg01!" + Guid.NewGuid().ToString("N");
         if (purpose is not ("fresh" or "upgrade")) throw new ArgumentException("Only independently generated fresh/upgrade fixture databases are admitted.", nameof(purpose));
         Purpose = failureProbe ? "failure" : purpose;
         if (!disposable) throw new InvalidOperationException("Explicit disposable-server mode is required.");
@@ -328,6 +330,40 @@ internal sealed class PostgresDatabase
         }
         return JsonSerializer.Serialize(snapshots, Receipt.Json);
     }
+    // Shared assertion-free PG02 setup for HTTP and browser phases. Seed retains its
+    // pristine-schema assertions, while focused consumers emit no off-scope rows.
+    public async Task PrepareCatalogAuthentication(CancellationToken token)
+    {
+        if (receipt.Stage != PostgresStage.PG02) throw new InvalidOperationException("Catalog authentication setup requires PG02.");
+        if (authenticationPrepared) return;
+        if (!Regex.IsMatch(Password, "^[0-9a-f]{32}$", RegexOptions.CultureInvariant))
+            throw new InvalidOperationException("Invalid in-memory catalog credential shape.");
+        await using var connection = await Open(token);
+        AdminId = (int)(await Row(connection, "SELECT \"UserId\" FROM dbo.\"Users\" WHERE \"Username\"='admin'", token))[0]!;
+        await PrepareAuthentication(connection, token);
+    }
+
+    private async Task<Dictionary<string, long>> PrepareAuthentication(NpgsqlConnection connection, CancellationToken token)
+    {
+        if (authenticationPrepared || AdminId != 1) throw new InvalidOperationException("Authentication setup must own the pristine synthetic seed once.");
+        string? salt = null;
+        var hash = UserHelper.GenerateHash(Password, ref salt);
+        await Execute(connection, "UPDATE dbo.\"Users\" SET \"PasswordHash\"=@hash,\"PasswordSalt\"=@salt WHERE \"UserId\"=@id", token,
+            P("hash", hash), P("salt", salt!), P("id", AdminId));
+        OrdinaryId = (int)(await Row(connection, """
+            INSERT INTO dbo."Users" ("Username","DisplayName","Email","Source","PasswordHash","PasswordSalt","InsertDate","InsertUserId","IsActive","NormalizedUsername","NormalizedEmail")
+            VALUES ('pgordinary','PG ordinary fixture','pg.ordinary@example.invalid','site',@hash,@salt,TIMESTAMP '2020-01-02 03:04:05',@admin,1,'PGORDINARY','PG.ORDINARY@EXAMPLE.INVALID') RETURNING "UserId"
+            """, token, P("hash", hash), P("salt", salt!), P("admin", AdminId)))[0]!;
+        RoleId = (int)(await Row(connection, "INSERT INTO dbo.\"Roles\" (\"RoleName\") VALUES ('PG foundation fixture') RETURNING \"RoleId\"", token))[0]!;
+        var allocated = new Dictionary<string, long> { ["Users"] = OrdinaryId, ["Roles"] = RoleId };
+        allocated["UserPermissions"] = (long)(await Row(connection, "INSERT INTO dbo.\"UserPermissions\" (\"UserId\",\"PermissionKey\") VALUES (@user,'Administration:Translation') RETURNING \"UserPermissionId\"", token, P("user", OrdinaryId)))[0]!;
+        await Execute(connection, "INSERT INTO dbo.\"UserPermissions\" (\"UserId\",\"PermissionKey\",\"Granted\") VALUES (@user,'Warehouse:View',true)", token, P("user", OrdinaryId));
+        allocated["RolePermissions"] = (long)(await Row(connection, "INSERT INTO dbo.\"RolePermissions\" (\"RoleId\",\"PermissionKey\") VALUES (@role,'Administration:Translation') RETURNING \"RolePermissionId\"", token, P("role", RoleId)))[0]!;
+        allocated["UserRoles"] = (long)(await Row(connection, "INSERT INTO dbo.\"UserRoles\" (\"UserId\",\"RoleId\") VALUES (@admin,@role) RETURNING \"UserRoleId\"", token, P("admin", AdminId), P("role", RoleId)))[0]!;
+        authenticationPrepared = true;
+        return allocated;
+    }
+
     public async Task Seed(CancellationToken token)
     {
         await using var connection = await Open(token);
@@ -380,6 +416,7 @@ internal sealed class PostgresDatabase
             ($"INSERT INTO dbo.\"UserRoles\" (\"UserId\",\"RoleId\") VALUES ({OrdinaryId},2147483647)", "FK_UserRoles_RoleId") })
             foreign.Add(await ExpectedSqlError(connection, sql, "23503", constraint, token));
         receipt.Check("PG01-04", "foreign-keys", foreign.Count == 3 && beforeConstraints == await Snapshot(token), "23503 and exact constraint; each transaction rolled back; original rows unchanged", foreign);
+        if (receipt.Stage == PostgresStage.PG02) authenticationPrepared = true;
     }
     public static async Task<object> ExpectedSqlError(NpgsqlConnection connection, string sql, string state, string? constraint, CancellationToken token)
     {

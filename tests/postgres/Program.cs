@@ -204,7 +204,7 @@ internal static class Program
                         new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
                     receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "processes-stopped" : "all-owned-processes", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
                         "Every created process has a retained artifact identity, exit code and drained logs", receipt.Processes);
-                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog) &&
+                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog or PostgresCheckSet.Http) &&
                         receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0)
                         FocusedHarnessCases.Complete(receipt);
                 }
@@ -233,7 +233,7 @@ internal static class Program
         List<PostgresDatabase> databases, string report, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog)
+        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog or PostgresCheckSet.Http)
         {
             var database = new PostgresDatabase(receipt, disposable: true, failureProbe: false);
             databases.Add(database);
@@ -288,6 +288,18 @@ internal static class Program
                 }
                 await CatalogCrudCases.Run(host.Services, database, receipt, token);
                 await CatalogNumberCases.Run(host.Services, database, receipt, token);
+            }
+            else if (checkSet == PostgresCheckSet.Http)
+            {
+                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-http", artifacts.Current, database.ConnectionString))
+                {
+                    var exit = await migrate.Wait(token); var selected = migrate.SelectedVersions();
+                    receipt.Facts["httpMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
+                    receipt.Save();
+                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) || migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
+                        throw new InvalidOperationException("The verified current application did not establish the exact HTTP schema.");
+                }
+                await CatalogHttpCases.Run(host.Services, database, receipt, artifacts.Current, report, token);
             }
             else
             {

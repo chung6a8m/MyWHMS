@@ -128,7 +128,7 @@ internal static class ProviderCases
             new { tableName = "Users", id = "UserId", runtimeResolution = "dbo" }, new { options.TableName, options.IdColumnName, rowTable = UserRow.Fields.TableName, runtimeResolution = reader.GetString(0) });
         await Task.CompletedTask;
     }
-    private static async Task CapabilityProbes(IServiceProvider sp, Receipt receipt, CancellationToken token)
+    internal static async Task CapabilityProbes(IServiceProvider sp, Receipt receipt, CancellationToken token)
     {
         var fake = new Connections();
         var pg = new DatabaseCapabilities(fake);

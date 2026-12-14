@@ -219,8 +219,8 @@ internal static class CatalogContract
     // Case ownership is frozen here before runtime implementations arrive.
     public static IReadOnlyDictionary<string, string> Owners => new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
     {
-        ["PG02-01"] = "Task2", ["PG02-02"] = "Task2", ["PG02-03"] = "Task4", ["PG02-04"] = "Task4", ["PG02-05"] = "Task5",
-        ["PG02-06"] = "Tasks2/5", ["PG02-07"] = "Tasks6/7", ["PG02-08"] = "Task6", ["PG02-09"] = "Tasks2/3/8",
+        ["PG02-01"] = "Task2", ["PG02-02"] = "Task2", ["PG02-03"] = "Tasks4/7", ["PG02-04"] = "Task4", ["PG02-05"] = "Task5",
+        ["PG02-06"] = "Tasks2/5/7", ["PG02-07"] = "Tasks6/7", ["PG02-08"] = "Tasks6/7", ["PG02-09"] = "Tasks2/3/7/8",
         ["PG02-10"] = "Task7", ["PG02-11"] = "Task8", ["PG02-12"] = "Task9", ["PG02-13"] = "Task9", ["PG02-14"] = "Tasks1/2/9"
     });
     private static Dictionary<string, string[]> AddedRequired() => new(StringComparer.Ordinal)
@@ -299,6 +299,11 @@ internal static class CatalogContract
     {
         var full = CumulativeFoundation();
         foreach (var pair in AddedRequired()) full.Add(pair.Key, pair.Value);
+        foreach (var group in new[] { "C", "L", "S", "N" })
+        {
+            var parent = CatalogHttpContract.Parent(group);
+            full[parent.Case] = [.. full[parent.Case], parent.Id];
+        }
         return full;
     }
     public static Dictionary<string, string[]> Required(PostgresCheckSet set)
@@ -317,7 +322,8 @@ internal static class CatalogContract
             PostgresCheckSet.Browser => ["PG02-11"],
             _ => throw new ArgumentOutOfRangeException(nameof(set))
         };
-        var selected = cases.ToDictionary(@case => @case, @case => full[@case], StringComparer.Ordinal);
+        var selected = cases.ToDictionary(@case => @case,
+            @case => full[@case].Where(id => !id.StartsWith("http-", StringComparison.Ordinal)).ToArray(), StringComparer.Ordinal);
         // Explicit diagnostic ownership: schema does not wait for active history handlers,
         // and scope persistence does not claim the later native HTTP/cookie cases.
         if (set == PostgresCheckSet.Schema)
@@ -338,6 +344,11 @@ internal static class CatalogContract
             selected.Add("PG01-06", [.. full["PG01-06"]]);
             selected.Add("PG01-07", [.. full["PG01-07"]]);
             selected.Add("PG02-07", ScopeHttpChecks);
+            foreach (var group in new[] { "C", "L", "S", "N" })
+            {
+                var parent = CatalogHttpContract.Parent(group);
+                selected.Add(parent.Case, [parent.Id]);
+            }
         }
         selected.Add("PG02-14", [.. FocusedHarnessChecks, .. (set == PostgresCheckSet.Schema ? new[] { "baseline-source-artifact" } : [])]);
         return selected;

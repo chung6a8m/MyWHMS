@@ -16,6 +16,7 @@ internal static class FocusedHarnessCases
             PostgresCheckSet.Names => 134,
             PostgresCheckSet.Uom => 53,
             PostgresCheckSet.Catalog => 71,
+            PostgresCheckSet.Http => 128,
             _ => throw new NotSupportedException("This focused check set has no implemented finalizer.")
         };
         var baselineRequired = receipt.CheckSet == PostgresCheckSet.Schema;
@@ -83,7 +84,8 @@ internal static class FocusedHarnessCases
         var full = Receipt.Vector(CatalogContract.Required(PostgresCheckSet.Full));
         receipt.Check("PG02-14", "closed-required-ledger", receipt.RequiredVector.SequenceEqual(expected) && expected.Length == expectedCount &&
             expected.Distinct(StringComparer.Ordinal).Count() == expected.Length && expected.All(x => full.Contains(x, StringComparer.Ordinal)) &&
-            !receipt.Required.ContainsKey("PG02-12") && !receipt.Required.ContainsKey("PG02-13"),
+            !receipt.Required.ContainsKey("PG02-12") && !receipt.Required.ContainsKey("PG02-13") &&
+            (receipt.CheckSet != PostgresCheckSet.Http || CatalogHttpCaseBook.CompletenessGuards()),
             $"Exact independently declared {expectedCount}-row {receipt.CheckSet} vector; external obligations remain separate", expected);
         receipt.Check("PG02-14", "focused-ineligible", receipt.Focused &&
             !receipt.QualificationEligible && !receipt.CompositeQualificationEligible && receipt.OutstandingFull.Length > 0,

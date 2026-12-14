@@ -8,52 +8,87 @@ namespace PostgresFixture;
 
 internal static class HttpCases
 {
-    internal sealed record Result(int Status, string Text, JsonElement Json, string? ContentType, string? Capability, string? SessionError, string? Cache, string? Location, bool AuthCookieSet)
+    internal sealed record Result(int Status, [property: System.Text.Json.Serialization.JsonIgnore] string Text,
+        [property: System.Text.Json.Serialization.JsonIgnore] JsonElement Json, string? ContentType, string? Capability,
+        string? SessionError, string? Cache, string? Location, bool AuthCookieSet)
     {
+        [System.Text.Json.Serialization.JsonIgnore] public byte[] EntityBytes { get; init; } = [];
+        public string? ContentDisposition { get; init; }
+        public string? ContentEncoding { get; init; }
+        public bool RequestHadAuthCookie { get; init; }
+        public bool RequestUsedInitialCookie { get; init; }
+        public bool ResponseHasAuthCookie { get; init; }
+        public bool AuthCookieChanged { get; init; }
         public string? Code => Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty("Error", out var e) && e.TryGetProperty("Code", out var code) ? code.GetString() : null;
         public bool Success => Status == 200 && Code == null;
         public bool IsUnavailable(PostgresStage stage) => Status == 503 && Code == "CapabilityUnavailable" &&
             Capability == (stage == PostgresStage.PG01 ? "PostgresFoundation" : CatalogContract.Capability) && Cache == "no-store";
-        public object Observation => new { Status, Code, ContentType, Capability, SessionError, Cache, Location, AuthCookieSet, bytes = System.Text.Encoding.UTF8.GetByteCount(Text) };
+        public object Observation => new { Status, Code, ContentType, Capability, SessionError, Cache, Location, AuthCookieSet,
+            entityByteCount = EntityBytes.Length, textProjectionByteCount = System.Text.Encoding.UTF8.GetByteCount(Text),
+            ContentDisposition, ContentEncoding, RequestHadAuthCookie, RequestUsedInitialCookie, ResponseHasAuthCookie, AuthCookieChanged };
     }
-    internal sealed class Session(Uri address, List<object> observations) : IDisposable
+    internal sealed class Session(Uri address, List<object> observations, bool safeAuthEvidence = false, CatalogHttpEvidence? businessEvidence = null) : IDisposable
     {
         private readonly HttpClientHandler handler = new() { AllowAutoRedirect = false, UseProxy = false };
         private HttpClient? client;
+        private string? initialAuthCookie;
         private HttpClient Client => client ??= new(handler) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         public string? Account { get; set; }
+        public string Culture { get; set; } = safeAuthEvidence ? "en-US" : "";
+        public int LoginCalls { get; private set; }
+        [System.Text.Json.Serialization.JsonIgnore]
         public string? Csrf => handler.CookieContainer.GetCookies(address)["CSRF-TOKEN"]?.Value is { } value ? Uri.UnescapeDataString(value) : null;
-        public bool AuthenticatedCookie => handler.CookieContainer.GetCookies(address)[".AspNetAuth"] != null;
+        private string? AuthCookie => handler.CookieContainer.GetCookies(address)[".AspNetAuth"]?.Value;
+        public bool AuthenticatedCookie => AuthCookie != null;
+        public bool SameInitialCookie => initialAuthCookie != null && AuthCookie == initialAuthCookie;
         public async Task<Result> Send(string method, string path, CancellationToken token, object? body = null, string csrf = "current", string? account = "current", bool form = false)
         {
             using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            var cookieBefore = AuthCookie;
             if ((account == "current" ? Account : account) is { } bound) request.Headers.Add("X-MyWHMS-Account", bound);
             if ((csrf == "current" ? Csrf : csrf == "missing" ? null : csrf) is { } anti) request.Headers.Add("X-CSRF-TOKEN", anti);
-            request.Headers.Add("Accept-Language", "en-US");
+            if (Culture.Length != 0) request.Headers.Add("Accept-Language", Culture);
             if (body != null) request.Content = form ? new FormUrlEncodedContent((IEnumerable<KeyValuePair<string, string>>)body) : JsonContent.Create(body);
             using var response = await Client.SendAsync(request, token);
             var contentType = response.Content.Headers.ContentType?.MediaType;
             var bytes = await response.Content.ReadAsByteArrayAsync(token);
             var text = contentType?.Contains("image", StringComparison.Ordinal) == true ? "<binary>" : System.Text.Encoding.UTF8.GetString(bytes);
             JsonElement json = default;
-            if (contentType?.Contains("json", StringComparison.Ordinal) == true) json = JsonDocument.Parse(text).RootElement.Clone();
+            if (bytes.Length != 0 && contentType?.Contains("json", StringComparison.Ordinal) == true) json = JsonDocument.Parse(text).RootElement.Clone();
+            // Auth projections are explicitly not original response bodies. CSRF stays in the
+            // in-memory cookie jar; a PG02 receipt must never serialize a refreshed token.
+            if (safeAuthEvidence && path.StartsWith("/Account/", StringComparison.Ordinal) && json.ValueKind == JsonValueKind.Object)
+                json = JsonSerializer.SerializeToElement(json.EnumerateObject().Where(x => x.Name is
+                    "Error" or "UserId" or "AccountInactive" or "IssuedUtc" or "ExpiresUtc" or "UserData" or "DeniedServiceActions" or "Warehouses")
+                    .ToDictionary(x => x.Name, x => x.Value.Clone()));
             string? Header(string name) => response.Headers.TryGetValues(name, out var values) ? string.Join(", ", values) : null;
             var result = new Result((int)response.StatusCode, text, json, contentType, Header("X-MyWHMS-Capability"), Header("X-MyWHMS-Session-Error"),
-                Header("Cache-Control"), response.Headers.Location?.ToString(), response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(x => x.StartsWith(".AspNetAuth=", StringComparison.Ordinal)));
+                Header("Cache-Control"), response.Headers.Location?.ToString(), response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(x => x.StartsWith(".AspNetAuth=", StringComparison.Ordinal)))
+            {
+                EntityBytes = bytes, ContentDisposition = response.Content.Headers.ContentDisposition?.ToString(),
+                ContentEncoding = string.Join(", ", response.Content.Headers.ContentEncoding), RequestHadAuthCookie = cookieBefore != null,
+                RequestUsedInitialCookie = initialAuthCookie != null && cookieBefore == initialAuthCookie,
+                ResponseHasAuthCookie = AuthenticatedCookie, AuthCookieChanged = cookieBefore != AuthCookie
+            };
             observations.Add(new { method, path, result = result.Observation });
+            businessEvidence?.CaptureLegacyBusiness(method, path, result);
             return result;
         }
         public async Task<Result> Login(string username, string password, int id, CancellationToken token)
         {
+            LoginCalls++;
             await Send("GET", "/Account/Login", token);
             var result = await Send("POST", "/Account/Login", token, new { Username = username, Password = password });
             Account = id.ToString(CultureInfo.InvariantCulture);
+            initialAuthCookie = AuthCookie;
+            if (safeAuthEvidence && result.Success) await Send("GET", "/Account/SessionStatus?refreshToken=true", token);
             return result;
         }
         public async Task<Result> Service(string name, object body, CancellationToken token) => await Send("POST", "/Services/" + name, token, body);
         public Session Clone()
         {
-            var copy = new Session(address, observations) { Account = Account };
+            var copy = new Session(address, observations, safeAuthEvidence, businessEvidence) { Account = Account, Culture = Culture,
+                initialAuthCookie = initialAuthCookie, LoginCalls = LoginCalls };
             foreach (Cookie cookie in handler.CookieContainer.GetCookies(address)) copy.handler.CookieContainer.Add(address, new Cookie(cookie.Name, cookie.Value, cookie.Path));
             return copy;
         }
@@ -67,12 +102,12 @@ internal static class HttpCases
         result.Json.GetProperty("Entities").EnumerateArray().Any(x => x.GetProperty("UserId").GetInt32() == database.OrdinaryId && x.GetProperty("Username").GetString() == "pgordinary") &&
         result.Json.GetProperty("Entities").EnumerateArray().All(x => !Has(x, "PasswordHash") && !Has(x, "PasswordSalt") && !Has(x, "NormalizedUsername") && !Has(x, "NormalizedEmail"));
 
-    public static async Task Run(Uri address, PostgresDatabase database, Receipt receipt, string report, CancellationToken token)
+    public static async Task Run(Uri address, PostgresDatabase database, Receipt receipt, string report, CancellationToken token, CatalogHttpEvidence? businessEvidence = null)
     {
         var observations = new List<object>(); receipt.Facts["http"] = observations;
-        using var admin = new Session(address, observations);
+        using var admin = new Session(address, observations, receipt.Stage == PostgresStage.PG02, businessEvidence);
         var page = await admin.Send("GET", "/Account/Login", token);
-        File.WriteAllText(Path.Combine(report, "login.html"), page.Text);
+        if (receipt.Stage == PostgresStage.PG01) File.WriteAllText(Path.Combine(report, "login.html"), page.Text);
         var paths = Regex.Matches(page.Text, "(?:src|href)=[\"']([^\"']+)[\"']").Select(x => WebUtility.HtmlDecode(x.Groups[1].Value))
             .Concat(Regex.Matches(page.Text, "import\\s+\\w+\\s+from\\s+['\"]([^'\"]+)['\"]").Select(x => x.Groups[1].Value))
             .Where(x => x.StartsWith('/') && x != "/" && !x.StartsWith("/Account/", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal).ToArray();
@@ -154,7 +189,7 @@ internal static class HttpCases
         await AlternateInputs(admin, receipt, token);
         await DynamicTransports(admin, receipt, token);
         await PermissionMutations(admin, database, receipt, token);
-        using var ordinary = new Session(address, observations);
+        using var ordinary = new Session(address, observations, receipt.Stage == PostgresStage.PG02, businessEvidence);
         var ordinaryLogin = await ordinary.Login("pgordinary", database.Password, database.OrdinaryId, token);
         var ordinaryStatus = await ordinary.Send("GET", "/Account/SessionStatus?refreshToken=true&refreshAuthorization=true", token);
         var ordinaryRead = await ordinary.Service("Administration/User/List", new { }, token);
@@ -167,7 +202,7 @@ internal static class HttpCases
         receipt.Check("PG01-07", "ordinary-envelope", ordinaryData.Success && Envelope(ordinaryData.Json, database.OrdinaryId, "pgordinary", ordinaryPermissions) &&
             Envelope(ordinaryStatus.Json.GetProperty("UserData"), database.OrdinaryId, "pgordinary", ordinaryPermissions) && ordinaryDenied.IsUnavailable(receipt.Stage),
             new { isAdmin = false, permissions = ordinaryPermissions, futureCapabilityDenied = true }, new { direct = ordinaryData.Json, session = ordinaryStatus.Json, denied = ordinaryDenied.Observation });
-        await AccountPrecedence(admin, ordinary, address, observations, database, receipt, token);
+        await AccountPrecedence(admin, ordinary, address, observations, database, receipt, token, businessEvidence);
         var signout = await ordinary.Send("GET", "/Account/Signout", token);
         ordinary.Account = null;
         var outStatus = await ordinary.Send("GET", "/Account/SessionStatus", token);
@@ -175,9 +210,9 @@ internal static class HttpCases
         receipt.Check("PG01-06", "logout", signout.Status == 302 && !ordinary.AuthenticatedCookie && outStatus.Success && outStatus.Json.GetProperty("UserId").GetString() == "" &&
             outRead.Status == 401 && outRead.Code == "NotLoggedIn", "Native signout expires auth and denies protected reads", new { signout = signout.Observation, status = outStatus.Json, read = outRead.Observation });
     }
-    public static async Task Restart(Uri address, PostgresDatabase database, Receipt receipt, CancellationToken token)
+    public static async Task Restart(Uri address, PostgresDatabase database, Receipt receipt, CancellationToken token, CatalogHttpEvidence? businessEvidence = null)
     {
-        List<object> observations = []; using var session = new Session(address, observations);
+        List<object> observations = []; using var session = new Session(address, observations, receipt.Stage == PostgresStage.PG02, businessEvidence);
         var login = await session.Login("admin", database.Password, database.AdminId, token);
         var status = await session.Send("GET", "/Account/SessionStatus?refreshToken=true", token);
         var read = await session.Service("Administration/User/List", new { }, token);
@@ -230,10 +265,10 @@ internal static class HttpCases
         }
         receipt.Check("PG01-07", "dynamic-transports", pass, "Data-capable scripts work in both transports; script-only JSON rejected; RegisteredScripts remains native 403", results);
     }
-    private static async Task AccountPrecedence(Session admin, Session ordinary, Uri address, List<object> observations, PostgresDatabase database, Receipt receipt, CancellationToken token)
+    private static async Task AccountPrecedence(Session admin, Session ordinary, Uri address, List<object> observations, PostgresDatabase database, Receipt receipt, CancellationToken token, CatalogHttpEvidence? businessEvidence = null)
     {
         bool pass = true; List<object> results = [];
-        using var anonymous = new Session(address, observations);
+        using var anonymous = new Session(address, observations, receipt.Stage == PostgresStage.PG02, businessEvidence);
         var unboundPage = await anonymous.Send("GET", "/Reports/Warehouse/Print", token);
         var hidden = await anonymous.Send("GET", "/DynamicData/Lookup.MasterData.UnitMeasure", token);
         pass &= unboundPage.Status == 302 && unboundPage.Location?.Contains("/Account/Login", StringComparison.Ordinal) == true && hidden.Status == 404;
