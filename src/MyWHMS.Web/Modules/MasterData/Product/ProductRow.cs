@@ -31,6 +31,7 @@ public sealed class ProductRow : Row<ProductRow.RowFields>, IIdRow, INameRow
     public decimal? UnitPrice { get => fields.UnitPrice[this]; set => fields.UnitPrice[this] = value; }
 
     [DisplayText("Unit Price"), Expression("CONVERT(varchar(40), T0.[UnitPrice])"), Size(24)]
+    [Expression("CAST(T0.[UnitPrice] AS varchar(40))", ServerType.Postgres)]
     [Insertable(true), Updatable(true), MinSelectLevel(SelectLevel.List)]
     public string? UnitPriceText { get => fields.UnitPriceText[this]; set => fields.UnitPriceText[this] = value; }
 

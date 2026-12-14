@@ -25,6 +25,7 @@ public sealed class ProductUnitConversionRow : Row<ProductUnitConversionRow.RowF
     public decimal? Factor { get => fields.Factor[this]; set => fields.Factor[this] = value; }
 
     [DisplayText("Factor"), Expression("CONVERT(varchar(40), T0.[Factor])"), Size(24), NotNull]
+    [Expression("CAST(T0.[Factor] AS varchar(40))", ServerType.Postgres)]
     [Insertable(true), Updatable(true), MinSelectLevel(SelectLevel.List)]
     public string? FactorText { get => fields.FactorText[this]; set => fields.FactorText[this] = value; }
 

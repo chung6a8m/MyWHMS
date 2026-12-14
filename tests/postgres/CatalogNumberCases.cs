@@ -122,7 +122,7 @@ internal static class CatalogNumberCases
             NamespacePrefixes[key] + "-" + (Last(counters, key) + step).ToString("D6", CultureInfo.InvariantCulture);
         private static bool Active(IDbConnection connection, IDbTransaction? transaction) =>
             transaction?.Connection != null && ReferenceEquals(transaction, connection.GetCurrentActualTransaction());
-        private static bool Ownership(CatalogFixture.NativeError? error) => error?.Type == typeof(InvalidOperationException).FullName &&
+        private static bool Ownership(CatalogFixture.NativeError? error) => error != null && error.Type == typeof(InvalidOperationException).FullName &&
             error.Message == OwnershipError && error.SqlState == null;
         private CatalogFixture.NativeError? TryNext(IUnitOfWork owner, string key = "Product")
         {
@@ -356,7 +356,7 @@ internal static class CatalogNumberCases
                     var durable = CatalogFixture.ReadCounters(fixture.Observer);
                     var expectedServer = level == IsolationLevel.RepeatableRead ? "repeatable read" : "serializable";
                     var correct = cachedLevel == (serverChanged ? "ReadCommitted" : level.ToString()) && serverLevel == expectedServer &&
-                        error?.Type == typeof(NotSupportedException).FullName && error.Message == IsolationError && error.SqlState == null &&
+                        error != null && error.Type == typeof(NotSupportedException).FullName && error.Message == IsolationError && error.SqlState == null &&
                         writeLocks == 0 && usable && stillActive && callerPending && baseline.SequenceEqual(unchangedPending) && baseline.SequenceEqual(durable) && commits == 0 && rollbacks == 1;
                     passed &= correct;
                     observations.Add(new { mode = serverChanged ? "server-changed" : "requested", level = level.ToString(), cachedLevel, serverLevel, backend,

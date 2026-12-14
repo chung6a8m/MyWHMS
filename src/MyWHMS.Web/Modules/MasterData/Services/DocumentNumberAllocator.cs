@@ -17,9 +17,15 @@ public static class DocumentNumberAllocator
             throw new ArgumentOutOfRangeException(nameof(sequenceKey));
 
         var connection = BusinessUnitOfWork.RequireActiveConnection(unitOfWork);
+        ProductUnitConfiguration.RequireReadCommitted(connection);
         using var command = connection.CreateCommand();
 
-        command.CommandText = """
+        command.CommandText = connection.GetDialect().ServerType == "Postgres" ? """
+            UPDATE dbo."NumberSequence"
+            SET "LastValue" = "LastValue" + 1
+            WHERE "SequenceKey" = @SequenceKey AND "LastValue" < 2147483647
+            RETURNING "Prefix", "LastValue";
+            """ : """
             UPDATE dbo.NumberSequence
             SET LastValue = LastValue + 1
             OUTPUT inserted.Prefix, inserted.LastValue
