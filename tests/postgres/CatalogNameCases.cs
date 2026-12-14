@@ -416,8 +416,11 @@ internal static class CatalogNameCases
                 ("unknown", new Criteria("MissingName") == new ValueCriteria("ea"), "InvalidCriteriaField", "MissingName"),
                 ("alias", new Criteria("T0.Name") == new ValueCriteria("ea"), "InvalidCriteriaField", null),
                 ("sql", new Criteria("Name); DROP TABLE UnitMeasure;--") == new ValueCriteria("ea"), "InvalidCriteriaField", null),
-                ("nested-criteria-value", new Criteria("Name").In(new object[] { new Criteria("Name") }), "UnsupportedCriteriaType", null),
-                ("nested-array-criteria", new Criteria("Name").In(new object[] { new object[] { new Criteria("Name") } }), "UnsupportedCriteriaType", null),
+                // In<T> unwraps a lone criteria or enumerable; preserve these value-array nodes explicitly.
+                ("nested-criteria-value", new BinaryCriteria(new Criteria("Name"), CriteriaOperator.In,
+                    new ValueCriteria(new object[] { new Criteria("Name") })), "UnsupportedCriteriaType", null),
+                ("nested-array-criteria", new BinaryCriteria(new Criteria("Name"), CriteriaOperator.In,
+                    new ValueCriteria(new object[] { new object[] { new Criteria("Name") } })), "UnsupportedCriteriaType", null),
                 ("parameter", new Criteria("Name") == new ParamCriteria("@unbound"), "UnsupportedCriteriaType", null),
                 ("upper-alias", new UpperFunctionCriteria(new Criteria("T0.Name")) == new ValueCriteria("EA"), "InvalidCriteriaField", null),
                 ("upper-unknown", new UpperFunctionCriteria(new Criteria("MissingName")) == new ValueCriteria("EA"), "InvalidCriteriaField", "MissingName"),
@@ -427,10 +430,11 @@ internal static class CatalogNameCases
                 ("upper-nonstring-value", new UpperFunctionCriteria(new ValueCriteria(7)) == new ValueCriteria("EA"), "UnsupportedCriteriaType", null)
             })
             {
+                var input = InputShape(criteria);
                 var actual = await Observe(() => List(unit, new ListRequest { Criteria = Domain(ids) & criteria }));
                 var correct = actual.Error?.Code == code && actual.Error.Arguments == arguments;
                 passed &= correct;
-                rejected.Add(new { label, code, arguments, actual, correct });
+                rejected.Add(new { label, input, code, arguments, actual, correct });
             }
             var tax = Catalog("Tax");
             var hiddenCriteria = await Observe(() => List(tax, new ListRequest { Criteria = new Criteria("Percentage") == new ValueCriteria(7m) }));
@@ -748,7 +752,7 @@ internal static class CatalogNameCases
         public override async Task<NamedRow> Retrieve(IRequestContext context, IDbConnection connection, int id, CancellationToken token)
         {
             var response = await retrieve(context).RetrieveAsync(connection, new RetrieveRequest { EntityId = id }, token);
-            return ToNamed(response.Entity ?? throw new InvalidOperationException($"Native {table} Retrieve returned no entity for Id {id}."));
+            return ToNamed(response.Entity ?? throw new InvalidOperationException($"Native {Table} Retrieve returned no entity for Id {id}."));
         }
     }
     private sealed class SearchModeHandler(IRequestContext context, SearchType mode) : UnitMeasureListHandler(context)
@@ -790,6 +794,17 @@ internal static class CatalogNameCases
     private static object? Scalar(IDbConnection connection, string sql) => SqlHelper.ExecuteScalar(connection, sql);
     private static int Backend(IDbConnection connection) => Convert.ToInt32(Scalar(connection, "SELECT pg_backend_pid()"), CultureInfo.InvariantCulture);
     private static JsonElement Property(JsonElement element, string name) => element.EnumerateObject().Single(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)).Value;
+    private static object InputShape(object? value) => value switch
+    {
+        BinaryCriteria binary => new { type = nameof(BinaryCriteria), operation = binary.Operator.ToString(),
+            left = InputShape(binary.LeftOperand), right = InputShape(binary.RightOperand) },
+        ValueCriteria literal => new { type = nameof(ValueCriteria), value = InputShape(literal.Value) },
+        FunctionCallCriteria function => new { type = function.GetType().Name, arguments = function.Arguments.Select(InputShape).ToArray() },
+        Criteria field => new { type = nameof(Criteria), field.Expression },
+        System.Collections.IEnumerable items when value is not string => new { type = value.GetType().FullName,
+            items = items.Cast<object?>().Select(InputShape).ToArray() },
+        _ => new { type = value?.GetType().FullName }
+    };
     private static bool SameNativeOutcome(Outcome<NamedList> expected, Outcome<NamedList> actual) =>
         expected.Error is { } error ? actual.Error is { } observed && error.Type == observed.Type && error.Code == observed.Code &&
             error.Arguments == observed.Arguments && error.SqlState == observed.SqlState :
