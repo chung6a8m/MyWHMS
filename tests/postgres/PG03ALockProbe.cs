@@ -1,5 +1,6 @@
 using System.Data;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -30,6 +31,19 @@ internal static class PG03ALockProbe
     private static readonly string[] expectedDiagnostics =
     [
         "provider-pins",
+        "key/cross-process-vector",
+        "key/canonical-format",
+        "key/unicode-native",
+        "order/plan-dedup",
+        "order/mixed-held",
+        "order/reversed-wait",
+        "order/forward-wait",
+        "order/both-progress",
+        "order/nested",
+        "order/nested-rejections",
+        "order/route-mixing",
+        "order/partial-cancellation",
+        "order/released-prior-lock",
         "exclusive/reentry",
         "exclusive/release",
         "exclusive/successor",
@@ -115,12 +129,52 @@ internal static class PG03ALockProbe
         "pool/rollback/same-backend-clean",
     ];
 
-    private static Task Acquire(IUnitOfWork owner, string resource, bool shared, CancellationToken token)
+    private static object InvokeCandidate(string name, params object?[] arguments)
     {
         var method = typeof(QuantityPosting).Assembly.GetType("MyWHMS.Inventory.InventoryLocks", true)!
-            .GetMethod("AcquirePostgresAsync", BindingFlags.Static | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Task 2 application lock primitive is missing.");
-        return (Task)method.Invoke(null, [owner, resource, shared, token])!;
+            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic) ??
+            throw new InvalidOperationException("Task 2 application lock primitive is missing: " + name);
+        return method.Invoke(null, arguments)!;
+    }
+
+    private static Task Acquire(IUnitOfWork owner, string resource, bool shared, CancellationToken token) =>
+        (Task)InvokeCandidate("AcquirePostgresAsync", owner, resource, shared, token);
+
+    private static Task AcquireOrdered(IUnitOfWork owner, CancellationToken token,
+        params (int WarehouseId, int ProductId, bool Shared)[] requested) =>
+        (Task)InvokeCandidate("AcquirePostgresBalancesAsync", owner, requested, token);
+
+    private sealed record KeyObservation(int Pid, string Culture, string AssemblySha256, string FixtureAssemblySha256,
+        TransactionContract.KeyExpectation[] Keys, string[] Formatted, bool InvalidDocumentRejected, bool InvalidUtf16Rejected);
+
+    // Pure child, intentionally no admin connection or application host.
+    internal static int KeyProcess(string[] args)
+    {
+        if (args is not [var culture] || culture is not ("en-US" or "ar-SA")) return 2;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var operation = Guid.Parse("01234567-89ab-cdef-0123-456789abcdef");
+            var keys = TransactionContract.KeyCases.Concat(TransactionContract.PostingKeyCases)
+                .Select(x => new TransactionContract.KeyExpectation(x.Resource,
+                    (long)InvokeCandidate("CanonicalPostgresKey", x.Resource))).ToArray();
+            var formatted = new[] {
+                (string)InvokeCandidate("PostgresBalanceResource", 2, 1),
+                (string)InvokeCandidate("PostgresBalanceResource", 12, 3),
+                (string)InvokeCandidate("PostgresOperationResource", operation),
+                (string)InvokeCandidate("PostgresDocumentResource", (byte)0, "GoodsReceive", 42L),
+                (string)InvokeCandidate("PostgresDocumentResource", (byte)1, "GoodsReceive", 42L) };
+            bool invalidDocument = false, invalidUtf16 = false;
+            try { _ = InvokeCandidate("PostgresDocumentResource", (byte)1, "Kho Đà Nẵng", 42L); }
+            catch (TargetInvocationException ex) when (ex.InnerException is ArgumentException) { invalidDocument = true; }
+            try { _ = InvokeCandidate("CanonicalPostgresKey", "\uD800"); }
+            catch (TargetInvocationException ex) when (ex.InnerException is System.Text.EncoderFallbackException) { invalidUtf16 = true; }
+            Console.WriteLine(JsonSerializer.Serialize(new KeyObservation(Environment.ProcessId, CultureInfo.CurrentCulture.Name,
+                Receipt.Hash(typeof(QuantityPosting).Assembly.Location), Receipt.Hash(typeof(Program).Assembly.Location),
+                keys, formatted, invalidDocument, invalidUtf16), Receipt.Json));
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
 
     private static PostgresException? NativeError(Exception? error)
@@ -157,12 +211,12 @@ internal static class PG03ALockProbe
             new NpgsqlParameter("pid", pid)))[0]!;
 
     private static async Task<bool> WaitObserved(NpgsqlConnection observer, int pid,
-        bool shared, Task pending, CancellationToken token)
+        bool shared, Task pending, CancellationToken token, long key = Key)
     {
         var clock = Stopwatch.StartNew();
         while (clock.Elapsed < TimeSpan.FromSeconds(5) && !pending.IsCompleted)
         {
-            if (await Held(observer, pid, Key, shared ? "ShareLock" : "ExclusiveLock", false, token) == 1)
+            if (await Held(observer, pid, key, shared ? "ShareLock" : "ExclusiveLock", false, token) == 1)
                 return true;
             await Task.Delay(20, token); // Poll an actual server barrier, never infer a wait from delay.
         }
@@ -222,6 +276,7 @@ internal static class PG03ALockProbe
         Directory.SetCurrentDirectory(artifacts.Current.Directory);
         var ownership = new Receipt(Path.Combine(report, "ownership-only.json"), options.SourceSha,
             options.FixtureSha, stage: PostgresStage.PG02, checkSet: PostgresCheckSet.Full);
+        ownership.CurrentArtifact = artifacts.Current;
         ownership.Facts["scope"] = "PG03A Task 2 partial lock diagnostic ownership only; no PG02/PG03A ledger rows";
         ownership.Save();
         PostgresDatabase? database = null;
@@ -271,6 +326,48 @@ internal static class PG03ALockProbe
             // relation is owned exclusively by the disposable diagnostic.
             await PostgresDatabase.Execute(observer,
                 "CREATE TABLE public.pg03a_lock_probe(id integer PRIMARY KEY, value integer NOT NULL)", token);
+
+            var expectedKeys = TransactionContract.KeyCases.Concat(TransactionContract.PostingKeyCases).ToArray();
+            var formatted = new[] { "Inventory:Balance:2:1", "Inventory:Balance:12:3",
+                "Inventory:Operation:01234567-89ab-cdef-0123-456789abcdef",
+                "Inventory:Document:0:GoodsReceive:42", "Inventory:Document:1:GoodsReceive:42" };
+            var keyResults = new List<KeyObservation>();
+            foreach (var culture in new[] { "en-US", "ar-SA" })
+            {
+                ProcessFact fact;
+                int exit;
+                await using (var child = ApplicationProcess.KeyChild(ownership, report, culture))
+                {
+                    fact = child.Fact;
+                    exit = await child.Wait(token);
+                }
+                if (exit != 0 || fact.CleanupFailures.Count != 0 || !fact.CleanupAttempted || !fact.StreamsDrained ||
+                    fact.Id == null || fact.StoppedByFixture)
+                    throw new InvalidOperationException("Canonical key child failed or did not clean up.");
+                var observed = JsonSerializer.Deserialize<KeyObservation>(File.ReadAllText(fact.Stdout), Receipt.Json)
+                    ?? throw new InvalidOperationException("Canonical key child did not retain actual observations.");
+                if (observed.Pid != fact.Id || observed.Culture != culture || observed.Pid == Environment.ProcessId ||
+                    observed.AssemblySha256 != artifacts.Current.AssemblySha256 ||
+                    observed.FixtureAssemblySha256 != artifacts.FixtureAssemblySha256)
+                    throw new InvalidOperationException("Canonical key child identity mismatch.");
+                keyResults.Add(observed);
+            }
+            Check("key/cross-process-vector", keyResults.Select(x => x.Pid).Distinct().Count() == 2 &&
+                keyResults.All(x => x.Keys.SequenceEqual(expectedKeys) && x.InvalidUtf16Rejected), keyResults);
+            Check("key/canonical-format", keyResults.All(x => x.Formatted.SequenceEqual(formatted) &&
+                x.InvalidDocumentRejected), new { formatted, observed = keyResults.Select(x => x.Formatted) });
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                var unicode = expectedKeys.Skip(14).Take(2).ToArray();
+                foreach (var sample in unicode) await Acquire(owner, sample.Resource, false, token);
+                Check("key/unicode-native", unicode[0].Resource.Normalize() == unicode[1].Resource.Normalize() &&
+                    unicode[0].Key != unicode[1].Key &&
+                    await Held(observer, pid, unicode[0].Key, "ExclusiveLock", true, token) == 1 &&
+                    await Held(observer, pid, unicode[1].Key, "ExclusiveLock", true, token) == 1 &&
+                    await AllAdvisory(observer, pid, token) == 2, new { pid, unicode });
+            }
 
             foreach (var shared in new[] { false, true })
             {
@@ -580,6 +677,151 @@ internal static class PG03ALockProbe
             }
             await ClearProbe();
 
+            // Numeric order is intentionally different from ordinal resource
+            // string order and signed hash order. Frozen independently in Python.
+            const long lower = -7218201831759015982L; // Inventory:Balance:2:1
+            const long higher = OtherKey;            // Inventory:Balance:12:3
+            const string lowerResource = "Inventory:Balance:2:1";
+            var requests = new (int WarehouseId, int ProductId, bool Shared)[] { (12, 3, true), (2, 1, true), (12, 3, false) };
+            var planned = ((int WarehouseId, int ProductId, bool Shared)[])InvokeCandidate("PlanPostgresBalances", requests);
+            Check("order/plan-dedup", planned.SequenceEqual(new (int, int, bool)[] { (2, 1, true), (12, 3, false) }),
+                planned.Select(x => new { x.WarehouseId, x.ProductId, x.Shared }).ToArray());
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                await AcquireOrdered(owner, token, requests);
+                Check("order/mixed-held", await Held(observer, pid, lower, "ShareLock", true, token) == 1 &&
+                    await Held(observer, pid, higher, "ExclusiveLock", true, token) == 1 &&
+                    await AllAdvisory(observer, pid, token) == 2);
+            }
+
+            using (var cc = connections.NewByKey("Default"))
+            using (var ca = connections.NewByKey("Default"))
+            using (var cb = connections.NewByKey("Default"))
+            using (var blocker = BusinessUnitOfWork.Begin(cc, IsolationLevel.ReadCommitted))
+            using (var a = BusinessUnitOfWork.Begin(ca, IsolationLevel.ReadCommitted))
+            using (var b = BusinessUnitOfWork.Begin(cb, IsolationLevel.ReadCommitted))
+            using (var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                Task? pendingA = null, pendingB = null;
+                try
+                {
+                    var pc = Pid(cc); var pa = Pid(ca); var pb = Pid(cb);
+                    await Acquire(blocker, lowerResource, false, token);
+                    pendingA = AcquireOrdered(a, waitCancellation.Token, (12, 3, false), (2, 1, false));
+                    Check("order/reversed-wait", new[] { pc, pa, pb }.Distinct().Count() == 3 &&
+                        await WaitObserved(observer, pa, false, pendingA, token, lower) &&
+                        await Held(observer, pa, higher, "ExclusiveLock", true, token) == 0,
+                        new { pc, pa, pb, expectedFirst = lower });
+                    blocker.Commit();
+                    await pendingA; pendingA = null;
+                    pendingB = AcquireOrdered(b, waitCancellation.Token, (2, 1, false), (12, 3, false));
+                    Check("order/forward-wait", await WaitObserved(observer, pb, false, pendingB, token, lower) &&
+                        await Held(observer, pb, higher, "ExclusiveLock", true, token) == 0 &&
+                        await AllAdvisory(observer, pa, token) == 2, new { pa, pb, expectedFirst = lower });
+                    a.Commit();
+                    await pendingB; pendingB = null;
+                    var bHeld = await AllAdvisory(observer, pb, token);
+                    b.Commit();
+                    Check("order/both-progress", bHeld == 2 &&
+                        await AllAdvisory(observer, pc, token) == 0 &&
+                        await AllAdvisory(observer, pa, token) == 0 &&
+                        await AllAdvisory(observer, pb, token) == 0, new { pc, pa, pb, bHeld });
+                }
+                finally { await Drain(pendingA, waitCancellation); await Drain(pendingB, waitCancellation); }
+            }
+
+            async Task<bool> RejectOrdered(IUnitOfWork owner, params (int, int, bool)[] keys)
+            {
+                try { await AcquireOrdered(owner, token, keys); return false; }
+                catch (InvalidOperationException) { return true; }
+            }
+            bool orderedToDirect, directToOrdered;
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                await AcquireOrdered(owner, token, (2, 1, true));
+                await AcquireOrdered(owner, token, (12, 3, false), (2, 1, true));
+                Check("order/nested", await Held(observer, pid, lower, "ShareLock", true, token) == 1 &&
+                    await Held(observer, pid, higher, "ExclusiveLock", true, token) == 1 &&
+                    await AllAdvisory(observer, pid, token) == 2);
+                bool earlierRejected = await RejectOrdered(owner, (1, 23, false));
+                bool upgradeRejected = await RejectOrdered(owner, (2, 1, false));
+                Check("order/nested-rejections", earlierRejected && upgradeRejected &&
+                    await AllAdvisory(observer, pid, token) == 2 &&
+                    await Held(observer, pid, Key, "ExclusiveLock", true, token) == 0 &&
+                    await Held(observer, pid, lower, "ExclusiveLock", true, token) == 0 &&
+                    await Native(connection, "SELECT 1", token) is 1);
+                orderedToDirect = await RejectOwner(owner) is InvalidOperationException &&
+                    await AllAdvisory(observer, pid, token) == 2;
+            }
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                await Acquire(owner, Resource, false, token);
+                directToOrdered = await RejectOrdered(owner, (2, 1, false)) &&
+                    await AllAdvisory(observer, pid, token) == 1;
+            }
+            Check("order/route-mixing", orderedToDirect && directToOrdered, new { orderedToDirect, directToOrdered });
+
+            // A later lock failure may be recoverable in isolation but the
+            // whole ordered acquisition is not successful. Poison the owner.
+            using (var ca = connections.NewByKey("Default"))
+            using (var cb = connections.NewByKey("Default"))
+            using (var a = BusinessUnitOfWork.Begin(ca, IsolationLevel.ReadCommitted))
+            using (var b = BusinessUnitOfWork.Begin(cb, IsolationLevel.ReadCommitted))
+            using (var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                Task? pending = null;
+                try
+                {
+                    var pb = Pid(cb);
+                    await Acquire(a, Other, false, token);
+                    await WriteValue(cb, 17, token);
+                    pending = AcquireOrdered(b, waitCancellation.Token, (12, 3, false), (2, 1, false));
+                    bool observed = await WaitObserved(observer, pb, false, pending, token, higher) &&
+                        await Held(observer, pb, lower, "ExclusiveLock", true, token) == 1;
+                    waitCancellation.Cancel();
+                    Exception? failure = null;
+                    try { await pending; } catch (Exception ex) { failure = ex; }
+                    pending = null;
+                    bool rejected = false;
+                    try { b.Commit(); }
+                    catch (InvalidOperationException ex) when (ReferenceEquals(ex.InnerException, failure)) { rejected = true; }
+                    b.Dispose();
+                    Check("order/partial-cancellation", observed &&
+                        (failure is OperationCanceledException || NativeError(failure)?.SqlState == "57014") &&
+                        failure?.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] is true && rejected &&
+                        await AllAdvisory(observer, pb, token) == 0 && await DurableValue() == 0,
+                        new { observed, rejected, sqlState = NativeError(failure)?.SqlState, durable = await DurableValue() });
+                }
+                finally { await Drain(pending, waitCancellation); }
+            }
+            // An external savepoint rollback must not let a nested request
+            // pretend an earlier lock is still held.
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                var transaction = (NpgsqlTransaction)connection.GetCurrentActualTransaction()!;
+                await transaction.SaveAsync("fixture_order", token);
+                await AcquireOrdered(owner, token, (2, 1, false));
+                await transaction.RollbackAsync("fixture_order", token);
+                await transaction.ReleaseAsync("fixture_order", token);
+                var released = await AllAdvisory(observer, pid, token) == 0;
+                Exception? failure = null;
+                try { await AcquireOrdered(owner, token, (12, 3, false)); }
+                catch (InvalidOperationException ex) { failure = ex; }
+                bool rejected = false;
+                try { owner.Commit(); }
+                catch (InvalidOperationException ex) when (ReferenceEquals(ex.InnerException, failure)) { rejected = true; }
+                Check("order/released-prior-lock", released && failure?.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] is true &&
+                    rejected && await AllAdvisory(observer, pid, token) == 0, new { released, rejected, pid });
+            }
+
             // Shared/shared coexistence, not just two calls on one owner.
             using (var ca = connections.NewByKey("Default"))
             using (var cb = connections.NewByKey("Default"))
@@ -795,7 +1037,9 @@ internal static class PG03ALockProbe
         // The exact diagnostic plan is NOT the 38-row contract. Verify all
         // named diagnostic assertions executed, never bless partial checks.
         var passed = primary == null && secondary.Count == 0 && databaseRemoved &&
-            expectedDiagnostics.Length == 84 && checks.Count == 84 &&
+            ownership.Processes.Count == 2 && ownership.Processes.All(x => x.ExitCode == 0 &&
+                x.CleanupAttempted && x.StreamsDrained && x.CleanupFailures.Count == 0 && !x.StoppedByFixture) &&
+            expectedDiagnostics.Length == 97 && checks.Count == 97 &&
             checkIds.SetEquals(expectedDiagnostics);
         var result = new
         {

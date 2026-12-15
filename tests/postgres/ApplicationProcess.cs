@@ -229,6 +229,11 @@ internal sealed class ApplicationProcess : IAsyncDisposable
             typeof(Program).Assembly.Location, childReport, receipt.ArtifactSourceSha, receipt.FixtureSourceSha, "--disposable", "--failure-probe",
             "--stage", receipt.Stage.ToString(), "--check-set", receipt.CheckSet.ToString(), "--artifacts", receipt.ArtifactPlanPath!,
             .. (cleanupFailure ? new[] { "--process-cleanup-failure" } : [])], null, child: true);
+    internal static ApplicationProcess KeyChild(Receipt receipt, string report, string culture) =>
+        new(receipt, report, "lock-key-" + culture,
+            ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",
+            typeof(Program).Assembly.Location, "--pg03a-key-probe", culture], null);
+
     internal static ApplicationProcess Probe(Receipt receipt, string report, string label,
         Func<StreamReader, string, CancellationToken, Task> drain, TimeSpan cleanupTimeout) =>
         new(receipt, report, label, ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",

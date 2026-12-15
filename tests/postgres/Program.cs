@@ -40,6 +40,7 @@ internal static class Program
     {
         if (args is ["--process-probe"]) return FixtureRegressionCases.ProcessProbe();
         if (args is ["--contract-probe"]) return FixtureRegressionCases.ContractProbe();
+        if (args.Length > 0 && args[0] == "--pg03a-key-probe") return PG03ALockProbe.KeyProcess(args[1..]);
         if (args.Length > 0 && args[0] == "--pg03a-initial-red") return await PG03AInitialRed.Run(args[1..]);
         if (args.Length > 0 && args[0] == "--pg03a-lock-probe") return await PG03ALockProbe.Run(args[1..]);
         FixtureOptions options;

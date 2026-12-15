@@ -12,7 +12,7 @@
   "workload": {},
   "review": {
     "reviewer": "PG03A Task 2 candidate coordinator (independent review pending)",
-    "rationale": "Renewed actual historical-base path/status inventory; two shared owner/endpoint changes expand PG02 lifecycle and both SQL Server current suite impact; all six CI jobs execute, separate PG03A native diagnostic. No inherited candidate PASS or formal PG03A admission."
+    "rationale": "Renewed historical path/status inventory; owner boundary and ordered lock primitive change shared application inputs, all six jobs execute. PG02 Full/Http/Browser and both selected SQL suites re-execute. PG03A diagnostic only pending formal admission."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -1107,7 +1107,7 @@
           "path": "scripts/build/Invoke-PostgresSmoke.ps1",
           "status": "M",
           "category": "build",
-          "rationale": "PostgreSQL-only diagnostic/fixture/adapter changes; execute separately in PostgreSQL CI, no selected SQL Server runtime input.",
+          "rationale": "PG-only native lock/key child/order fixture and adapter; independently executed on candidate in PostgreSQL CI, no selected SQL runtime input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1261,7 +1261,7 @@
           "path": "src/MyWHMS.Web/Modules/Inventory/Services/InventoryLocks.cs",
           "status": "M",
           "category": "application",
-          "rationale": "Shared InventoryLocks source; execute both selected SQL Server suites; new owner-bound PostgreSQL primitive remains unexposed.",
+          "rationale": "Shared InventoryLocks source plus typed invariant resource format, ordered numeric balance batch and rollback latch; both selected SQL suites EXECUTE; no consumer admitted.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"
@@ -1586,7 +1586,7 @@
           "path": "tests/postgres/ApplicationProcess.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only native lock/key child/order fixture and adapter; independently executed on candidate in PostgreSQL CI, no selected SQL runtime input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1960,7 +1960,7 @@
           "path": "tests/postgres/PG03ALockProbe.cs",
           "status": "A",
           "category": "harness",
-          "rationale": "PostgreSQL-only diagnostic/fixture/adapter changes; execute separately in PostgreSQL CI, no selected SQL Server runtime input.",
+          "rationale": "PG-only native lock/key child/order fixture and adapter; independently executed on candidate in PostgreSQL CI, no selected SQL runtime input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1993,7 +1993,7 @@
           "path": "tests/postgres/Program.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only diagnostic/fixture/adapter changes; execute separately in PostgreSQL CI, no selected SQL Server runtime input.",
+          "rationale": "PG-only native lock/key child/order fixture and adapter; independently executed on candidate in PostgreSQL CI, no selected SQL runtime input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
