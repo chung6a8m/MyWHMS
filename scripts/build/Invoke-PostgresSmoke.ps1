@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][string]$ExpectedPublishHead,
     [Parameter(Mandatory)][string]$ExpectedPublishAssemblySha256,
     [switch]$DisposableServer,
+    # Temporary Task 1 baseline diagnostic; not a PG02 or PG03A runtime selector.
+    [switch]$PG03AInitialRed,
     [ValidateSet('PG01', 'PG02')][string]$Stage = 'PG01',
     [ValidateSet('Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser')][string]$CheckSet = 'Full',
     [string]$BaselinePublishDirectory,
@@ -32,6 +34,7 @@ if ($Stage -cnotin 'PG01', 'PG02' -or $CheckSet -cnotin 'Full', 'Schema', 'Names
     throw 'PG01 admits Full only; PG02 Schema/Full require all five independent baseline arguments; other focused sets do not admit baseline arguments.'
 }
 if (!$DisposableServer) { throw 'Explicit -DisposableServer is required.' }
+if ($PG03AInitialRed -and ($Stage -cne 'PG02' -or $CheckSet -cne 'Full')) { throw 'PG03A initial RED requires the existing qualified PG02 Full publication route.' }
 if ([string]::IsNullOrWhiteSpace($env:WHMS_PG_ADMIN_CONNECTION)) { throw 'Set WHMS_PG_ADMIN_CONNECTION in the environment.' }
 if ($ExpectedPublishHead -cnotmatch '^[0-9a-f]{40}$' -or $ExpectedPublishAssemblySha256 -cnotmatch '^[0-9a-fA-F]{64}$') { throw 'Expected full source SHA and assembly SHA-256 are required.' }
 $paths = @($repo, $publish, $report, $scratchRoot)
@@ -49,6 +52,12 @@ if ($needsBaseline) {
 Assert-QualificationDisjointDirectories $paths
 if ((Test-Path -LiteralPath $report) -and @(Get-ChildItem -LiteralPath $report -Force).Count) { throw 'Choose a fresh empty PostgreSQL report directory; prior evidence is retained.' }
 $head = Assert-QualificationHead $repo
+if ($PG03AInitialRed) {
+    $legacyLockBlob = & git -C $repo rev-parse "${head}:src/MyWHMS.Web/Modules/Inventory/Services/InventoryLocks.cs"
+    if ($LASTEXITCODE -ne 0 -or $legacyLockBlob -cne '8bb5db5479c93234c8f98e1dac0c3cf0a36957f7' -or $head -cne $ExpectedPublishHead) {
+        throw 'Initial RED is admitted only against the unchanged legacy InventoryLocks source and exact current publication.'
+    }
+}
 Assert-QualificationToolchainEnvironment
 $pins = Get-WhmsToolchainPins $repo
 Assert-QualificationInstalledToolchain $pins
@@ -173,6 +182,37 @@ try {
         if ($Stage -ceq 'PG02' -and $CheckSet -ceq 'Full') {
             & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll --contract-probe 1> (Join-Path $report 'contract-probe.json') 2> (Join-Path $report 'contract-probe.stderr.log')
             if ($LASTEXITCODE -ne 0) { throw 'Full ledger, purpose or artifact contract probe failed.' }
+        }
+        if ($PG03AInitialRed) {
+            $receipt.phase = 'PG03A initial RED diagnostic'
+            Save-PostgresReceipt
+            # Separate process and ownership-only receipt; PG02 Full ledger remains unchanged.
+            $redDirectory = Join-Path $report 'pg03a-initial-red'
+            $scanPattern = 'InventoryLocks[.]Acquire|InventoryWrites[.]Atomic|InventoryOperationIdentity[.]Lock|BusinessUnitOfWork[.]Begin|RequireActiveConnection|LockAuthorized|RequireForWrite|RequireAllForWrite|RequireForWarehouseChange|LockCompany|LockProduct|LockBaseUnitForChange|PermissionUpdateLock[.]|CommercialStockOperation[.]Execute|catch[[:space:]]*[(]|SqlState|ConstraintName|SqlException|PostgresException'
+            & git -C $repo grep -n -E $scanPattern $head -- src/MyWHMS.Web/Modules src/MyWHMS.Web/Initialization 1> (Join-Path $report 'pg03a-source-scan.log') 2> (Join-Path $report 'pg03a-source-scan.stderr.log')
+            if ($LASTEXITCODE -ne 0) { throw 'PG03A exact source scan failed.' }
+            & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll --pg03a-initial-red $redDirectory $ExpectedPublishHead $head --disposable --stage PG02 --check-set Full --artifacts $artifactPlanPath 1> (Join-Path $report 'pg03a-red.stdout.log') 2> (Join-Path $report 'pg03a-red.stderr.log')
+            $redExit = $LASTEXITCODE
+            $redPath = Join-Path $redDirectory 'red.json'
+            if (!(Test-Path -LiteralPath $redPath -PathType Leaf)) { throw 'PG03A initial RED did not retain its result.' }
+            $red = Get-Content -LiteralPath $redPath -Raw | ConvertFrom-Json -AsHashtable
+            $receipt.pg03aInitialRed = @{
+                exit = $redExit; path = 'pg03a-initial-red/red.json'; sha256 = (Get-FileHash -LiteralPath $redPath -Algorithm SHA256).Hash.ToLowerInvariant()
+                status = $red.status; sourceSha = $red.sourceSha; fixtureSha = $red.fixtureSha; sqlState = $red.sqlState
+                qualificationEligible = $false; legacyLockBlob = $legacyLockBlob
+            }
+            Save-PostgresReceipt
+            if ($redExit -ne 1 -or $red.schemaVersion -cne 'whms-pg03a-initial-red-v1' -or $red.status -cne 'EXPECTED_RED' -or
+                $red.sourceSha -cne $ExpectedPublishHead -or $red.fixtureSha -cne $head -or $red.assemblySha256 -cne $actualAssembly -or
+                $red.fixtureAssemblySha256 -cne $receipt.fixtureAssemblySha256 -or $red.manifestSha256 -cne $receipt.currentArtifact.manifestSha256 -or
+                $red.sqlState -cne '42601' -or $red.acquisitionReturned -ne $false -or $red.ownerActiveBefore -ne $true -or
+                $red.serverVersionNumber -cne '180007' -or $red.driverVersion -cne '10.0.3.0' -or $red.runtimeVersion -cne '10.0.16' -or
+                $null -eq $red.lockCountAfterOwner -or $red.lockCountAfterOwner -ne 0 -or $red.databaseRemoved -ne $true -or $red.qualificationEligible -ne $false) {
+                throw 'PG03A initial RED did not establish the exact baseline failure and safe cleanup; no arbitrary failure is accepted.'
+            }
+            Write-Host "PG03A initial RED observed 42601 at exact source $head; runtime qualification remains false."
+            $receipt.phase = 'fixture execution'
+            Save-PostgresReceipt
         }
         & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll $report $ExpectedPublishHead $head --disposable --stage $Stage --check-set $CheckSet --artifacts $artifactPlanPath 1> (Join-Path $report 'fixture.stdout.log') 2> (Join-Path $report 'fixture.stderr.log')
         $receipt.fixtureExit = $LASTEXITCODE
