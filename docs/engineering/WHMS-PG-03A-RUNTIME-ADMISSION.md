@@ -1,0 +1,36 @@
+# WHMS-PG-03A — Runtime admission and initial executable RED
+
+**Task 1 candidate design. No PG03A runtime admission or PASS.** Based on source `293a88b85a1fb95b9a5654cb095e5c4d7d3301f0` and [source audit](WHMS-PG-03A-SOURCE-AUDIT.md). Preserve historical PG02 evidence and current runtime selection semantics.
+
+## Closed stage and selections
+
+| Adapter/fixture stage | Check set | Exact ledger and admission |
+|---|---|---|
+| PG01 | Full | Existing 140 rows, unchanged. |
+| PG02 | Schema, Names, Catalog, Uom, Scope, Http, Browser, Full | Existing closed selection, 591 Full, unchanged. Baseline required exactly for Schema/Full. |
+| PG03A (future) | Locks | 38 rows PG03A-01–05; Task 2 only after reviewed initial RED and real fixture. |
+| PG03A (future) | Savepoints | 14 rows PG03A-06/07; Task 3 only after real fixture. |
+| PG03A (future) | ErrorsRetry | 21 rows PG03A-08/09; Task 4 only after real fixture. |
+| PG03A (future) | Regression | 9 rows PG03A-10/11; Task 5 after source/artifact and affected PG02 regressions integrated. |
+| PG03A (future) | Full | Exact 82 rows partitioned by the four preceding selections; all must have real implementation. No historical baseline solely for primitive probe; when PG02 Full/Schema selected use existing qualified independent baseline route. |
+| External coordinator only | Hosted | 9 PG03A-12 obligations; never runtime CLI selection. |
+
+Keep explicit closed string stage/check-set parsing: numeric/case variants, unknown/missing/duplicate flags, arbitrary case filters, disallowed pairings and Hosted reject before connections/report creation. Do not add PG03A rows to CatalogContract or alias PG02. Absent implementation rejects even if its expected rows are known. Full withheld until four real diagnostic owners/receipts exist. Focused result FOCUSED_PASS / QualificationEligible=false / CompositeQualificationEligible=false, with OutstandingFull; Full proves only 82 fixture rows, nine hosted obligations remain external.
+
+## Artifact and execution contract
+
+Extend the existing artifact preflight: disjoint plain paths, source/manifest/fixture hash, pinned Default profile, execution identity, scratch token. Reuse one current publication per effective input set. Server 18.7, Npgsql 10.0.3, exact pinned runtime/toolchain. Numeric loopback disposable-server guard, explicit stage-specific owned DB purposes and generated names, finite watchdog and independent cleanup deadline. Validate stage/set/purpose before side effects. Preserve PG02 before-DB capability and seven-version schema; independent primitive scratch relations are not application migrations.
+
+New PG03A receipt schema (whms-pg03a-fixture-v1 proposed), actual stage/set/source/artifact, raw SQLSTATE/constraint, original primary and secondary cleanup failures, exact required/checked/outstanding rows, owner and server wait facts. Use Receipt.Validate to reject missing/failed/duplicate/unexpected; reference vectors never observations. Bind actual DB/process ownership and raw hashes. Full plus hosted composite accounts for all nine external obligations at identified SHA(s) and independent impact dispositions; separate PG02 qualification.
+
+## Initial executable RED — Task 1 only
+
+Desired behavior: actual lock primitive on live ReadCommitted BusinessUnitOfWork acquires deterministic bigint advisory lock (Inventory:Balance:1:23 = -319624917357159075) visible from independent session until rollback. Legacy source blob `8bb5db5479c93234c8f98e1dac0c3cf0a36957f7` sends SQL Server DECLARE/sp_getapplock; predicted PostgreSQL 42601, not a missing column artificially thrown by test. Record actual exception chain, backend identity, expected/observed advisory lock counts, owner disposal and owned DB removal. Child returns 1 for exact observed baseline RED, 0 for unexpected green, 2 for admission/infra/other SQL/cleanup failure. Selector rejection, synthetic failure, arbitrary nonzero or compile failure is not RED.
+
+[PG03AInitialRed.cs](../../tests/postgres/PG03AInitialRed.cs) uses separate child and ownership-only receipt. Test-side reflection calls actual internal legacy method in verified assembly; no production reflection. Temporary explicit `-PG03AInitialRed` switch on existing PG02 Full adapter pins unchanged lock blob and exact fixture/app source SHA; run after qualified current/baseline publications and pure probes. Reuse existing disposable guard; separate observer, rollback, cleanup. Outer adapter checks child exit/state/SHA/hash/server/driver/cleanup; retains child JSON, ownership JSON and streams in always-uploaded runtime-full artifact. Ordinary PG02 Full follows with 591 rows. Temporary switch is mandatory for this draft Task 1 candidate; remove CI invocation switch at Task 2's first implementation commit after retaining actual RED artifact. No permanent branch-based bypass and no silently ignoring a mismatch.
+
+Exact future PG03A runtime CLI is intentionally not yet implemented. Existing PG03A rejection remains; review actual RED and source scan before admitting real Locks selection and executing all 38 rows. This is design and initial test source, not evidence of actual failure yet.
+
+## Source scan and impact
+
+Hosted adapter captures read-only git grep of direct textual transaction/exception references under Modules/Initialization at exact checked-out source; review raw output against audit for missed paths. Not a compiler-proven call graph. Existing six required CI jobs remain required; both SQL current suites still EXECUTE. Living historical-base selection updated against actual changed paths. Before application primitives/shared harness changes materialize reviewed PG03A impact plan against actual candidate and original evidence SHAs, preserve PG02 Full/HTTP/Browser and both existing OS matrices, historical migrations and new focused PG03A receipts. No affected gate waiver, no Owner acceptance or production activation.

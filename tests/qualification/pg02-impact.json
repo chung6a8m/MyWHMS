@@ -11,8 +11,8 @@
   },
   "workload": {},
   "review": {
-    "reviewer": "PG03A Task 1 candidate coordinator (independent review pending)",
-    "rationale": "Carry forward the original PG02 full historical-base selection, extend exact paths for Owner closeout and PG03A Task 1 pure contract/doc changes; execute both current SQL Server suites. Original PG02 tested template and evidence identities remain unchanged; this is not PG03A runtime qualification."
+    "reviewer": "PG03A Task 1 continuation coordinator (exit review pending)",
+    "rationale": "Renew exact historical-base path/status inventory for Task 1 RED executable, documentation and temporary PG CI route. Both current SQL Server suites execute; unchanged PG02 and original evidence identities preserved. No PG03A runtime qualification."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -84,7 +84,7 @@
           "path": ".github/workflows/whms-postgres.yml",
           "status": "M",
           "category": "ci",
-          "rationale": "Hosts the Windows selected runner and always preserves raw receipts for both suites.",
+          "rationale": "Retains both selected SQL Server suites and mandatory PG02 Full; temporary explicit initial RED invocation and raw receipts confined to PostgreSQL job.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"
@@ -873,6 +873,17 @@
           ]
         },
         {
+          "path": "docs/engineering/WHMS-PG-03A-RUNTIME-ADMISSION.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG03A admission/initial RED planning; no selected SQL Server execution input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
           "path": "docs/engineering/WHMS-PG-03A-SOURCE-AUDIT.md",
           "status": "A",
           "category": "documentation",
@@ -1063,7 +1074,7 @@
           "path": "scripts/build/Invoke-PostgresSmoke.ps1",
           "status": "M",
           "category": "build",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1869,6 +1880,17 @@
           ]
         },
         {
+          "path": "tests/postgres/PG03AInitialRed.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
           "path": "tests/postgres/PostgresDatabase.cs",
           "status": "M",
           "category": "harness",
@@ -1894,7 +1916,7 @@
           "path": "tests/postgres/Program.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
