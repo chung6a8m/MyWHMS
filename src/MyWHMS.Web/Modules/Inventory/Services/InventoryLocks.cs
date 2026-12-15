@@ -1,4 +1,10 @@
+using System.Buffers.Binary;
 using System.Data;
+using System.Security.Cryptography;
+using System.Text;
+using MyWHMS.Common;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace MyWHMS.Inventory;
 
@@ -6,6 +12,12 @@ internal static class InventoryLocks
 {
     internal static void Acquire(IDbConnection connection, string resource, ITextLocalizer? localizer = null, bool shared = false)
     {
+        // Existing connection-only consumers are SQL Server only. A PostgreSQL
+        // connection must never be implicitly promoted into a caller-owned UOW.
+        if (connection.GetDialect().ServerType != "SqlServer" ||
+            connection.GetCurrentActualTransaction() is NpgsqlTransaction)
+            throw new NotSupportedException("Connection-only inventory locks require SQL Server.");
+
         const string sql = """
             DECLARE @result int;
             EXEC @result = sys.sp_getapplock @Resource = @resource, @LockMode = @mode,
@@ -16,6 +28,102 @@ internal static class InventoryLocks
         if (connection.Query<int>(sql, new { resource, mode }).Single() < 0)
             throw new ValidationError(nameof(InventoryTexts.InventoryBusy), InventoryTexts.InventoryBusy.ToString(localizer));
     }
+    // Keep the source resource spelling exact. Callers must establish canonical
+    // business identity before this boundary; do not normalize or fold case here.
+    internal static long CanonicalPostgresKey(string resource)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resource);
+        return BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(
+            new UTF8Encoding(false, true).GetBytes("MyWHMS.InventoryLock/v1\0" + resource)));
+    }
+
+    // New PG03A primitive only; existing inventory consumers are not admitted
+    // on PostgreSQL yet. Never start, commit or dispose the caller's transaction.
+    internal static async Task AcquirePostgresAsync(IUnitOfWork owner, string resource,
+        bool shared, CancellationToken cancellationToken)
+    {
+        var connection = BusinessUnitOfWork.RequireActiveConnection(owner);
+        if (connection.GetDialect().ServerType != "Postgres" ||
+            connection.GetCurrentActualTransaction() is not NpgsqlTransaction transaction ||
+            transaction.Connection is not { } actual)
+            throw new NotSupportedException("PostgreSQL inventory locks require a matching active Npgsql transaction.");
+
+        if (transaction.IsolationLevel != IsolationLevel.ReadCommitted)
+            throw new NotSupportedException("PostgreSQL inventory locks require ReadCommitted isolation.");
+
+        var key = CanonicalPostgresKey(resource);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Use the exact captured native transaction, not a new connection.
+        // Driver metadata alone does not establish server isolation.
+        async Task<object?> Scalar(string sql, CancellationToken token, NpgsqlParameter? parameter = null)
+        {
+            await using var command = new NpgsqlCommand(sql, actual, transaction) { CommandTimeout = 15 };
+            if (parameter != null)
+                command.Parameters.Add(parameter);
+            return await command.ExecuteScalarAsync(token);
+        }
+
+        if (await Scalar("SHOW transaction_isolation", cancellationToken) is not string isolation ||
+            isolation != "read committed")
+            throw new NotSupportedException("PostgreSQL inventory locks require ReadCommitted server isolation.");
+
+        var previous = await Scalar("SHOW lock_timeout", cancellationToken) as string ??
+            throw new InvalidOperationException("Could not read the caller's lock_timeout.");
+
+        // Private savepoint: on success RELEASE preserves the xact-level lock.
+        // On SQL failure ROLLBACK TO restores the prior local setting, removes
+        // only locks acquired after this savepoint and makes the owner usable
+        // only if the complete recovery succeeds. Earlier caller work is untouched.
+        var savepoint = "whms_lock_" + Guid.NewGuid().ToString("N");
+        var established = false;
+        try
+        {
+            await transaction.SaveAsync(savepoint, cancellationToken);
+            established = true;
+            await Scalar("SELECT set_config('lock_timeout', @timeout, true)", cancellationToken,
+                new NpgsqlParameter("timeout", NpgsqlDbType.Text) { Value = "10s" });
+
+            await Scalar(shared ? "SELECT pg_advisory_xact_lock_shared(@key)" :
+                "SELECT pg_advisory_xact_lock(@key)", cancellationToken,
+                new NpgsqlParameter("key", NpgsqlDbType.Bigint) { Value = key });
+
+            await Scalar("SELECT set_config('lock_timeout', @timeout, true)", cancellationToken,
+                new NpgsqlParameter("timeout", NpgsqlDbType.Text) { Value = previous });
+            await transaction.ReleaseAsync(savepoint, cancellationToken);
+        }
+        catch (Exception primary)
+        {
+            if (established)
+            {
+                try
+                {
+                    // Cancellation of the wait must not cancel rollback/release.
+                    using var recovery = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    await transaction.RollbackAsync(savepoint, recovery.Token);
+                    await transaction.ReleaseAsync(savepoint, recovery.Token);
+                    if (await Scalar("SHOW lock_timeout", recovery.Token) is not string restored ||
+                        restored != previous)
+                        throw new InvalidOperationException("The caller's lock_timeout was not restored.");
+                }
+                catch (Exception secondary)
+                {
+                    // Retain the original native error. The owner must abort;
+                    // no caller may continue or report success on this path.
+                    primary.Data["MyWHMS.InventoryLock.RecoveryFailure"] = secondary;
+                    primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+                }
+            }
+            else
+            {
+                // Savepoint establishment did not return successfully. Its state
+                // cannot be assumed; propagate and require owner rollback.
+                primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+            }
+            throw;
+        }
+    }
+
 }
 
 internal static class InventoryWrites
