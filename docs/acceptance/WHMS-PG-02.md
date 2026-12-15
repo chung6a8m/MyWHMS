@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Catalogs and warehouse scope acceptance
 
-**Status** · [IMPLEMENTED_CANDIDATE / CI_VERIFIED at 40d41f9d](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md). [Task 8 closed](../acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md) under [PG02-11-B](../decisions/PG02-11-B-NATIVE-CONSOLE.md). Task 9 reconciled all [23 external rows](../acceptance/evidence/WHMS-PG-02-COMPOSITE.json). Owner result acceptance remains NOT_RECORDED. [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
+**Status** · [IMPLEMENTED_CANDIDATE / CI_VERIFIED at 40d41f9d](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md). [Task 8 closed](../acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md) under [PG02-11-B](../decisions/PG02-11-B-NATIVE-CONSOLE.md). Task 9 reconciled all [23 external rows](../acceptance/evidence/WHMS-PG-02-COMPOSITE.json). Owner accepted and PG-02 is [CLOSED / OWNER_ACCEPTED](evidence/WHMS-PG-02-CLOSEOUT.md) on 2026-12-15 (UTC+07). [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
 
 ## Independent oracle
 

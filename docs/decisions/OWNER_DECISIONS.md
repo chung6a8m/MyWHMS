@@ -150,7 +150,7 @@ This records the roadmap/design request and its added scope. Implementation is P
 
 The full roadmap is authorized for implementation; the foundation plan is its first independently reviewable unit. At this approval, PG-00 documentation was a candidate, PG-01 was IN_PROGRESS, runtime/CI were NOT_VERIFIED, and PG-02–PG-06 were PLANNED. This approval does not accept unexecuted results, authorize merging into `main`, select a production database, authorize existing-data conversion or replace Q-11/WHMS-06B qualification. Earlier SQL Server closeouts and tested SHAs remain unchanged.
 
-The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) now records PG-00 documentation/static review LOCAL_VERIFIED and PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (140/140 local and hosted assertions; SQL Server 84/84 on each OS; five successful jobs). Task 4 documentation review is Approved; integrated FR-I1 review is resolved by the Approved scoped fix at `befccda`. Owner implementation acceptance remains NOT_RECORDED, and [PG-02](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md) is IMPLEMENTED_CANDIDATE / CI_VERIFIED at `40d41f9d`. PG-03–PG-06 remain PLANNED; this evidence update is not a new Owner decision.
+The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) now records PG-00 documentation/static review LOCAL_VERIFIED and PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED (140/140 local and hosted assertions; SQL Server 84/84 on each OS; five successful jobs). Task 4 documentation review is Approved; integrated FR-I1 review is resolved by the Approved scoped fix at `befccda`. Owner implementation acceptance of PG-00/01 remains NOT_RECORDED, and [PG-02](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md) is [CLOSED / OWNER_ACCEPTED](../acceptance/evidence/WHMS-PG-02-CLOSEOUT.md) (CI_VERIFIED at `40d41f9d`). PG-03A entry IN_PROGRESS / NOT_VERIFIED; PG-03B/C and PG-04–PG-06 remain PLANNED.
 
 ## PostgreSQL catalog-name equality approved 2026-12-13
 
@@ -158,4 +158,8 @@ The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG
 
 ## PG02-11-B · 2026-12-15
 
-The Owner approved [native browser error accounting](PG02-11-B-NATIVE-CONSOLE.md) on v2. Preserve the exact native journeys and all raw evidence. Require zero page and JavaScript errors and prove every resource diagnostic against its actual native Save. Close Task 8 on successful verification and proceed to Task 9. PG02 implementation acceptance remains separate.
+The Owner approved [native browser error accounting](PG02-11-B-NATIVE-CONSOLE.md) on v2. Preserve the exact native journeys and all raw evidence. Require zero page and JavaScript errors and prove every resource diagnostic against its actual native Save. Close Task 8 on successful verification and proceed to Task 9. PG02 implementation acceptance was separate at that decision; see the subsequent closeout below.
+
+## PG-02 result acceptance · 2026-12-15 (UTC+07)
+
+The Owner requested: “Trên nhánh v2: nghiệm thu PG-02, closeout và chuyển sang **PG-03A — Transaction, Lock và Error Behavior**.” Record PG-02 OWNER_ACCEPTED / CLOSED on `v2`, scoped to the independently reviewed hosted implementation and the [closeout evidence](../acceptance/evidence/WHMS-PG-02-CLOSEOUT.md). Begin PG-03A under the previously approved workstream; this is not acceptance of PG-03A results, PG-00/01 results as separate increments, a new business policy, main merge or production activation.

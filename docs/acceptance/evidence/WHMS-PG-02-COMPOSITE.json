@@ -211,7 +211,7 @@
       "evidence": "No activation, migration of live data, main merge or deployment approval. Production remains NOT_VERIFIED."
     }
   ],
-  "ownerResult": "NOT_RECORDED",
+  "ownerResult": "OWNER_ACCEPTED",
   "production": "NOT_VERIFIED",
   "localRuntime": "NOT_EXECUTED",
   "mainMerge": "NOT_AUTHORIZED"
