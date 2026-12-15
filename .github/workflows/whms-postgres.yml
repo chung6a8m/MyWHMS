@@ -1,6 +1,6 @@
 name: WHMS PostgreSQL foundation
-# Task 8 integration. Full follows Browser even on a failed Browser observation.
-# Both outcomes remain required. Task 9 owns the external qualification ledger.
+# Full follows Browser even on a failed Browser observation.
+# Both outcomes remain required. Selected SQL Server business runs after PG succeeds.
 run-name: PostgreSQL PG02/Http, Browser and Full diagnostics
 
 on:
@@ -220,5 +220,43 @@ jobs:
             ${{ runner.temp }}/mywhms-postgres/baseline/*.json
             ${{ runner.temp }}/mywhms-postgres/baseline/*.txt
             ${{ runner.temp }}/mywhms-postgres/runtime-full/**
+          if-no-files-found: error
+          retention-days: 14
+
+  pg02-sql-business:
+    name: PG02 SQL Server current business (windows-2025)
+    needs: postgres-foundation
+    runs-on: windows-2025
+    timeout-minutes: 55
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      POWERSHELL_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # The selected runner verifies ancestry and the entire PG01-to-PG02 Git delta.
+          fetch-depth: 256
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+      - name: Validate candidate impact and run inventory, master data and Chrome on LocalDB
+        shell: pwsh
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          & ./tests/qualification/Invoke-PG02SqlBusiness.ps1 -ExpectedHead $env:EXPECTED_SOURCE_SHA
+      - name: Preserve selected SQL Server evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pg02-sql-business-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pg02-sql/**
+            !${{ runner.temp }}/pg02-sql/**/published/**
           if-no-files-found: error
           retention-days: 14

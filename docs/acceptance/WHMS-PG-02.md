@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Catalogs and warehouse scope acceptance
 
-**Status** · IN_PROGRESS. Task 8 is subject to the prospective [PG02-11-B decision](../decisions/PG02-11-B-NATIVE-CONSOLE.md). External qualification is pending. [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
+**Status** · IN_PROGRESS. [Task 8 closed](../acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md) under [PG02-11-B](../decisions/PG02-11-B-NATIVE-CONSOLE.md). Task 9 external qualification is pending. [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
 
 ## Independent oracle
 

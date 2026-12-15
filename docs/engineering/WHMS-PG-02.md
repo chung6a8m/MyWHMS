@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Catalogs and warehouse scope engineering specification
 
-**Status** · IN_PROGRESS. The [PG02-11-B decision](../decisions/PG02-11-B-NATIVE-CONSOLE.md) governs prospective console checks. PG02 qualification is pending.
+**Status** · IN_PROGRESS. [Task 8 closed](../acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md) under [PG02-11-B](../decisions/PG02-11-B-NATIVE-CONSOLE.md). Task 9 external qualification is pending.
 
 **Goal:** qualify existing master data, settings, transactional numbering, UOM configuration and warehouse scope on PostgreSQL through the actual application and native UI, while preserving SQL Server support.
 
