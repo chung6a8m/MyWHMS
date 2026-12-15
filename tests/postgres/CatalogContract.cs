@@ -262,7 +262,7 @@ internal static class CatalogContract
             "body-form-route-cannot-override", "account-precedence", "native-cookie-antiforgery"],
         ["PG02-11"] = ["vi-product-decimal", "en-product-decimal", "vi-factor-decimal", "en-factor-decimal", "vi-tax-decimal", "en-tax-decimal", "lookup-accent-distinct-selection",
             "lookup-preserved-spelling", "scope-bootstrap", "scope-existing-cookie-revalidation", "scope-navigation", "workbook-independent-rows", "workbook-exact-decimals",
-            "workbook-warehouse-scope", "workbook-name-spelling", "zero-page-errors", "zero-console-errors"],
+            "workbook-warehouse-scope", "workbook-name-spelling", "zero-page-errors", "console-error-accounting"],
         ["PG02-14"] = ["artifact-source-profile", "exact-toolchain-locks", "fixture-input-hashes", "baseline-source-artifact", "closed-required-ledger", "checked-vector",
             "focused-ineligible", "all-owned-databases", "all-owned-processes", "scratch-ownership", "original-primary-error", "bounded-process-drain"]
     };

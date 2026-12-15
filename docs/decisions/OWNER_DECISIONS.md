@@ -155,3 +155,7 @@ The separate [foundation implementation evidence](../acceptance/evidence/WHMS-PG
 ## PostgreSQL catalog-name equality approved 2026-12-13
 
 **PG02-STRING-01.** The Owner explicitly selected case-insensitive, accent-sensitive catalog uniqueness, Unicode NFC equivalence, leading/trailing whitespace trimming for duplicate comparison, and preserved display spelling. [Dated decision and exact reply](PG02-STRING-01-CATALOG-NAMES.md). This closes the PG-02 policy question; it does not mark the dependent schema, API or CI implementation verified. Existing username/permission identity and historical SQL Server source/evidence remain unchanged.
+
+## PG02-11-B · 2026-12-15
+
+The Owner approved [native browser error accounting](PG02-11-B-NATIVE-CONSOLE.md) on v2. Preserve the exact native journeys and all raw evidence. Require zero page and JavaScript errors and prove every resource diagnostic against its actual native Save. Close Task 8 on successful verification and proceed to Task 9. PG02 implementation acceptance remains separate.

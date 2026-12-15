@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Catalogs and warehouse scope acceptance
 
-**Status:** IN_PROGRESS; application/database/browser/CI qualification NOT_VERIFIED. Task 1 introduces the independent contract and fixture interfaces. It implements no catalog business behavior. [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
+**Status** · IN_PROGRESS. Task 8 is subject to the prospective [PG02-11-B decision](../decisions/PG02-11-B-NATIVE-CONSOLE.md). External qualification is pending. [Engineering specification](../engineering/WHMS-PG-02.md) · [approved Name decision](../decisions/PG02-STRING-01-CATALOG-NAMES.md) · [impact and evidence boundaries](evidence/WHMS-PG-02-IMPACT.md).
 
 ## Independent oracle
 
@@ -32,7 +32,7 @@ The executable ledger expands these cases into fixed named subassertions. Its co
 | PG02-08 | Real warehouse writes, creation with all grant, patch merge, FK/cascade behavior, mixed/sorted targets, revocation/account/deletion races and both completions | Task 6 |
 | PG02-09 | Fixed key vector, all eight direct/native create/update/self/display cases, concurrent equivalent writes, native exact criteria/search/lookup/pagination | Tasks 2/3/8 |
 | PG02-10 | Exact permission/page/controller/action/method/Form/Columns/Lookup policy, restricted admin, both dynamic transports, account/query admission and denied-before-DB behavior | Task 7 |
-| PG02-11 | Real vi/en decimal browser round trips, distinct-ID lookup selection/spelling, scoped bootstrap/revalidation/navigation, independent workbook values/scope, zero page/console errors | Task 8 |
+| PG02-11 | Real vi/en decimal browser round trips, distinct-ID lookup selection/spelling, scoped bootstrap/revalidation/navigation, independent workbook values/scope, zero page and JavaScript errors, complete [PG02-11-B console accounting](../decisions/PG02-11-B-NATIVE-CONSOLE.md) | Task 8 |
 | PG02-12 | Actual hosted candidate and verified baseline execution, Full fixture, required browser and retained raw receipts | Task 9, external ledger |
 | PG02-13 | Affected SQL Server runtime/business/browser/history obligations with observed environment identities and unchanged historical stream | Task 9, external ledger |
 | PG02-14 | Exact source/artifact/profile/toolchain/fixture/lock provenance; closed ledger; original errors/process drains; all owned database/process/scratch cleanup; external composite reconciliation | Tasks 1/2/9; fixture and external parts distinct |
@@ -65,7 +65,7 @@ The adapter takes `-Stage PG01|PG02` and `-CheckSet Full|Schema|Names|Catalog|Uo
 | Http | Current foundation login/permission/HTTP obligations, PG02-07 export/session/existing-cookie checks, PG02-10, focused provenance/cleanup | No |
 | Browser | PG02-11 plus focused provenance/cleanup | No |
 
-Every non-Full success is **FOCUSED_PASS**, with `QualificationEligible=false`, exact `RequiredVector` and `CheckedVector`, and the full outstanding vector. Full success means complete fixture obligations in its observed environment. Hosted/composite obligations are still pending until joined. At Task 1, every PG02 runtime dispatcher explicitly fails as unimplemented; declaration is not execution.
+Every non-Full success is **FOCUSED_PASS**, with `QualificationEligible=false`, exact `RequiredVector` and `CheckedVector`, and the full outstanding vector. Full success means complete fixture obligations in its observed environment. Hosted/composite obligations are still pending until joined. Browser requires 26 and Full requires 591 actual checks. The new console parent replaces only the literal console row. Retain all historical outcomes under their original rule.
 
 ## Current-stage foundation mapping
 

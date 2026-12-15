@@ -4,6 +4,8 @@
 
 Fixed reading base: **`66c2a96377ac9893a6124f8f19e7eb83986713c9`**. All repository observations below used `git show <base>:<path>`; Task7's mutable worktree is not authority. This narrowly supplements the preserved Browser/Full preflight and its tracked recovery draft. It corrects the implication that a browser APIRequestContext denial could replace a required native UI action. Task7 is the sole active implementer; Task8 still awaits reviewed Task7, final BASE and coordinator release.
 
+**2026-12-15 amendment.** [Owner decision PG02-11-B](../../decisions/PG02-11-B-NATIVE-CONSOLE.md) supersedes the historical literal console criterion and section 5 for new runs. Keep all native actions, previous failures, zero page errors and complete event capture. The new seventeenth parent is console-error-accounting.
+
 ## 1. Exact17 parent mapping
 
 The IDs below are the unchanged **PG02-11** vector in [CatalogContract][C]. “API support” means fixture preparation, a complementary native service observation or independent readback; it never supplies the UI interaction named in the middle column. The required real-browser/zero-error contract is [engineering §5][S], [acceptance PG02-11][A] and [Task8 steps226–228][P].

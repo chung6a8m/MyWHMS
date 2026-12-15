@@ -87,6 +87,7 @@ internal static class FixtureRegressionCases
             externalRequired["PG02-13"][0] = "tampered";
             Assert("hosted-ledger-immutable", CatalogContract.HostedRequired["PG02-13"][0] == "sqlserver-windows-runtime");
             VerifyFocused(Assert);
+            CatalogConsoleContract.Probe(Assert);
             var purposes = CatalogContract.DatabasePurposes(PostgresCheckSet.Full);
             Assert("full-plan-partition", CatalogFullPlan.Closed() && fullVector.Length == 591);
             Assert("full-owner-order", CatalogFullPlan.ExactPurposes(purposes) &&

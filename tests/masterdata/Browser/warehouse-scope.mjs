@@ -22,7 +22,8 @@ const playwrightPath = pathToFileURL(process.env.MYWHMS_BROWSER_PLAYWRIGHT);
 const { chromium } = await import(playwrightPath);
 const { version: playwright } = JSON.parse(await readFile(new URL("./package.json", playwrightPath), "utf8"));
 const receipt = { status: "failed", node: process.version, playwright, viewport: { width: 1440, height: 900 },
-    consoleErrors: [], consoleWarnings: [], pageErrors: [], checks: [] };
+    consoleErrors: [], consoleWarnings: [], pageErrors: [], checks: [],
+    chromiumErrors: [], runtimeErrors: [], updates: [] };
 const names = ["PG02 Browser Scope A", "PG02 Browser Scope B"];
 const original = "PG02 browser scope original";
 const username = "pg02browserscope";
@@ -150,6 +151,46 @@ function sorted(values) { return [...values].sort((a, b) => a - b); }
 async function authCookie(c) {
     return (await c.context.cookies(base.href)).find(x => x.name === ".AspNetAuth")?.value;
 }
+// Observe the original network and logging channels without altering requests,
+// responses or the Playwright listeners. Never store raw payloads or headers.
+async function observeChromium(c) {
+    const session = await c.context.newCDPSession(c.page);
+    const pathOf = value => {
+        const url = URL.parse(value);
+        return url?.origin === base.origin ? redact(url.pathname) : null;
+    };
+    session.on("Network.requestWillBeSent", ({ requestId, request }) => {
+        if (pathOf(request.url) !== warehouseService + "Update") return;
+        let postedId = null;
+        try { postedId = Number(JSON.parse(request.postData).EntityId); }
+        catch { /* Missing or malformed POST evidence cannot satisfy the validator. */ }
+        receipt.updates.push({ requestId, actor: c.key, check: currentCheck, method: request.method,
+            path: pathOf(request.url), postedId, responses: 0 });
+    });
+    session.on("Network.responseReceived", ({ requestId, response }) => {
+        const target = receipt.updates.find(x => x.actor === c.key && x.requestId === requestId);
+        if (target) {
+            target.responses++;
+            target.status = response.status;
+            target.responsePath = pathOf(response.url);
+            target.responseCheck = currentCheck;
+        }
+    });
+    session.on("Log.entryAdded", ({ entry }) => {
+        if (entry.level === "error")
+            receipt.chromiumErrors.push({ actor: c.key, check: currentCheck, source: entry.source,
+                requestId: entry.networkRequestId ?? null, resourcePath: pathOf(entry.url), text: redact(entry.text) });
+    });
+    session.on("Runtime.consoleAPICalled", ({ type }) => {
+        if (type === "error" || type === "assert")
+            receipt.runtimeErrors.push({ actor: c.key, check: currentCheck, type });
+    });
+    session.on("Runtime.exceptionThrown", () =>
+        receipt.runtimeErrors.push({ actor: c.key, check: currentCheck, type: "exception" }));
+    await session.send("Network.enable");
+    await session.send("Log.enable");
+    await session.send("Runtime.enable");
+}
 async function createClient(key, name) {
     const context = await browser.newContext({ viewport: receipt.viewport });
     const c = { key, context, username: name, loginCalls: 0, nativeUserData: [] };
@@ -180,6 +221,7 @@ async function createClient(key, name) {
     });
     await context.addCookies([{ name: "LanguagePreference", value: "vi-VN", url: base.href }]);
     c.page = await context.newPage();
+    await observeChromium(c);
     c.page.setDefaultTimeout(10000);
     await c.page.goto(new URL("Account/Login", base).href);
     await c.page.locator('input[name="Username"]:visible').fill(name);
@@ -364,7 +406,8 @@ async function staleSave(c, edit, kind) {
             attempts.push(request);
     };
     c.page.on("request", listener);
-    const errorCounts = () => ({ console: receipt.consoleErrors.length, page: receipt.pageErrors.length });
+    const errorCounts = () => ({ console: receipt.consoleErrors.length, page: receipt.pageErrors.length,
+        chromium: receipt.chromiumErrors.length, runtime: receipt.runtimeErrors.length, updates: receipt.updates.length });
     const beforeClick = errorCounts();
     try {
         let response, lock, visibleError;

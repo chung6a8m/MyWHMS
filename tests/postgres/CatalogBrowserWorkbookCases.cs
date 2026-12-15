@@ -162,8 +162,7 @@ internal static partial class CatalogBrowserCases
 
     private static void CheckBrowserHealth(Receipt receipt, string report)
     {
-        // Inspect the complete, post-close vectors. Never classify a resource
-        // error by status, route, text or whether the business denial passed.
+        // Count every event after all four browsers close. Attribution is a separate decision.
         var paths = new[] { "browser-decimal/exact-decimal-browser.json", "browser-lookup/accent-lookup-browser.json",
             "browser-scope/warehouse-scope-browser.json", "browser-workbook/master-grid-excel/browser.json" };
         var drivers = paths.Select(path =>
@@ -178,9 +177,12 @@ internal static partial class CatalogBrowserCases
         }).ToArray();
         int pageErrors = drivers.Sum(x => x.pageErrors.Length);
         int consoleErrors = drivers.Sum(x => x.consoleErrors.Length);
-        var health = new { drivers, pageErrors, consoleErrors };
+        var result = CatalogConsoleContract.Assess(receipt, report, consoleErrors,
+            drivers.Single(x => x.path == "browser-scope/warehouse-scope-browser.json").sha256);
+        var health = new { drivers, pageErrors, consoleErrors, accounting = result.Evidence };
         receipt.Facts["browserHealth"] = health;
         receipt.Check("PG02-11", "zero-page-errors", pageErrors == 0, "Zero page errors across all native journeys", health);
-        receipt.Check("PG02-11", "zero-console-errors", consoleErrors == 0, "Zero error-level console events across all native journeys", health);
+        receipt.Check("PG02-11", "console-error-accounting", result.Passed,
+            "PG02-11-B requires zero JavaScript errors and exact network attribution for every console error", health);
     }
 }

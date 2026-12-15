@@ -1,6 +1,6 @@
 # WHMS-PG-02 — Catalogs and warehouse scope engineering specification
 
-**Status:** PLANNED / NOT_VERIFIED for PG02. This specification defines the next authorized PostgreSQL increment; foundation qualification does not qualify these new surfaces.
+**Status** · IN_PROGRESS. The [PG02-11-B decision](../decisions/PG02-11-B-NATIVE-CONSOLE.md) governs prospective console checks. PG02 qualification is pending.
 
 **Goal:** qualify existing master data, settings, transactional numbering, UOM configuration and warehouse scope on PostgreSQL through the actual application and native UI, while preserving SQL Server support.
 
@@ -228,7 +228,7 @@ Keep the fixture execution ledger and hosted/composite obligations distinct. Fix
 | PG02-08 | Native warehouse writes; before/after revocation, account and warehouse races; sorted mixed-target behavior; commit/rollback/denied cleanup |
 | PG02-09 | Fixed approved key vector; direct SQL/native precheck/race/exact filters; display preservation; separately labeled native search/lookup/selection/pagination facts |
 | PG02-10 | Exact permission/page/controller/action/method/script policy; restricted admin envelope; both dynamic transports; parameter binding and denied-before-DB behavior |
-| PG02-11 | Actual vi/en decimal browser round trips, lookup distinct IDs/spelling, scope bootstrap/revalidation/navigation, workbook independent row/value/scope oracle, zero page/console errors |
+| PG02-11 | Actual vi/en decimal browser round trips, lookup distinct IDs/spelling, scope bootstrap/revalidation/navigation, workbook independent row/value/scope oracle, zero page and JavaScript errors, complete [PG02-11-B console accounting](../decisions/PG02-11-B-NATIVE-CONSOLE.md) |
 | PG02-12 | Actual PostgreSQL hosted execution on the source-qualified candidate and verified baseline upgrade; required browser and complete receipts |
 | PG02-13 | Candidate SQL Server affected runtime/business/browser/history obligations and unchanged historical stream; observed environment identities |
 | PG02-14 | Artifact/source/profile/toolchain/fixture/lock provenance, closed required ledger, deliberate failure/process-drain behavior, all owned databases/processes/scratch cleaned or explicitly failed |
