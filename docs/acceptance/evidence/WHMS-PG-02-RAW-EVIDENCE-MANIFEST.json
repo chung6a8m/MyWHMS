@@ -1,77 +1,1040 @@
 {
   "increment": "WHMS-PG-02",
-  "task8": [
+  "hash": "SHA-256",
+  "candidate": {
+    "source": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+    "jobs": [
+      {
+        "id": 152238009686,
+        "run_id": 49455099900,
+        "run_attempt": 1,
+        "name": "Verify source (windows-latest)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:27:15Z",
+        "completed_at": "2026-12-15T03:27:39Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099900/job/152238009686",
+        "skippedSteps": [],
+        "logSha256": "1e86c677ea546db4d22070533c5b4e883a78200dac5f784b4ce4c0d9e78b3404",
+        "logBytes": 29819,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": 152238010016,
+        "run_id": 49455099900,
+        "run_attempt": 1,
+        "name": "Verify source (ubuntu-latest)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:27:16Z",
+        "completed_at": "2026-12-15T03:27:27Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099900/job/152238010016",
+        "skippedSteps": [],
+        "logSha256": "3d1ba67e67ac3d170467b7410ce167ff35d7d1db281154717a7e3582904c796b",
+        "logBytes": 24633,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": 152238010101,
+        "run_id": 49455099863,
+        "run_attempt": 1,
+        "name": "Build and runtime (windows-2025)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:27:15Z",
+        "completed_at": "2026-12-15T03:32:53Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099863/job/152238010101",
+        "skippedSteps": [],
+        "logSha256": "a6045b5e2e78e37ce6a59fc6790608bbdb5dc4a4de3f12fe92cc02e2b482d029",
+        "logBytes": 716134,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": 152238010498,
+        "run_id": 49455099863,
+        "run_attempt": 1,
+        "name": "Build and runtime (ubuntu-24.04)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:27:15Z",
+        "completed_at": "2026-12-15T03:29:04Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099863/job/152238010498",
+        "skippedSteps": [
+          "Verify qualification paths and selected routing",
+          "Upload qualification routing logs",
+          "Exercise WHMS-00C migration and scaffold",
+          "Upload WHMS-00C practice receipts"
+        ],
+        "logSha256": "c5bcf1889b61b49cd32746efbecd2907b9dd0ece1fe08ecc06048f031d85464e",
+        "logBytes": 42683,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": 152238010969,
+        "run_id": 49455099891,
+        "run_attempt": 1,
+        "name": "PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:27:15Z",
+        "completed_at": "2026-12-15T03:36:01Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099891/job/152238010969",
+        "skippedSteps": [],
+        "logSha256": "fbc8ddd861d6eba13c32f7449c9728cb13a7e3d1f0473d73617c9ceb2cdaf634",
+        "logBytes": 532271,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": 152242025682,
+        "run_id": 49455099891,
+        "run_attempt": 1,
+        "name": "PG02 SQL Server current business (windows-2025)",
+        "conclusion": "success",
+        "started_at": "2026-12-15T03:36:03Z",
+        "completed_at": "2026-12-15T03:46:49Z",
+        "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099891/job/152242025682",
+        "skippedSteps": [],
+        "logSha256": "767fdc05f7bb370fed17cc68c51ca13259ba340efd65e15dcbf22b472ea52042",
+        "logBytes": 264462,
+        "errors": 0,
+        "warnings": 0
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16840301437,
+        "run": 49455099863,
+        "name": "qualification-storage-windows-2025",
+        "bytes": 3067,
+        "members": 3,
+        "sha256": "5bd6fd39526caea09ca92fa3a734f38ed3c2eb85c86678ea87670d8e74694d09",
+        "expires": "2026-12-22T03:28:11Z"
+      },
+      {
+        "id": 16839079277,
+        "run": 49455099863,
+        "name": "qualification-routing-windows",
+        "bytes": 134092,
+        "members": 77,
+        "sha256": "1310449831273c3b3ed83cfb024994e9900a3b4f90100a53954391dc412b543e",
+        "expires": "2026-12-22T03:29:09Z"
+      },
+      {
+        "id": 16839029775,
+        "run": 49455099863,
+        "name": "foundation-practice-windows",
+        "bytes": 59527,
+        "members": 3,
+        "sha256": "a5a20cd51d21e264e2e9fe6b7444923a06fc264e7b1d0c3f243fb92a2c261605",
+        "expires": "2026-12-22T03:32:48Z"
+      },
+      {
+        "id": 16838954725,
+        "run": 49455099863,
+        "name": "build-vendor-windows-2025",
+        "bytes": 59416,
+        "members": 13,
+        "sha256": "c298936dbca0c0a54a4734c0c7039aa7125170cab99b8a28a0da3fec2d56172a",
+        "expires": "2026-12-22T03:31:02Z"
+      },
+      {
+        "id": 16838849307,
+        "run": 49455099863,
+        "name": "qualification-storage-ubuntu-24.04",
+        "bytes": 3054,
+        "members": 3,
+        "sha256": "57bfa7a0b6bc0a6b05b9238c862a08b88137a785d23d696f5a22ade1167cc044",
+        "expires": "2026-12-22T03:27:38Z"
+      },
+      {
+        "id": 16838794894,
+        "run": 49455099863,
+        "name": "runtime-sql-windows-2025",
+        "bytes": 4377,
+        "members": 1,
+        "sha256": "081c20571034e084b58237ce6e3b3390fd7259f991e651f485ea7d6de2ff65ac",
+        "expires": "2026-12-22T03:31:03Z"
+      },
+      {
+        "id": 16838713650,
+        "run": 49455099863,
+        "name": "runtime-sql-ubuntu-24.04",
+        "bytes": 4726,
+        "members": 2,
+        "sha256": "7b63243bc60650ae6f748a2248db54e84a00fa7545c326a7880a70d14d54352a",
+        "expires": "2026-12-22T03:29:01Z"
+      },
+      {
+        "id": 16838618740,
+        "run": 49455099863,
+        "name": "build-vendor-ubuntu-24.04",
+        "bytes": 58918,
+        "members": 13,
+        "sha256": "0b8459e1bb3aa577b0a029c5f1e2dcb1d906d8479a29c5a26e1bdc5c2119de89",
+        "expires": "2026-12-22T03:29:00Z"
+      },
+      {
+        "id": 16841046396,
+        "run": 49455099891,
+        "name": "pg02-sql-business-40d41f9da5cedc38451eb6f4f3d3ffebab248494-49455099891-1",
+        "bytes": 7027687,
+        "members": 481,
+        "sha256": "42742eece05d42af63bdad20970c1ed988dc7f6f9403afa128336a20660b77dd",
+        "expires": "2026-12-29T03:46:42Z"
+      },
+      {
+        "id": 16838694678,
+        "run": 49455099891,
+        "name": "postgres-pg02-http-browser-full-40d41f9da5cedc38451eb6f4f3d3ffebab248494-49455099891-1",
+        "bytes": 10878894,
+        "members": 4330,
+        "sha256": "793847ea3d0a41f2175ad67b23eee5a657d83b0b65da23e83fff8ee3a9c706ec",
+        "expires": "2026-12-29T03:35:56Z"
+      }
+    ],
+    "postgres": {
+      "id": 16838694678,
+      "service": {
+        "observedImageId": "sha256:b13c09fd6715320d084ad6f6f91373d07129f4678d3776b63291f1354a838be3",
+        "githubSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+        "observedRepoDigests": "postgres@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
+        "sourceSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+        "runId": "49455099891",
+        "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099891",
+        "runAttempt": "1",
+        "configuredImage": "postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35",
+        "health": "healthy"
+      },
+      "chrome": {
+        "chrome": "Google Chrome 158.0.8127.88 ",
+        "playwright": "1.65.1",
+        "packageLockSha256": "554df9a4b2c40bf8aa4df774134c56c79a537eb70bffe6f2d46f661b8bbb9caf",
+        "node": "v24.23.0",
+        "npm": "11.21.3"
+      },
+      "receipts": {
+        "Http": {
+          "fixture": "af0f513bd0b116a7a4ba4b5706fae17f1558aad47b9a562a7c1ce0245cea1cfd",
+          "adapter": "bb8bc1ca6d89497db0af22be82ac3a945d541f4fca60cd111099134aa22a6432",
+          "artifactPlan": "647442ee2f19346bef9b97798776ae74e03d98ed23d012f6e9d3e81c0146959d",
+          "status": "FOCUSED_PASS",
+          "assembly": "109a21579e1f814518c9097553d99c9225a583a9e52dba0b6c323ebc1dcba340",
+          "required": 128,
+          "passed": 128,
+          "profiles": "Default",
+          "processes": 3,
+          "logs": 10,
+          "partialLogs": 0,
+          "scratch": "REMOVED",
+          "startedUtc": "2026-12-15T03:28:47.5455841+00:00",
+          "completedUtc": "2026-12-15T03:29:29.0987188+00:00",
+          "fixtureInputs": 40,
+          "driverInputs": 0
+        },
+        "Browser": {
+          "fixture": "13fc34ce273194ae127fc960848802cb665ec2de84423a3899e486f327ab6938",
+          "adapter": "7fe85628e954e1280b2a0bd40be68c4bc5a92d85f858523bdcda248409a92d60",
+          "artifactPlan": "40c20b3164337ad248677ca081d3ca43cb31c120214fb78d8e53fa7f9ec5ffc6",
+          "status": "FOCUSED_PASS",
+          "assembly": "835fac5f766f66da66bfb81f2c31a459dda37b429eb81b0c8058e6af7e35c4cf",
+          "required": 26,
+          "passed": 26,
+          "profiles": "Default",
+          "processes": 6,
+          "logs": 16,
+          "partialLogs": 0,
+          "scratch": "REMOVED",
+          "startedUtc": "2026-12-15T03:29:46.3842992+00:00",
+          "completedUtc": "2026-12-15T03:31:51.8326293+00:00",
+          "fixtureInputs": 40,
+          "driverInputs": 7,
+          "pageErrors": 0,
+          "consoleErrors": 3,
+          "runtimeErrors": 0,
+          "unattributed": [],
+          "requestIds": [
+            "11873.235",
+            "11873.490",
+            "11873.934"
+          ]
+        },
+        "Full": {
+          "fixture": "8f882534cd89dcaa0e32fc0d777347b3f590873cbf74bf455deaf121d3edc79a",
+          "adapter": "61f84c8df0fdb0f4b3825e85b970576321cd1861da8b183dc04527ac408d6b01",
+          "artifactPlan": "0a75b8858430ffa49611c73efcad178b6e607faee1798731a1aca55300cc98df",
+          "status": "PASS",
+          "assembly": "def3e93765be9b4018a88aeb12e0a51e3a96a5299e5f5908964657c6c7ee41de",
+          "required": 591,
+          "passed": 591,
+          "profiles": "Default",
+          "processes": 23,
+          "logs": 53,
+          "partialLogs": 2,
+          "scratch": "REMOVED",
+          "startedUtc": "2026-12-15T03:32:33.0187421+00:00",
+          "completedUtc": "2026-12-15T03:35:54.3322486+00:00",
+          "fixtureInputs": 40,
+          "driverInputs": 7,
+          "pageErrors": 0,
+          "consoleErrors": 3,
+          "runtimeErrors": 0,
+          "unattributed": [],
+          "requestIds": [
+            "23069.235",
+            "23069.490",
+            "23069.934"
+          ]
+        }
+      },
+      "probeCount": 171,
+      "version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg12+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+      "current": {
+        "sha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+        "dll": "3dca1c93881a13f9930539caab7aeab70d28d179a572f57fba9398afe2c44c88",
+        "manifest": "f8946924e0c88c1ca81fcc41d3821af86ac00910f7825a080819dd2206053594",
+        "buildKey": "d293a77eeea0746ef09bc4a4adc346576293cd6fe50e59b00cade9ad68ceb9f2",
+        "files": 563,
+        "bytes": 838355667
+      },
+      "baseline": {
+        "sha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+        "dll": "04e9694b1cd2871138ac7c5e4c186d7b1bd0eaad086a31df51ece5a063aa90f4",
+        "manifest": "734aeea100669b636e608650495ae823affcafed895f8d9ba55834bcba829da3",
+        "buildKey": "192dce1b10fbc0cee73e9070912af43c2d97533b2ada5a659d2c59ffae35752b",
+        "files": 563,
+        "bytes": 838274099
+      }
+    },
+    "memberIndexSha256": "3a4f9601351771f3b4cbc3ecfc9dfba4d321d76682dd4f5675fd559583edda4b",
+    "indexedFiles": 5373
+  },
+  "sqlServerRuntime": [
     {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16837559648,
-      "sha256": "2af3dc860d4bc1bbcae51def7e15bc470ed6fd43ecaae7f8624aeabedc4398af",
-      "bytes": 134167,
-      "name": "qualification-routing-windows"
+      "artifact": "16838713650",
+      "os": "Ubuntu 24.04.5 LTS",
+      "sqlVersion": "16.0.4305.5",
+      "sha256": "063bcafb7841ad5cebf8364bbf12ca1cb84420639f0ef0a9bcbb10ea8d040eaa",
+      "assembly": "CBE1046796E6A8DD2591A19195A0F44484BA025D65B437E86517E51D245C45D6",
+      "passed": 84,
+      "versions": {
+        "fresh": 28,
+        "repeat": 28,
+        "baseline": 4,
+        "upgrade": 28
+      },
+      "lifecycle": [
+        "sync-commit",
+        "sync-dispose",
+        "async-commit",
+        "async-dispose"
+      ]
     },
     {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16837434745,
-      "sha256": "5bb616a28095ec7d90f1be6da6defd76b8d9c2b8e3d80307993231a1128a500b",
-      "bytes": 59530,
-      "name": "foundation-practice-windows"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16837173629,
-      "sha256": "383d976de5454d07dc6d3a20387ed9a6bc26a5b154cc2f0ea0d7b7656947fc28",
-      "bytes": 3059,
-      "name": "qualification-storage-windows-2025"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16836804648,
-      "sha256": "43e4b0dc8931bfed43fe747ae3a1d6cdff5d7721160ccd71c74b071852bd2929",
-      "bytes": 4394,
-      "name": "runtime-sql-windows-2025"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16836564661,
-      "sha256": "3f3e08716fa859d9fe460364fc6b605cb0d41f3fab688b1b080cb123f7b60dd8",
-      "bytes": 59458,
-      "name": "build-vendor-windows-2025"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16836249669,
-      "sha256": "8e599d2005d39cb24e84fef43f8674c43a594edd5474a35e68252de6b74fc5bd",
-      "bytes": 58878,
-      "name": "build-vendor-ubuntu-24.04"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16836244406,
-      "sha256": "21173037341b659eefdab5c2fddc74b804b78b46082dcce65cfbad341ff35dfc",
-      "bytes": 3048,
-      "name": "qualification-storage-ubuntu-24.04"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657325,
-      "artifact": 16835934853,
-      "sha256": "2d5b4db0279dc2f7b9a47c883cba643e44e95f077e0f221e02d906c6ca733fe2",
-      "bytes": 4716,
-      "name": "runtime-sql-ubuntu-24.04"
-    },
-    {
-      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
-      "run": 49450657294,
-      "artifact": 16839120356,
-      "sha256": "888f214d1edea2b8b32201c645db93c03b4e97b97f3613889b004358f8b6a7b2",
-      "bytes": 10876561,
-      "name": "postgres-pg02-http-browser-full-21fe07a4bddf0a6c594e202e78a3918cfe5654ff-49450657294-1"
+      "artifact": "16838794894",
+      "os": "Microsoft Windows 10.0.26100",
+      "sqlVersion": "17.0.4025.3",
+      "sha256": "82c317bf07c18c560def411a197ca7f8732a135ee12026f20c6c1aa6291df949",
+      "assembly": "2FA78D8A29E83AD945D96131C9728752615E3836CC1969E3248B333F1508F239",
+      "passed": 84,
+      "versions": {
+        "fresh": 28,
+        "repeat": 28,
+        "baseline": 4,
+        "upgrade": 28
+      },
+      "lifecycle": [
+        "sync-commit",
+        "sync-dispose",
+        "async-commit",
+        "async-dispose"
+      ]
     }
-  ]
+  ],
+  "sqlServerSelected": {
+    "source": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+    "run": "49455099891",
+    "archive": "16841046396",
+    "files": 481,
+    "paths": 166,
+    "impactSha256": "e5a15649e3b6a2b07c9686e0345d394507d11f899a9aacf42058da71fe7dee19",
+    "planSha256": "E7AC6799B5F9375B10830041A28FB9678DCCD839001EEF9A8F7B1F3A63792E98",
+    "requiredCi": {
+      "scope": "DECLARED_PLAN_JOBS",
+      "status": "NOT_VERIFIED",
+      "jobs": [
+        {
+          "job": "Build and runtime (ubuntu-24.04)",
+          "status": "NOT_VERIFIED"
+        },
+        {
+          "job": "Build and runtime (windows-2025)",
+          "status": "NOT_VERIFIED"
+        },
+        {
+          "job": "Verify source (ubuntu-latest)",
+          "status": "NOT_VERIFIED"
+        },
+        {
+          "job": "Verify source (windows-latest)",
+          "status": "NOT_VERIFIED"
+        },
+        {
+          "job": "PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)",
+          "status": "NOT_VERIFIED"
+        },
+        {
+          "job": "PG02 SQL Server current business (windows-2025)",
+          "status": "NOT_VERIFIED"
+        }
+      ]
+    },
+    "preparation": {
+      "elapsedMilliseconds": 85798,
+      "disposition": "MISS",
+      "diagnostics": "preparation\\candidate\\61fc22c31ec51499a81c20581a4dada7ad636f3430521bb72f046291df142a8a-2ab1abd07e294cabb8d8648369806326",
+      "buildProfile": "Default",
+      "key": "61fc22c31ec51499a81c20581a4dada7ad636f3430521bb72f046291df142a8a",
+      "manifestSha256": "D2CF5AB2CEA4E155DA161F0505AFA1173370FF091F26A7503C5B0B8727ACC981",
+      "sourceSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494"
+    },
+    "scratch": "ABSENT",
+    "retirement": "REMOVED",
+    "suites": {
+      "inventory": {
+        "id": "selected-inventory-current",
+        "receiptSha256": "1e8f100efbf133d6c6ad43e7f429b870f9ab95c454ccc5d13b8cb8288efc4d41",
+        "logs": 4,
+        "rawFiles": 314,
+        "checks": 19,
+        "counts": {
+          "skipped": 0,
+          "failed": 0,
+          "passed": 19
+        },
+        "sql": "17.0.4025.3",
+        "assembly": "E97E51DCEA1EE39E952B5372F2E139DE68A56015E984269DC9076AD24462D8EB",
+        "archiveSha256": "d81fe83219b2c4e1ae087a300e6aa5e386ea5891b567273b7029a7f72d774e0f",
+        "historyChecks": 64,
+        "mutations": 35,
+        "fingerprints": 91,
+        "historyLogSha256": "ab2f7099e330ad7f685a3df341be57084ba07f1df79e3328a9b997c546cde7c4",
+        "passingLogLines": 1236
+      },
+      "masterdata": {
+        "id": "selected-masterdata-current-browser",
+        "receiptSha256": "39e081de48686feee69c7a482855414bd9111f6f47f4fcf57f3c7ebb76930661",
+        "logs": 4,
+        "rawFiles": 133,
+        "checks": 6,
+        "counts": {
+          "skipped": 0,
+          "failed": 0,
+          "passed": 213
+        },
+        "sql": "17.0.4025.3",
+        "assembly": "E97E51DCEA1EE39E952B5372F2E139DE68A56015E984269DC9076AD24462D8EB",
+        "archiveSha256": "2507c50f1dae7f0a571ed2c49291f921a436c85fef7cfa30f094c49c9fbec381",
+        "nativeRoleRename": true,
+        "httpLogSha256": "7a9b9c5205cba58ea44f043356e592df53d1c93aca8977f78c8c8951016f5716",
+        "browser": {
+          "exact-decimal": 39,
+          "purchasing": 34,
+          "sales": 40,
+          "transfers": 8,
+          "adjustments": 4,
+          "counts": 6,
+          "returns": 18,
+          "reports": 7,
+          "attachments": 13,
+          "todo": 4,
+          "master-grid-excel": 32,
+          "profile": 2
+        },
+        "consoleErrors": {
+          "exact-decimal": [],
+          "purchasing": [
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+          ],
+          "sales": [
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+            "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+          ],
+          "transfers": [],
+          "adjustments": [],
+          "counts": [],
+          "returns": [],
+          "reports": [],
+          "attachments": [],
+          "todo": [],
+          "master-grid-excel": [],
+          "profile": null
+        },
+        "chrome": "158.0.8127.108",
+        "passingLogLines": 2026,
+        "httpWarnings": [
+          "warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]",
+          "warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]"
+        ],
+        "verifiedXlsx": 59,
+        "pdfEnvelopes": 10
+      }
+    }
+  },
+  "selectedSource": {
+    "templatePath": "tests/qualification/pg02-impact.json",
+    "templateSha256": "D7C51B47EE2DD16400E2790958EF1E2F6FD9A1CB42DDC6A90A9D6F251E51C2C2",
+    "templateBlob": "60e6b5682c4e046f66fe649551795ed71ae47984",
+    "impactSha256": "E5A15649E3B6A2B07C9686E0345D394507D11F899A9AACF42058DA71FE7DEE19"
+  },
+  "priorRuns": [
+    {
+      "source": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "jobs": [
+        {
+          "id": 152222989657,
+          "run_id": 49450657261,
+          "run_attempt": 1,
+          "name": "Verify source (windows-latest)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T02:54:33Z",
+          "completed_at": "2026-12-15T02:55:04Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49450657261/job/152222989657",
+          "skippedSteps": [],
+          "logSha256": "397c3291bc706b15c1788166b8e2b4c9cf30ce42b218ca7fc5e4aa2e80645960",
+          "logBytes": 30093,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152222990111,
+          "run_id": 49450657261,
+          "run_attempt": 1,
+          "name": "Verify source (ubuntu-latest)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T02:54:33Z",
+          "completed_at": "2026-12-15T02:54:45Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49450657261/job/152222990111",
+          "skippedSteps": [],
+          "logSha256": "52d5063a17fa4881da0cf1f140fb82579f9808b2e6c1acf4483b200b18028820",
+          "logBytes": 24622,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152222990216,
+          "run_id": 49450657325,
+          "run_attempt": 1,
+          "name": "Build and runtime (ubuntu-24.04)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T02:54:34Z",
+          "completed_at": "2026-12-15T02:56:36Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49450657325/job/152222990216",
+          "skippedSteps": [
+            "Verify qualification paths and selected routing",
+            "Upload qualification routing logs",
+            "Exercise WHMS-00C migration and scaffold",
+            "Upload WHMS-00C practice receipts"
+          ],
+          "logSha256": "c9516dc354d0d5eb99ca332aba1b6d0a31cd5cdbff9e39cef00686ce76a649b2",
+          "logBytes": 42666,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152222990405,
+          "run_id": 49450657325,
+          "run_attempt": 1,
+          "name": "Build and runtime (windows-2025)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T02:54:33Z",
+          "completed_at": "2026-12-15T02:59:56Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49450657325/job/152222990405",
+          "skippedSteps": [],
+          "logSha256": "5fe352c06720cedf3f6c06b5d15b2661901c76c5f44f85b5c5965abbd76fd386",
+          "logBytes": 713974,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152222990886,
+          "run_id": 49450657294,
+          "run_attempt": 1,
+          "name": "PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T02:54:34Z",
+          "completed_at": "2026-12-15T03:03:35Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49450657294/job/152222990886",
+          "skippedSteps": [],
+          "logSha256": "5f24e29f0927db5fb25196a93ca6d07a5ce1c1bedb749837831c745a4aab598b",
+          "logBytes": 529074,
+          "errors": 0,
+          "warnings": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 16837559648,
+          "run": 49450657325,
+          "name": "qualification-routing-windows",
+          "bytes": 134167,
+          "members": 77,
+          "sha256": "2af3dc860d4bc1bbcae51def7e15bc470ed6fd43ecaae7f8624aeabedc4398af",
+          "expires": "2026-12-22T02:56:09Z"
+        },
+        {
+          "id": 16837434745,
+          "run": 49450657325,
+          "name": "foundation-practice-windows",
+          "bytes": 59530,
+          "members": 3,
+          "sha256": "5bb616a28095ec7d90f1be6da6defd76b8d9c2b8e3d80307993231a1128a500b",
+          "expires": "2026-12-22T02:59:52Z"
+        },
+        {
+          "id": 16837173629,
+          "run": 49450657325,
+          "name": "qualification-storage-windows-2025",
+          "bytes": 3059,
+          "members": 3,
+          "sha256": "383d976de5454d07dc6d3a20387ed9a6bc26a5b154cc2f0ea0d7b7656947fc28",
+          "expires": "2026-12-22T02:55:22Z"
+        },
+        {
+          "id": 16836804648,
+          "run": 49450657325,
+          "name": "runtime-sql-windows-2025",
+          "bytes": 4394,
+          "members": 1,
+          "sha256": "43e4b0dc8931bfed43fe747ae3a1d6cdff5d7721160ccd71c74b071852bd2929",
+          "expires": "2026-12-22T02:57:56Z"
+        },
+        {
+          "id": 16836564661,
+          "run": 49450657325,
+          "name": "build-vendor-windows-2025",
+          "bytes": 59458,
+          "members": 13,
+          "sha256": "3f3e08716fa859d9fe460364fc6b605cb0d41f3fab688b1b080cb123f7b60dd8",
+          "expires": "2026-12-22T02:57:55Z"
+        },
+        {
+          "id": 16836249669,
+          "run": 49450657325,
+          "name": "build-vendor-ubuntu-24.04",
+          "bytes": 58878,
+          "members": 13,
+          "sha256": "8e599d2005d39cb24e84fef43f8674c43a594edd5474a35e68252de6b74fc5bd",
+          "expires": "2026-12-22T02:56:30Z"
+        },
+        {
+          "id": 16836244406,
+          "run": 49450657325,
+          "name": "qualification-storage-ubuntu-24.04",
+          "bytes": 3048,
+          "members": 3,
+          "sha256": "21173037341b659eefdab5c2fddc74b804b78b46082dcce65cfbad341ff35dfc",
+          "expires": "2026-12-22T02:55:01Z"
+        },
+        {
+          "id": 16835934853,
+          "run": 49450657325,
+          "name": "runtime-sql-ubuntu-24.04",
+          "bytes": 4716,
+          "members": 2,
+          "sha256": "2d5b4db0279dc2f7b9a47c883cba643e44e95f077e0f221e02d906c6ca733fe2",
+          "expires": "2026-12-22T02:56:31Z"
+        },
+        {
+          "id": 16839120356,
+          "run": 49450657294,
+          "name": "postgres-pg02-http-browser-full-21fe07a4bddf0a6c594e202e78a3918cfe5654ff-49450657294-1",
+          "bytes": 10876561,
+          "members": 4330,
+          "sha256": "888f214d1edea2b8b32201c645db93c03b4e97b97f3613889b004358f8b6a7b2",
+          "expires": "2026-12-29T03:03:27Z"
+        }
+      ],
+      "memberIndexSha256": "1a9bb7c71c23cc6e2e10c48d8ade78d7f37427ae78b0f69d7b006e6e19aaa6f2"
+    },
+    {
+      "source": "e8d4248f78f3c9ef64d4e6e6c22c3a0bbe4587e3",
+      "jobs": [
+        {
+          "id": 152228946059,
+          "run_id": 49452434102,
+          "run_attempt": 1,
+          "name": "Verify source (ubuntu-latest)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:07:31Z",
+          "completed_at": "2026-12-15T03:07:40Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434102/job/152228946059",
+          "skippedSteps": [],
+          "logSha256": "45cc56c17dad787edb4b6ac7a2d61f22393d3fdd4e85cf2a0a6bfded4dccbb19",
+          "logBytes": 24616,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152228946544,
+          "run_id": 49452434102,
+          "run_attempt": 1,
+          "name": "Verify source (windows-latest)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:07:31Z",
+          "completed_at": "2026-12-15T03:07:55Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434102/job/152228946544",
+          "skippedSteps": [],
+          "logSha256": "f93a7164d27e1bae02d7ac0463766ed98379f2431f3875c956a81eef57575529",
+          "logBytes": 28797,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152228947996,
+          "run_id": 49452434088,
+          "run_attempt": 1,
+          "name": "PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:07:31Z",
+          "completed_at": "2026-12-15T03:16:03Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434088/job/152228947996",
+          "skippedSteps": [],
+          "logSha256": "ab59ba542b56fe35ee5aa65974df3b33af5920c787df4dfdc7668352104b1512",
+          "logBytes": 529138,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152232870347,
+          "run_id": 49452434088,
+          "run_attempt": 1,
+          "name": "PG02 SQL Server current business (windows-2025)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:16:06Z",
+          "completed_at": "2026-12-15T03:27:01Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434088/job/152232870347",
+          "skippedSteps": [],
+          "logSha256": "33402fc49b95b05847c1b767f673700ed8a2116d3a3b0e1190a216bbc0f7928b",
+          "logBytes": 265203,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152228947476,
+          "run_id": 49452434110,
+          "run_attempt": 1,
+          "name": "Build and runtime (ubuntu-24.04)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:07:32Z",
+          "completed_at": "2026-12-15T03:09:43Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434110/job/152228947476",
+          "skippedSteps": [
+            "Verify qualification paths and selected routing",
+            "Upload qualification routing logs",
+            "Exercise WHMS-00C migration and scaffold",
+            "Upload WHMS-00C practice receipts"
+          ],
+          "logSha256": "6f725b171d4d52d47c949c4ca89fec8637c7e4b69a87cb42155f7b8305a6050e",
+          "logBytes": 42668,
+          "errors": 0,
+          "warnings": 0
+        },
+        {
+          "id": 152228947880,
+          "run_id": 49452434110,
+          "run_attempt": 1,
+          "name": "Build and runtime (windows-2025)",
+          "conclusion": "success",
+          "started_at": "2026-12-15T03:07:31Z",
+          "completed_at": "2026-12-15T03:12:45Z",
+          "html_url": "https://github.com/chung6a8m/MyWHMS/actions/runs/49452434110/job/152228947880",
+          "skippedSteps": [],
+          "logSha256": "8d010e1e31800ab5c2d6736c7e678666375a705af30c65758940cbd9e7e4c7a9",
+          "logBytes": 714479,
+          "errors": 0,
+          "warnings": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 16839398539,
+          "run": 49452434088,
+          "name": "postgres-pg02-http-browser-full-e8d4248f78f3c9ef64d4e6e6c22c3a0bbe4587e3-49452434088-1",
+          "bytes": 10877253,
+          "members": 4330,
+          "sha256": "55e58483f98801306fbe85524243fa506eaf34cea45477ffcd247216fc9fe645",
+          "expires": "2026-12-29T03:15:59Z"
+        },
+        {
+          "id": 16838778346,
+          "run": 49452434088,
+          "name": "pg02-sql-business-e8d4248f78f3c9ef64d4e6e6c22c3a0bbe4587e3-49452434088-1",
+          "bytes": 7036925,
+          "members": 480,
+          "sha256": "d2350c5d7d41b9e7b8d802949b015b1170d99978863ec62b52c8233036d3543e",
+          "expires": "2026-12-29T03:26:53Z"
+        },
+        {
+          "id": 16839585684,
+          "run": 49452434110,
+          "name": "qualification-storage-ubuntu-24.04",
+          "bytes": 3050,
+          "members": 3,
+          "sha256": "149a95eac41a393563284bd20c71f2999d267149325be3ec1735cad727dd54cf",
+          "expires": "2026-12-22T03:08:01Z"
+        },
+        {
+          "id": 16839501065,
+          "run": 49452434110,
+          "name": "foundation-practice-windows",
+          "bytes": 59518,
+          "members": 3,
+          "sha256": "663ca3ba81749f5b62715fb0a84c5fef0efe84b55f1b55ad901f4ed8b071cd86",
+          "expires": "2026-12-22T03:12:40Z"
+        },
+        {
+          "id": 16839375849,
+          "run": 49452434110,
+          "name": "runtime-sql-windows-2025",
+          "bytes": 4405,
+          "members": 1,
+          "sha256": "38d1cfc92a8f5431780283d518fb4614a119e1614584ce559484e7df157c804a",
+          "expires": "2026-12-22T03:11:03Z"
+        },
+        {
+          "id": 16838951225,
+          "run": 49452434110,
+          "name": "qualification-storage-windows-2025",
+          "bytes": 3068,
+          "members": 3,
+          "sha256": "c497fe08919d605a23f61e47527b44dd8299c1e94dde74a1322b89d514a9e3eb",
+          "expires": "2026-12-22T03:08:21Z"
+        },
+        {
+          "id": 16838840975,
+          "run": 49452434110,
+          "name": "qualification-routing-windows",
+          "bytes": 134141,
+          "members": 77,
+          "sha256": "e9da5297bd1242a9e5a589e1cb39a8c559842b1eb146bde1de792667ae8cea45",
+          "expires": "2026-12-22T03:09:20Z"
+        },
+        {
+          "id": 16838591439,
+          "run": 49452434110,
+          "name": "build-vendor-windows-2025",
+          "bytes": 59425,
+          "members": 13,
+          "sha256": "19e0d7a2f4f28b7df4170316d512f97f05b04f096e0e5b421ed5fc68ac07e4b6",
+          "expires": "2026-12-22T03:11:02Z"
+        },
+        {
+          "id": 16837879736,
+          "run": 49452434110,
+          "name": "build-vendor-ubuntu-24.04",
+          "bytes": 58873,
+          "members": 13,
+          "sha256": "0d3272cc0bf226a523f7a848490522eec579f015c98681a2b0920d2504243354",
+          "expires": "2026-12-22T03:09:37Z"
+        },
+        {
+          "id": 16837809950,
+          "run": 49452434110,
+          "name": "runtime-sql-ubuntu-24.04",
+          "bytes": 4715,
+          "members": 2,
+          "sha256": "170a6aa67fa7088c5c55b4b25d1dd40ddfff3c93de484fa273e48b28ad7690ea",
+          "expires": "2026-12-22T03:09:39Z"
+        }
+      ],
+      "memberIndexSha256": "d602f4a62243628391899f694f83e85fb3f1a2a34a31cc08fdb77d10375658b2"
+    }
+  ],
+  "historicalSqlServerMigrations": [
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20141103_1400_Initial.cs",
+      "blob": "d843ed930d0d9eb7c650f2c65697bf41b8bce849",
+      "bytes": 4424,
+      "sha256": "e23d7f899130c65c79008539a4e420f1478d534236e5a81e7c8da7c6f36425d6"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20141111_1130_Permissions.cs",
+      "blob": "a3b099e01dcda6b480f2dc677274d18b719296af",
+      "bytes": 2401,
+      "sha256": "3d67c7dacacfa40dd82f38c61cbd888743ddc2944dcdeb789328c816d082d01a"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20160515_0726_UserPreferences.cs",
+      "blob": "c1d5b7803df4f7eceed6811970ee34e4a4ca27b7",
+      "bytes": 941,
+      "sha256": "ac15a8180c85671b61c926b268614ba9971db812fd2b3c56addf9355e8a22852"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20161029_1300_ExceptionLog.cs",
+      "blob": "1e05d8151d48a13c99ace39c04a003b156d42a77",
+      "bytes": 2372,
+      "sha256": "a2af09136500e2a4ec98e491d1b7f254afe48c02657d6b2b127815ef6c40c387"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261105_1200_NormalizedUsernameAndEmail.cs",
+      "blob": "287852221d1fb8eeb9f49e46f88987c08810daae",
+      "bytes": 2909,
+      "sha256": "fb2b7890569d14960bbe2f2d89605a97e98437abf537e33517a711e0b695b0d3"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0100_MasterData.cs",
+      "blob": "69cbe8d3e74a211b1bf627198b85bdefbbc584f8",
+      "bytes": 8370,
+      "sha256": "8877bd588f216c4548b7bcac7456970b272981e7315517114264c6fcc42eb1d4"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0200_WarehouseAccess.cs",
+      "blob": "7c98dbe334cefc78150ba62be8938d46a444ac33",
+      "bytes": 1694,
+      "sha256": "26aa8177d090bfca02bc449c523a69560524dd0d84e6ae0a57c6a963fbd0c6be"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0300_QuantityLedger.cs",
+      "blob": "60128346603ced78c80b062be6affb6604039533",
+      "bytes": 4357,
+      "sha256": "dbc8e25356d600f22beaeb008e48e1f10a9395147e8cfc0e878a19be64a98761"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0400_Reservations.cs",
+      "blob": "52e4797585574e5ad9fdf3ee71bc9bf8b81bd124",
+      "bytes": 5049,
+      "sha256": "656fcf236b61e675a63673040bf3fcdb07a1cf0ab38805614fbd65672155a936"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0500_InventoryValuation.cs",
+      "blob": "d4bacd4dab27e5242c018f0aafd7f4f56381e95f",
+      "bytes": 5605,
+      "sha256": "3793fbdce9b205bf35ed2dff3d9ddb8c49667d47a1cfa9b59e2adbf567703df3"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0600_InventoryDocuments.cs",
+      "blob": "45b49317934cf531d6e933a981b69808a87083fa",
+      "bytes": 7706,
+      "sha256": "b31db4c712f21676e1cb7f817993ff0e5c81d6d81b91b64b5ed25d7f0a6ae306"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0700_InventoryHardening.cs",
+      "blob": "3b01ef2c044ee0a6d09d744ec1d86ea1237abebc",
+      "bytes": 12524,
+      "sha256": "f7ebfa44f1cd85645db85af913f9f5fe4d50ffd76cd54561a2d36165d43c99c1"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0800_InventoryDocumentBindingFacts.cs",
+      "blob": "1eadcdcc9cf99b922735eb75a532bd11884634e3",
+      "bytes": 3260,
+      "sha256": "82e595a13ee506c10248113e465184092e8be686d4b46b800d13023dce651dd4"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_0900_InventoryReceiptAmounts.cs",
+      "blob": "ebf46a37c32bd44b110d7127a98ce057503b18b4",
+      "bytes": 8149,
+      "sha256": "6b05f9e8f5b102710a5190c1060693db9777a49a46b204b6c6f2925d920e0d3a"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1000_Purchasing.cs",
+      "blob": "03616767cf3e6ec46214d65fe2042b1f0187f596",
+      "bytes": 20714,
+      "sha256": "2eed73b85750b167873b2e35189098906311cfccdb319d3cdbdb9df5f27103ba"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1100_Sales.cs",
+      "blob": "ea0fb982ae141ab56f3a11b1a854845a756d8b1f",
+      "bytes": 27884,
+      "sha256": "74c25d4fc8553eaba3d5e5d0d1f8bb13f7b1a8d3d883351b033d38bb25e39e8b"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1200_TerminalSalesReservations.cs",
+      "blob": "2ebaf3920468659e07a22cf28b2463f550ac2146",
+      "bytes": 3856,
+      "sha256": "9e6b6813838ea09d63f19edcf652f9c2beb0b3c798ee7a6e0f16648b4e29b77b"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1300_InventoryTransfers.cs",
+      "blob": "c253633a31e98217e01c532ff4a1bad07ebcee51",
+      "bytes": 25808,
+      "sha256": "664d6de8d8985c606b618d89a48122e4f8f6a7de05f5cc17f352cab70fb9c3c2"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1400_WarehouseTransfers.cs",
+      "blob": "d3b8d6191c6aad0079f115effe48d1b051951572",
+      "bytes": 18898,
+      "sha256": "bc6e0b2c2dd83bbde22db8c0f0013a578733d7e8c91f8b2fe3d214ed3994304d"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1500_InventoryAdjustments.cs",
+      "blob": "a08675eb7f2b799b64427cc4aff0e42c7d7ac73d",
+      "bytes": 18010,
+      "sha256": "12ff08a0828590d357ecc46a8dea060a449ad51362576d7ca009b4085b717b9b"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1600_StockAdjustments.cs",
+      "blob": "e84ebb47089c7159763eed877b114e704bf2dbdf",
+      "bytes": 9854,
+      "sha256": "fe1cce267bfa7a0307c545965bda0da08858f3bffc10b39653f33d3f7a1a8255"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1700_InventoryCountVariance.cs",
+      "blob": "6bef21adf5d6f74eab31b88bb5d8de2cd80831f4",
+      "bytes": 20406,
+      "sha256": "2a977c1a712d2db12d2f0b3e3cbfa1c629eca3e7fd7ce68f539cb2b3fea9635f"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1800_StockCounts.cs",
+      "blob": "60b4b582ec78539b4a3ec72ebeb094fc47773d95",
+      "bytes": 21890,
+      "sha256": "b20e4b8d8165fb187b91053838d7159bd05b083ee41894fc9b77728777c0e136"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_1900_StockCountPostingWatermark.cs",
+      "blob": "a366b19900b196bb36c158c58d2a63e779baf0a8",
+      "bytes": 2543,
+      "sha256": "b7945d9c36e641b733bd1aa957ce1712dc64ac329f98a8f8952975f5b5063db2"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_2000_CommercialReturns.cs",
+      "blob": "7b910dc77800a021d8d0d3be737c49299dba377a",
+      "bytes": 20702,
+      "sha256": "0249e50490bec16e04e0cfa04510a1f1cbcecd56f810576bbde389d7a24f3549"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_2100_WarehouseAttachments.cs",
+      "blob": "df3bf68570e49a30612c79abf5f629023f6a122a",
+      "bytes": 4414,
+      "sha256": "b59e68ae7beae27e2a2371f691c5efeb460ad5d7d2e3d1cbefbc440e811f4312"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_2200_PersonalTodos.cs",
+      "blob": "5c1cb48c328eceac81e063b8237802830d9808da",
+      "bytes": 1501,
+      "sha256": "f2db170831343bae2eac4a5e89774d90c53ec9fb3e45d083004122ccc93908c5"
+    },
+    {
+      "path": "src/MyWHMS.Web/Migrations/DefaultDB/DefaultDB_20261207_2300_PersonalProfiles.cs",
+      "blob": "4741d5b5d1ba6336734048ebfe80a0a02b15599a",
+      "bytes": 1388,
+      "sha256": "d43618a92dc93a16eaf040da56d39eb0f6e3abd786302394d94824ef765f3073"
+    }
+  ],
+  "memberIndex": "40d41f9d-members.json",
+  "memberHashScope": "Every original ZIP member plus files inside both current-business-raw.zip archives. The report bundle also contains all six unedited GitHub job log texts with their own hashes."
 }

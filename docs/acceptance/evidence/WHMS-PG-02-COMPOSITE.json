@@ -1,123 +1,218 @@
 {
   "increment": "WHMS-PG-02",
-  "status": "PENDING",
+  "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+  "testedTree": "39272be29f61e58950d1b6aee7c8ea3fea77c2f7",
+  "reviewedBaseSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+  "reviewedBaseTree": "a784d96d2c23fa02345c6b97180b5280b914d0ae",
+  "status": "CI_VERIFIED",
+  "fixture": {
+    "passed": 591,
+    "required": 591,
+    "fixtureCompositeFlag": false,
+    "externalJoin": "Coordinator reconciliation, separate from the original fixture and selected runner."
+  },
+  "ciResults": [
+    {
+      "job": "Verify source (windows-latest)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099900/job/152238009686",
+      "status": "PASS",
+      "jobId": 152238009686,
+      "attempt": 1
+    },
+    {
+      "job": "Verify source (ubuntu-latest)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099900/job/152238010016",
+      "status": "PASS",
+      "jobId": 152238010016,
+      "attempt": 1
+    },
+    {
+      "job": "Build and runtime (windows-2025)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099863/job/152238010101",
+      "status": "PASS",
+      "jobId": 152238010101,
+      "attempt": 1
+    },
+    {
+      "job": "Build and runtime (ubuntu-24.04)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099863/job/152238010498",
+      "status": "PASS",
+      "jobId": 152238010498,
+      "attempt": 1
+    },
+    {
+      "job": "PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099891/job/152238010969",
+      "status": "PASS",
+      "jobId": 152238010969,
+      "attempt": 1
+    },
+    {
+      "job": "PG02 SQL Server current business (windows-2025)",
+      "testedSha": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+      "runUrl": "https://github.com/chung6a8m/MyWHMS/actions/runs/49455099891/job/152242025682",
+      "status": "PASS",
+      "jobId": 152242025682,
+      "attempt": 1
+    }
+  ],
+  "rawManifestSha256": "deb42d0af1900b561f0a4e155d238611104dc7730530ab175648b7edd18c778b",
+  "review": {
+    "status": "APPROVED",
+    "source": "40d41f9da5cedc38451eb6f4f3d3ffebab248494",
+    "tree": "39272be29f61e58950d1b6aee7c8ea3fea77c2f7",
+    "base": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
+    "baseTree": "a784d96d2c23fa02345c6b97180b5280b914d0ae",
+    "scope": "Technical implementation and source review. Separate coordinator verification of final hosted PG and Windows business archives.",
+    "narrative": "The Task 8 review covered edb78a28 through 21fe07a4, including SQL-bound UI and XLSX evidence. It found missing failed-assertion capture on non-scope pages and a misleading cookie description. The shared listener, main and popup regression tests and same-text assertion rejection resolved the first finding. The original context had no authentication cookie after reactivation. The Task 9 review covered 21fe07a4 through e8d4248f and the correction. It requested explicit handling of future paths. The reviewed inventory now includes all 166 paths, including the three closeout records. Both scoped follow-up reviews approved the corrections in 40d41f9d.\n\nThe independent whole-branch review covered 65cc659b through 40d41f9d. It approved provider boundaries, Name equality, transaction ownership, lock order, the native browser gate and the impact inventory. It checked both 40d41f9d runtime archives and the preceding e8d4248f PG and selected Windows evidence. The coordinator separately reconciled the final PG and selected Windows archives. The remaining documentation finding was the historical d667 baseline wording. The fixture README, acceptance and engineering guidance now specify the recovered 65cc659b baseline."
+  },
   "rows": [
     {
       "gate": "PG02-12",
       "id": "actual-hosted-candidate-source",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678/service-identity.json and build/publish-provenance.json, git checkout and job 152238010969"
     },
     {
       "gate": "PG02-12",
       "id": "verified-hosted-baseline-source",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678/baseline/publish-provenance.json and runtime-full/artifact-plan.json, sibling checkout 65cc659bf12c3a7572edf8b119c77ca340890e1e"
     },
     {
       "gate": "PG02-12",
       "id": "complete-full-fixture",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678/runtime-full/fixture.json, 591 unique passing rows with no omissions"
     },
     {
       "gate": "PG02-12",
       "id": "required-hosted-browser",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678/browser-toolchain.json, runtime-browser and runtime-full browserHealth, all four driver receipts, native SQL observations, 42 XLSX and four denial cases in each"
     },
     {
       "gate": "PG02-12",
       "id": "hosted-upgrade",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678/runtime-full/fixture.json, all 16 PG02-02 assertions including the six upgrade-prefixed rows, distinct baseline/current processes, preservation and seven-version result"
     },
     {
       "gate": "PG02-12",
       "id": "retained-raw-receipts",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838694678 original archive and 40d41f9d-members.json, job 152238010969, standalone focused receipts preserved"
     },
     {
       "gate": "PG02-13",
       "id": "sqlserver-windows-runtime",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838794894/runtime-smoke.json, 84/84 including four UOW lifecycle paths"
     },
     {
       "gate": "PG02-13",
       "id": "sqlserver-linux-runtime",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16838713650/runtime-smoke.json and sql-container.json, 84/84, removed container"
     },
     {
       "gate": "PG02-13",
       "id": "affected-catalog-number-uom-scope",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/selected/raw/selected-masterdata-current-browser/masterdata/master-data-http.log and master-data-acceptance.json. Native product, settings, sequence, factor and scope checks."
     },
     {
       "gate": "PG02-13",
       "id": "affected-native-http-browser",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/selected/raw/selected-masterdata-current-browser. Native role Update and Retrieve, original cookie, SQL snapshots and durable update. 12 browser receipts, 207 checks."
     },
     {
       "gate": "PG02-13",
       "id": "sqlserver-company-currency-history-freeze",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/selected/raw/selected-inventory-current/inventory/fixture.stdout.log. Independent sessions, 18 BaseCurrency checks, timezone and value checks. Original line references in 16841046396-history.json."
     },
     {
       "gate": "PG02-13",
       "id": "sqlserver-product-history-freeze",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/selected/raw/selected-inventory-current/inventory/fixture.stdout.log. 19 Physical and 19 BaseUnitMeasureId checks across both lock orders, rollback, commit, retry and depletion."
     },
     {
       "gate": "PG02-13",
       "id": "historical-28-versions",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "Both runtime-smoke.json versionInfo fresh/repeat/upgrade vectors and timestamps, selected inventory and master-data exact current versions."
     },
     {
       "gate": "PG02-13",
       "id": "legacy-four-version-baseline",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "Both runtime-smoke.json baseline and upgrade first four actual rows and preserved SQL upgrade fixture."
     },
     {
       "gate": "PG02-13",
       "id": "unchanged-historical-migration-bytes",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/source.json, 28 identical blob IDs and modes at both revisions, independent SHA-256 inventory and reproduced tree."
     },
     {
       "gate": "PG02-14",
       "id": "source-map",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "docs/engineering/WHMS-PG-SOURCE-MAP.md, original local and hosted identities in WHMS-PG-02-IMPACT.md and WHMS-PG-02-IMPLEMENTATION.md."
     },
     {
       "gate": "PG02-14",
       "id": "complete-impact-deltas",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "16841046396/impact.json, impact-source.json, validation/requalification.json and selected/requalification.json. Exact source-to-candidate delta and both EXECUTE dispositions."
     },
     {
       "gate": "PG02-14",
       "id": "independent-review",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "Scoped Task 8/9 review and integrated branch review in WHMS-PG-02-IMPLEMENTATION.md. Reviewed tree 39272be29f61e58950d1b6aee7c8ea3fea77c2f7."
     },
     {
       "gate": "PG02-14",
       "id": "hosted-job-reconciliation",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "All six names, matching head, event, attempt and success, with actual step dispositions in 40d41f9d-actions.json. Separate from the runner-level requiredCi observation."
     },
     {
       "gate": "PG02-14",
       "id": "artifact-and-log-hash-reconciliation",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "Original GitHub ZIPs, all job logs, 40d41f9d-members.json, PG receipt/log digests, Windows normalized logs and both nested raw-files.json indexes."
     },
     {
       "gate": "PG02-14",
       "id": "owned-resource-retirement",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "PG parent/child receipts, three scratch removals, service log 152238010969, both SQL runtime cleanups and 16841046396/retirement.json with selected-run.json and both native cleanup fields."
     },
     {
       "gate": "PG02-14",
       "id": "separate-owner-acceptance",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "Only implementation and PG02-11-B were authorized. Owner acceptance of PG02 results remains NOT_RECORDED."
     },
     {
       "gate": "PG02-14",
       "id": "separate-production-status",
-      "status": "NOT_VERIFIED"
+      "status": "PASS",
+      "evidence": "No activation, migration of live data, main merge or deployment approval. Production remains NOT_VERIFIED."
     }
   ],
   "ownerResult": "NOT_RECORDED",
-  "production": "NOT_VERIFIED"
+  "production": "NOT_VERIFIED",
+  "localRuntime": "NOT_EXECUTED",
+  "mainMerge": "NOT_AUTHORIZED"
 }

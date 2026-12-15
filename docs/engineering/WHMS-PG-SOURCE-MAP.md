@@ -128,3 +128,18 @@ The static baseline inventory above keeps its original meaning. [PG02 acceptance
 | [FixtureRegressionCases.cs](../../tests/postgres/FixtureRegressionCases.cs) | Pure ContractProbe for real ledger validation and path/provenance admission; original real-SQL primary-error, unexpected-expression-index and bounded process-drain intent retained |
 
 Task 1 changes contracts/harness only. The new runtime dispatchers fail incomplete until their owning tasks land; no synthetic probe constitutes migration, business, HTTP/browser, SQL Server or hosted qualification. The temporary baseline process is disposed after upgrade setup; its measured copy remains inside the original owned scratch slot until final guarded cleanup, as recorded in the implementation plan's resource ruling.
+
+## PG02 hosted implementation map
+
+The [candidate report](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md) supersedes the Task 1 runtime status above. Keep the earlier static counts tied to their audit revision.
+
+| Area | Application source under src/MyWHMS.Web | Independent observation |
+|---|---|---|
+| Seven versions, upgrade, exact schema and stage | Migrations/Postgres 0100 and 0200, DataMigrations, PostgresSchemaContract | CatalogSchemaCases and the two-process qualified rebuild |
+| Uniqueness and native search | CatalogNameEquality, CatalogNameUniqueBehavior, CatalogNameListHandler, named entity list handlers | CatalogNameCases, CatalogHttpNameCases and accent-lookup.mjs |
+| Decimals, numbering and UOM | ProductRow, ProductUnitConversionRow, TaxRow, DocumentNumberAllocator, ProductUnitSnapshots, ProductSaveHandler, InventoryMasterData | CatalogCrudCases, CatalogNumberCases, CatalogUnitCases, live HTTP and exact-decimal.mjs |
+| Authorization, role and scope | WarehouseScope, SessionContext, UserDataScript, RoleSaveHandler, DatabaseCapabilities, DatabaseCapabilityMiddleware and DashboardIndex | WarehouseScopeCases, CatalogHttpRoleCases, WarehouseSecurityMatrix and warehouse-scope.mjs |
+| Native browser and export | Unchanged native page interactions and ListExcel routes | CatalogBrowserCases, CatalogBrowserScopeCases, CatalogBrowserWorkbookCases, CatalogWorkbookOracle, CatalogConsoleContract and the hashed shared error listener |
+| Qualification | [PostgreSQL job and Windows successor](../../.github/workflows/whms-postgres.yml), the existing runtime/vendor matrices | [Impact plan](../../tests/qualification/pg02-impact.json), [coordinator](../../tests/qualification/Invoke-PG02SqlBusiness.ps1), HistoricalInventoryContracts and [external ledger](../acceptance/evidence/WHMS-PG-02-COMPOSITE.json) |
+
+Inventory history on SQL Server is an actual regression obligation here. PostgreSQL posting and history storage start in PG-03. The current PostgreSQL history-free path is guarded by its admitted schema stage.

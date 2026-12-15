@@ -8,7 +8,7 @@
 
 **Historical status at this decision:** PG-00 documentation candidate; PG-01 IN_PROGRESS; PG-02–PG-06 PLANNED. PostgreSQL runtime, CI, business parity and production qualification were NOT_VERIFIED when this decision was recorded.
 
-**Current implementation evidence:** PG-00 documentation/static review LOCAL_VERIFIED; PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED with 140/140 local and hosted assertions, both SQL Server runtimes 84/84 and five successful jobs. Task 4 documentation review is Approved; integrated FR-I1 review is resolved by the Approved scoped fix at `befccda`. [Foundation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) retains every original reviewed/tested SHA, failed attempt and publication identity. Owner implementation acceptance is NOT_RECORDED; PG-02–PG-06 remain PLANNED.
+**Current implementation evidence:** PG-00 documentation/static review LOCAL_VERIFIED; PG-01 IMPLEMENTED_CANDIDATE / LOCAL_VERIFIED / CI_VERIFIED with 140/140 local and hosted assertions, both SQL Server runtimes 84/84 and five successful jobs. Task 4 documentation review is Approved; integrated FR-I1 review is resolved by the Approved scoped fix at `befccda`. [Foundation evidence](../acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) retains every original reviewed/tested SHA, failed attempt and publication identity. Owner implementation acceptance is NOT_RECORDED; [PG-02](../acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md) is IMPLEMENTED_CANDIDATE / CI_VERIFIED at `40d41f9d`. PG-03–PG-06 remain PLANNED.
 
 ## Authority and scope
 
@@ -51,7 +51,7 @@ The fresh PostgreSQL stream has its own explicit migration/version contract. His
 
 Retain exact SDK 10.0.405, Microsoft.NETCore.App and Microsoft.AspNetCore.App 10.0.16, Serenity 10.12.1, FluentMigrator 8.0.1 and Node 24.23.0. Add Npgsql 10.0.3 using locked restore for both Default and LaptopWinX64. CI stays on Default; LaptopWinX64 remains an explicitly selected Windows profile. No unrelated dependency upgrade is authorized here.
 
-A PG-01 PASS establishes only foundation capability. PG-02–PG-06 remain planned until implemented and independently verified. CI success, local verification, Owner acceptance and merge authorization are separate records. Existing [Q-11 production decisions](Q-11-PRODUCTION-READINESS.md) and their environment inputs remain authoritative; G-DEPLOY stays NOT_VERIFIED. A future production-provider change, migration of existing business data, changed business policy, or merger into `main` needs its own explicit decision or authorization.
+A PG-01 PASS establishes only foundation capability. PG-02 carries its own hosted evidence. PG-03–PG-06 remain planned. CI success, local verification, Owner acceptance and merge authorization are separate records. Existing [Q-11 production decisions](Q-11-PRODUCTION-READINESS.md) and their environment inputs remain authoritative; G-DEPLOY stays NOT_VERIFIED. A future production-provider change, migration of existing business data, changed business policy, or merger into `main` needs its own explicit decision or authorization.
 
 ## Records
 

@@ -7,6 +7,7 @@ driver graph. The PowerShell adapter reuses the existing qualification identity,
 inventory, exact-toolchain and guarded-scratch helpers.
 
 ```powershell
+# Historical PG01/Full only. For PG02 use the explicit stage and check set below.
 # Set both in the parent process before launching pwsh/dotnet.
 # POWERSHELL_TELEMETRY_OPTOUT=1; DOTNET_CLI_TELEMETRY_OPTOUT=1
 $head = git rev-parse HEAD
@@ -69,8 +70,7 @@ creates its own database, encounters deliberate SQLSTATE 42703, exits nonzero an
 preserves its original error while separately attempting cleanup. Cleanup uses a
 fresh deadline and never replaces the primary failure.
 
-PG01-10/11 remain pending actual hosted PostgreSQL and existing SQL Server CI;
-PG01-12 remains pending the composite reconciliation. Local HTTP proves the
+The [PG01 implementation record](../../docs/acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md) records the separate hosted results for PG01-10 through PG01-12. Local HTTP proves the
 rendered dependencies and real authentication, not browser execution, full
 session recovery, business parity, production qualification or Owner acceptance.
 Fixture-only numeric/date probes use `whms_fixture`, outside the `dbo` application
@@ -145,7 +145,7 @@ identity with its parent. Synthetic child-context tests do not prove a hosted ru
 
 [CatalogContract.cs](CatalogContract.cs) and [PG02 acceptance](../../docs/acceptance/WHMS-PG-02.md) freeze the seven migration IDs/types, all new schema and Name-key expectations and the complete required vectors. `FoundationContract` retains its original five-version/140-row contract. PG02 explicitly maps migration/schema/capability/permission/cleanup facts to the current stage while retaining authentication, typed-value and Ruling14 lifecycle intent.
 
-The adapter defaults to PG01/Full. PG02 adds the closed selections `Full`, `Schema`, `Names`, `Catalog`, `Uom`, `Scope`, `Http` and `Browser`; arbitrary case filters are rejected. Non-Full success is `FOCUSED_PASS`, `QualificationEligible=false`, exact checked IDs and the complete outstanding Full vector. External `HostedRequired` obligations remain separate even after Full succeeds. Every PG02 runtime set is explicitly incomplete at Task 1; no passing stub is provided.
+The adapter defaults to PG01/Full. PG02 adds the closed selections `Full`, `Schema`, `Names`, `Catalog`, `Uom`, `Scope`, `Http` and `Browser`; arbitrary case filters are rejected. Non-Full success is `FOCUSED_PASS`, `QualificationEligible=false`, exact checked IDs and the complete outstanding Full vector. External `HostedRequired` obligations remain separate even after Full succeeds. The hosted integration below describes the implemented runtime sets.
 
 PG02-13 independently requires `sqlserver-company-currency-history-freeze` and
 `sqlserver-product-history-freeze`. `HostedHistoryEvidence` assigns both to Task 9
@@ -161,14 +161,16 @@ be satisfied by PG02 no-history checks or historical migration vectors/bytes.
 # ExpectedPublishAssemblySha256 and DisposableServer.
 ./scripts/build/Invoke-PostgresSmoke.ps1 @candidateArgs -Stage PG02 -CheckSet Names
 
+# Use a fresh report directory for each invocation.
 # Schema and Full additionally require all five independently verified baseline arguments.
+$baselineSource = $baselineToolchainSource = '65cc659bf12c3a7572edf8b119c77ca340890e1e'
 ./scripts/build/Invoke-PostgresSmoke.ps1 @candidateArgs -Stage PG02 -CheckSet Schema `
   -BaselinePublishDirectory $baselinePublish -BaselineSourceRepository $baselineRepository `
   -ExpectedBaselineHead $baselineSource -ExpectedBaselineAssemblySha256 $baselineDllHash `
   -BaselineToolchainSourceRef $baselineToolchainSource
 ```
 
-For the retained local baseline, baselineRepository is the current repository and both source/toolchain refs are d66789deb81e1d671e3b895647534d3ed2bb09b4. Hosted execution uses the separate exact 65cc659 checkout and its newly rebuilt artifact hashes. Distinct source roots cannot be nested. Publications, report and scratch cannot overlap either source root or each other. Both qualified manifests and assembly hashes are checked before report/scratch creation, then copied with the existing inventory guards. The original publications are immutable.
+The d66789de publication is historical PG01 evidence. Both local recovery and hosted PG02 Schema/Full require baseline source and toolchain refs of `65cc659bf12c3a7572edf8b119c77ca340890e1e`. Use its own qualified Default rebuild and actual new DLL and manifest hashes. Hosted CI uses a separate sibling checkout. Distinct source roots cannot be nested. Publications, report and scratch cannot overlap either source root or each other. Both qualified manifests and assembly hashes are checked before report/scratch creation, then copied with the existing inventory guards. The original publications are immutable.
 
 `ApplicationArtifact(Directory, SourceSha, AssemblySha256, ManifestSha256)` binds every application migration/serve process to its own working directory and content root. The current fixture references only current assemblies. Baseline migration is a separate real process, immediately disposed when upgrade setup finishes. The adapter retains its one measured baseline copy until final original-token scratch cleanup. There is no new cleanup API or communication protocol.
 
