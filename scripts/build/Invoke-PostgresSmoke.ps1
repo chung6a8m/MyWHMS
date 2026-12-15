@@ -137,7 +137,8 @@ try {
     $receipt.fixtureInputs = @(foreach ($input in $inputs) { @{ path = "tests/postgres/$($input.Name)"; sha256 = (Get-FileHash -LiteralPath $input.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
     if ($Stage -ceq 'PG02' -and $CheckSet -cin 'Browser', 'Full') {
         $browserInputs = @('tests/masterdata/Browser/exact-decimal.mjs', 'tests/masterdata/Browser/master-grid-excel.mjs',
-            'tests/masterdata/Browser/accent-lookup.mjs', 'tests/masterdata/Browser/warehouse-scope.mjs', 'tests/masterdata/Browser/package.json', 'tests/masterdata/Browser/package-lock.json')
+            'tests/masterdata/Browser/accent-lookup.mjs', 'tests/masterdata/Browser/warehouse-scope.mjs',
+            'tests/masterdata/Browser/browser-errors.mjs', 'tests/masterdata/Browser/package.json', 'tests/masterdata/Browser/package-lock.json')
         $receipt.browserInputs = @(foreach ($relative in $browserInputs) {
             $path = Join-Path $repo $relative
             @{ path = $relative; sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }

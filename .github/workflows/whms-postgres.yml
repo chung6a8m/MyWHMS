@@ -21,6 +21,8 @@ jobs:
     name: PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    outputs:
+      sql-business: ${{ steps.impact.outputs.sql-business }}
     defaults:
       run:
         working-directory: current
@@ -47,6 +49,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: current
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
@@ -54,6 +57,29 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: current/.node-version
+      - name: Identify documentation-only follow-up to a reviewed candidate
+        id: impact
+        shell: pwsh
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          # Only a verified single-parent push can be a documentation-only follow-up.
+          # A new qualification always needs six successful jobs on its tested SHA.
+          $selected = 'true'
+          if ($env:GITHUB_EVENT_NAME -ceq 'push' -and $env:BEFORE_SHA -cmatch '^[0-9a-f]{40}$') {
+            $parents = git show -s --format=%P HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot read candidate parents.' }
+            if ($parents -ceq $env:BEFORE_SHA) {
+              $paths = @(git diff --no-renames --name-only $env:BEFORE_SHA HEAD --)
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect follow-up paths.' }
+              $other = @($paths | Where-Object { $_ -cnotmatch '^(AGENTS\.md|docs/.+\.md|docs/acceptance/evidence/WHMS-PG-02-(COMPOSITE|RAW-EVIDENCE-MANIFEST)\.json)$' })
+              if ($paths.Count -gt 0 -and !$other.Count) {
+                $selected = 'false'
+                Write-Host "Documentation-only push. Retain the original SQL evidence SHA. No new PG02 composite for this push."
+              }
+            }
+          }
+          "sql-business=$selected" >> $env:GITHUB_OUTPUT
       - name: Record service and source identity
         shell: pwsh
         env:
@@ -109,6 +135,8 @@ jobs:
           $packages = Join-Path $env:RUNNER_TEMP 'mywhms-pg-browser-packages'
           New-Item -ItemType Directory -Path $packages | Out-Null
           Copy-Item ./tests/masterdata/Browser/package.json, ./tests/masterdata/Browser/package-lock.json -Destination $packages
+          & node --test ./tests/postgres/browser-errors.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright listener regression.' }
           & npm ci --prefix $packages --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw 'Locked Playwright installation failed.' }
           $chrome = & google-chrome --version
@@ -226,6 +254,7 @@ jobs:
   pg02-sql-business:
     name: PG02 SQL Server current business (windows-2025)
     needs: postgres-foundation
+    if: ${{ needs.postgres-foundation.outputs.sql-business != 'false' }}
     runs-on: windows-2025
     timeout-minutes: 55
     env:

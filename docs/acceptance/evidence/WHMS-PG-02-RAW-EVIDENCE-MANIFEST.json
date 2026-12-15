@@ -1,0 +1,77 @@
+{
+  "increment": "WHMS-PG-02",
+  "task8": [
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16837559648,
+      "sha256": "2af3dc860d4bc1bbcae51def7e15bc470ed6fd43ecaae7f8624aeabedc4398af",
+      "bytes": 134167,
+      "name": "qualification-routing-windows"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16837434745,
+      "sha256": "5bb616a28095ec7d90f1be6da6defd76b8d9c2b8e3d80307993231a1128a500b",
+      "bytes": 59530,
+      "name": "foundation-practice-windows"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16837173629,
+      "sha256": "383d976de5454d07dc6d3a20387ed9a6bc26a5b154cc2f0ea0d7b7656947fc28",
+      "bytes": 3059,
+      "name": "qualification-storage-windows-2025"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16836804648,
+      "sha256": "43e4b0dc8931bfed43fe747ae3a1d6cdff5d7721160ccd71c74b071852bd2929",
+      "bytes": 4394,
+      "name": "runtime-sql-windows-2025"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16836564661,
+      "sha256": "3f3e08716fa859d9fe460364fc6b605cb0d41f3fab688b1b080cb123f7b60dd8",
+      "bytes": 59458,
+      "name": "build-vendor-windows-2025"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16836249669,
+      "sha256": "8e599d2005d39cb24e84fef43f8674c43a594edd5474a35e68252de6b74fc5bd",
+      "bytes": 58878,
+      "name": "build-vendor-ubuntu-24.04"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16836244406,
+      "sha256": "21173037341b659eefdab5c2fddc74b804b78b46082dcce65cfbad341ff35dfc",
+      "bytes": 3048,
+      "name": "qualification-storage-ubuntu-24.04"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657325,
+      "artifact": 16835934853,
+      "sha256": "2d5b4db0279dc2f7b9a47c883cba643e44e95f077e0f221e02d906c6ca733fe2",
+      "bytes": 4716,
+      "name": "runtime-sql-ubuntu-24.04"
+    },
+    {
+      "testedSha": "21fe07a4bddf0a6c594e202e78a3918cfe5654ff",
+      "run": 49450657294,
+      "artifact": 16839120356,
+      "sha256": "888f214d1edea2b8b32201c645db93c03b4e97b97f3613889b004358f8b6a7b2",
+      "bytes": 10876561,
+      "name": "postgres-pg02-http-browser-full-21fe07a4bddf0a6c594e202e78a3918cfe5654ff-49450657294-1"
+    }
+  ]
+}

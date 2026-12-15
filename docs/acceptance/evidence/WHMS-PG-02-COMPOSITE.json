@@ -1,0 +1,123 @@
+{
+  "increment": "WHMS-PG-02",
+  "status": "PENDING",
+  "rows": [
+    {
+      "gate": "PG02-12",
+      "id": "actual-hosted-candidate-source",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-12",
+      "id": "verified-hosted-baseline-source",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-12",
+      "id": "complete-full-fixture",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-12",
+      "id": "required-hosted-browser",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-12",
+      "id": "hosted-upgrade",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-12",
+      "id": "retained-raw-receipts",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "sqlserver-windows-runtime",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "sqlserver-linux-runtime",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "affected-catalog-number-uom-scope",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "affected-native-http-browser",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "sqlserver-company-currency-history-freeze",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "sqlserver-product-history-freeze",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "historical-28-versions",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "legacy-four-version-baseline",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-13",
+      "id": "unchanged-historical-migration-bytes",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "source-map",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "complete-impact-deltas",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "independent-review",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "hosted-job-reconciliation",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "artifact-and-log-hash-reconciliation",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "owned-resource-retirement",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "separate-owner-acceptance",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "gate": "PG02-14",
+      "id": "separate-production-status",
+      "status": "NOT_VERIFIED"
+    }
+  ],
+  "ownerResult": "NOT_RECORDED",
+  "production": "NOT_VERIFIED"
+}

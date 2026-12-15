@@ -1,3 +1,4 @@
+import { observeBrowserErrors } from "./browser-errors.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -39,13 +40,7 @@ try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
     receipt.chrome = browser.version();
     const context = await browser.newContext({ viewport: receipt.viewport });
-    context.on("page", observed => {
-        observed.on("pageerror", error => receipt.pageErrors.push(redact(error.message)));
-        observed.on("console", message => {
-            if (message.type() === "error") receipt.consoleErrors.push(redact(message.text()));
-            if (message.type() === "warning") receipt.consoleWarnings.push(redact(message.text()));
-        });
-    });
+    observeBrowserErrors(context, receipt, redact);
     page = await context.newPage();
     page.setDefaultTimeout(8000);
     await page.goto(new URL("Account/Login", url).href);

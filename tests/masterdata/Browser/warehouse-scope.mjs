@@ -1,3 +1,4 @@
+import { observeBrowserErrors } from "./browser-errors.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -194,19 +195,10 @@ async function observeChromium(c) {
 async function createClient(key, name) {
     const context = await browser.newContext({ viewport: receipt.viewport });
     const c = { key, context, username: name, loginCalls: 0, nativeUserData: [] };
+    observeBrowserErrors(context, receipt, redact, {
+        actor: key, check: () => currentCheck, page: () => c.page, origin: base.origin
+    });
     context.on("page", p => {
-        p.on("pageerror", e => receipt.pageErrors.push({ actor: key, check: currentCheck, text: redact(e.message) }));
-        p.on("console", m => {
-            if (m.type() === "error") {
-                // Always append the event. Attribute the resource independently from the active check.
-                const event = { actor: key, check: currentCheck, text: redact(m.text()), actorPage: p === c.page };
-                receipt.consoleErrors.push(event);
-                const url = URL.parse(m.location().url);
-                // Keep query strings, fragments, credentials and non-application URLs out of the receipt.
-                event.resourcePath = url?.origin === base.origin ? redact(url.pathname) : null;
-            }
-            if (m.type() === "warning") receipt.consoleWarnings.push({ actor: key, text: redact(m.text()) });
-        });
         p.on("response", r => {
             const path = new URL(r.url()).pathname;
             if (/\/DynamicData\/RemoteData\.UserData$/i.test(path)) {

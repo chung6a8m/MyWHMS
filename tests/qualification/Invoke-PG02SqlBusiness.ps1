@@ -34,80 +34,32 @@ foreach ($revision in $trees) {
     }
 }
 
-# The validator recomputes the complete no-renames delta. Keep exact raw object
-# identities for review, including generated non-Markdown evidence under docs.
-$inventory = 'pg02-sql-inventory-current'
-$master = 'pg02-sql-masterdata-current-browser'
-$both = @($inventory, $master)
-$rows = @(foreach ($path in ($delta.Keys | Sort-Object -CaseSensitive)) {
-    $affected = $both
-    switch -CaseSensitive -Regex ($path) {
-        '^(docs/.+\.md|(?:.*/)?(?:README|AGENTS|CHANGELOG)\.md)$' {
-            $category = 'documentation'; $affected = @()
-            $reason = 'Guidance or historical review outside both executable contracts.'; break
-        }
-        '^docs/' {
-            $category = 'generated'; $affected = @()
-            $reason = 'Archived evidence or earlier draft, excluded from publication and both selected runners.'; break
-        }
-        '^src/MyWHMS.Web/Migrations/Postgres/' {
-            $category = 'migration'
-            $reason = 'Provider-specific migrations share discovery in the application. Verify both SQL schemas and version vectors.'; break
-        }
-        '^src/MyWHMS.Web/Modules/ServerTypes/' {
-            $category = 'generated'; $affected = @($master)
-            $reason = 'Generated client capability contract observed by native browser flows. Inventory posting has no TS client.'; break
-        }
-        '^src/MyWHMS.Web/' {
-            $category = 'application'
-            $reason = 'Shared published application. Verify history and posting invariants as well as catalog, scope, numbering, HTTP and browser flows.'; break
-        }
-        '^(tests/postgres/|scripts/build/Invoke-PostgresSmoke\.ps1$)' {
-            $category = if ($path.StartsWith('tests/')) { 'harness' } else { 'build' }
-            $affected = @()
-            $reason = 'PG-only adapter or oracle covered by independent hosted Full. Neither SQL adapter invokes it.'; break
-        }
-        '^tests/masterdata/' {
-            $category = 'harness'; $affected = @($master)
-            $reason = 'Review native master-data HTTP and browser inputs as a group. No inventory fixture loads this directory.'; break
-        }
-        '^tests/qualification/' {
-            $category = 'harness'; $reason = 'Controls selection, provenance or execution of the two registered suites.'; break
-        }
-        '^\.github/workflows/' {
-            $category = 'ci'; $reason = 'Hosted runner, checkout and evidence collection for both suites.'; break
-        }
-        default { throw "Review additional PG02 impact before execution for $path." }
-    }
-    @{ path = $path; status = $delta[$path].status; gitIdentity = $delta[$path].identity
-        category = $category; rationale = $reason; affectedEvidenceIds = $affected
-        unaffectedEvidenceIds = @($both | Where-Object { $_ -cnotin $affected }) }
-})
-$plan = [ordered]@{
-    schemaVersion = 2; increment = 'WHMS-PG-02'; reviewedBaseSha = $base; candidateSha = $head
-    environment = @{ architecture = 'X64'; dotnetSdk = '10.0.405'; node = 'v24.23.0'; npm = '11.21.3' }
-    workload = @{}
-    review = @{ reviewer = 'PG02 Task 9 coordinator'
-        rationale = 'Run both affected current-business suites. Join the two ordinary runtime matrices, PG Full, source review and vendor checks separately.' }
-    changes = @(@{ fromSha = $base; toSha = $head; paths = $rows })
-    requiredCiJobs = @('Build and runtime (ubuntu-24.04)', 'Build and runtime (windows-2025)',
-        'Verify source (ubuntu-latest)', 'Verify source (windows-latest)',
-        'PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)', 'PG02 SQL Server current business (windows-2025)')
-    artifacts = @(@{ id = 'candidate'; role = 'candidate'; sourceSha = $head; configuration = 'Release'; buildProfile = 'Default' })
-    suites = @(
-        @{ id = 'selected-inventory-current'; arguments = @{}; artifactIds = @('candidate'); evidenceIds = @($inventory) }
-        @{ id = 'selected-masterdata-current-browser'; arguments = @{}; artifactIds = @('candidate'); evidenceIds = @($master) }
-    )
-    evidence = @(
-        @{ id = $inventory; disposition = 'EXECUTE'; suiteId = 'selected-inventory-current'; gateIds = @('PG02-13')
-            receiptPath = 'inventory.json'; rationale = 'Real posting, currency and product history, retries and invariants including depletion.' }
-        @{ id = $master; disposition = 'EXECUTE'; suiteId = 'selected-masterdata-current-browser'; gateIds = @('PG02-13')
-            receiptPath = 'masterdata.json'; rationale = 'Actual catalog, numbering, UOM, permissions and warehouse scope over native HTTP and Chrome.' }
-    )
+# Only substitute candidate identities. The existing validator independently
+# recomputes paths/status against the reviewed inventory before any publication.
+$templatePath = 'tests/qualification/pg02-impact.json'
+$template = Join-Path $repository $templatePath
+$plan = Read-RequalificationPlan $template
+$slot = '__CANDIDATE_SHA__'
+if ($plan.reviewedBaseSha -cne $base -or $plan.candidateSha -cne $slot -or
+    $plan.artifacts.Count -ne 1 -or $plan.artifacts[0].sourceSha -cne $slot -or
+    $plan.changes.Count -ne 1 -or $plan.changes[0].fromSha -cne $base -or $plan.changes[0].toSha -cne $slot -or
+    $plan.suites.Count -ne 2 -or $plan.suites[0].id -cne 'selected-inventory-current' -or
+    $plan.suites[1].id -cne 'selected-masterdata-current-browser' -or $plan.artifacts[0].buildProfile -cne 'Default') {
+    throw 'PG02 requires the reviewed candidate-neutral Default selection and both suites.'
 }
+$plan.candidateSha = $head
+$plan.artifacts[0].sourceSha = $head
+$plan.changes[0].toSha = $head
 $planPath = Join-Path $root 'impact.json'
 $plan | ConvertTo-Json -Depth 14 | Set-Content -LiteralPath $planPath
 $planHash = (Get-FileHash $planPath).Hash
+$identities = @(foreach ($path in ($delta.Keys | Sort-Object -CaseSensitive)) {
+    @{ path = $path; status = $delta[$path].status; gitIdentity = $delta[$path].identity }
+})
+@{ templatePath = $templatePath; templateSha256 = (Get-FileHash $template).Hash
+    templateBlob = Invoke-RequalificationGit $repository @('rev-parse', '--verify', "$($head):$templatePath")
+    impactSha256 = $planHash; changes = $identities } |
+    ConvertTo-Json -Depth 8 | Set-Content (Join-Path $root 'impact-source.json')
 $runner = Join-Path $PSScriptRoot 'Invoke-Requalification.ps1'
 & $runner -Plan $planPath -ReportDirectory (Join-Path $root 'validation') -ValidateOnly
 foreach ($tool in 'SqlLocalDB', 'sqlcmd') { $null = Get-Command $tool -CommandType Application -ErrorAction Stop }

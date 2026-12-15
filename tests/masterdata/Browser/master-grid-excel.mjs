@@ -1,3 +1,4 @@
+import { observeBrowserErrors } from "./browser-errors.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -33,13 +34,7 @@ try {
         title = actor.Role + " login";
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         // Includes the service target=_blank pages. Keep the listeners until close.
-        context.on("page", page => {
-            page.on("pageerror", error => receipt.pageErrors.push(redact(error.message)));
-            page.on("console", message => {
-                if (message.type() === "error") receipt.consoleErrors.push(redact(message.text()));
-                if (message.type() === "warning") receipt.consoleWarnings.push(redact(message.text()));
-            });
-        });
+        observeBrowserErrors(context, receipt, redact);
         const page = current = await context.newPage();
         page.setDefaultTimeout(15000);
         await page.goto(new URL("Account/Login", base).href);

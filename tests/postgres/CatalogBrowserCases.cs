@@ -24,7 +24,8 @@ internal static partial class CatalogBrowserCases
             ?? throw new InvalidOperationException("Missing Browser artifact plan.");
         plan.Verify(receipt.Stage, receipt.CheckSet, report, receipt.ArtifactSourceSha);
         var browserInputs = new[] { "tests/masterdata/Browser/exact-decimal.mjs", "tests/masterdata/Browser/master-grid-excel.mjs",
-            "tests/masterdata/Browser/accent-lookup.mjs", "tests/masterdata/Browser/warehouse-scope.mjs", "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
+            "tests/masterdata/Browser/accent-lookup.mjs", "tests/masterdata/Browser/warehouse-scope.mjs",
+            "tests/masterdata/Browser/browser-errors.mjs", "tests/masterdata/Browser/package.json", "tests/masterdata/Browser/package-lock.json" };
         using var adapter = JsonDocument.Parse(File.ReadAllText(Path.Combine(report, "postgres-smoke.json")));
         var hashes = adapter.RootElement.GetProperty("browserInputs").EnumerateArray()
             .ToDictionary(x => x.GetProperty("path").GetString()!, x => x.GetProperty("sha256").GetString()!, StringComparer.Ordinal);

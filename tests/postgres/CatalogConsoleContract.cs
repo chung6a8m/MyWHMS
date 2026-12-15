@@ -14,7 +14,7 @@ internal static class CatalogConsoleContract
         string Route, int Status, string Code, string? SessionError, int PostedId, Counts Before, Counts After);
     private sealed record Update(string RequestId, string Actor, string Check, string Method, string Path,
         int PostedId, int Responses, int Status, string ResponsePath, string ResponseCheck);
-    private sealed record ConsoleEvent(string Actor, string Check, bool ActorPage, string ResourcePath, string Text);
+    private sealed record ConsoleEvent(string Actor, string Check, bool ActorPage, string ResourcePath, string Text, string Type);
     private sealed record ChromiumEvent(string Actor, string Check, string Source, string RequestId, string ResourcePath, string Text);
     private sealed record Evidence(Save[] Saves, Update[] Updates, ConsoleEvent[] Console, ChromiumEvent[] Chromium,
         int RuntimeErrors, int OtherConsoleErrors, bool ScopeBound);
@@ -26,7 +26,7 @@ internal static class CatalogConsoleContract
             Route, i == 2 ? 401 : 400, i == 2 ? "NotLoggedIn" : "EntityNotFound", i == 2 ? "AccountInactive" : null,
             i == 1 ? 5 : 4, Bound(i), Bound(i + 1))).ToArray();
         var u = saves.Select((x, i) => new Update("42." + i, "ordinary", x.Check, "POST", Route, x.PostedId, 1, x.Status, Route, x.Check)).ToArray();
-        var c = saves.Select(x => new ConsoleEvent("ordinary", x.Check, true, Route, Message(x.Status))).ToArray();
+        var c = saves.Select(x => new ConsoleEvent("ordinary", x.Check, true, Route, Message(x.Status), "error")).ToArray();
         var l = u.Select((x, i) => new ChromiumEvent("ordinary", x.Check, "network", x.RequestId, Route, c[i].Text)).ToArray();
         var valid = new Evidence(saves, u, c, l, 0, 0, true);
         void Reject(string name, Evidence altered) => check("console-reject/" + name, Errors(altered).Count != 0);
@@ -40,6 +40,7 @@ internal static class CatalogConsoleContract
         Reject("wrong-page", valid with { Console = [c[0] with { ActorPage = false }, .. c[1..]] });
         Reject("wrong-actor", valid with { Console = [c[0] with { Actor = "admin" }, .. c[1..]] });
         Reject("wrong-resource", valid with { Console = [c[0] with { ResourcePath = "/Other" }, .. c[1..]] });
+        Reject("same-text-assert", valid with { Console = [c[0] with { Type = "assert" }, .. c[1..]] });
         Reject("wrong-text", valid with { Console = [c[0] with { Text = "uncaught error 400" }, .. c[1..]] });
         Reject("same-text-script", valid with { Chromium = [l[0] with { Source = "javascript" }, .. l[1..]] });
         Reject("wrong-request", valid with { Chromium = [l[0] with { RequestId = u[1].RequestId }, .. l[1..]] });
@@ -97,7 +98,7 @@ internal static class CatalogConsoleContract
             {
                 var browser = data.Console[seen];
                 var log = data.Chromium[seen];
-                if (browser != new ConsoleEvent("ordinary", key, true, Route, Message(status)) ||
+                if (browser != new ConsoleEvent("ordinary", key, true, Route, Message(status), "error") ||
                     log != new ChromiumEvent("ordinary", key, "network", update.RequestId, Route, Message(status)))
                     errors.Add(key + "/unattributed-console");
                 seen++;

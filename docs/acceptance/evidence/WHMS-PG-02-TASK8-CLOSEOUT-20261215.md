@@ -27,7 +27,7 @@ Both browser executions independently passed PG02-11 **17/17** with four real Ch
 |---|---|---|---|
 | Specific grant revoked | 11919.235 | 23049.235 | 400 EntityNotFound, description unchanged and row excluded |
 | Warehouse deleted | 11919.490 | 23049.490 | 400 EntityNotFound, row absent |
-| Account inactive | 11919.934 | 23049.934 | 401 NotLoggedIn, AccountInactive, unchanged description, old cookie remains signed out |
+| Account inactive | 11919.934 | 23049.934 | 401 NotLoggedIn, AccountInactive, unchanged description, original browser context remains locked and unauthenticated after reactivation, authentication cookie absent |
 
 Each invocation recorded **3 console errors**, literal zero false, zero unaccounted events, zero page and JS runtime errors. Single POST per click to `/Services/MasterData/Warehouse/Update`, original actor page, row, error text, request identity and visible outcome agree. Both event counters advanced 0 → 1 → 2 → 3. All recorded events remain in the archives.
 
@@ -38,3 +38,9 @@ Each invocation recorded **3 console errors**, literal zero false, zero unaccoun
 ## Task 9 handoff
 
 Repeat the existing Full workflow and both matrices on the Task 9 candidate. Bind its complete Git delta from hosted PG01 to the two registered Windows current-business suites in a single sequential slot. Retain the Default preparation, exact source trees, 28 historical SQL migration blobs, original fixture and browser files, raw ZIPs and guarded retirement. Join the six jobs, 23 external rows and independent review separately.
+
+## Independent review follow-up
+
+The scoped review of edb78a28 to 21fe07a4 confirmed the source/fixture and archive identities, native Save traces, SQL observations, 42 workbooks per browser run and 25 console probes. It identified a gap for failed JavaScript assertions on other pages. It also corrected the cookie description above. The original browser context was checked after removal of its authentication cookie.
+
+The correction shares a Playwright listener across all four journeys. Preserve failed assertions from every page, including popups, and require the literal event type to match before any attribution. A controlled listener test failed in both contexts with two recorded events where four were required. It passed after the fix. Bind the extra driver input by hash and reject even a failed assertion with identical resource text. The prior ZIPs and results are unchanged. Require fresh hosted Browser, Full and selected SQL Server execution for this delta.

@@ -90,7 +90,7 @@ internal static class FocusedHarnessCases
         }).ToArray();
         var browserInputs = receipt.Facts.GetValueOrDefault("browserSourceInputs") as Dictionary<string, string>;
         var browserBound = receipt.CheckSet is not (PostgresCheckSet.Full or PostgresCheckSet.Browser) ||
-            (browserInputs is { Count: 6 } && browserInputs.All(x => Receipt.Hash(Path.Combine(plan.SourceRepository, x.Key)) == x.Value));
+            (browserInputs is { Count: 7 } && browserInputs.All(x => Receipt.Hash(Path.Combine(plan.SourceRepository, x.Key)) == x.Value));
         receipt.Check("PG02-14", "fixture-input-hashes", browserBound && actualInputs.Length == declared.Count &&
             actualInputs.All(x => declared.TryGetValue(x.path, out var hash) && x.source == hash && x.copied == hash) &&
             plan.FixtureAssemblySha256 == Receipt.Hash(typeof(Program).Assembly.Location) &&

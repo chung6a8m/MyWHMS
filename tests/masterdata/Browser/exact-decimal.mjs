@@ -1,3 +1,4 @@
+import { observeBrowserErrors } from "./browser-errors.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -52,13 +53,7 @@ try {
     receipt.chrome = browser.version();
     const context = await browser.newContext({ viewport: receipt.viewport });
     // Attach before creating the first page, including any real popup.
-    context.on("page", observed => {
-        observed.on("pageerror", error => receipt.pageErrors.push(error.message.replaceAll(password, "[redacted]")));
-        observed.on("console", message => {
-            if (message.type() === "error") receipt.consoleErrors.push(message.text().replaceAll(password, "[redacted]"));
-            if (message.type() === "warning") receipt.consoleWarnings.push(message.text().replaceAll(password, "[redacted]"));
-        });
-    });
+    observeBrowserErrors(context, receipt, value => value.replaceAll(password, "[redacted]"));
     page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.on("request", request => {
