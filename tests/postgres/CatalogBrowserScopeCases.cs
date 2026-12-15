@@ -209,7 +209,8 @@ internal static partial class CatalogBrowserCases
                     {
                         var grid = request.GetProperty("grid");
                         Require(Text(request, "pagePath") == "/MasterData/Warehouse" &&
-                            Text(request, "method") == (probe.Key is "admin-empty" or "actor-empty" or "actor-permissions-restored" ? "navigate" : "reload") &&
+                            Text(request, "method") == (probe.Key is "admin-empty" or "actor-empty" or "actor-revoked-grid" or
+                                "actor-deleted-grid" or "actor-permissions-restored" ? "navigate" : "reload") &&
                             grid.GetProperty("status").GetInt32() == 200 && Text(grid, "route") == "/Services/MasterData/Warehouse/List" &&
                             MatchesRows(grid.GetProperty("rows"), expectedIds, expectedNames) &&
                             MatchesRows(grid.GetProperty("renderedRows"), expectedIds, expectedNames) &&

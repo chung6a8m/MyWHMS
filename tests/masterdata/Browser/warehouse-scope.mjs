@@ -63,7 +63,7 @@ try {
     const revokedEdit = await openEdit(actor, a, names[0], "PG02 stale revoke must not persist");
     await native(admin, grantService + "/Delete", { EntityId: specific });
     await observe(currentCheck, actor, { staleSave: await staleSave(actor, revokedEdit, "revoked") });
-    await observeGrid("actor-revoked-grid", actor, [], [], "reload");
+    await returnToGrid("actor-revoked-grid", actor, [], []);
 
     specific = await grant(actorId, a, false);
     await observeGrid("actor-restored", actor, [a], [names[0]], "reload");
@@ -74,7 +74,7 @@ try {
     const deletedEdit = await openEdit(actor, b, names[1], "PG02 stale deletion must not persist");
     await native(admin, "MasterData/Warehouse/Delete", { EntityId: b });
     await observe(currentCheck, actor, { staleSave: await staleSave(actor, deletedEdit, "deleted") });
-    await observeGrid("actor-deleted-grid", actor, [a], [names[0]], "reload");
+    await returnToGrid("actor-deleted-grid", actor, [a], [names[0]]);
 
     currentCheck = "actor-no-export";
     await setPermissions(actorId, permissions.filter(x => x !== "Warehouse:Export"));
@@ -154,9 +154,9 @@ async function createClient(key, name) {
     const context = await browser.newContext({ viewport: receipt.viewport });
     const c = { key, context, username: name, loginCalls: 0, nativeUserData: [] };
     context.on("page", p => {
-        p.on("pageerror", e => receipt.pageErrors.push({ actor: key, text: redact(e.message) }));
+        p.on("pageerror", e => receipt.pageErrors.push({ actor: key, check: currentCheck, text: redact(e.message) }));
         p.on("console", m => {
-            if (m.type() === "error") receipt.consoleErrors.push({ actor: key, text: redact(m.text()) });
+            if (m.type() === "error") receipt.consoleErrors.push({ actor: key, check: currentCheck, text: redact(m.text()) });
             if (m.type() === "warning") receipt.consoleWarnings.push({ actor: key, text: redact(m.text()) });
         });
         p.on("response", r => {
@@ -260,6 +260,15 @@ async function scopeStatus(c, ids, expectedNames) {
     return { status: response.status(), userId: data.UserId, accountInactive: data.AccountInactive,
         rows: data.Warehouses.map(x => ({ id: asId(x.Id), name: x.Name })) };
 }
+// Only after the stale Save, visible error, screenshot and SQL acknowledgement.
+// Reloading the edit route reopens the panel and can trigger another Retrieve.
+async function returnToGrid(check, c, ids, expectedNames) {
+    currentCheck = check;
+    await c.page.getByText("OK", { exact: true }).filter({ visible: true }).click();
+    await navigate(c, product);
+    await c.page.locator(".slick-header-columns .slick-header-column").first().waitFor();
+    await observeGrid(check, c, ids, expectedNames, "navigate");
+}
 async function observeGrid(check, c, ids, expectedNames, method, exportVisible = true) {
     currentCheck = check;
     const [response] = await Promise.all([
@@ -272,6 +281,7 @@ async function observeGrid(check, c, ids, expectedNames, method, exportVisible =
     assert.deepEqual(sorted(body.Entities.map(x => asId(x.Id))), sorted(ids));
     assert.deepEqual(body.Entities.map(x => x.Name).sort(), [...expectedNames].sort());
     await c.page.locator(".slick-header-columns .slick-header-column").first().waitFor();
+    assert.equal(await saveButton(c).count(), 0, "The edit panel must not cover the real Warehouse grid");
     // WarehouseColumns renders two edit links per row (Id, Name). Compare
     // both cells together, including cardinality, before accepting the grid.
     const expectedRows = ids.map((id, i) => ({ id, name: expectedNames[i] }));
