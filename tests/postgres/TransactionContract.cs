@@ -18,7 +18,7 @@ internal static class TransactionContract
         new("PG03A-01", "unbound-owner", TransactionSelection.Locks, "Task2", "Reject before mutation or lock; persisted count 0"),
         new("PG03A-01", "completed-commit-predecessor", TransactionSelection.Locks, "Task2", "Reject stale committed owner; successor usable; no stale mutation"),
         new("PG03A-01", "completed-rollback-predecessor", TransactionSelection.Locks, "Task2", "Reject stale rolled-back owner; successor usable; no stale mutation"),
-        new("PG03A-01", "native-completion-callback", TransactionSelection.Locks, "Task2", "Native commit/rollback callback starts successor before close; old owner rejected"),
+        new("PG03A-01", "native-completion-callback", TransactionSelection.Locks, "Task2", "Native endpoint commit/rollback (sync and async paths) and callbacks start successor before close; old owner rejected"),
         new("PG03A-01", "async-dispose-successor", TransactionSelection.Locks, "Task2", "Completed async disposal owner rejected; successor usable"),
         new("PG03A-01", "closed-connection", TransactionSelection.Locks, "Task2", "Reject before lock or write"),
         new("PG03A-01", "provider-mismatch", TransactionSelection.Locks, "Task2", "Reject unsupported or mismatched provider before lock or write"),
@@ -26,9 +26,9 @@ internal static class TransactionContract
         new("PG03A-01", "isolation-server-changed", TransactionSelection.Locks, "Task2", "SHOW transaction_isolation disagrees with provider property; reject before mutation"),
         new("PG03A-02", "fixed-key-vector", TransactionSelection.Locks, "Task2", "All 19 independent literal signed bigint keys match canonical resource bytes; no candidate-derived expected value"),
         new("PG03A-02", "cross-process-key", TransactionSelection.Locks, "Task2", "Same resource, independent process and culture: identical signed bigint"),
-        new("PG03A-02", "namespace-distinction", TransactionSelection.Locks, "Task2", "Distinct approved namespace examples do not alias; identical resource maps identically"),
+        new("PG03A-02", "namespace-distinction", TransactionSelection.Locks, "Task2", "Distinct source namespace 0/1 for GoodsReceive and other approved namespace examples do not alias; identical resource maps identically"),
         new("PG03A-02", "numeric-uuid-format", TransactionSelection.Locks, "Task2", "Invariant integer and canonical D UUID; no ambiguous concatenation"),
-        new("PG03A-02", "unicode-parameterization", TransactionSelection.Locks, "Task2", "Admitted resource encoding is deterministic; SQL receives a typed parameter, not interpolated text"),
+        new("PG03A-02", "unicode-parameterization", TransactionSelection.Locks, "Task2", "Synthetic Unicode encoding vectors do not expand admitted document types; reject invalid document types before locking; SQL receives typed bigint, not interpolated text"),
         new("PG03A-02", "shared-reentry", TransactionSelection.Locks, "Task2", "Two shared acquisitions in same UOW; owner release makes other session progress"),
         new("PG03A-02", "exclusive-reentry", TransactionSelection.Locks, "Task2", "Two exclusive acquisitions in same UOW; owner release makes other session progress"),
         new("PG03A-03", "shared-shared", TransactionSelection.Locks, "Task2", "Both independent owners acquire shared same-key locks concurrently"),
@@ -44,8 +44,8 @@ internal static class TransactionContract
         new("PG03A-03", "timeout-restoration", TransactionSelection.Locks, "Task2", "Session/transaction lock timeout restored after success and failure"),
         new("PG03A-04", "first-row-commit-a-b", TransactionSelection.Locks, "Task2", "Initially absent; A commits +1; B waits then reads 1 and adds 2; one row value 3"),
         new("PG03A-04", "first-row-commit-b-a", TransactionSelection.Locks, "Task2", "Initially absent; B commits +2; A waits then reads 2 and adds 1; one row value 3"),
-        new("PG03A-04", "first-row-rollback-a", TransactionSelection.Locks, "Task2", "Initially absent; A rolls back +1; B commits +2; one row value 2"),
-        new("PG03A-04", "first-row-rollback-b", TransactionSelection.Locks, "Task2", "Initially absent; B rolls back +2; A commits +1; one row value 1"),
+        new("PG03A-04", "first-row-rollback-a", TransactionSelection.Locks, "Task2", "Initially absent; A rolls back +1; B reads absence and commits +2; one row value 2; separate fresh-owner retry after known rollback adds +1 exactly once (final 3)"),
+        new("PG03A-04", "first-row-rollback-b", TransactionSelection.Locks, "Task2", "Initially absent; B rolls back +2; A reads absence and commits +1; one row value 1; separate fresh-owner retry after known rollback adds +2 exactly once (final 3)"),
         new("PG03A-05", "opposite-input-order", TransactionSelection.Locks, "Task2", "Independent owners request keys (2,1) and (1,2); acquire same canonical order 1,2; no deadlock"),
         new("PG03A-05", "duplicate-resource", TransactionSelection.Locks, "Task2", "Input 2,1,2 yields one acquisition per canonical key; order 1,2"),
         new("PG03A-05", "mixed-mode-order", TransactionSelection.Locks, "Task2", "Same-resource mode decisions and mixed shared/exclusive order avoid lock upgrade surprises"),
@@ -109,6 +109,18 @@ internal static class TransactionContract
 
     internal static Obligation[] Planned => [.. obligations];
 
+    // Independently transcribed reviewed identities in source order:
+    // Case/Id/Selection/Owner, LF-delimited, no trailing newline, strict UTF-8.
+    // A change to an obligation identity or routing requires explicit review of
+    // the pinned digest as well as the acceptance contract.
+    private const string ReviewedVectorSha256 =
+        "6AB5C62E7B19B06E166D10A6E215CFB431359D7A9A89F285883BA1C60EC51A3F";
+
+    private static bool MatchesReviewedVector(IEnumerable<Obligation> rows) =>
+        Convert.ToHexString(SHA256.HashData(new UTF8Encoding(false, true).GetBytes(
+            string.Join("\n", rows.Select(x => $"{x.Case}/{x.Id}/{x.Selection}/{x.Owner}"))))) ==
+        ReviewedVectorSha256;
+
     // Independent, source-authored reference vectors. The candidate lock code
     // must not call this oracle or use it to manufacture observed results.
     internal const string KeyDomain = "MyWHMS.InventoryLock/v1\0";
@@ -168,6 +180,26 @@ internal static class TransactionContract
             Check("reference-key/" + i, ReferenceKey(keys[i].Resource) == keys[i].Key);
         Check("exact-resource-no-normalization", keys[14].Resource.Normalize() == keys[15].Resource.Normalize() &&
             keys[14].Key != keys[15].Key && keys[1].Key != keys[16].Key);
+        // Source-aligned posting tuple: QuantityPosting admits ASCII tokens,
+        // and the historical unique tuple uses a BIN2 DocumentType and source byte.
+        Check("document-external-goodsreceive-key",
+            ReferenceKey("Inventory:Document:0:GoodsReceive:42") == 5312596947810704752L);
+        Check("document-managed-goodsreceive-key",
+            ReferenceKey("Inventory:Document:1:GoodsReceive:42") == 534299993442720680L);
+        Check("document-case-distinct-key",
+            ReferenceKey("Inventory:Document:1:goodsreceive:42") == -7228629443070027055L);
+        try
+        {
+            _ = ReferenceKey("\uD800");
+            Check("malformed-utf16-rejected", false);
+        }
+        catch (EncoderFallbackException) { Check("malformed-utf16-rejected", true); }
+        Check("reviewed-vector-fingerprint", MatchesReviewedVector(obligations));
+        Check("reviewed-vector-omission-rejected", !MatchesReviewedVector(obligations.Skip(1)));
+        Check("reviewed-vector-route-change-rejected", !MatchesReviewedVector(
+            obligations.Select((x, i) => i == 0 ? x with { Selection = TransactionSelection.Savepoints } : x)));
+        Check("reviewed-vector-owner-change-rejected", !MatchesReviewedVector(
+            obligations.Select((x, i) => i == 0 ? x with { Owner = "Task3" } : x)));
         var full = Required(TransactionSelection.Full);
         var external = Required(TransactionSelection.Hosted);
         var allIds = obligations.Select(x => x.Case + "/" + x.Id).ToArray();
@@ -177,6 +209,7 @@ internal static class TransactionContract
             obligations.All(x => !string.IsNullOrWhiteSpace(x.Expected) && !string.IsNullOrWhiteSpace(x.Owner)) &&
             obligations.Select(x => x.Case).Distinct(StringComparer.Ordinal).SequenceEqual(
                 Enumerable.Range(1, 12).Select(i => FormattableString.Invariant($"PG03A-{i:00}"))));
+        Check("reviewed-vector-partition-counts", fullIds.Length == 82 && externalIds.Length == 9);
         Check("external-separate", external.Keys.SequenceEqual(new[] { "PG03A-12" }) &&
             !full.ContainsKey("PG03A-12") && !externalIds.Intersect(fullIds, StringComparer.Ordinal).Any() &&
             fullIds.Concat(externalIds).ToHashSet(StringComparer.Ordinal).SetEquals(allIds));
