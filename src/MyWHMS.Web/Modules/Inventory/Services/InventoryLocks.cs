@@ -28,6 +28,7 @@ internal static class InventoryLocks
         if (connection.Query<int>(sql, new { resource, mode }).Single() < 0)
             throw new ValidationError(nameof(InventoryTexts.InventoryBusy), InventoryTexts.InventoryBusy.ToString(localizer));
     }
+
     // Keep the source resource spelling exact. Callers must establish canonical
     // business identity before this boundary; do not normalize or fold case here.
     internal static long CanonicalPostgresKey(string resource)
@@ -84,9 +85,15 @@ internal static class InventoryLocks
             await Scalar("SELECT set_config('lock_timeout', @timeout, true)", cancellationToken,
                 new NpgsqlParameter("timeout", NpgsqlDbType.Text) { Value = "10s" });
 
-            await Scalar(shared ? "SELECT pg_advisory_xact_lock_shared(@key)" :
-                "SELECT pg_advisory_xact_lock(@key)", cancellationToken,
-                new NpgsqlParameter("key", NpgsqlDbType.Bigint) { Value = key });
+            // Advisory functions return PostgreSQL void, not a business scalar.
+            // Await command completion without materializing that return type.
+            await using (var command = new NpgsqlCommand(shared ?
+                "SELECT pg_advisory_xact_lock_shared(@key)" : "SELECT pg_advisory_xact_lock(@key)",
+                actual, transaction) { CommandTimeout = 15 })
+            {
+                command.Parameters.Add(new NpgsqlParameter("key", NpgsqlDbType.Bigint) { Value = key });
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
 
             await Scalar("SELECT set_config('lock_timeout', @timeout, true)", cancellationToken,
                 new NpgsqlParameter("timeout", NpgsqlDbType.Text) { Value = previous });
@@ -123,7 +130,6 @@ internal static class InventoryLocks
             throw;
         }
     }
-
 }
 
 internal static class InventoryWrites

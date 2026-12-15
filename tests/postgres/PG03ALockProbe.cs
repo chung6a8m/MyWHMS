@@ -19,6 +19,83 @@ internal static class PG03ALockProbe
     private const string Other = "Inventory:Balance:12:3";
     private const long OtherKey = -6513598480854757882L;
 
+    // Explicit diagnostic identities, deliberately not PG03A contract IDs.
+    private static readonly string[] expectedDiagnostics =
+    [
+        "provider-pins",
+        "exclusive/reentry",
+        "exclusive/release",
+        "exclusive/successor",
+        "shared/reentry",
+        "shared/release",
+        "shared/successor",
+        "owner/unbound",
+        "owner/stale-commit",
+        "owner/stale-commit/live-successor",
+        "owner/stale-rollback",
+        "owner/stale-rollback/live-successor",
+        "owner/stale-async-dispose",
+        "owner/stale-async-dispose/live-successor",
+        "owner/isolation/RepeatableRead/driver",
+        "owner/isolation/RepeatableRead/server",
+        "owner/isolation/Serializable/driver",
+        "owner/isolation/Serializable/server",
+        "owner/legacy-postgres-rejected",
+        "shared-shared",
+        "shared-shared/one-release",
+        "shared-shared/both-release",
+        "shared-exclusive/wait",
+        "shared-exclusive/unrelated",
+        "shared-exclusive/unrelated-release",
+        "shared-exclusive/progress",
+        "shared-exclusive/waiter-release",
+        "exclusive-shared/wait",
+        "exclusive-shared/unrelated",
+        "exclusive-shared/unrelated-release",
+        "exclusive-shared/progress",
+        "exclusive-shared/waiter-release",
+        "timeout/wait",
+        "timeout/native-error",
+        "timeout/restored",
+        "timeout/waiter-release",
+        "cancellation/wait",
+        "cancellation/native-error",
+        "cancellation/restored",
+        "cancellation/waiter-release",
+        "first-row/1-2/commit/absent",
+        "first-row/1-2/commit/first-reads-absence",
+        "first-row/1-2/commit/wait",
+        "first-row/1-2/commit/fresh-read",
+        "first-row/1-2/commit/durable",
+        "first-row/1-2/commit/release",
+        "first-row/2-1/commit/absent",
+        "first-row/2-1/commit/first-reads-absence",
+        "first-row/2-1/commit/wait",
+        "first-row/2-1/commit/fresh-read",
+        "first-row/2-1/commit/durable",
+        "first-row/2-1/commit/release",
+        "first-row/1-2/rollback/absent",
+        "first-row/1-2/rollback/first-reads-absence",
+        "first-row/1-2/rollback/wait",
+        "first-row/1-2/rollback/fresh-read",
+        "first-row/1-2/rollback/durable",
+        "first-row/1-2/rollback/release",
+        "first-row/1-2/rollback/fresh-owner-retry-read",
+        "first-row/1-2/rollback/fresh-owner-retry-durable",
+        "first-row/2-1/rollback/absent",
+        "first-row/2-1/rollback/first-reads-absence",
+        "first-row/2-1/rollback/wait",
+        "first-row/2-1/rollback/fresh-read",
+        "first-row/2-1/rollback/durable",
+        "first-row/2-1/rollback/release",
+        "first-row/2-1/rollback/fresh-owner-retry-read",
+        "first-row/2-1/rollback/fresh-owner-retry-durable",
+        "pool/commit/held",
+        "pool/commit/same-backend-clean",
+        "pool/rollback/held",
+        "pool/rollback/same-backend-clean",
+    ];
+
     private static Task Acquire(IUnitOfWork owner, string resource, bool shared, CancellationToken token)
     {
         var method = typeof(QuantityPosting).Assembly.GetType("MyWHMS.Inventory.InventoryLocks", true)!
@@ -181,11 +258,12 @@ internal static class PG03ALockProbe
                 var name = shared ? "shared" : "exclusive";
                 using var connection = connections.NewByKey("Default");
                 int pid;
+                string before;
                 using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
                 {
                     pid = Pid(connection);
                     var actual = connection.GetCurrentActualTransaction();
-                    var before = Timeout(connection);
+                    before = Timeout(connection);
                     await Native(connection, "SELECT set_config('lock_timeout','3s',true)", token);
                     var local = Timeout(connection);
                     await Acquire(owner, Resource, shared, token);
@@ -198,8 +276,91 @@ internal static class PG03ALockProbe
                 }
                 Check(name + "/release", await AllAdvisory(observer, pid, token) == 0, new { pid });
                 using var successor = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
-                Check(name + "/successor", Timeout(connection) == "0" &&
+                Check(name + "/successor", Timeout(connection) == before &&
                     await AllAdvisory(observer, Pid(connection), token) == 0);
+            }
+
+            // Reject stale or unbound owners before acquiring even an absent-row lock.
+            async Task<Exception?> RejectOwner(IUnitOfWork owner)
+            {
+                try { await Acquire(owner, Resource, false, token); return null; }
+                catch (Exception ex) { return ex; }
+            }
+
+            using (var connection = connections.NewByKey("Default"))
+            using (var unbound = new UnitOfWork(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                var error = await RejectOwner(unbound);
+                Check("owner/unbound", error is InvalidOperationException &&
+                    await AllAdvisory(observer, pid, token) == 0 &&
+                    SqlHelper.ExecuteScalar(connection, "SELECT 1") is 1,
+                    error == null ? null : Receipt.Failure.From(error));
+            }
+
+            foreach (var completion in new[] { "commit", "rollback", "async-dispose" })
+            {
+                using var connection = connections.NewByKey("Default");
+                var predecessor = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
+                try
+                {
+                    if (completion == "commit") predecessor.Commit();
+                }
+                finally
+                {
+                    if (completion == "async-dispose") await predecessor.DisposeAsync();
+                    else predecessor.Dispose();
+                }
+
+                using var successor = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
+                var pid = Pid(connection);
+                var error = await RejectOwner(predecessor);
+                Check("owner/stale-" + completion, error is InvalidOperationException &&
+                    await AllAdvisory(observer, pid, token) == 0 &&
+                    SqlHelper.ExecuteScalar(connection, "SELECT 1") is 1,
+                    error == null ? null : Receipt.Failure.From(error));
+                await Acquire(successor, Resource, false, token);
+                Check("owner/stale-" + completion + "/live-successor",
+                    await Held(observer, pid, Key, "ExclusiveLock", true, token) == 1);
+            }
+
+            foreach (var (requested, serverChanged) in new[] {
+                (IsolationLevel.RepeatableRead, false), (IsolationLevel.Serializable, false),
+                (IsolationLevel.RepeatableRead, true), (IsolationLevel.Serializable, true) })
+            {
+                using var connection = connections.NewByKey("Default");
+                using var owner = BusinessUnitOfWork.Begin(connection,
+                    serverChanged ? IsolationLevel.ReadCommitted : requested);
+                // SET TRANSACTION must precede the first query on the server.
+                if (serverChanged)
+                    await Native(connection, requested == IsolationLevel.RepeatableRead ?
+                        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" :
+                        "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", token);
+                var pid = Pid(connection);
+                var providerIsolation = connection.GetCurrentActualTransaction()?.IsolationLevel;
+                var serverIsolation = SqlHelper.ExecuteScalar(connection, "SHOW transaction_isolation") as string;
+                var error = await RejectOwner(owner);
+                Check("owner/isolation/" + requested + (serverChanged ? "/server" : "/driver"),
+                    error is NotSupportedException &&
+                    providerIsolation == (serverChanged ? IsolationLevel.ReadCommitted : requested) &&
+                    serverIsolation == (requested == IsolationLevel.RepeatableRead ? "repeatable read" : "serializable") &&
+                    await AllAdvisory(observer, pid, token) == 0,
+                    new { providerIsolation, serverIsolation, error = error == null ? null : Receipt.Failure.From(error) });
+            }
+
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                var legacy = typeof(QuantityPosting).Assembly.GetType("MyWHMS.Inventory.InventoryLocks", true)!
+                    .GetMethod("Acquire", BindingFlags.Static | BindingFlags.NonPublic)!;
+                Exception? error = null;
+                try { legacy.Invoke(null, [connection, Resource, null, false]); }
+                catch (TargetInvocationException ex) { error = ex.InnerException; }
+                Check("owner/legacy-postgres-rejected", error is NotSupportedException &&
+                    await AllAdvisory(observer, pid, token) == 0 &&
+                    SqlHelper.ExecuteScalar(connection, "SELECT 1") is 1,
+                    error == null ? null : Receipt.Failure.From(error));
             }
 
             // Shared/shared coexistence, not just two calls on one owner.
@@ -345,6 +506,49 @@ internal static class PG03ALockProbe
                 }
                 finally { await Drain(pending, waitCancellation); }
             }
+
+            // The normal disposable fixture disables pooling. Test a deliberately
+            // single-backend pool separately, so a mere new connection is not proof.
+            var poolSettings = new NpgsqlConnectionStringBuilder(database.ConnectionString)
+            {
+                Pooling = true, MaxPoolSize = 1, MinPoolSize = 0, NoResetOnClose = false
+            };
+            Environment.SetEnvironmentVariable("Data__Default__ConnectionString", poolSettings.ConnectionString);
+            try
+            {
+                using var pooledHost = MyWHMS.Program.CreateHostBuilder(["--contentRoot", artifacts.Current.Directory]).Build();
+                var pooledConnections = pooledHost.Services.GetRequiredService<ISqlConnections>();
+                foreach (var commit in new[] { true, false })
+                {
+                    var name = commit ? "pool/commit" : "pool/rollback";
+                    int pid;
+                    string originalTimeout;
+                    using (var connection = pooledConnections.NewByKey("Default"))
+                    using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+                    {
+                        pid = Pid(connection);
+                        originalTimeout = Timeout(connection);
+                        await Native(connection, "SELECT set_config('lock_timeout','2s',true)", token);
+                        await Acquire(owner, Resource, false, token);
+                        Check(name + "/held", await Held(observer, pid, Key, "ExclusiveLock", true, token) == 1 &&
+                            Timeout(connection) == "2s");
+                        if (commit) owner.Commit();
+                    }
+                    using (var connection = pooledConnections.NewByKey("Default"))
+                    using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+                    {
+                        var successorPid = Pid(connection);
+                        Check(name + "/same-backend-clean", successorPid == pid &&
+                            Timeout(connection) == originalTimeout &&
+                            await AllAdvisory(observer, successorPid, token) == 0,
+                            new { pid, successorPid, originalTimeout, observed = Timeout(connection) });
+                    }
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
+            }
         }
         catch (Exception ex)
         {
@@ -371,9 +575,11 @@ internal static class PG03ALockProbe
             ownership.Save();
         }
 
-        // This count is the explicit diagnostic plan, NOT the 38-row contract.
-        // Verify all scenarios actually executed; do not bless partial checks.
-        var passed = primary == null && secondary.Count == 0 && databaseRemoved && checks.Count == 56;
+        // The exact diagnostic plan is NOT the 38-row contract. Verify all
+        // named diagnostic assertions executed, never bless partial checks.
+        var passed = primary == null && secondary.Count == 0 && databaseRemoved &&
+            expectedDiagnostics.Length == 72 && checks.Count == 72 &&
+            checkIds.SetEquals(expectedDiagnostics);
         var result = new
         {
             schemaVersion = "whms-pg03a-lock-probe-v1",
@@ -386,7 +592,7 @@ internal static class PG03ALockProbe
             executionIdentity = ownership.ExecutionIdentity,
             serverVersionNumber, driverVersion = typeof(NpgsqlConnection).Assembly.GetName().Version?.ToString(),
             runtimeVersion = Environment.Version.ToString(),
-            checks, primaryFailure = primary, cleanupFailures = secondary, databaseRemoved,
+            expectedDiagnostics, checks, primaryFailure = primary, cleanupFailures = secondary, databaseRemoved,
             outstandingLocks = TransactionContract.Required(TransactionSelection.Locks),
             startedUtc = started, completedUtc = DateTimeOffset.UtcNow
         };
