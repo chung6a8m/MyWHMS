@@ -11,8 +11,8 @@
   },
   "workload": {},
   "review": {
-    "reviewer": "PG03A Task 1 coordinator evidence reconciliation (independent exit approval pending)",
-    "rationale": "Retain original tested SHA 3807d7eb and exact historical-base path/status inventory; documentation/raw evidence follow-up, existing SQL suites still EXECUTE when CI runs. No PG03A runtime qualification."
+    "reviewer": "Task 1 closeout coordinator; Owner approved scoped independent-exit exception at 1ec4718f",
+    "rationale": "Historical path inventory extended for the closeout record only; preserve all tested SHAs, required CI and runtime scope. No waiver for Task 2 or later."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -602,6 +602,17 @@
           "status": "A",
           "category": "documentation",
           "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-03A-TASK1-CLOSEOUT.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task 1 Owner acceptance and merge evidence; not an executable input to either selected SQL business suite.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",

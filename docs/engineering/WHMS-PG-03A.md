@@ -1,6 +1,6 @@
 # WHMS-PG-03A — Transaction, Lock and Error Behavior
 
-**Status:** entry IN_PROGRESS / runtime NOT_VERIFIED, 2026-12-15 (UTC+07). [Owner-accepted PG-02](../acceptance/evidence/WHMS-PG-02-CLOSEOUT.md) is the entry dependency. [PG roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Acceptance](../acceptance/WHMS-PG-03A.md) · [Plan](../superpowers/plans/2026-12-15-whms-pg03a-transactions.md).
+**Status:** IN_PROGRESS / runtime NOT_VERIFIED, 2026-12-15 (UTC+07). [Task 1 CLOSED / OWNER_ACCEPTED](../acceptance/evidence/WHMS-PG-03A-TASK1-CLOSEOUT.md); Task 2 next, Tasks 3–5 planned. [Owner-accepted PG-02](../acceptance/evidence/WHMS-PG-02-CLOSEOUT.md) is the entry dependency. [PG roadmap](../roadmap/WHMS-PG-ROADMAP.md) · [Acceptance](../acceptance/WHMS-PG-03A.md) · [Plan](../superpowers/plans/2026-12-15-whms-pg03a-transactions.md).
 
 Entry source audit: `bcf12a6fd94920bc2efe583c96533bc34247969b` (PG-02 tested implementation `40d41f9da5cedc38451eb6f4f3d3ffebab248494`). Fetch actual current v2 and review all scoped instructions before implementation. No new runtime or business rule is accepted here.
 
@@ -10,7 +10,7 @@ Qualify the transaction primitives needed by inventory. Maintain one caller-owne
 
 ## Source anchors and audit
 
-[Task 1 source audit](WHMS-PG-03A-SOURCE-AUDIT.md) records the observed resource and composed-order matrix, native boundaries and remaining proof obligations. [Task 1 entry evidence](../acceptance/evidence/WHMS-PG-03A-TASK1-ENTRY.md) records implementation progress without a runtime claim.
+[Task 1 source audit](WHMS-PG-03A-SOURCE-AUDIT.md) records the observed resource and composed-order matrix, native boundaries and remaining proof obligations. [Task 1 entry evidence](../acceptance/evidence/WHMS-PG-03A-TASK1-ENTRY.md) and [closeout](../acceptance/evidence/WHMS-PG-03A-TASK1-CLOSEOUT.md) retain the design, actual baseline RED, PR CI and scoped Owner acceptance without a PG03A runtime PASS.
 
 | Existing source (under src/MyWHMS.Web/Modules) | Observed concern / requirement |
 |---|---|

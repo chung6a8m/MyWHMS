@@ -1,5 +1,7 @@
 # WHMS-PG-03A Task 1 — Candidate entry evidence
 
+> **Historical Task 1 record.** The later [Owner-accepted closeout](WHMS-PG-03A-TASK1-CLOSEOUT.md) supersedes the earlier pending independent-exit disposition only within Task 1. PG03A runtime remains NOT_VERIFIED; original tested SHAs and observations below are retained.
+
 **IMPLEMENTATION IN_PROGRESS; qualification NOT_VERIFIED.** Source inspection at v2 `62164383fe0e42d4cc8731a6e9be22b5c0c45e28`, tree `ee995354375ae9b02df78cc59c93e4f25705ef7c`. Independent review pending. [Audit](../../engineering/WHMS-PG-03A-SOURCE-AUDIT.md) · [Acceptance](../WHMS-PG-03A.md).
 
 - Verified remote v2 baseline and ancestry through GitHub; original PG02 tested SHA remains 40d41f9d.

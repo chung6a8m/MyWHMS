@@ -1,5 +1,7 @@
 # WHMS-PG-03A Task 1 — hosted evidence and exit review candidate
 
+> **Historical Task 1 record.** The later [Owner-accepted closeout](WHMS-PG-03A-TASK1-CLOSEOUT.md) supersedes the earlier pending independent-exit disposition only within Task 1. PG03A runtime remains NOT_VERIFIED; original tested SHAs and observations below are retained.
+
 **Technical Task 1 evidence CI_VERIFIED at `3807d7eb767186897027c14d5769156dc1b06c90`; separate independent exit approval PENDING. PG03A runtime NOT_VERIFIED.** 2026-12-15 UTC+07. This is a coordinator's source/evidence reconciliation, not an independent reviewer who did not author the candidate. No Task 2 runtime admission, merge or Owner acceptance.
 
 ## Actual execution and provenance

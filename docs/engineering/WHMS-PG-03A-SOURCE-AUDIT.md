@@ -1,5 +1,7 @@
 # WHMS-PG-03A Task 1 — Source audit and transaction order
 
+> **Historical Task 1 record.** The later [Owner-accepted closeout](../acceptance/evidence/WHMS-PG-03A-TASK1-CLOSEOUT.md) supersedes the earlier pending independent-exit disposition only within Task 1. PG03A runtime remains NOT_VERIFIED; original tested SHAs and observations below are retained.
+
 **Candidate audit; runtime NOT_VERIFIED.** Exact remote source `62164383fe0e42d4cc8731a6e9be22b5c0c45e28`, tree `ee995354375ae9b02df78cc59c93e4f25705ef7c`. PG02 implementation `40d41f9da5cedc38451eb6f4f3d3ffebab248494` remains the original tested source. [Entry](WHMS-PG-03A.md) · [Acceptance](../acceptance/WHMS-PG-03A.md). The source observations below are from reading the cited files at this SHA through the GitHub connector, not from executing their SQL. This is a first pass over the inventory/workflow core and selected shared callers, not a compiler-generated or exhaustive transitive call graph.
 
 ## Resource and transaction ownership
