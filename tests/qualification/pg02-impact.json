@@ -12,7 +12,7 @@
   "workload": {},
   "review": {
     "reviewer": "PG03A Task 2 candidate coordinator (independent review pending)",
-    "rationale": "Renewed actual historical-base path/status inventory; both current SQL Server suites EXECUTE, PG02 regressions and separate partial lock diagnostic run in PG CI. No PG03A qualification or inherited candidate PASS."
+    "rationale": "Renewed actual historical-base path/status inventory; two shared owner/endpoint changes expand PG02 lifecycle and both SQL Server current suite impact; all six CI jobs execute, separate PG03A native diagnostic. No inherited candidate PASS or formal PG03A admission."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -1218,6 +1218,28 @@
           "status": "M",
           "category": "application",
           "rationale": "Session lookup is shared by requests and warehouse authorization.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/BusinessServiceEndpoint.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared business owner/endpoint completion; both current SQL suites execute; PG02 permission lifecycle/HTTP/Browser and PG03A native sync/async callback/poison regressions execute.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/BusinessUnitOfWork.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared business owner/endpoint completion; both current SQL suites execute; PG02 permission lifecycle/HTTP/Browser and PG03A native sync/async callback/poison regressions execute.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"

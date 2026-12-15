@@ -2,7 +2,14 @@ using System.Data;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using MyWHMS.Administration.Endpoints;
 using MyWHMS.Common;
 using MyWHMS.Inventory;
 using Npgsql;
@@ -42,6 +49,17 @@ internal static class PG03ALockProbe
         "owner/isolation/Serializable/server",
         "owner/legacy-postgres-rejected",
         "owner/aborted-preflight-requires-rollback",
+        "owner/active-persisted",
+        "owner/closed-connection",
+        "owner/provider-mismatch",
+        "owner/poison/commit",
+        "owner/poison/commit-async",
+        "owner/native/sync/commit",
+        "owner/native/sync/rollback",
+        "owner/native/sync/poison",
+        "owner/native/async/commit",
+        "owner/native/async/rollback",
+        "owner/native/async/poison",
         "shared-shared",
         "shared-shared/one-release",
         "shared-shared/both-release",
@@ -393,6 +411,175 @@ internal static class PG03ALockProbe
                         durableRows = durable[0] });
             }
 
+            async Task<int> DurableValue() =>
+                (int)(await PostgresDatabase.Row(observer,
+                    "SELECT COALESCE((SELECT value FROM public.pg03a_lock_probe WHERE id=1),0)", token))[0]!;
+            async Task ClearProbe() =>
+                await PostgresDatabase.Execute(observer, "DELETE FROM public.pg03a_lock_probe", token);
+
+            // Real same-owner write and independent durable commit.
+            using (var connection = connections.NewByKey("Default"))
+            {
+                var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted);
+                using (owner)
+                {
+                    var native = connection.GetCurrentActualTransaction();
+                    var pid = Pid(connection);
+                    await Acquire(owner, Resource, false, token);
+                    await WriteValue(connection, 1, token);
+                    var bound = ReferenceEquals(native, connection.GetCurrentActualTransaction()) &&
+                        native?.IsolationLevel == IsolationLevel.ReadCommitted &&
+                        (string?)await Native(connection, "SHOW transaction_isolation", token) == "read committed" &&
+                        await Held(observer, pid, Key, "ExclusiveLock", true, token) == 1 &&
+                        await DurableValue() == 0;
+                    owner.Commit();
+                    Check("owner/active-persisted", bound && await DurableValue() == 1 &&
+                        await AllAdvisory(observer, pid, token) == 0, new { bound, pid, durable = await DurableValue() });
+                }
+            }
+            await ClearProbe();
+
+            using (var connection = connections.NewByKey("Default"))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = Pid(connection);
+                connection.Close();
+                var error = await RejectOwner(owner);
+                Check("owner/closed-connection", error is InvalidOperationException &&
+                    await AllAdvisory(observer, pid, token) == 0 && await DurableValue() == 0,
+                    new { pid, state = connection.State, error = error == null ? null : Receipt.Failure.From(error) });
+            }
+            // Actual PostgreSQL driver paired with the wrong Serenity dialect.
+            using (var connection = new WrappedConnection(new NpgsqlConnection(database.ConnectionString), SqlServer2012Dialect.Instance))
+            using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+            {
+                var pid = (int)(await Native(connection, "SELECT pg_backend_pid()", token))!;
+                var error = await RejectOwner(owner);
+                Check("owner/provider-mismatch", error is NotSupportedException &&
+                    await AllAdvisory(observer, pid, token) == 0 && await DurableValue() == 0 &&
+                    await Native(connection, "SELECT 1", token) is 1,
+                    new { pid, dialect = connection.GetDialect().ServerType, error = error == null ? null : Receipt.Failure.From(error) });
+            }
+
+            // Recreate a *committable* transaction after the actual preflight
+            // failure using a fixture-only outer savepoint. The owner must
+            // still reject commit; an exception Data flag alone cannot do it.
+            async Task<Exception> Poison(IUnitOfWork owner)
+            {
+                var connection = owner.Connection;
+                var transaction = (NpgsqlTransaction)connection.GetCurrentActualTransaction()!;
+                await transaction.SaveAsync("fixture_outer", token);
+                try { await Native(connection, "SELECT 1 / @value", token, 0); }
+                catch (PostgresException ex) when (ex.SqlState == "22012") { }
+                var failure = await RejectOwner(owner);
+                if (NativeError(failure)?.SqlState != "25P02" ||
+                    failure?.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] is not true)
+                    throw new InvalidOperationException("Expected native rollback-required disposition.", failure);
+                await transaction.RollbackAsync("fixture_outer", token);
+                await transaction.ReleaseAsync("fixture_outer", token);
+                if (await Native(connection, "SELECT 1", token) is not 1)
+                    throw new InvalidOperationException("Fixture did not restore a committable server transaction.");
+                return failure;
+            }
+
+            foreach (var asyncCommit in new[] { false, true })
+            {
+                using var connection = connections.NewByKey("Default");
+                int pid;
+                bool rejected, rejectedAgain;
+                var commits = 0; var rollbacks = 0;
+                using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+                {
+                    pid = Pid(connection);
+                    owner.OnCommit += () => commits++;
+                    owner.OnRollback += () => rollbacks++;
+                    await Acquire(owner, Resource, false, token);
+                    await WriteValue(connection, 17, token);
+                    var failure = await Poison(owner);
+                    rejectedAgain = await RejectOwner(owner) is InvalidOperationException next &&
+                        ReferenceEquals(next.InnerException, failure);
+                    rejected = false;
+                    try { if (asyncCommit) await owner.CommitAsync(token); else owner.Commit(); }
+                    catch (InvalidOperationException ex) when (ReferenceEquals(ex.InnerException, failure)) { rejected = true; }
+                }
+                Check("owner/poison/" + (asyncCommit ? "commit-async" : "commit"),
+                    rejected && rejectedAgain && commits == 0 && rollbacks == 1 &&
+                    await DurableValue() == 0 && await AllAdvisory(observer, pid, token) == 0,
+                    new { pid, rejected, rejectedAgain, commits, rollbacks, durable = await DurableValue() });
+            }
+
+            // Use the actual registered native endpoint filter, not a fake
+            // UOW or a wrapper-only completion. Its delegate touches only the
+            // disposable probe relation, never permission or inventory tables.
+            var descriptor = host.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
+                .OfType<ControllerActionDescriptor>().Single(x => x.ControllerTypeInfo.AsType() == typeof(RolePermissionEndpoint) &&
+                    x.ActionName == "Update");
+            foreach (var asyncFilter in new[] { false, true })
+            foreach (var completion in new[] { "commit", "rollback", "poison" })
+            {
+                await ClearProbe();
+                using var scope = host.Services.CreateScope();
+                var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+                var action = new ActionContext(http, new RouteData(), descriptor);
+                await using var endpoint = new RolePermissionEndpoint();
+                endpoint.ControllerContext = new ControllerContext(action);
+                var executing = new ActionExecutingContext(action, [], new Dictionary<string, object?>(), endpoint);
+                ActionExecutedContext? executed = null;
+                Exception? expectedFailure = null;
+                bool callbackRan = false, successorUsable = false, staleRejected = false, sameConnection = false;
+                int commits = 0, rollbacks = 0, pid = 0;
+                async Task<ActionExecutedContext> Invoke()
+                {
+                    var supplied = (IUnitOfWork)executing.ActionArguments["uow"]!;
+                    pid = Pid(supplied.Connection);
+                    if (supplied is not BusinessUnitOfWork)
+                        throw new InvalidOperationException("Native endpoint failed to supply a bound owner.");
+                    supplied.OnCommit += () => commits++;
+                    supplied.OnRollback += () => rollbacks++;
+                    void Callback()
+                    {
+                        callbackRan = true;
+                        using var successor = BusinessUnitOfWork.Begin(supplied.Connection, IsolationLevel.ReadCommitted);
+                        sameConnection = ReferenceEquals(successor.Connection, supplied.Connection);
+                        staleRejected = RejectOwner(supplied).GetAwaiter().GetResult() is InvalidOperationException;
+                        Acquire(successor, Resource, false, token).GetAwaiter().GetResult();
+                        successorUsable = Held(observer, Pid(successor.Connection), Key, "ExclusiveLock", true, token).GetAwaiter().GetResult() == 1;
+                    }
+                    if (completion == "commit") supplied.OnCommit += Callback;
+                    else supplied.OnRollback += Callback;
+                    await Acquire(supplied, Resource, false, token);
+                    await WriteValue(supplied.Connection, 17, token);
+                    if (completion == "poison") expectedFailure = await Poison(supplied);
+                    else if (completion == "rollback") expectedFailure = new InvalidOperationException("Fixture action failed.");
+                    executed = new ActionExecutedContext(action, [], endpoint)
+                    {
+                        Result = new ObjectResult(new { ok = true }),
+                        // A poisoned action deliberately catches the exception
+                        // and returns a seemingly successful result.
+                        Exception = completion == "rollback" ? expectedFailure : null
+                    };
+                    return executed;
+                }
+                if (asyncFilter)
+                    await endpoint.OnActionExecutionAsync(executing, async () => { await Task.Yield(); return await Invoke(); });
+                else
+                {
+                    endpoint.OnActionExecuting(executing);
+                    endpoint.OnActionExecuted(await Invoke());
+                }
+                var committed = completion == "commit";
+                Check("owner/native/" + (asyncFilter ? "async" : "sync") + "/" + completion,
+                    callbackRan && sameConnection && staleRejected && successorUsable &&
+                    commits == (committed ? 1 : 0) && rollbacks == (committed ? 0 : 1) &&
+                    ReferenceEquals(executed?.Exception, expectedFailure) &&
+                    (committed || executed?.ExceptionHandled == false) &&
+                    await DurableValue() == (committed ? 17 : 0) &&
+                    await AllAdvisory(observer, pid, token) == 0,
+                    new { callbackRan, sameConnection, staleRejected, successorUsable, commits, rollbacks, pid,
+                        exceptionRetained = ReferenceEquals(executed?.Exception, expectedFailure), durable = await DurableValue() });
+            }
+            await ClearProbe();
+
             // Shared/shared coexistence, not just two calls on one owner.
             using (var ca = connections.NewByKey("Default"))
             using (var cb = connections.NewByKey("Default"))
@@ -608,7 +795,7 @@ internal static class PG03ALockProbe
         // The exact diagnostic plan is NOT the 38-row contract. Verify all
         // named diagnostic assertions executed, never bless partial checks.
         var passed = primary == null && secondary.Count == 0 && databaseRemoved &&
-            expectedDiagnostics.Length == 73 && checks.Count == 73 &&
+            expectedDiagnostics.Length == 84 && checks.Count == 84 &&
             checkIds.SetEquals(expectedDiagnostics);
         var result = new
         {

@@ -9,6 +9,7 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
     private readonly UnitOfWork inner;
     private readonly IDbTransaction transaction;
     private bool completed;
+    private Exception? rollbackRequiredFailure;
 
     // Called only when the native unit of work has just been created, before it is handed to a handler.
     internal BusinessUnitOfWork(UnitOfWork inner)
@@ -53,7 +54,26 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
             !ReferenceEquals(bound.transaction, bound.Connection.GetCurrentActualTransaction()))
             throw new InvalidOperationException("This operation requires the active transaction of a business unit of work.");
 
+        bound.ThrowIfRollbackRequired();
         return bound.Connection;
+    }
+
+    // Only a creation-bound, validated business owner may be marked by a
+    // provider primitive. This latch belongs to the wrapper lifetime, not to
+    // the provider transaction object (which Npgsql can reuse).
+    internal static void RequireOwnerRollback(IUnitOfWork owner, Exception primary)
+    {
+        if (owner is not BusinessUnitOfWork bound)
+            throw new InvalidOperationException("Rollback disposition requires a bound business owner.");
+        bound.rollbackRequiredFailure ??= primary;
+    }
+
+    internal Exception? RollbackRequiredFailure => rollbackRequiredFailure;
+
+    private void ThrowIfRollbackRequired()
+    {
+        if (rollbackRequiredFailure is { } failure)
+            throw new InvalidOperationException("The business transaction requires owner rollback.", failure);
     }
 
     public IDbConnection Connection { get; }
@@ -71,8 +91,17 @@ public sealed class BusinessUnitOfWork : IUnitOfWork, IDisposable, IAsyncDisposa
         remove => inner.OnRollback -= value;
     }
 
-    public void Commit() => inner.Commit();
-    public Task CommitAsync(CancellationToken cancellationToken = default) => inner.CommitAsync(cancellationToken);
+    public void Commit()
+    {
+        ThrowIfRollbackRequired();
+        inner.Commit();
+    }
+
+    public Task CommitAsync(CancellationToken cancellationToken = default)
+    {
+        ThrowIfRollbackRequired();
+        return inner.CommitAsync(cancellationToken);
+    }
     public void Dispose() => inner.Dispose();
     public ValueTask DisposeAsync() => inner.DisposeAsync();
 }

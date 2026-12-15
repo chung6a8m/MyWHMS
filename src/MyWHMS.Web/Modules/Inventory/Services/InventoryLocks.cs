@@ -77,6 +77,7 @@ internal static class InventoryLocks
             catch (Exception primary)
             {
                 primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+                BusinessUnitOfWork.RequireOwnerRollback(owner, primary);
                 throw;
             }
         }
@@ -135,6 +136,7 @@ internal static class InventoryLocks
                     // no caller may continue or report success on this path.
                     primary.Data["MyWHMS.InventoryLock.RecoveryFailure"] = secondary;
                     primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+                    BusinessUnitOfWork.RequireOwnerRollback(owner, primary);
                 }
             }
             else
@@ -142,6 +144,7 @@ internal static class InventoryLocks
                 // Savepoint establishment did not return successfully. Its state
                 // cannot be assumed; propagate and require owner rollback.
                 primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+                BusinessUnitOfWork.RequireOwnerRollback(owner, primary);
             }
             throw;
         }

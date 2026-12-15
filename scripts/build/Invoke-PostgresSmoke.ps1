@@ -239,10 +239,10 @@ try {
                     $probe.fixtureAssemblySha256 -cne $receipt.fixtureAssemblySha256 -or $probe.manifestSha256 -cne $receipt.currentArtifact.manifestSha256 -or
                     $probe.serverVersionNumber -cne '180007' -or $probe.driverVersion -cne '10.0.3.0' -or $probe.runtimeVersion -cne '10.0.16' -or
                     $probe.databaseRemoved -ne $true -or $probe.qualificationEligible -ne $false -or $probe.compositeQualificationEligible -ne $false -or
-                    $null -ne $probe.primaryFailure -or $probe.cleanupFailures.Count -ne 0 -or $probe.checks.Count -ne 73 -or
+                    $null -ne $probe.primaryFailure -or $probe.cleanupFailures.Count -ne 0 -or $probe.checks.Count -ne 84 -or
                     @($probe.checks | Where-Object { $_.passed -ne $true }).Count -ne 0 -or
-                    @($probe.checks.id | Sort-Object -CaseSensitive -Unique).Count -ne 73 -or
-                    $probe.expectedDiagnostics.Count -ne 73 -or
+                    @($probe.checks.id | Sort-Object -CaseSensitive -Unique).Count -ne 84 -or
+                    $probe.expectedDiagnostics.Count -ne 84 -or
                     (Compare-Object @($probe.expectedDiagnostics | Sort-Object -CaseSensitive) @($probe.checks.id | Sort-Object -CaseSensitive))) {
                     throw 'Task 2 partial diagnostic failed; not a PG03A runtime qualification.'
                 }
