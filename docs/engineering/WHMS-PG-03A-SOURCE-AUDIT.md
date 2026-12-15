@@ -22,7 +22,7 @@ The current source keys are formed invariantly except UUID D format (already inv
 | Adjustment | Inventory:StockAdjustment:{id} | StockAdjustmentWorkflow 142–144,212 |
 | Count | Inventory:StockCount:{id} | StockCountWorkflow 165,383 |
 
-PG design candidate: versioned, invariant, parameterized advisory xact key, shared/exclusive forms; never session locks. The final hash encoding and literal signed bigint vector are not frozen here; Task 2 must freeze them independently before runtime code. Keep 10-second inventory lock budget, with actual cancellation, failure and cleanup probes. Same logical resource must exclude competing owners even before a balance row exists.
+PG design candidate, frozen as a proposed engineering encoding for independent review: SHA-256 of strict UTF-8 bytes of `MyWHMS.InventoryLock/v1` followed by one NUL byte and the exact canonical resource string; interpret the first eight digest bytes as a signed big-endian Int64. Use a typed bigint parameter and transaction-level advisory shared/exclusive locks, never session locks. No culture-dependent formatting, Unicode normalization or case folding is added to resource identity. Existing callers must still establish canonical identity equal to their actual business/database equality semantics before enabling any workflow. Hash collisions can only introduce extra contention when identical resources always map identically; this is not a proof of collision freedom. `TransactionContract.KeyCases` freezes 19 literal values from an independent Python standard-library calculation; the .NET reference probe checks those literals, not the candidate implementation. Keep 10-second inventory lock budget, with actual cancellation, failure and cleanup probes. Same logical resource must exclude competing owners even before a balance row exists.
 
 ## Observed order and nesting (not a global precedence proof)
 
@@ -60,7 +60,7 @@ In the table, W is warehouse row then active Users row then matching grant row; 
 
 ## Independent planned vector and diagnostics
 
-`tests/postgres/TransactionContract.cs` defines 91 source-authored obligations across 12 groups, 82 fixture and 9 hosted/composite obligations. The pure probe consumes the existing Receipt.Validate and deliberately rejects missing, failed, duplicate and unexpected rows. Its synthetic inputs never become native runtime assertions. Selections Locks, Savepoints, ErrorsRetry and Regression partition the planned fixture Full vector; Hosted is separate. The current PG01/PG02 runtime adapter deliberately rejects PG03A. Introduce explicit runtime admission and real fixtures in Task 2 only when the execution path exists; no stub PASS. Exact signed key literals, timeout budget detail and constraint mapping are still outstanding, as is the final exhaustive call graph/independent review.
+`tests/postgres/TransactionContract.cs` defines 91 source-authored obligations across 12 groups, 82 fixture and 9 hosted/composite obligations. The pure probe consumes the existing Receipt.Validate and deliberately rejects missing, failed, duplicate and unexpected rows. Its synthetic inputs never become native runtime assertions. Selections Locks, Savepoints, ErrorsRetry and Regression partition the planned fixture Full vector; Hosted is separate. The current PG01/PG02 runtime adapter deliberately rejects PG03A. Introduce explicit runtime admission and real fixtures in Task 2 only when the execution path exists; no stub PASS. The 19 signed key literals are now explicit. Timeout/cancellation mechanics, complete constraint/consumer map, exhaustive transitive call graph and independent review remain outstanding.
 
 ## CI and impact routing
 
@@ -68,4 +68,18 @@ Task 1 changes only planning docs, the test contract and pure probe hook. No app
 
 Before Task 2+ changes, materialize a new PG03A reviewed plan from the actual candidate and applicable evidence-tested SHA(s), not a blanket allowlist. Distinguish PG03A runtime fixture and hosted external join from PG02 Full/HTTP/Browser, preserve both existing OS matrices and Default profile, and retain all original receipts. Shared transaction/authorization/harness change selects affected PG02 and SQL current suites; if scope cannot be bounded expand. No new app schema or capabilities in A.
 
-The current session has no Git checkout, .NET SDK, PowerShell or real PostgreSQL. Connector inspection established the listed source blobs, but no compile, database, native lock/savepoint experiment, initial failing executable run or independent follow-up review occurred in this session. Retain pure CI receipts and any actual failures when available. Task 1 is a reviewable candidate, not closed; missing exhaustive call-site and constraint/key review remains explicitly outstanding.
+The current session has no Git checkout, .NET SDK, PowerShell or real PostgreSQL. Connector inspection established the listed source blobs, and Python standard-library SHA-256/struct computed the 19 literal signed reference keys. No C# compile, database, native lock/savepoint experiment, initial failing executable run or independent follow-up review occurred in this session. Retain pure CI receipts and any actual failures when available. Task 1 is a reviewable candidate, not closed; missing exhaustive call-site and constraint/key review remains explicitly outstanding.
+
+### Structured error evidence carried from PG02 (not a new error mapper)
+
+The existing independent CatalogContract names 17 non-PK unique definitions, 12 FKs and eight CHECKs. The direct SQL cases preserve SQLSTATE and exact named constraint, where supplied. Explicit anchors to preserve include:
+
+| Native state | Exact known examples / required treatment |
+|---|---|
+| 23505 | UX_UnitMeasure_Name (native localized UniqueViolation already observed), UX_ProductUnitConversion_ProductId_UnitMeasureId, UX_UserWarehouseGrant_UserId_WarehouseId, UX_NumberSequence_SequenceKey; no blanket mapping of other names. |
+| 23503 | FK_Product_BaseUnitMeasureId, FK_ProductUnitConversion_ProductId, FK_UserWarehouseGrant_WarehouseId; retain actual provider/constraint and existing service semantics. |
+| 23514 | CK_Product_UnitPrice, CK_ProductUnitConversion_Factor, CK_CompanySettings_Singleton, CK_UserWarehouseGrant_Scope; never retry as a transient failure. |
+| 23502 / 22003 | Actual required-column / exact numeric range failures, even when ConstraintName is absent. Preserve structured identity, no retry. |
+| 55P03 / 40P01 / 40001 / 25P02 / 57014 | New PG03A probes must force actual timeout, deadlock, serialization, aborted and cancellation paths. Only a known rollback at the owner boundary may permit a bounded whole-command retry; unknown commit outcome is not a transient retry. |
+
+Source: tests/postgres/CatalogContract.cs lines 81–121, CatalogSchemaCases.cs lines 279–391 and CatalogNameCases.cs lines 266–290. These names are from the original PG02 contract, not newly discovered runtime evidence. Future inventory constraints are not yet admitted; Task 4 must bind the exact probe and applicable domain mapping by source and observed native SQLSTATE. No new domain-specific mapping is asserted by this table.

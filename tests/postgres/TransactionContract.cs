@@ -1,3 +1,7 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
+
 namespace PostgresFixture;
 
 // PG03A independent planned expectations; no observed result is derived from this table.
@@ -20,7 +24,7 @@ internal static class TransactionContract
         new("PG03A-01", "provider-mismatch", TransactionSelection.Locks, "Task2", "Reject unsupported or mismatched provider before lock or write"),
         new("PG03A-01", "isolation-provider", TransactionSelection.Locks, "Task2", "Reject RepeatableRead/Serializable for waited-read protocol"),
         new("PG03A-01", "isolation-server-changed", TransactionSelection.Locks, "Task2", "SHOW transaction_isolation disagrees with provider property; reject before mutation"),
-        new("PG03A-02", "fixed-key-vector", TransactionSelection.Locks, "Task2", "Exact literal signed bigint key for each reviewed canonical resource; values frozen before implementation"),
+        new("PG03A-02", "fixed-key-vector", TransactionSelection.Locks, "Task2", "All 19 independent literal signed bigint keys match canonical resource bytes; no candidate-derived expected value"),
         new("PG03A-02", "cross-process-key", TransactionSelection.Locks, "Task2", "Same resource, independent process and culture: identical signed bigint"),
         new("PG03A-02", "namespace-distinction", TransactionSelection.Locks, "Task2", "Distinct approved namespace examples do not alias; identical resource maps identically"),
         new("PG03A-02", "numeric-uuid-format", TransactionSelection.Locks, "Task2", "Invariant integer and canonical D UUID; no ambiguous concatenation"),
@@ -105,6 +109,40 @@ internal static class TransactionContract
 
     internal static Obligation[] Planned => [.. obligations];
 
+    // Independent, source-authored reference vectors. The candidate lock code
+    // must not call this oracle or use it to manufacture observed results.
+    internal const string KeyDomain = "MyWHMS.InventoryLock/v1\0";
+    internal sealed record KeyExpectation(string Resource, long Key);
+    internal static KeyExpectation[] KeyCases =>
+    [
+        new("Inventory:Operation:01234567-89ab-cdef-0123-456789abcdef", 8380961003450206722L),
+        new("Inventory:Document:1:PurchaseReceipt:42", 7666601570821577899L),
+        new("Inventory:Lifecycle:42", -5833245556543261422L),
+        new("Inventory:Reversal:01234567-89ab-cdef-0123-456789abcdef", -1048389102003518135L),
+        new("Inventory:ReservationOrder:42", -7470678039152251638L),
+        new("Inventory:Balance:1:23", -319624917357159075L),
+        new("Inventory:Balance:12:3", -6513598480854757882L),
+        new("Inventory:Balance:23:1", 711322134990188857L),
+        new("Inventory:NegativePolicy:42", 6154569291177018550L),
+        new("Purchasing:Order:42", -3908817322004756135L),
+        new("Sales:Order:42", 6556974203399775927L),
+        new("Inventory:WarehouseTransfer:42", -7684223046535406325L),
+        new("Inventory:StockAdjustment:42", 4968301004207349222L),
+        new("Inventory:StockCount:42", -7030155592978423271L),
+        new("Inventory:Document:1:Kho Đà Nẵng:42", -4094389048478749081L),
+        new("Inventory:Document:1:Kho Đa\u0300 Na\u0306\u0303ng:42", 2435510559073392045L),
+        new("Inventory:Document:1:purchaseReceipt:42", -2132875611918020599L),
+        new("Inventory:Balance:2147483647:2147483647", 2972096503310207366L),
+        new("Inventory:Lifecycle:9223372036854775807", -397141829227238226L),
+    ];
+
+    // Reference implementation used only to detect mistakes in the literal oracle.
+    // Strict UTF-8 preserves the exact resource spelling and rejects malformed UTF-16.
+    private static long ReferenceKey(string resource) =>
+        BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(
+            new UTF8Encoding(false, true).GetBytes(KeyDomain + resource)));
+
+
     internal static Dictionary<string, string[]> Required(TransactionSelection selection)
     {
         if (!Enum.IsDefined(selection))
@@ -121,6 +159,15 @@ internal static class TransactionContract
     internal static void Probe(Action<string, bool> assert)
     {
         void Check(string id, bool pass) => assert("pg03a/" + id, pass);
+        var keys = KeyCases;
+        Check("key-vector-shape", keys.Length == 19 &&
+            keys.Select(x => x.Resource).Distinct(StringComparer.Ordinal).Count() == keys.Length &&
+            keys.Select(x => x.Key).Distinct().Count() == keys.Length &&
+            keys.Any(x => x.Key < 0) && keys.Any(x => x.Key > 0));
+        for (int i = 0; i < keys.Length; i++)
+            Check("reference-key/" + i, ReferenceKey(keys[i].Resource) == keys[i].Key);
+        Check("exact-resource-no-normalization", keys[14].Resource.Normalize() == keys[15].Resource.Normalize() &&
+            keys[14].Key != keys[15].Key && keys[1].Key != keys[16].Key);
         var full = Required(TransactionSelection.Full);
         var external = Required(TransactionSelection.Hosted);
         var allIds = obligations.Select(x => x.Case + "/" + x.Id).ToArray();
