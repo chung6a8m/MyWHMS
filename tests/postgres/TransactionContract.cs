@@ -24,7 +24,7 @@ internal static class TransactionContract
         new("PG03A-01", "provider-mismatch", TransactionSelection.Locks, "Task2", "Reject unsupported or mismatched provider before lock or write"),
         new("PG03A-01", "isolation-provider", TransactionSelection.Locks, "Task2", "Reject RepeatableRead/Serializable for waited-read protocol"),
         new("PG03A-01", "isolation-server-changed", TransactionSelection.Locks, "Task2", "SHOW transaction_isolation disagrees with provider property; reject before mutation"),
-        new("PG03A-02", "fixed-key-vector", TransactionSelection.Locks, "Task2", "All 19 independent literal signed bigint keys match canonical resource bytes; no candidate-derived expected value"),
+        new("PG03A-02", "fixed-key-vector", TransactionSelection.Locks, "Task2", "All 19 encoder and 3 source-aligned posting literals match candidate canonical resource bytes; no candidate-derived expected value"),
         new("PG03A-02", "cross-process-key", TransactionSelection.Locks, "Task2", "Same resource, independent process and culture: identical signed bigint"),
         new("PG03A-02", "namespace-distinction", TransactionSelection.Locks, "Task2", "Distinct source namespace 0/1 for GoodsReceive and other approved namespace examples do not alias; identical resource maps identically"),
         new("PG03A-02", "numeric-uuid-format", TransactionSelection.Locks, "Task2", "Invariant integer and canonical D UUID; no ambiguous concatenation"),
@@ -44,8 +44,8 @@ internal static class TransactionContract
         new("PG03A-03", "timeout-restoration", TransactionSelection.Locks, "Task2", "Session/transaction lock timeout restored after success and failure"),
         new("PG03A-04", "first-row-commit-a-b", TransactionSelection.Locks, "Task2", "Initially absent; A commits +1; B waits then reads 1 and adds 2; one row value 3"),
         new("PG03A-04", "first-row-commit-b-a", TransactionSelection.Locks, "Task2", "Initially absent; B commits +2; A waits then reads 2 and adds 1; one row value 3"),
-        new("PG03A-04", "first-row-rollback-a", TransactionSelection.Locks, "Task2", "Initially absent; A rolls back +1; B reads absence and commits +2; one row value 2; separate fresh-owner retry after known rollback adds +1 exactly once (final 3)"),
-        new("PG03A-04", "first-row-rollback-b", TransactionSelection.Locks, "Task2", "Initially absent; B rolls back +2; A reads absence and commits +1; one row value 1; separate fresh-owner retry after known rollback adds +2 exactly once (final 3)"),
+        new("PG03A-04", "first-row-rollback-a", TransactionSelection.Locks, "Task2", "Initially absent; A rolls back +1; B reads absence and commits +2; one row value 2; separate explicit fresh-owner attempt after known rollback adds +1 exactly once (final 3); no automatic replay"),
+        new("PG03A-04", "first-row-rollback-b", TransactionSelection.Locks, "Task2", "Initially absent; B rolls back +2; A reads absence and commits +1; one row value 1; separate explicit fresh-owner attempt after known rollback adds +2 exactly once (final 3); no automatic replay"),
         new("PG03A-05", "opposite-input-order", TransactionSelection.Locks, "Task2", "Independent owners request keys (2,1) and (1,2); acquire same canonical order 1,2; no deadlock"),
         new("PG03A-05", "duplicate-resource", TransactionSelection.Locks, "Task2", "Input 2,1,2 yields one acquisition per canonical key; order 1,2"),
         new("PG03A-05", "mixed-mode-order", TransactionSelection.Locks, "Task2", "Same-resource mode decisions and mixed shared/exclusive order avoid lock upgrade surprises"),
@@ -148,6 +148,15 @@ internal static class TransactionContract
         new("Inventory:Lifecycle:9223372036854775807", -397141829227238226L),
     ];
 
+    // Additional source-aligned tuple values are also exposed for the Task 2
+    // candidate comparison. Pure reference success is not a candidate lock test.
+    internal static KeyExpectation[] PostingKeyCases =>
+    [
+        new("Inventory:Document:0:GoodsReceive:42", 5312596947810704752L),
+        new("Inventory:Document:1:GoodsReceive:42", 534299993442720680L),
+        new("Inventory:Document:1:goodsreceive:42", -7228629443070027055L),
+    ];
+
     // Reference implementation used only to detect mistakes in the literal oracle.
     // Strict UTF-8 preserves the exact resource spelling and rejects malformed UTF-16.
     private static long ReferenceKey(string resource) =>
@@ -182,12 +191,11 @@ internal static class TransactionContract
             keys[14].Key != keys[15].Key && keys[1].Key != keys[16].Key);
         // Source-aligned posting tuple: QuantityPosting admits ASCII tokens,
         // and the historical unique tuple uses a BIN2 DocumentType and source byte.
-        Check("document-external-goodsreceive-key",
-            ReferenceKey("Inventory:Document:0:GoodsReceive:42") == 5312596947810704752L);
-        Check("document-managed-goodsreceive-key",
-            ReferenceKey("Inventory:Document:1:GoodsReceive:42") == 534299993442720680L);
-        Check("document-case-distinct-key",
-            ReferenceKey("Inventory:Document:1:goodsreceive:42") == -7228629443070027055L);
+        var postingKeys = PostingKeyCases;
+        Check("posting-key-vector-shape", postingKeys.Length == 3 &&
+            keys.Concat(postingKeys).Select(x => x.Key).Distinct().Count() == keys.Length + postingKeys.Length);
+        for (int i = 0; i < postingKeys.Length; i++)
+            Check("posting-reference-key/" + i, ReferenceKey(postingKeys[i].Resource) == postingKeys[i].Key);
         try
         {
             _ = ReferenceKey("\uD800");
