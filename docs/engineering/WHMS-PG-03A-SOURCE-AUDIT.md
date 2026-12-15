@@ -136,3 +136,39 @@ Historical migration anchors reviewed: DefaultDB_20141103_1400_Initial.cs:19–5
 | Attachment/report presentation catches above | Existing ValidationError routing does not authorize classifying transport failures, cancellation or unknown provider errors as rejection/success. |
 
 This is static inspection of explicit anchors and committed vendor reference (not proof that every native wrapper executes on the installed assembly). The [hosted scan and RED design](WHMS-PG-03A-RUNTIME-ADMISSION.md) captures direct textual transaction/exception references under application Modules/Initialization at the tested Git tree. Reconcile that inventory for omitted paths, aliases/indirect edges and generated/native behavior, observe generated PK identities if needed, and obtain independent Task 1 exit review. No production source or vendor changes.
+
+## Hosted source scan reconciliation (3807d7eb)
+
+Reconciled raw `runtime-full/pg03a-source-scan.log` from artifact 16847848774 (SHA256 `24a2c08bfa6bf5b579214e05027f765e7a982d62d37ea69396c162b28a5b3623`). All 288 matching lines have the exact tested source SHA; 77 paths (61 C# / 264 lines, 16 TypeScript/TSX / 24 lines). Four critical patterns are inventoried exhaustively below **within the recorded textual scan**. The table is not a compiler call graph. Indirect/private helper calls, native and generated behavior are bounded by the preceding transitive review and the still-closed capability policy.
+
+| Module-relative file | Acquire (35) | Atomic (26) | OperationIdentity.Lock (10) | Explicit Begin (4) |
+|---|---|---|---|---|
+| Adjustments/Services/StockAdjustmentWorkflow.cs | 82,142,144 | 65,103 | — | — |
+| Attachments/Services/WarehouseAttachments.cs | — | — | — | 102 |
+| Inventory/Services/InventoryDocuments.cs | 504 | 56,87,122,164,256,313,372 | 242,292,354,387 | — |
+| Inventory/Services/InventoryOperationIdentity.cs | 8 | — | — | — |
+| Inventory/Services/InventoryReservations.cs | 43,109,167 | 71,126 | — | — |
+| Inventory/Services/InventoryReversals.cs | 30,53,62 | 164 | 28 | — |
+| Inventory/Services/NegativeStockPolicy.cs | 19,52 | 33 | — | — |
+| Inventory/Services/QuantityPosting.cs | 54,65,202 | 276 | 52 | — |
+| Membership/PersonalProfile/PersonalProfileEndpoint.cs | — | — | — | 75 |
+| Purchasing/PurchasingDetails.cs | 65,115 | — | — | — |
+| Purchasing/Services/PurchaseOrders.cs | 186 | 48,116 | — | — |
+| Purchasing/Services/PurchaseReceipts.cs | 148 | 55 | — | — |
+| Reports/WarehouseDocumentPrintPage.cs | — | — | — | 26 |
+| Returns/CommercialReturnPrintPage.cs | — | — | — | 21 |
+| Returns/CommercialReturnReader.cs | 83,179 | — | — | — |
+| Returns/Services/CommercialReturns.cs | 193 | 80 | — | — |
+| Sales/SalesDetails.cs | 65,109 | — | — | — |
+| Sales/Services/SalesDeliveries.cs | 122 | 59 | — | — |
+| Sales/Services/SalesOrders.cs | 199,212 | 50,120,168 | — | — |
+| StockCounts/Services/StockCountWorkflow.cs | 64,165,172,259 | 54,113 | 92,148 | — |
+| Transfers/Services/TransferWorkflow.cs | 182,196,198 | 74,134 | 110,163 | — |
+
+Additional scan matches: 75 RequireActiveConnection (including definition), 12 LockAuthorized (including definitions), 9 CommercialStockOperation.Execute, 55 parenthesized catch matches (includes client code). No SqlState/ConstraintName/SqlException/PostgresException textual match in application scan; native wrappers and test oracles remain separately mapped. Other matches include scope and master-data lock definitions/calls and the earlier documented ordered paths. In particular:
+- CommercialReturnPrintPage:20–32 owns explicit work, calls CommercialReturnReader.Retrieve(forPrint:true), takes shared L then export scope, commits, or presents named validation as NotFound. It is not the same owner as WarehouseDocumentPrintPage. Both are still denied for PostgreSQL.
+- PersonalProfileEndpoint:73–78 creates explicit owner for ReplaceAvatar, then commits. PersonalProfiles.Authorize:81–92 takes Users parent lock before profile work; PersonalTodos.Authorize:107–115 takes Users HOLDLOCK; RequireRevision:121–128 takes todo row update lock. These personal-feature paths are outside inventory primitives and blocked by PG capability. Neither calls InventoryLocks/InventoryWrites; do not add retry or admit their SQL tables.
+- Adjustment/Transfer/Count readers share the caller owner. Returns source scope denial maps to InvalidSource (CommercialReturns:141–151); target denial maps to NotFound (169–188). Never retry either. Reports transfer-list export at WarehouseDocumentWorkbook:78–96 retains grants before reading history. Attachment file-content/PDF/package catches are bounded format, stream and process handling, not provider retry. The migration-only PostgresSchemaContract:84–86 wraps DbException as PostgresSchemaIncompatible; DataMigrations:97–130 preserves that rejection before/after migration and wraps other failures. UserPasswordValidator:84,129,154,192 catches directory/authentication/import errors and is not an inventory retry coordinator. Native user/signup handling remains unchanged.
+- The 16 client files contribute catch/transport/UI paths, not SQL owner acquisition. In CommercialDialog.ts:381–409,419–475, the account-bound immutable pending tuple is inspected before retirement, and unknown acknowledgement is preserved for explicit same-operation retry. SessionManager.ts:361–405 reports mutation unknown outcome on malformed acknowledgement, connection loss or server error; it does not authorize server-side automatic replay. PG03C owns persistent replay. Existing rejection marker is not equivalent to SQLSTATE, and neither UI catch nor native presentation may be used as a retry classifier.
+
+Raw PG02 Full schema receipts independently match the combined 26 tables, 25 PK columns, 25 non-PK unique definitions, 16 FKs and eight CHECKs in the source audit. Native PK *names* were not part of the original observation; unknown/native PK failures remain nonretryable with structured diagnostics and no invented name-specific mapping. Only an actual provider observation and reviewed semantic equivalence may establish a new mapping at Task 4. No extra runtime proof is manufactured from this reconciliation. See [hosted evidence and review candidate](../acceptance/evidence/WHMS-PG-03A-TASK1-HOSTED-REVIEW.md).

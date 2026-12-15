@@ -11,8 +11,8 @@
   },
   "workload": {},
   "review": {
-    "reviewer": "PG03A Task 1 continuation coordinator (exit review pending)",
-    "rationale": "Renew exact historical-base path/status inventory for Task 1 RED executable, documentation and temporary PG CI route. Both current SQL Server suites execute; unchanged PG02 and original evidence identities preserved. No PG03A runtime qualification."
+    "reviewer": "PG03A Task 1 coordinator evidence reconciliation (independent exit approval pending)",
+    "rationale": "Retain original tested SHA 3807d7eb and exact historical-base path/status inventory; documentation/raw evidence follow-up, existing SQL suites still EXECUTE when CI runs. No PG03A runtime qualification."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -620,6 +620,17 @@
           ]
         },
         {
+          "path": "docs/acceptance/evidence/WHMS-PG-03A-TASK1-HOSTED-REVIEW.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Retained Task 1 hosted evidence only; not an application build input or executable selected SQL Server suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
           "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-PG01-CI-6e9fd681.zip",
           "status": "A",
           "category": "generated",
@@ -811,6 +822,17 @@
           "status": "A",
           "category": "generated",
           "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-03A-TASK1-RED-3807d7eb.json.gz",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Retained Task 1 hosted evidence only; not an application build input or executable selected SQL Server suite input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
