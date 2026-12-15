@@ -41,6 +41,7 @@ internal static class PG03ALockProbe
         "owner/isolation/Serializable/driver",
         "owner/isolation/Serializable/server",
         "owner/legacy-postgres-rejected",
+        "owner/aborted-preflight-requires-rollback",
         "shared-shared",
         "shared-shared/one-release",
         "shared-shared/both-release",
@@ -363,6 +364,35 @@ internal static class PG03ALockProbe
                     error == null ? null : Receipt.Failure.From(error));
             }
 
+            // A server-side failure before lock acquisition can leave a live
+            // driver transaction aborted. Preflight cannot prove recovery.
+            {
+                using var connection = connections.NewByKey("Default");
+                int pid;
+                Exception? original = null;
+                Exception? rejected;
+                using (var owner = BusinessUnitOfWork.Begin(connection, IsolationLevel.ReadCommitted))
+                {
+                    pid = Pid(connection);
+                    await WriteValue(connection, 17, token);
+                    try { await Native(connection, "SELECT 1 / @value", token, 0); }
+                    catch (PostgresException ex) { original = ex; }
+                    rejected = await RejectOwner(owner);
+                } // The caller, not the helper, rolls back.
+                var durable = await PostgresDatabase.Row(observer,
+                    "SELECT count(*) FROM public.pg03a_lock_probe WHERE id=1", token);
+                Check("owner/aborted-preflight-requires-rollback",
+                    NativeError(original)?.SqlState == "22012" &&
+                    NativeError(rejected)?.SqlState == "25P02" &&
+                    rejected?.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] is true &&
+                    await AllAdvisory(observer, pid, token) == 0 &&
+                    (long)durable[0]! == 0,
+                    new { originalState = NativeError(original)?.SqlState,
+                        rejectedState = NativeError(rejected)?.SqlState,
+                        rollbackRequired = rejected?.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"],
+                        durableRows = durable[0] });
+            }
+
             // Shared/shared coexistence, not just two calls on one owner.
             using (var ca = connections.NewByKey("Default"))
             using (var cb = connections.NewByKey("Default"))
@@ -578,7 +608,7 @@ internal static class PG03ALockProbe
         // The exact diagnostic plan is NOT the 38-row contract. Verify all
         // named diagnostic assertions executed, never bless partial checks.
         var passed = primary == null && secondary.Count == 0 && databaseRemoved &&
-            expectedDiagnostics.Length == 72 && checks.Count == 72 &&
+            expectedDiagnostics.Length == 73 && checks.Count == 73 &&
             checkIds.SetEquals(expectedDiagnostics);
         var result = new
         {

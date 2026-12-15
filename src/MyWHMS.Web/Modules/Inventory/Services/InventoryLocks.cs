@@ -65,11 +65,27 @@ internal static class InventoryLocks
             return await command.ExecuteScalarAsync(token);
         }
 
-        if (await Scalar("SHOW transaction_isolation", cancellationToken) is not string isolation ||
+        // The preflight queries themselves can fail or be cancelled on the server
+        // before the private savepoint exists. Without recovery proof, the caller
+        // must roll back; preserve the original native exception.
+        async Task<object?> PreflightScalar(string sql)
+        {
+            try
+            {
+                return await Scalar(sql, cancellationToken);
+            }
+            catch (Exception primary)
+            {
+                primary.Data["MyWHMS.InventoryLock.RequiresOwnerRollback"] = true;
+                throw;
+            }
+        }
+
+        if (await PreflightScalar("SHOW transaction_isolation") is not string isolation ||
             isolation != "read committed")
             throw new NotSupportedException("PostgreSQL inventory locks require ReadCommitted server isolation.");
 
-        var previous = await Scalar("SHOW lock_timeout", cancellationToken) as string ??
+        var previous = await PreflightScalar("SHOW lock_timeout") as string ??
             throw new InvalidOperationException("Could not read the caller's lock_timeout.");
 
         // Private savepoint: on success RELEASE preserves the xact-level lock.
