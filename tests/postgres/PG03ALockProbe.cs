@@ -2,6 +2,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,15 +12,18 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using MyWHMS.Administration.Endpoints;
+using MyWHMS.AppServices;
 using MyWHMS.Common;
 using MyWHMS.Inventory;
 using Npgsql;
+using Serenity;
+using Serenity.Abstractions;
 using Serenity.Data;
 
 namespace PostgresFixture;
 
-// Deliberately separate, non-qualifying diagnostic until the entire frozen
-// 38-row Locks ledger and closed PG03A admission are implemented.
+// PG03A/Locks only. Native sub-observations map explicitly to the frozen
+// 38-row contract; this selection cannot qualify PG03A Full or hosted composite.
 internal static class PG03ALockProbe
 {
     private const string Resource = "Inventory:Balance:1:23";
@@ -27,10 +31,11 @@ internal static class PG03ALockProbe
     private const string Other = "Inventory:Balance:12:3";
     private const long OtherKey = -6513598480854757882L;
 
-    // Explicit diagnostic identities, deliberately not PG03A contract IDs.
+    // Explicit sub-observations, not generated from the formal contract.
     private static readonly string[] expectedDiagnostics =
     [
         "provider-pins",
+        "order/consumer-boundary",
         "key/cross-process-vector",
         "key/canonical-format",
         "key/unicode-native",
@@ -128,6 +133,60 @@ internal static class PG03ALockProbe
         "pool/rollback/held",
         "pool/rollback/same-backend-clean",
     ];
+
+    // Explicit proof routing: each formal obligation has its own actual
+    // observation prerequisites. A diagnostic count alone cannot qualify it.
+    private static readonly Dictionary<string, string[]> formalMap = new(StringComparer.Ordinal)
+    {
+        ["PG03A-01/active-owner"] = ["owner/active-persisted"],
+        ["PG03A-01/unbound-owner"] = ["owner/unbound"],
+        ["PG03A-01/completed-commit-predecessor"] = ["owner/stale-commit", "owner/stale-commit/live-successor"],
+        ["PG03A-01/completed-rollback-predecessor"] = ["owner/stale-rollback", "owner/stale-rollback/live-successor"],
+        ["PG03A-01/native-completion-callback"] = ["owner/native/sync/commit", "owner/native/sync/rollback", "owner/native/async/commit", "owner/native/async/rollback", "owner/native/sync/poison", "owner/native/async/poison", "owner/poison/commit", "owner/poison/commit-async"],
+        ["PG03A-01/async-dispose-successor"] = ["owner/stale-async-dispose", "owner/stale-async-dispose/live-successor"],
+        ["PG03A-01/closed-connection"] = ["owner/closed-connection"],
+        ["PG03A-01/provider-mismatch"] = ["owner/provider-mismatch", "owner/legacy-postgres-rejected"],
+        ["PG03A-01/isolation-provider"] = ["owner/isolation/RepeatableRead/driver", "owner/isolation/Serializable/driver"],
+        ["PG03A-01/isolation-server-changed"] = ["owner/isolation/RepeatableRead/server", "owner/isolation/Serializable/server"],
+        ["PG03A-02/fixed-key-vector"] = ["key/cross-process-vector"],
+        ["PG03A-02/cross-process-key"] = ["key/cross-process-vector", "key/canonical-format"],
+        ["PG03A-02/namespace-distinction"] = ["key/cross-process-vector", "key/canonical-format"],
+        ["PG03A-02/numeric-uuid-format"] = ["key/canonical-format", "order/plan-dedup"],
+        ["PG03A-02/unicode-parameterization"] = ["key/unicode-native", "key/canonical-format", "key/cross-process-vector"],
+        ["PG03A-02/shared-reentry"] = ["shared/reentry", "shared/release", "shared/successor", "shared-exclusive/wait", "shared-exclusive/progress"],
+        ["PG03A-02/exclusive-reentry"] = ["exclusive/reentry", "exclusive/release", "exclusive/successor", "exclusive-shared/wait", "exclusive-shared/progress"],
+        ["PG03A-03/shared-shared"] = ["shared-shared", "shared-shared/one-release", "shared-shared/both-release"],
+        ["PG03A-03/shared-exclusive"] = ["shared-exclusive/wait", "shared-exclusive/progress", "shared-exclusive/waiter-release"],
+        ["PG03A-03/exclusive-shared"] = ["exclusive-shared/wait", "exclusive-shared/progress", "exclusive-shared/waiter-release"],
+        ["PG03A-03/exclusive-exclusive"] = ["first-row/1-2/commit/wait", "first-row/1-2/commit/fresh-read", "first-row/1-2/commit/durable"],
+        ["PG03A-03/unrelated-progress"] = ["shared-exclusive/unrelated", "shared-exclusive/unrelated-release", "exclusive-shared/unrelated", "exclusive-shared/unrelated-release"],
+        ["PG03A-03/commit-release"] = ["first-row/1-2/commit/wait", "first-row/1-2/commit/fresh-read", "first-row/1-2/commit/durable", "first-row/1-2/commit/release"],
+        ["PG03A-03/rollback-release"] = ["first-row/1-2/rollback/wait", "first-row/1-2/rollback/fresh-read", "first-row/1-2/rollback/durable", "first-row/1-2/rollback/release"],
+        ["PG03A-03/bounded-timeout"] = ["timeout/wait", "timeout/native-error", "timeout/restored", "timeout/waiter-release"],
+        ["PG03A-03/cancellation"] = ["cancellation/wait", "cancellation/native-error", "cancellation/restored", "cancellation/waiter-release", "order/partial-cancellation"],
+        ["PG03A-03/pooled-successor"] = ["pool/commit/held", "pool/commit/same-backend-clean", "pool/rollback/held", "pool/rollback/same-backend-clean"],
+        ["PG03A-03/timeout-restoration"] = ["shared/reentry", "exclusive/reentry", "shared-exclusive/progress", "exclusive-shared/progress", "timeout/restored", "cancellation/restored", "pool/commit/same-backend-clean", "pool/rollback/same-backend-clean"],
+        ["PG03A-04/first-row-commit-a-b"] = ["first-row/1-2/commit/absent", "first-row/1-2/commit/first-reads-absence", "first-row/1-2/commit/wait", "first-row/1-2/commit/fresh-read", "first-row/1-2/commit/durable", "first-row/1-2/commit/release"],
+        ["PG03A-04/first-row-commit-b-a"] = ["first-row/2-1/commit/absent", "first-row/2-1/commit/first-reads-absence", "first-row/2-1/commit/wait", "first-row/2-1/commit/fresh-read", "first-row/2-1/commit/durable", "first-row/2-1/commit/release"],
+        ["PG03A-04/first-row-rollback-a"] = ["first-row/1-2/rollback/absent", "first-row/1-2/rollback/first-reads-absence", "first-row/1-2/rollback/wait", "first-row/1-2/rollback/fresh-read", "first-row/1-2/rollback/durable", "first-row/1-2/rollback/release", "first-row/1-2/rollback/fresh-owner-retry-read", "first-row/1-2/rollback/fresh-owner-retry-durable"],
+        ["PG03A-04/first-row-rollback-b"] = ["first-row/2-1/rollback/absent", "first-row/2-1/rollback/first-reads-absence", "first-row/2-1/rollback/wait", "first-row/2-1/rollback/fresh-read", "first-row/2-1/rollback/durable", "first-row/2-1/rollback/release", "first-row/2-1/rollback/fresh-owner-retry-read", "first-row/2-1/rollback/fresh-owner-retry-durable"],
+        ["PG03A-05/opposite-input-order"] = ["order/reversed-wait", "order/forward-wait", "order/both-progress"],
+        ["PG03A-05/duplicate-resource"] = ["order/plan-dedup", "order/mixed-held"],
+        ["PG03A-05/mixed-mode-order"] = ["order/plan-dedup", "order/mixed-held", "order/nested-rejections"],
+        ["PG03A-05/nested-order"] = ["order/nested", "order/nested-rejections", "order/route-mixing", "order/released-prior-lock"],
+        ["PG03A-05/observed-wait"] = ["order/reversed-wait", "order/forward-wait", "shared-exclusive/wait", "exclusive-shared/wait", "timeout/wait", "cancellation/wait", "order/partial-cancellation"],
+        ["PG03A-05/lock-order-consumer-boundary"] = ["order/consumer-boundary", "order/route-mixing"],
+    };
+
+    internal static bool HasExactFormalMap() =>
+        formalMap.Count == 38 && formalMap.Keys.ToHashSet(StringComparer.Ordinal)
+            .SetEquals(Receipt.Vector(TransactionContract.Required(TransactionSelection.Locks))) &&
+        expectedDiagnostics.Length == 98 &&
+        expectedDiagnostics.Distinct(StringComparer.Ordinal).Count() == expectedDiagnostics.Length &&
+        formalMap.Values.All(ids => ids.Length != 0 && ids.Distinct(StringComparer.Ordinal).Count() == ids.Length &&
+            ids.All(id => expectedDiagnostics.Contains(id, StringComparer.Ordinal)));
+
+    private sealed record DiagnosticObservation(string Id, bool Passed, object? Actual);
 
     private static object InvokeCandidate(string name, params object?[] arguments)
     {
@@ -244,56 +303,58 @@ internal static class PG03ALockProbe
             ON CONFLICT (id) DO UPDATE SET value=EXCLUDED.value RETURNING value
             """, token, value);
 
-    internal static async Task<int> Run(string[] args)
+    internal static async Task<int> Run(FixtureOptions options, ArtifactPlan artifacts)
     {
-        FixtureOptions options;
-        ArtifactPlan artifacts;
+        // Admission and loaded artifact identity precede receipt creation,
+        // process launch or any database mutation.
         try
         {
-            options = FixtureOptions.Parse(args);
-            if (options.Stage != PostgresStage.PG02 || options.CheckSet != PostgresCheckSet.Full ||
+            if (options.Stage != PostgresStage.PG03A || options.CheckSet != PostgresCheckSet.Locks ||
                 options.FailureProbe || options.ProcessCleanupFailure || options.ReviewFixes ||
-                options.SourceSha != options.FixtureSha)
-                throw new InvalidOperationException("Task 2 lock probe requires the exact current PG02 Full publication route, not a runtime PG03A selection.");
-            ArtifactPreflight.PlainFile(options.Artifacts);
-            artifacts = JsonSerializer.Deserialize<ArtifactPlan>(File.ReadAllText(options.Artifacts), Receipt.Json)
-                ?? throw new InvalidOperationException("Artifact plan is missing.");
+                !options.Disposable || options.SourceSha != options.FixtureSha || !HasExactFormalMap())
+                throw new InvalidOperationException("Only exact PG03A/Locks is admitted.");
             artifacts.Verify(options.Stage, options.CheckSet, options.Report, options.SourceSha);
             ArtifactPreflight.PlainDirectory(options.Report);
-            if (Directory.Exists(options.Report) && Directory.EnumerateFileSystemEntries(options.Report).Any())
-                throw new InvalidOperationException("Task 2 lock probe requires a fresh report directory.");
+            if (File.Exists(Path.Combine(options.Report, "fixture.json")))
+                throw new InvalidOperationException("A fresh fixture receipt path is required.");
             if (Receipt.Hash(typeof(QuantityPosting).Assembly.Location) != artifacts.Current.AssemblySha256)
                 throw new InvalidOperationException("Loaded application differs from the qualified current artifact.");
         }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine("Task 2 lock probe admission failed: " + ex.GetType().FullName);
-            return 2;
-        }
+        catch (Exception ex) { Console.Error.WriteLine(ex); return 2; }
 
         var report = options.Report;
         Directory.CreateDirectory(report);
         Directory.SetCurrentDirectory(artifacts.Current.Directory);
-        var ownership = new Receipt(Path.Combine(report, "ownership-only.json"), options.SourceSha,
-            options.FixtureSha, stage: PostgresStage.PG02, checkSet: PostgresCheckSet.Full);
-        ownership.CurrentArtifact = artifacts.Current;
-        ownership.Facts["scope"] = "PG03A Task 2 partial lock diagnostic ownership only; no PG02/PG03A ledger rows";
+        var ownership = new Receipt(Path.Combine(report, "fixture.json"), options.SourceSha,
+            options.FixtureSha, stage: PostgresStage.PG03A, checkSet: PostgresCheckSet.Locks)
+        {
+            CurrentArtifact = artifacts.Current,
+            ArtifactPlanPath = options.Artifacts
+        };
+        var checks = new List<DiagnosticObservation>();
+        var checkIds = new HashSet<string>(StringComparer.Ordinal);
+        ownership.Facts["artifactPlan"] = artifacts;
+        ownership.Facts["expectedDiagnostics"] = expectedDiagnostics;
+        ownership.Facts["diagnosticMap"] = formalMap;
+        ownership.Facts["lockDiagnostics"] = checks;
+        ownership.Facts["artifacts"] = new[] { "MyWHMS.Web.dll", "MyWHMS.Web.deps.json", "MyWHMS.Web.runtimeconfig.json",
+            "PostgresFixture.dll", "Npgsql.dll" }.ToDictionary(x => x, Receipt.Hash);
+        ownership.Facts["deadlineSeconds"] = 100;
         ownership.Save();
         PostgresDatabase? database = null;
         Receipt.Failure? primary = null;
         var secondary = new List<Receipt.Failure>();
-        var checks = new List<object>();
-        var checkIds = new HashSet<string>(StringComparer.Ordinal);
         bool databaseRemoved = false;
         string? serverVersionNumber = null;
-        var started = DateTimeOffset.UtcNow;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(100));
         var token = deadline.Token;
 
         void Check(string id, bool passed, object? actual = null)
         {
-            if (!checkIds.Add(id)) throw new InvalidOperationException("Duplicate diagnostic check: " + id);
-            checks.Add(new { id, passed, actual });
+            if (!expectedDiagnostics.Contains(id, StringComparer.Ordinal) || !checkIds.Add(id))
+                throw new InvalidOperationException("Unexpected or duplicate lock diagnostic: " + id);
+            checks.Add(new(id, passed, actual));
+            ownership.Save();
             if (!passed) throw new InvalidOperationException("Task 2 diagnostic failed: " + id);
         }
 
@@ -307,7 +368,7 @@ internal static class PG03ALockProbe
 
         try
         {
-            database = new PostgresDatabase(ownership, disposable: true, failureProbe: false, purpose: "fresh");
+            database = new PostgresDatabase(ownership, disposable: true, failureProbe: false, purpose: "locks");
             await database.Create(token);
             Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
             Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
@@ -321,6 +382,51 @@ internal static class PG03ALockProbe
             Check("provider-pins", serverVersionNumber == "180007" &&
                 typeof(NpgsqlConnection).Assembly.GetName().Version?.ToString() == "10.0.3.0" &&
                 Environment.Version.ToString() == "10.0.16", new { serverVersionNumber, runtime = Environment.Version.ToString() });
+
+            // Verify the real code-owned PG02 capability boundary, including
+            // denied routes with a counting downstream/factory sentinel.
+            var gateConnections = new ProviderCases.Connections();
+            var policy = new DatabaseCapabilities(gateConnections);
+            var actions = host.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
+                .OfType<ControllerActionDescriptor>().ToArray();
+            var futureDomains = new[] { "MyWHMS.Inventory", "MyWHMS.Purchasing", "MyWHMS.Sales", "MyWHMS.Transfers",
+                "MyWHMS.Adjustments", "MyWHMS.StockCounts", "MyWHMS.Attachments", "MyWHMS.Reports", "MyWHMS.Mobile" };
+            var future = actions.Where(x => futureDomains.Any(d => x.ControllerTypeInfo.FullName?.StartsWith(d + ".", StringComparison.Ordinal) == true)).ToArray();
+            var availableFuture = future.SelectMany(x => new[] { "GET", "POST", "PUT", "DELETE" }
+                .Where(method => policy.IsActionAvailable(x, method))
+                .Select(method => x.ControllerTypeInfo.FullName + "/" + x.ActionName + "/" + method)).ToArray();
+            var gateFacts = new List<object>();
+            bool gatesPassed = true;
+            foreach (var (method, path) in CatalogContract.DeniedRoutes)
+            {
+                using var scope = host.Services.CreateScope();
+                var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider,
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "admin"),
+                        new Claim(ClaimTypes.NameIdentifier, "1")], "Fixture")) };
+                http.Request.Method = method;
+                http.Request.Path = path;
+                http.Response.Body = new MemoryStream();
+                var matched = actions.SingleOrDefault(x => string.Equals("/" + x.AttributeRouteInfo?.Template?.TrimStart('/'),
+                    path, StringComparison.OrdinalIgnoreCase));
+                if (matched != null) http.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(matched), "fixture"));
+                else if (!path.StartsWith("/DynamicData/", StringComparison.Ordinal) && !path.StartsWith("/DynJS.axd/", StringComparison.Ordinal))
+                    throw new InvalidOperationException("Required denied route has no real action: " + path);
+                int downstream = 0;
+                await new DatabaseCapabilityMiddleware(_ =>
+                {
+                    downstream++;
+                    gateConnections.NewByKey("Default");
+                    return Task.CompletedTask;
+                }).Invoke(http, policy, host.Services.GetRequiredService<ITextLocalizer>());
+                var body = System.Text.Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
+                bool gatePassed = http.Response.StatusCode == 503 && body.Contains("CapabilityUnavailable", StringComparison.Ordinal) &&
+                    downstream == 0 && gateConnections.Calls == 0;
+                gatesPassed &= gatePassed;
+                gateFacts.Add(new { method, path, status = http.Response.StatusCode, downstream, gatePassed });
+            }
+            Check("order/consumer-boundary", policy.IsRestrictedPostgres && future.Length > 0 &&
+                availableFuture.Length == 0 && gatesPassed && gateConnections.Calls == 0,
+                new { futureActionCount = future.Length, availableFuture, gateFacts, gateConnections.Calls });
 
             // The application schema is untouched. This independently observed
             // relation is owned exclusively by the disposable diagnostic.
@@ -353,7 +459,8 @@ internal static class PG03ALockProbe
                 keyResults.Add(observed);
             }
             Check("key/cross-process-vector", keyResults.Select(x => x.Pid).Distinct().Count() == 2 &&
-                keyResults.All(x => x.Keys.SequenceEqual(expectedKeys) && x.InvalidUtf16Rejected), keyResults);
+                keyResults.All(x => x.Keys.SequenceEqual(expectedKeys) && x.InvalidUtf16Rejected &&
+                    x.Keys.Select(k => k.Key).Distinct().Count() == expectedKeys.Length), keyResults);
             Check("key/canonical-format", keyResults.All(x => x.Formatted.SequenceEqual(formatted) &&
                 x.InvalidDocumentRejected), new { formatted, observed = keyResults.Select(x => x.Formatted) });
             using (var connection = connections.NewByKey("Default"))
@@ -396,6 +503,9 @@ internal static class PG03ALockProbe
                     await AllAdvisory(observer, Pid(connection), token) == 0);
             }
 
+            async Task<long> ProbeRows() => (long)(await PostgresDatabase.Row(observer,
+                "SELECT count(*) FROM public.pg03a_lock_probe", token))[0]!;
+
             // Reject stale or unbound owners before acquiring even an absent-row lock.
             async Task<Exception?> RejectOwner(IUnitOfWork owner)
             {
@@ -409,7 +519,7 @@ internal static class PG03ALockProbe
                 var pid = Pid(connection);
                 var error = await RejectOwner(unbound);
                 Check("owner/unbound", error is InvalidOperationException &&
-                    await AllAdvisory(observer, pid, token) == 0 &&
+                    await ProbeRows() == 0 && await AllAdvisory(observer, pid, token) == 0 &&
                     SqlHelper.ExecuteScalar(connection, "SELECT 1") is 1,
                     error == null ? null : Receipt.Failure.From(error));
             }
@@ -432,7 +542,7 @@ internal static class PG03ALockProbe
                 var pid = Pid(connection);
                 var error = await RejectOwner(predecessor);
                 Check("owner/stale-" + completion, error is InvalidOperationException &&
-                    await AllAdvisory(observer, pid, token) == 0 &&
+                    await ProbeRows() == 0 && await AllAdvisory(observer, pid, token) == 0 &&
                     SqlHelper.ExecuteScalar(connection, "SELECT 1") is 1,
                     error == null ? null : Receipt.Failure.From(error));
                 await Acquire(successor, Resource, false, token);
@@ -896,7 +1006,7 @@ internal static class PG03ALockProbe
                             Check(scenario + "/unrelated", pc != pa && pc != pb && !pending.IsCompleted &&
                                 await Held(observer, pc, OtherKey, "ExclusiveLock", true, token) == 1);
                             c.Commit();
-                            Check(scenario + "/unrelated-release", await AllAdvisory(observer, pc, token) == 0);
+                            Check(scenario + "/unrelated-release", !pending.IsCompleted && await AllAdvisory(observer, pc, token) == 0);
                         }
                         if (scenario == "shared-exclusive") a.Commit(); else a.Dispose();
                         await pending;
@@ -906,7 +1016,8 @@ internal static class PG03ALockProbe
                             await Held(observer, pb, Key, bShared ? "ShareLock" : "ExclusiveLock", true, token) == 1);
                     }
                     b.Commit();
-                    Check(scenario + "/waiter-release", await AllAdvisory(observer, pb, token) == 0);
+                    Check(scenario + "/waiter-release", await AllAdvisory(observer, pb, token) == 0 &&
+                        await DurableValue() == 0, new { pb, durable = await DurableValue() });
                 }
                 finally { await Drain(pending, waitCancellation); }
             }
@@ -1030,37 +1141,57 @@ internal static class PG03ALockProbe
                 }
                 catch (Exception ex) { secondary.Add(Receipt.Failure.From(ex)); }
             }
-            ownership.Complete(deliberateFailure: true);
-            ownership.Save();
         }
 
-        // The exact diagnostic plan is NOT the 38-row contract. Verify all
-        // named diagnostic assertions executed, never bless partial checks.
-        var passed = primary == null && secondary.Count == 0 && databaseRemoved &&
-            ownership.Processes.Count == 2 && ownership.Processes.All(x => x.ExitCode == 0 &&
-                x.CleanupAttempted && x.StreamsDrained && x.CleanupFailures.Count == 0 && !x.StoppedByFixture) &&
-            expectedDiagnostics.Length == 97 && checks.Count == 97 &&
-            checkIds.SetEquals(expectedDiagnostics);
-        var result = new
+        // Completion is fail-closed. Record all raw observations and cleanup
+        // even on failure. Do not synthesize formal rows from the expected vector.
+        ownership.PrimaryFailure = primary;
+        ownership.CleanupFailures.AddRange(secondary);
+        var processesStopped = ownership.Processes.Count == 2 &&
+            ownership.Processes.All(x => x.Id.HasValue && x.ExitCode == 0 && x.CleanupAttempted &&
+                x.StreamsDrained && x.CleanupFailures.Count == 0 && !x.StoppedByFixture);
+        ownership.Facts["databaseRemoved"] = databaseRemoved;
+        ownership.Facts["processesStopped"] = processesStopped;
+        ownership.Facts["provider"] = new { serverVersionNumber,
+            driverVersion = typeof(NpgsqlConnection).Assembly.GetName().Version?.ToString(),
+            runtimeVersion = Environment.Version.ToString() };
+        bool allObserved = HasExactFormalMap() && checks.Count == expectedDiagnostics.Length &&
+            checkIds.SetEquals(expectedDiagnostics) && checks.All(x => x.Passed);
+        try
         {
-            schemaVersion = "whms-pg03a-lock-probe-v1",
-            status = passed ? "DIAGNOSTIC_PASS" : "FAIL",
-            qualificationEligible = false, compositeQualificationEligible = false,
-            sourceSha = options.SourceSha, fixtureSha = options.FixtureSha,
-            assemblySha256 = artifacts.Current.AssemblySha256,
-            manifestSha256 = artifacts.Current.ManifestSha256,
-            fixtureAssemblySha256 = artifacts.FixtureAssemblySha256,
-            executionIdentity = ownership.ExecutionIdentity,
-            serverVersionNumber, driverVersion = typeof(NpgsqlConnection).Assembly.GetName().Version?.ToString(),
-            runtimeVersion = Environment.Version.ToString(),
-            expectedDiagnostics, checks, primaryFailure = primary, cleanupFailures = secondary, databaseRemoved,
-            outstandingLocks = TransactionContract.Required(TransactionSelection.Locks),
-            startedUtc = started, completedUtc = DateTimeOffset.UtcNow
-        };
-        var path = Path.Combine(report, "lock-probe.json");
-        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(result, Receipt.Json));
-        File.Move(path + ".tmp", path, true);
-        Console.WriteLine(result.status);
-        return passed ? 0 : 1;
+            foreach (var process in ownership.Processes)
+            {
+                if (!process.StdoutDrained) ownership.UndrainedLogs.Add(Path.GetRelativePath(report, process.Stdout));
+                if (!process.StderrDrained) ownership.UndrainedLogs.Add(Path.GetRelativePath(report, process.Stderr));
+            }
+            foreach (var log in Directory.EnumerateFiles(report, "*.log", SearchOption.AllDirectories)
+                .Where(log => Path.GetFileName(log) is not ("fixture.stdout.log" or "fixture.stderr.log") &&
+                    !ownership.UndrainedLogs.Contains(Path.GetRelativePath(report, log), StringComparer.Ordinal)))
+                ownership.LogHashes[Path.GetRelativePath(report, log)] = Receipt.Hash(log);
+            if (ownership.PrimaryFailure == null && ownership.CleanupFailures.Count == 0 &&
+                databaseRemoved && processesStopped && allObserved)
+            {
+                var byId = checks.ToDictionary(x => x.Id, StringComparer.Ordinal);
+                foreach (var obligation in TransactionContract.Planned.Where(x => x.Selection == TransactionSelection.Locks))
+                {
+                    var ids = formalMap[obligation.Case + "/" + obligation.Id];
+                    var observed = ids.Select(id => byId[id]).ToArray();
+                    ownership.Check(obligation.Case, obligation.Id, observed.All(x => x.Passed),
+                        obligation.Expected, new { observations = observed });
+                }
+            }
+            else if (ownership.PrimaryFailure == null)
+                ownership.PrimaryFailure = Receipt.Failure.From(new InvalidOperationException(
+                    "Required lock observations, process or database cleanup incomplete."));
+        }
+        catch (Exception ex)
+        {
+            if (ownership.PrimaryFailure == null) ownership.PrimaryFailure = Receipt.Failure.From(ex);
+            else ownership.CleanupFailures.Add(Receipt.Failure.From(ex));
+        }
+        ownership.Complete();
+        ownership.Save();
+        Console.WriteLine(ownership.Status);
+        return ownership.Status == "FOCUSED_PASS" ? 0 : 1;
     }
 }

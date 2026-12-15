@@ -7,9 +7,8 @@ param(
     [switch]$DisposableServer,
     # Temporary Task 1 baseline diagnostic; not a PG02 or PG03A runtime selector.
     [switch]$PG03AInitialRed,
-    [switch]$PG03ALockProbe,
-    [ValidateSet('PG01', 'PG02')][string]$Stage = 'PG01',
-    [ValidateSet('Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser')][string]$CheckSet = 'Full',
+    [ValidateSet('PG01', 'PG02', 'PG03A')][string]$Stage = 'PG01',
+    [ValidateSet('Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser', 'Locks')][string]$CheckSet = 'Full',
     [string]$BaselinePublishDirectory,
     [string]$BaselineSourceRepository,
     [string]$ExpectedBaselineHead,
@@ -30,13 +29,14 @@ $scratchRoot = Join-Path ([IO.Path]::GetTempPath()) 'mywhms-pg'
 $needsBaseline = $Stage -ceq 'PG02' -and $CheckSet -cin 'Full', 'Schema'
 $baselineArguments = @($BaselinePublishDirectory, $BaselineSourceRepository, $ExpectedBaselineHead, $ExpectedBaselineAssemblySha256, $BaselineToolchainSourceRef)
 $baselineArgumentCount = @($baselineArguments | Where-Object { ![string]::IsNullOrWhiteSpace($_) }).Count
-if ($Stage -cnotin 'PG01', 'PG02' -or $CheckSet -cnotin 'Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser' -or
-    ($Stage -ceq 'PG01' -and $CheckSet -cne 'Full') -or ($needsBaseline -and $baselineArgumentCount -ne 5) -or (!$needsBaseline -and $baselineArgumentCount -ne 0)) {
-    throw 'PG01 admits Full only; PG02 Schema/Full require all five independent baseline arguments; other focused sets do not admit baseline arguments.'
+if ($Stage -cnotin 'PG01', 'PG02', 'PG03A' -or $CheckSet -cnotin 'Full', 'Schema', 'Names', 'Catalog', 'Uom', 'Scope', 'Http', 'Browser', 'Locks' -or
+    ($Stage -ceq 'PG01' -and $CheckSet -cne 'Full') -or ($Stage -ceq 'PG02' -and $CheckSet -ceq 'Locks') -or
+    ($Stage -ceq 'PG03A' -and ($CheckSet -cne 'Locks' -or !$PSBoundParameters.ContainsKey('Stage') -or !$PSBoundParameters.ContainsKey('CheckSet'))) -or
+    ($needsBaseline -and $baselineArgumentCount -ne 5) -or (!$needsBaseline -and $baselineArgumentCount -ne 0)) {
+    throw 'PG01 Full; PG02 closed catalog sets; PG03A Locks only. Baseline arguments are required exactly for PG02 Schema/Full.'
 }
 if (!$DisposableServer) { throw 'Explicit -DisposableServer is required.' }
-if (($PG03AInitialRed -or $PG03ALockProbe) -and ($Stage -cne 'PG02' -or $CheckSet -cne 'Full')) { throw 'PG03A diagnostics require the existing qualified PG02 Full publication route.' }
-if ($PG03AInitialRed -and $PG03ALockProbe) { throw 'Baseline RED and candidate lock diagnostics are mutually exclusive.' }
+if ($PG03AInitialRed -and ($Stage -cne 'PG02' -or $CheckSet -cne 'Full')) { throw 'Historical initial RED requires the original PG02 Full publication route.' }
 if ([string]::IsNullOrWhiteSpace($env:WHMS_PG_ADMIN_CONNECTION)) { throw 'Set WHMS_PG_ADMIN_CONNECTION in the environment.' }
 if ($ExpectedPublishHead -cnotmatch '^[0-9a-f]{40}$' -or $ExpectedPublishAssemblySha256 -cnotmatch '^[0-9a-fA-F]{64}$') { throw 'Expected full source SHA and assembly SHA-256 are required.' }
 $paths = @($repo, $publish, $report, $scratchRoot)
@@ -54,7 +54,7 @@ if ($needsBaseline) {
 Assert-QualificationDisjointDirectories $paths
 if ((Test-Path -LiteralPath $report) -and @(Get-ChildItem -LiteralPath $report -Force).Count) { throw 'Choose a fresh empty PostgreSQL report directory; prior evidence is retained.' }
 $head = Assert-QualificationHead $repo
-if ($PG03ALockProbe -and $head -cne $ExpectedPublishHead) { throw 'Task 2 diagnostic requires exact current publication.' }
+if ($Stage -ceq 'PG03A' -and $head -cne $ExpectedPublishHead) { throw 'PG03A Locks requires exact current publication.' }
 if ($PG03AInitialRed) {
     $legacyLockBlob = & git -C $repo rev-parse "${head}:src/MyWHMS.Web/Modules/Inventory/Services/InventoryLocks.cs"
     if ($LASTEXITCODE -ne 0 -or $legacyLockBlob -cne '8bb5db5479c93234c8f98e1dac0c3cf0a36957f7' -or $head -cne $ExpectedPublishHead) {
@@ -87,7 +87,7 @@ if ($needsBaseline) {
 $null = [IO.Directory]::CreateDirectory($report)
 $receiptPath = Join-Path $report 'postgres-smoke.json'
 $receipt = [ordered]@{
-    schemaVersion = $(if ($Stage -ceq 'PG02') { 'whms-pg02-adapter-v1' } else { 'whms-pg01-adapter-v1' }); status = 'FAIL'; phase = 'setup'
+    schemaVersion = $(if ($Stage -ceq 'PG03A') { 'whms-pg03a-adapter-v1' } elseif ($Stage -ceq 'PG02') { 'whms-pg02-adapter-v1' } else { 'whms-pg01-adapter-v1' }); status = 'FAIL'; phase = 'setup'
     stage = $Stage; checkSet = $CheckSet; qualificationEligible = $false; compositeQualificationEligible = $false
     checkedVector = @(); outstandingFull = @(); createdDatabaseVector = @(); paths = $paths
     artifactSourceSha = $ExpectedPublishHead; expectedAssemblySha256 = $ExpectedPublishAssemblySha256
@@ -96,7 +96,7 @@ $receipt = [ordered]@{
     baselinePublishProvenance = $null; baselineArtifact = $null; currentArtifact = $null
     fixtureInputs = @(); browserInputs = @(); fixtureAssemblySha256 = $null; fixtureExit = $null; fixture = $null
     toolchain = @{ pins = $pins; sdk = $sdk; dotnet = $dotnet; runtimes = @(& $dotnet --list-runtimes); powerShell = $PSVersionTable.PSVersion.ToString() }; errors = @(); scratchCleanup = 'NOT_CREATED'; logHashes = @{}; partialLogHashes = @{}
-    hosted = $(if ($Stage -ceq 'PG02') { @{ 'PG02-12' = 'PENDING'; 'PG02-13' = 'PENDING'; 'PG02-14' = 'PENDING_COMPOSITE' } } else { @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' } })
+    hosted = $(if ($Stage -ceq 'PG03A') { @{ 'PG03A-12' = 'PENDING_COMPOSITE' } } elseif ($Stage -ceq 'PG02') { @{ 'PG02-12' = 'PENDING'; 'PG02-13' = 'PENDING'; 'PG02-14' = 'PENDING_COMPOSITE' } } else { @{ 'PG01-10' = 'PENDING'; 'PG01-11' = 'PENDING'; 'PG01-12' = 'PENDING_COMPOSITE' } })
     ci = @{ githubSha = $env:GITHUB_SHA; runId = $env:GITHUB_RUN_ID; runAttempt = $env:GITHUB_RUN_ATTEMPT;
         repository = $env:GITHUB_REPOSITORY; workflow = $env:GITHUB_WORKFLOW; job = $env:GITHUB_JOB }
 }
@@ -182,7 +182,7 @@ try {
     Save-PostgresReceipt
     Push-Location $app
     try {
-        if ($Stage -ceq 'PG02' -and $CheckSet -ceq 'Full') {
+        if (($Stage -ceq 'PG02' -and $CheckSet -ceq 'Full') -or $Stage -ceq 'PG03A') {
             & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll --contract-probe 1> (Join-Path $report 'contract-probe.json') 2> (Join-Path $report 'contract-probe.stderr.log')
             if ($LASTEXITCODE -ne 0) { throw 'Full ledger, purpose or artifact contract probe failed.' }
         }
@@ -217,39 +217,6 @@ try {
             $receipt.phase = 'fixture execution'
             Save-PostgresReceipt
         }
-        $lockProbeFailure = $null
-        if ($PG03ALockProbe) {
-            $receipt.phase = 'PG03A partial lock diagnostic'
-            Save-PostgresReceipt
-            try {
-                $probeDirectory = Join-Path $report 'pg03a-lock-probe'
-                & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll --pg03a-lock-probe $probeDirectory $ExpectedPublishHead $head --disposable --stage PG02 --check-set Full --artifacts $artifactPlanPath 1> (Join-Path $report 'pg03a-lock-probe.stdout.log') 2> (Join-Path $report 'pg03a-lock-probe.stderr.log')
-                $probeExit = $LASTEXITCODE
-                $probePath = Join-Path $probeDirectory 'lock-probe.json'
-                if (!(Test-Path -LiteralPath $probePath -PathType Leaf)) { throw 'Task 2 diagnostic did not retain a receipt.' }
-                $probe = Get-Content -LiteralPath $probePath -Raw | ConvertFrom-Json -AsHashtable
-                $receipt.pg03aLockProbe = @{
-                    exit = $probeExit; status = $probe.status; path = 'pg03a-lock-probe/lock-probe.json'
-                    sha256 = (Get-FileHash -LiteralPath $probePath -Algorithm SHA256).Hash.ToLowerInvariant()
-                    sourceSha = $probe.sourceSha; fixtureSha = $probe.fixtureSha; qualificationEligible = $false
-                }
-                Save-PostgresReceipt
-                if ($probeExit -ne 0 -or $probe.schemaVersion -cne 'whms-pg03a-lock-probe-v1' -or $probe.status -cne 'DIAGNOSTIC_PASS' -or
-                    $probe.sourceSha -cne $ExpectedPublishHead -or $probe.fixtureSha -cne $head -or $probe.assemblySha256 -cne $actualAssembly -or
-                    $probe.fixtureAssemblySha256 -cne $receipt.fixtureAssemblySha256 -or $probe.manifestSha256 -cne $receipt.currentArtifact.manifestSha256 -or
-                    $probe.serverVersionNumber -cne '180007' -or $probe.driverVersion -cne '10.0.3.0' -or $probe.runtimeVersion -cne '10.0.16' -or
-                    $probe.databaseRemoved -ne $true -or $probe.qualificationEligible -ne $false -or $probe.compositeQualificationEligible -ne $false -or
-                    $null -ne $probe.primaryFailure -or $probe.cleanupFailures.Count -ne 0 -or $probe.checks.Count -ne 97 -or
-                    @($probe.checks | Where-Object { $_.passed -ne $true }).Count -ne 0 -or
-                    @($probe.checks.id | Sort-Object -CaseSensitive -Unique).Count -ne 97 -or
-                    $probe.expectedDiagnostics.Count -ne 97 -or
-                    (Compare-Object @($probe.expectedDiagnostics | Sort-Object -CaseSensitive) @($probe.checks.id | Sort-Object -CaseSensitive))) {
-                    throw 'Task 2 partial diagnostic failed; not a PG03A runtime qualification.'
-                }
-            } catch { $lockProbeFailure = $_ }
-            $receipt.phase = 'fixture execution'
-            Save-PostgresReceipt
-        }
         & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll $report $ExpectedPublishHead $head --disposable --stage $Stage --check-set $CheckSet --artifacts $artifactPlanPath 1> (Join-Path $report 'fixture.stdout.log') 2> (Join-Path $report 'fixture.stderr.log')
         $receipt.fixtureExit = $LASTEXITCODE
     } finally { Pop-Location }
@@ -276,9 +243,49 @@ try {
         $receipt.fixture.baselineArtifact.manifestSha256 -cne $baselineQualified.manifestSha256.ToLowerInvariant())) {
         throw 'The separately qualified baseline identity was not retained by the fixture.'
     }
-    if ($null -ne $lockProbeFailure) {
-        $receipt.phase = 'PG03A partial lock diagnostic'
-        throw $lockProbeFailure
+    if ($Stage -ceq 'PG03A') {
+        # Exact source-authored 38-row Locks selection, not a count-only
+        # diagnostic or a PG02 alias. Retain all remaining 44 Full rows.
+        $locks = @($receipt.fixture.requiredVector)
+        $checked = @($receipt.fixture.checkedVector)
+        $diagnostics = @($receipt.fixture.facts.lockDiagnostics)
+        $diagnosticIds = @($diagnostics | ForEach-Object { $_.id })
+        $expectedDiagnostics = @($receipt.fixture.facts.expectedDiagnostics)
+        $map = $receipt.fixture.facts.diagnosticMap
+        if ($receipt.fixture.schemaVersion -cne 'whms-pg03a-fixture-v1' -or
+            $receipt.fixture.currentArtifact.manifestSha256 -cne $receipt.currentArtifact.manifestSha256 -or
+            $receipt.fixture.qualificationEligible -ne $false -or $receipt.fixture.compositeQualificationEligible -ne $false -or
+            $receipt.fixture.primaryFailure -ne $null -or $receipt.fixture.cleanupFailures.Count -ne 0 -or
+            $locks.Count -ne 38 -or $checked.Count -ne 38 -or
+            @($locks | Sort-Object -CaseSensitive -Unique).Count -ne 38 -or
+            @($checked | Sort-Object -CaseSensitive -Unique).Count -ne 38 -or
+            (Compare-Object $locks $checked -CaseSensitive) -or
+            @($receipt.fixture.assertions | Where-Object { $_.passed -ne $true }).Count -ne 0 -or
+            $receipt.fixture.outstandingFull.Count -ne 44 -or
+            @($receipt.fixture.outstandingFull | Where-Object { $_ -cmatch '^PG03A-0[1-5]/' }).Count -ne 0 -or
+            $receipt.fixture.facts.databaseRemoved -ne $true -or $receipt.fixture.facts.processesStopped -ne $true -or
+            $receipt.fixture.databases.Count -ne 1 -or $receipt.fixture.databases[0].purpose -cne 'locks' -or
+            $receipt.fixture.facts.provider.serverVersionNumber -cne '180007' -or
+            $receipt.fixture.facts.provider.driverVersion -cne '10.0.3.0' -or
+            $receipt.fixture.facts.provider.runtimeVersion -cne '10.0.16' -or
+            $diagnostics.Count -ne 98 -or $expectedDiagnostics.Count -ne 98 -or
+            @($diagnosticIds | Sort-Object -CaseSensitive -Unique).Count -ne 98 -or
+            @($diagnostics | Where-Object { $_.passed -ne $true }).Count -ne 0 -or
+            (Compare-Object $expectedDiagnostics $diagnosticIds -CaseSensitive) -or
+            $map.Count -ne 38 -or (Compare-Object @($map.Keys) $locks -CaseSensitive)) {
+            throw 'PG03A Locks source, formal vector, provider or cleanup reconciliation failed.'
+        }
+        foreach ($assertion in $receipt.fixture.assertions) {
+            $id = "$($assertion.case)/$($assertion.id)"
+            $expected = @($map[$id])
+            $actual = @($assertion.actual.observations)
+            if (!$expected.Count -or $actual.Count -ne $expected.Count -or
+                (Compare-Object $expected @($actual | ForEach-Object { $_.id }) -CaseSensitive) -or
+                @($actual | Where-Object { $_.passed -ne $true }).Count -ne 0 -or
+                @($expected | Where-Object { $_ -cnotin $diagnosticIds }).Count -ne 0) {
+                throw "PG03A Locks proof mapping differs for $id."
+            }
+        }
     }
     $receipt.status = $expectedStatus
     $receipt.qualificationEligible = $receipt.fixture.qualificationEligible

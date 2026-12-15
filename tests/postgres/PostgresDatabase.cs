@@ -28,8 +28,11 @@ internal sealed class PostgresDatabase
     {
         this.receipt = receipt;
         Password = receipt.Stage == PostgresStage.PG02 ? Guid.NewGuid().ToString("N") : "Pg01!" + Guid.NewGuid().ToString("N");
-        if (receipt.Stage == PostgresStage.PG01 || failureProbe ? purpose != "fresh" :
-            !CatalogContract.DatabasePurposes(receipt.CheckSet).Contains(purpose, StringComparer.Ordinal))
+        if (receipt.Stage == PostgresStage.PG03A
+            ? failureProbe || purpose != "locks"
+            : receipt.Stage == PostgresStage.PG01 || failureProbe
+                ? purpose != "fresh"
+                : !CatalogContract.DatabasePurposes(receipt.CheckSet).Contains(purpose, StringComparer.Ordinal))
             throw new ArgumentException("Database purpose is outside the selected fixture contract.", nameof(purpose));
         Purpose = failureProbe ? "failure" : purpose;
         if (!disposable) throw new InvalidOperationException("Explicit disposable-server mode is required.");
@@ -45,7 +48,8 @@ internal sealed class PostgresDatabase
         maintenance.CommandTimeout = 20;
         maintenance.IncludeErrorDetail = false;
         maintenance.SearchPath = "dbo";
-        Name = "whms_pg01_" + run + (failureProbe ? "_failure" : "_main");
+        Name = receipt.Stage == PostgresStage.PG03A ? "whms_pg03a_" + run + "_locks" :
+            "whms_pg01_" + run + (failureProbe ? "_failure" : "_main");
         receipt.Facts["endpoint"] = new { maintenance.Host, maintenance.Port, maintenance.Database, credentials = "environment-only", disposable = true };
     }
     private string ConnectionFor(string name)
@@ -65,7 +69,7 @@ internal sealed class PostgresDatabase
         await connection.OpenAsync(token);
         return connection;
     }
-    private static bool GeneratedName(string name) => Regex.IsMatch(name, "^whms_pg01_[0-9a-f]{32}_(main|failure)$", RegexOptions.CultureInvariant);
+    private static bool GeneratedName(string name) => Regex.IsMatch(name, "^(whms_pg01_[0-9a-f]{32}_(main|failure)|whms_pg03a_[0-9a-f]{32}_locks)$", RegexOptions.CultureInvariant);
     public async Task Create(CancellationToken token)
     {
         if (!GeneratedName(Name) || owned.Contains(Name)) throw new InvalidOperationException("Invalid fixture creation identity.");
@@ -83,7 +87,7 @@ internal sealed class PostgresDatabase
     public async Task Drop(string name, CancellationToken token)
     {
         // All guards precede a connection and any terminating/dropping statement.
-        if (!GeneratedName(name) || !name.StartsWith("whms_pg01_" + run + "_", StringComparison.Ordinal) || !owned.Contains(name))
+        if (!GeneratedName(name) || !string.Equals(name, Name, StringComparison.Ordinal) || !owned.Contains(name))
             throw new InvalidOperationException("Cleanup refused a non-owned fixture database.");
         var fact = receipt.Databases.Single(x => x.Name == name);
         fact.CleanupAttempted = true;

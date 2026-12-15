@@ -52,7 +52,7 @@ internal sealed record ArtifactPlan(ApplicationArtifact Current, ApplicationArti
 {
     internal void ValidateSelection(PostgresStage stage, PostgresCheckSet set)
     {
-        if (!Enum.IsDefined(stage) || !Enum.IsDefined(set) || (stage == PostgresStage.PG01 && set != PostgresCheckSet.Full))
+        if (!PostgresSelections.Admitted(stage, set))
             throw new InvalidOperationException("Unknown artifact stage/check-set selection.");
         var needsBaseline = CatalogContract.NeedsBaseline(stage, set);
         if (needsBaseline != (Baseline != null) || needsBaseline != (BaselineSourceRepository != null) ||

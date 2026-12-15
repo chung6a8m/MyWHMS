@@ -19,3 +19,7 @@ Implementation changes should use an independent reviewable branch/PR targeting 
 ## Task 2 partial candidate entry (2026-12-15)
 
 Task 1 was Owner accepted via the explicit Task-1-only exception recorded in [PR #40](https://github.com/chung6a8m/MyWHMS/pull/40) and merged at `e05289750b8e59a99a7933ab0e89f050ebf05850`. The separate independent review requirement is not waived for Task 2 or later. The [Task 2 partial candidate](../../acceptance/evidence/WHMS-PG-03A-TASK2-CANDIDATE.md) implements a narrow owner-bound PostgreSQL lock path and a separate nonqualifying native diagnostic. All 38 Locks rows still require implemented closed selection and actual exact receipts; no PG03A runtime admission, Task 2 closeout, or Task 3 yet.
+
+## Task 2 formal source candidate
+
+The owner rollback enforcement, ordered numeric balance acquisition, canonical cross-process probes and closed PG03A/Locks admission have implementation source and an exact 38-row receipt map. See [Task 2 candidate evidence](../../acceptance/evidence/WHMS-PG-03A-TASK2-CANDIDATE.md) and [runtime admission contract](../../engineering/WHMS-PG-03A-RUNTIME-ADMISSION.md). Qualification remains pending on the new candidate SHA; do not mark 38 rows PASS without actual native receipts, complete six-job CI, reviewed impact and independent Task 2 exit review. Do not move to Task 3 or merge before Owner acceptance.
