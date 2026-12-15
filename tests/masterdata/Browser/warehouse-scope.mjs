@@ -272,11 +272,22 @@ async function observeGrid(check, c, ids, expectedNames, method, exportVisible =
     assert.deepEqual(sorted(body.Entities.map(x => asId(x.Id))), sorted(ids));
     assert.deepEqual(body.Entities.map(x => x.Name).sort(), [...expectedNames].sort());
     await c.page.locator(".slick-header-columns .slick-header-column").first().waitFor();
-    await c.page.waitForFunction(expected => {
-        const links = [...document.querySelectorAll(".slick-row .s-EditLink")];
-        return JSON.stringify(links.map(x => x.textContent.trim()).sort()) === JSON.stringify([...expected].sort());
-    }, expectedNames);
-    const renderedNames = await c.page.locator(".slick-row .s-EditLink").allTextContents();
+    // WarehouseColumns renders two edit links per row (Id, Name). Compare
+    // both cells together, including cardinality, before accepting the grid.
+    const expectedRows = ids.map((id, i) => ({ id, name: expectedNames[i] }));
+    const rendered = await c.page.waitForFunction(expected => {
+        const rows = Array.from(document.querySelectorAll(".slick-row"), row =>
+            Array.from(row.querySelectorAll(".s-EditLink"), link =>
+                link.getClientRects().length ? link.innerText.trim() : null));
+        if (rows.length !== expected.length || !expected.every(({ id, name }) =>
+            rows.some(cells => cells.length === 2 && cells[0] === String(id) && cells[1] === name)))
+            return false;
+        return rows.map(([id, name]) => ({ id: Number(id), name }));
+    }, expectedRows);
+    let renderedRows;
+    try { renderedRows = await rendered.jsonValue(); }
+    finally { await rendered.dispose(); }
+    assert.deepEqual(renderedRows.slice().sort((a, b) => a.id - b.id), expectedRows.slice().sort((a, b) => a.id - b.id));
     const toolbar = c.page.locator(".s-Toolbar .export-xlsx-button:visible");
     if (exportVisible) await toolbar.waitFor();
     else assert.equal(await toolbar.count(), 0);
@@ -290,7 +301,8 @@ async function observeGrid(check, c, ids, expectedNames, method, exportVisible =
     const scope = await scopeStatus(c, ids, expectedNames);
     await observe(check, c, { pagePath: new URL(c.page.url()).pathname, method, navigation: nav,
         grid: { status: response.status(), route: warehouseService + "List",
-            rows: body.Entities.map(x => ({ id: asId(x.Id), name: x.Name })), renderedNames: renderedNames.map(x => x.trim()),
+            rows: body.Entities.map(x => ({ id: asId(x.Id), name: x.Name })), renderedRows,
+            renderedNames: renderedRows.map(x => x.name),
             exportVisible: await toolbar.count() === 1, accountHeader: headers["x-mywhms-account"], sameInitialRequestCookie: true },
         scopeStatus: scope, userData: await userData(c) });
 }
@@ -304,11 +316,12 @@ async function openEdit(c, id, name, unsaved) {
     await row.waitFor();
     const [response] = await Promise.all([
         c.page.waitForResponse(r => new URL(r.url()).pathname === warehouseService + "Retrieve" && r.request().method() === "POST"),
-        row.locator(".s-EditLink:visible").click()
+        row.locator(".s-EditLink:visible").and(c.page.getByText(name, { exact: true })).click()
     ]);
     const result = await response.json();
     assert.equal(response.status(), 200);
     assert.equal(asId(result.Entity.Id), id);
+    assert.equal(result.Entity.Name, name);
     assert.equal(result.Entity.Description, original);
     await saveButton(c).waitFor();
     await description(c).fill(unsaved);

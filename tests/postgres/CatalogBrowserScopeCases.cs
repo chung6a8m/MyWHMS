@@ -212,6 +212,7 @@ internal static partial class CatalogBrowserCases
                             Text(request, "method") == (probe.Key is "admin-empty" or "actor-empty" or "actor-permissions-restored" ? "navigate" : "reload") &&
                             grid.GetProperty("status").GetInt32() == 200 && Text(grid, "route") == "/Services/MasterData/Warehouse/List" &&
                             MatchesRows(grid.GetProperty("rows"), expectedIds, expectedNames) &&
+                            MatchesRows(grid.GetProperty("renderedRows"), expectedIds, expectedNames) &&
                             grid.GetProperty("renderedNames").EnumerateArray().Select(x => x.GetString()).Order(StringComparer.Ordinal)
                                 .SequenceEqual(expectedNames.Order(StringComparer.Ordinal)) &&
                             grid.GetProperty("exportVisible").GetBoolean() == (probe.MissingPermission != "Warehouse:Export") &&
