@@ -215,7 +215,9 @@ jobs:
             ExpectedBaselineAssemblySha256 = (Get-FileHash (Join-Path $baseline 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
             BaselineToolchainSourceRef = $env:PG01_SOURCE
           }
-          & ./scripts/build/Invoke-PostgresSmoke.ps1 @arguments -DisposableServer -Stage PG02 -CheckSet Full
+          # Temporary test-first Task 1 baseline. Remove this switch when Task 2
+          # changes InventoryLocks; retain the separate exact-SHA RED artifact.
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 @arguments -DisposableServer -Stage PG02 -CheckSet Full -PG03AInitialRed
       - name: Retain service logs
         if: always()
         shell: pwsh

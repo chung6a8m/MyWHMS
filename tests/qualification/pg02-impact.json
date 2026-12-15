@@ -11,8 +11,8 @@
   },
   "workload": {},
   "review": {
-    "reviewer": "PG02 Task 9 coordinator",
-    "rationale": "Full hosted PG01 delta including the recovery entry. Execute both current SQL Server suites and reconcile all six job receipts separately."
+    "reviewer": "PG03A Task 1 coordinator evidence reconciliation (independent exit approval pending)",
+    "rationale": "Retain original tested SHA 3807d7eb and exact historical-base path/status inventory; documentation/raw evidence follow-up, existing SQL suites still EXECUTE when CI runs. No PG03A runtime qualification."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -80,172 +80,1959 @@
       "fromSha": "65cc659bf12c3a7572edf8b119c77ca340890e1e",
       "toSha": "__CANDIDATE_SHA__",
       "paths": [
-        {"path": ".github/workflows/whms-postgres.yml", "status": "M", "category": "ci", "rationale": "Hosts the Windows selected runner and always preserves raw receipts for both suites.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "AGENTS.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/INDEX.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/WHMS-PG-00.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/WHMS-PG-01.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/WHMS-PG-02.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-01-COMPOSITE.json", "status": "M", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-01-FINAL-FIX.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json", "status": "M", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE.tar.gz", "status": "M", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-COMPOSITE.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-IMPACT.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-RAW-EVIDENCE-MANIFEST.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-CHECKPOINT-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-SEARCH-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-REIMPLEMENTATION-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REREVIEW-I1-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-CI-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-HOSTED-REVIEW-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-RECOVERY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-REVIEW-CHECKPOINT-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-ENTRY-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-FULL-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-NATIVE-XLSX-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8A-BROWSER-DECIMAL-20261214.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8A-HOSTED-REVIEW-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-HOSTED-REVIEW-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-LOOKUP-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-R1-CLOSEOUT-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-CLOSEOUT-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-R1-HOSTED-REVIEW-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-R2-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-SCOPE-20261215.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-PG01-CI-6e9fd681.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-TASK2-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD2-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD3-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-REVIEW-FIX-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD2-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD3-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-RECOVERY-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK4-BUILD1-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK4-RECOVERY-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-BUILD1-RETIREMENT-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-RECOVERY-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK6-RECOVERY-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-CAPABILITY-RED-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-CANDIDATE-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-PREREQUISITES-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-MANIFEST-20261214.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-ROLE-RED-20261214.zip", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/decisions/OPEN_DECISIONS.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/decisions/OWNER_DECISIONS.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/decisions/PG-01-POSTGRESQL-CI-FIRST.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/decisions/PG02-11-B-NATIVE-CONSOLE.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/engineering/WHMS-PG-02.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/engineering/WHMS-PG-SOURCE-MAP.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/engineering/WHMS-PG.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/roadmap/ROADMAP.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/roadmap/WHMS-PG-ROADMAP.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-13-whms-pg-foundation.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-13-whms-pg02-catalogs.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-browser-full-recovery-draft.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-browser-native-ui-addendum.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-external-evidence-crosswalk-draft.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-hosted-recovery-preflight.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-native-binding-addendum.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-recovery-ledger-draft.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-selected-impact-fragment-draft.json", "status": "A", "category": "generated", "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "docs/superpowers/plans/2026-12-14-whms-pg02-selected-impact-proposal.md", "status": "A", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "scripts/build/Invoke-PostgresSmoke.ps1", "status": "M", "category": "build", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0100_MasterData.cs", "status": "A", "category": "migration", "rationale": "New type in shared migration discovery. Both current SQL Server suites must retain exactly 28 versions.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0200_WarehouseAccess.cs", "status": "A", "category": "migration", "rationale": "New type in shared migration discovery. Both current SQL Server suites must retain exactly 28 versions.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Administration/Role/RequestHandlers/RoleSaveHandler.cs", "status": "M", "category": "application", "rationale": "Role edits affect the next request and effective grants on a warm cookie.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Administration/User/UserDataScript.cs", "status": "M", "category": "application", "rationale": "The user projection affects existing SQL Server permission and scope visibility.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/AppServices/DataMigrations.cs", "status": "M", "category": "application", "rationale": "Fresh and repeat SQL Server migration selection must stay at 28.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilities.cs", "status": "M", "category": "application", "rationale": "The provider gate must preserve the admitted SQL Server surfaces.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilityMiddleware.cs", "status": "M", "category": "application", "rationale": "The request gate must admit the complete SQL Server module set.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilityTexts.cs", "status": "M", "category": "application", "rationale": "Updated failure text registration ships with both SQL Server hosts.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/AppServices/PostgresSchemaContract.cs", "status": "A", "category": "application", "rationale": "The stage contract ships in the shared application assembly.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/Authentication/SessionContext.cs", "status": "M", "category": "application", "rationale": "Session lookup is shared by requests and warehouse authorization.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Common/Dashboard/DashboardIndex.cshtml", "status": "M", "category": "application", "rationale": "Shared dashboard rendering affects the SQL Server login landing page.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Inventory/Services/InventoryMasterData.cs", "status": "M", "category": "application", "rationale": "Verify posting and historical locks as well as native product edits.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/CustomerCategory/RequestHandlers/CustomerCategoryListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise CustomerCategory filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/CustomerGroup/RequestHandlers/CustomerGroupListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise CustomerGroup filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Product/ProductRow.cs", "status": "M", "category": "application", "rationale": "Shared row expression affects native lists and master data used in posting.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Product/RequestHandlers/ProductSaveHandler.cs", "status": "M", "category": "application", "rationale": "Product edits must respect physical and base UOM history after posting.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/ProductGroup/RequestHandlers/ProductGroupListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise ProductGroup filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/ProductUnitConversion/ProductUnitConversionRow.cs", "status": "M", "category": "application", "rationale": "Verify UOM projections and conversion snapshots on both paths.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameEquality.cs", "status": "A", "category": "application", "rationale": "Verify that the historical SQL Server catalog comparison still applies.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameListHandler.cs", "status": "A", "category": "application", "rationale": "Verify native filtered lists under SQL Server comparison semantics.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameUniqueBehavior.cs", "status": "A", "category": "application", "rationale": "Shared name validation must preserve SQL Server business inputs.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Services/DocumentNumberAllocator.cs", "status": "M", "category": "application", "rationale": "Verify native settings and transactional number allocation under posting.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Services/ProductUnitSnapshots.cs", "status": "M", "category": "application", "rationale": "Verify exact conversion values and preserved base units in history.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/UnitMeasure/RequestHandlers/UnitMeasureListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise UnitMeasure filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/VendorCategory/RequestHandlers/VendorCategoryListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise VendorCategory filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/VendorGroup/RequestHandlers/VendorGroupListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise VendorGroup filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/MasterData/Warehouse/RequestHandlers/WarehouseListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise Warehouse filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/ServerTypes/Common/DatabaseCapabilityTexts.ts", "status": "M", "category": "generated", "rationale": "Client capability projection exercised by native browsers. Posting has no TypeScript client.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "src/MyWHMS.Web/Modules/Settings/Tax/RequestHandlers/TaxListHandler.cs", "status": "M", "category": "application", "rationale": "Exercise Tax filtering with native SQL Server data and unchanged shared catalog keys.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/Settings/Tax/TaxRow.cs", "status": "M", "category": "application", "rationale": "Verify exact rate display and shared tax data stored on SQL Server.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/Modules/WarehouseSecurity/Services/WarehouseScope.cs", "status": "M", "category": "application", "rationale": "Recheck transaction-bound warehouse authorization and native session changes.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "src/MyWHMS.Web/texts/resources/database-capability.texts.vi-VN.json", "status": "M", "category": "application", "rationale": "The localized capability projection ships in the shared host.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "tests/masterdata/Browser/accent-lookup.mjs", "status": "A", "category": "harness", "rationale": "PG02-only native browser driver. Its SQL observer protocol is absent from the Windows launchers.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/masterdata/Browser/browser-errors.mjs", "status": "A", "category": "harness", "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "tests/masterdata/Browser/exact-decimal.mjs", "status": "M", "category": "harness", "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "tests/masterdata/Browser/master-grid-excel.mjs", "status": "M", "category": "harness", "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "tests/masterdata/Browser/warehouse-scope.mjs", "status": "A", "category": "harness", "rationale": "PG02-only native browser driver. Its SQL observer protocol is absent from the Windows launchers.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/masterdata/Http/Program.cs", "status": "M", "category": "harness", "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "tests/masterdata/Http/WarehouseSecurityMatrix.cs", "status": "M", "category": "harness", "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.", "affectedEvidenceIds": ["pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": ["pg02-sql-inventory-current"]},
-        {"path": "tests/postgres/ApplicationProcess.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/Assert-PG02Task7HostedEvidence.ps1", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogBrowserCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogBrowserScopeCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogBrowserWorkbookCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogBrowserWorkbookData.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogConsoleContract.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogContract.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogCrudCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogFullPlan.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpAuthCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpCapabilityCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpCaseBook.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpContext.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpContract.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpCrudCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpEvidence.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpNameCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpNumberCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpRoleCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpScopeCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpStageCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogHttpValueCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogNameCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogNumberCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogSchemaCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogUnitCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/CatalogWorkbookOracle.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/FixtureRegressionCases.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/FocusedHarnessCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/FoundationContract.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/HttpCases.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/PostgresDatabase.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/PostgresFixture.csproj", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/Program.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/ProviderCases.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/README.md", "status": "M", "category": "documentation", "rationale": "Guidance, specification or historical evidence outside both SQL business runners.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/Receipt.cs", "status": "M", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/WarehouseScopeCases.cs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/postgres/browser-errors.test.mjs", "status": "A", "category": "harness", "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.", "affectedEvidenceIds": [], "unaffectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"]},
-        {"path": "tests/qualification/Invoke-PG02SqlBusiness.ps1", "status": "A", "category": "harness", "rationale": "Binds the candidate, impact partition and shared Default preparation for both executions.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []},
-        {"path": "tests/qualification/pg02-impact.json", "status": "A", "category": "harness", "rationale": "Binds the candidate, impact partition and shared Default preparation for both executions.", "affectedEvidenceIds": ["pg02-sql-inventory-current", "pg02-sql-masterdata-current-browser"], "unaffectedEvidenceIds": []}
+        {
+          "path": ".github/workflows/whms-postgres.yml",
+          "status": "M",
+          "category": "ci",
+          "rationale": "Retains both selected SQL Server suites and mandatory PG02 Full; temporary explicit initial RED invocation and raw receipts confined to PostgreSQL job.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/INDEX.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/WHMS-PG-00.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/WHMS-PG-01.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/WHMS-PG-02.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/WHMS-PG-03A.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG02 Owner closeout and PG03A entry documentation; not loaded by either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-01-COMPOSITE.json",
+          "status": "M",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-01-FINAL-FIX.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-01-IMPLEMENTATION.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE-MANIFEST.json",
+          "status": "M",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-01-RAW-EVIDENCE.tar.gz",
+          "status": "M",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-CLOSEOUT.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG02 Owner closeout and PG03A entry documentation; not loaded by either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-COMPOSITE.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-IMPACT.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-IMPLEMENTATION.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-RAW-EVIDENCE-MANIFEST.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-CHECKPOINT-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-RECOVERY-SEARCH-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-REIMPLEMENTATION-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REREVIEW-I1-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK2-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK3-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK4-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK5-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK6-RECOVERY-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-CI-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-HOSTED-REVIEW-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-RECOVERY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK7-REVIEW-CHECKPOINT-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-CLOSEOUT-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-ENTRY-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-FULL-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8-NATIVE-XLSX-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8A-BROWSER-DECIMAL-20261214.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8A-HOSTED-REVIEW-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-HOSTED-REVIEW-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-LOOKUP-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8B-R1-CLOSEOUT-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-CLOSEOUT-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-R1-HOSTED-REVIEW-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-R2-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-02-TASK8C-SCOPE-20261215.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-03A-TASK1-ENTRY.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG03A planned source/acceptance evidence; not an executable SQL suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/WHMS-PG-03A-TASK1-HOSTED-REVIEW.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Retained Task 1 hosted evidence only; not an application build input or executable selected SQL Server suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-PG01-CI-6e9fd681.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-TASK2-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD2-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-BUILD3-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK2-REVIEW-FIX-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD2-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-BUILD3-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK3-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK4-BUILD1-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK4-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-BUILD1-RETIREMENT-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK5-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK6-RECOVERY-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-CAPABILITY-RED-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-CANDIDATE-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-HTTP-PREREQUISITES-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-MANIFEST-20261214.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-02-TASK7-RECOVERY-ROLE-RED-20261214.zip",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/acceptance/evidence/raw/WHMS-PG-03A-TASK1-RED-3807d7eb.json.gz",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Retained Task 1 hosted evidence only; not an application build input or executable selected SQL Server suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/decisions/OPEN_DECISIONS.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/decisions/OWNER_DECISIONS.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/decisions/PG-01-POSTGRESQL-CI-FIRST.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/decisions/PG02-11-B-NATIVE-CONSOLE.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-02.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-03A-RUNTIME-ADMISSION.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG03A admission/initial RED planning; no selected SQL Server execution input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-03A-SOURCE-AUDIT.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG03A planned source/acceptance evidence; not an executable SQL suite input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-03A.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG02 Owner closeout and PG03A entry documentation; not loaded by either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG-SOURCE-MAP.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/engineering/WHMS-PG.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/roadmap/ROADMAP.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/roadmap/WHMS-PG-ROADMAP.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-13-whms-pg-foundation.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-13-whms-pg02-catalogs.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-browser-full-recovery-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-browser-native-ui-addendum.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-external-evidence-crosswalk-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-hosted-recovery-preflight.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-native-binding-addendum.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-http-recovery-ledger-draft.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-selected-impact-fragment-draft.json",
+          "status": "A",
+          "category": "generated",
+          "rationale": "Qualification record or draft. Excluded from the application archive and neither runner consumes it.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-14-whms-pg02-selected-impact-proposal.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "docs/superpowers/plans/2026-12-15-whms-pg03a-transactions.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "PG02 Owner closeout and PG03A entry documentation; not loaded by either selected SQL suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "scripts/build/Invoke-PostgresSmoke.ps1",
+          "status": "M",
+          "category": "build",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0100_MasterData.cs",
+          "status": "A",
+          "category": "migration",
+          "rationale": "New type in shared migration discovery. Both current SQL Server suites must retain exactly 28 versions.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Migrations/Postgres/PostgresDB_20261213_0200_WarehouseAccess.cs",
+          "status": "A",
+          "category": "migration",
+          "rationale": "New type in shared migration discovery. Both current SQL Server suites must retain exactly 28 versions.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Administration/Role/RequestHandlers/RoleSaveHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Role edits affect the next request and effective grants on a warm cookie.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Administration/User/UserDataScript.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "The user projection affects existing SQL Server permission and scope visibility.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/DataMigrations.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Fresh and repeat SQL Server migration selection must stay at 28.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilities.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "The provider gate must preserve the admitted SQL Server surfaces.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilityMiddleware.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "The request gate must admit the complete SQL Server module set.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/DatabaseCapabilityTexts.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Updated failure text registration ships with both SQL Server hosts.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/AppServices/PostgresSchemaContract.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "The stage contract ships in the shared application assembly.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/Authentication/SessionContext.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Session lookup is shared by requests and warehouse authorization.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/Dashboard/DashboardIndex.cshtml",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared dashboard rendering affects the SQL Server login landing page.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Inventory/Services/InventoryMasterData.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Verify posting and historical locks as well as native product edits.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/CustomerCategory/RequestHandlers/CustomerCategoryListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise CustomerCategory filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/CustomerGroup/RequestHandlers/CustomerGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise CustomerGroup filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Product/ProductRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared row expression affects native lists and master data used in posting.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Product/RequestHandlers/ProductSaveHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Product edits must respect physical and base UOM history after posting.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/ProductGroup/RequestHandlers/ProductGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise ProductGroup filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/ProductUnitConversion/ProductUnitConversionRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Verify UOM projections and conversion snapshots on both paths.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameEquality.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "Verify that the historical SQL Server catalog comparison still applies.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameListHandler.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "Verify native filtered lists under SQL Server comparison semantics.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/CatalogNameUniqueBehavior.cs",
+          "status": "A",
+          "category": "application",
+          "rationale": "Shared name validation must preserve SQL Server business inputs.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/DocumentNumberAllocator.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Verify native settings and transactional number allocation under posting.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Services/ProductUnitSnapshots.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Verify exact conversion values and preserved base units in history.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/UnitMeasure/RequestHandlers/UnitMeasureListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise UnitMeasure filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/VendorCategory/RequestHandlers/VendorCategoryListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise VendorCategory filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/VendorGroup/RequestHandlers/VendorGroupListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise VendorGroup filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/MasterData/Warehouse/RequestHandlers/WarehouseListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise Warehouse filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/ServerTypes/Common/DatabaseCapabilityTexts.ts",
+          "status": "M",
+          "category": "generated",
+          "rationale": "Client capability projection exercised by native browsers. Posting has no TypeScript client.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Settings/Tax/RequestHandlers/TaxListHandler.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Exercise Tax filtering with native SQL Server data and unchanged shared catalog keys.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Settings/Tax/TaxRow.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Verify exact rate display and shared tax data stored on SQL Server.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/WarehouseSecurity/Services/WarehouseScope.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Recheck transaction-bound warehouse authorization and native session changes.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/texts/resources/database-capability.texts.vi-VN.json",
+          "status": "M",
+          "category": "application",
+          "rationale": "The localized capability projection ships in the shared host.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "tests/masterdata/Browser/accent-lookup.mjs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG02-only native browser driver. Its SQL observer protocol is absent from the Windows launchers.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Browser/browser-errors.mjs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Browser/exact-decimal.mjs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Browser/master-grid-excel.mjs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Browser/warehouse-scope.mjs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG02-only native browser driver. Its SQL observer protocol is absent from the Windows launchers.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Http/Program.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/masterdata/Http/WarehouseSecurityMatrix.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "Native roles, master-data HTTP or shared Chrome driver. Inventory uses its own posting fixture.",
+          "affectedEvidenceIds": [
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current"
+          ]
+        },
+        {
+          "path": "tests/postgres/ApplicationProcess.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/Assert-PG02Task7HostedEvidence.ps1",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogBrowserCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogBrowserScopeCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogBrowserWorkbookCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogBrowserWorkbookData.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogConsoleContract.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogContract.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogCrudCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogFullPlan.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpAuthCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpCapabilityCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpCaseBook.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpContext.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpContract.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpCrudCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpEvidence.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpNameCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpNumberCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpRoleCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpScopeCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpStageCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogHttpValueCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogNameCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogNumberCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogSchemaCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogUnitCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/CatalogWorkbookOracle.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/FixtureRegressionCases.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/FocusedHarnessCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/FoundationContract.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/HttpCases.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/PG03AInitialRed.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/PostgresDatabase.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/PostgresFixture.csproj",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/Program.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/ProviderCases.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/README.md",
+          "status": "M",
+          "category": "documentation",
+          "rationale": "Guidance, specification or historical evidence outside both SQL business runners.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/Receipt.cs",
+          "status": "M",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/TransactionContract.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG-only pure contract/harness; no application input or selected SQL suite dependency.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/WarehouseScopeCases.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/postgres/browser-errors.test.mjs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
+          "path": "tests/qualification/Invoke-PG02SqlBusiness.ps1",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Binds the candidate, impact partition and shared Default preparation for both executions.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "tests/qualification/pg02-impact.json",
+          "status": "A",
+          "category": "harness",
+          "rationale": "Binds the candidate, impact partition and shared Default preparation for both executions.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        }
       ]
     }
   ]

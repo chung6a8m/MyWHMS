@@ -88,6 +88,7 @@ internal static class FixtureRegressionCases
             Assert("hosted-ledger-immutable", CatalogContract.HostedRequired["PG02-13"][0] == "sqlserver-windows-runtime");
             VerifyFocused(Assert);
             CatalogConsoleContract.Probe(Assert);
+            TransactionContract.Probe(Assert);
             var purposes = CatalogContract.DatabasePurposes(PostgresCheckSet.Full);
             Assert("full-plan-partition", CatalogFullPlan.Closed() && fullVector.Length == 591);
             Assert("full-owner-order", CatalogFullPlan.ExactPurposes(purposes) &&
@@ -239,6 +240,7 @@ internal static class FixtureRegressionCases
             Assert("cli-pg01-default", FixtureOptions.Parse(BaseArgs()).Stage == PostgresStage.PG01);
             Assert("cli-pg02-closed-set", FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG02", "--check-set", "Names"]).CheckSet == PostgresCheckSet.Names);
             Assert("cli-unknown-stage", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG03"])));
+            Assert("cli-pg03a-runtime-not-admitted", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG03A", "--check-set", "Full"])));
             Assert("cli-numeric-stage", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "1"])));
             Assert("cli-arbitrary-case-filter", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--case", "PG02-01"])));
             Assert("cli-duplicate-set", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--check-set", "Full", "--check-set", "Full"])));
