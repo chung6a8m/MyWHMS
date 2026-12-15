@@ -67,7 +67,9 @@ internal static class Program
         PostgresDatabase? database = null;
         List<PostgresDatabase> databases = [];
         var deliberate = options.FailureProbe;
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+        var minutes = options.Stage == PostgresStage.PG02 && !receipt.Focused && !deliberate ? 15 : 8;
+        receipt.Facts["deadlineMinutes"] = minutes;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(minutes));
         var token = deadline.Token;
         try
         {
@@ -124,16 +126,7 @@ internal static class Program
                     await using (var repeat = ApplicationProcess.Migration(receipt, report, "migrate-repeat", artifacts.Current, database.ConnectionString))
                         receipt.Check("PG01-05", "repeat-migrate", await repeat.Wait(token) == 0 && repeat.SelectedVersions().SequenceEqual(FoundationContract.Versions), FoundationContract.Versions, repeat.SelectedVersions());
                     receipt.Check("PG01-05", "repeat-preservation", snapshot == await database.Snapshot(token), snapshot, await database.Snapshot(token));
-                    await using (var mismatch = ApplicationProcess.Migration(receipt, report, "migrate-rejected", artifacts.Current, database.ConnectionString, "SqlServer2012"))
-                    {
-                        var exit = await mismatch.Wait(token);
-                        var stderr = File.ReadAllText(mismatch.Fact.Stderr);
-                        var stdout = File.ReadAllText(mismatch.Fact.Stdout);
-                        receipt.Check("PG01-09", "command-failure", exit == 1 &&
-                            stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) &&
-                            mismatch.SelectedVersions().Length == 0 && snapshot == await database.Snapshot(token),
-                            "Nonzero real migrate, original provider error, zero selected migrations and preserved database", new { exit, original = stderr, stdout });
-                    }
+                    await CheckCommandFailure(database, artifacts, receipt, report, snapshot, token);
                     await using (var server = ApplicationProcess.Serve(receipt, report, "application-first", artifacts.Current, database.ConnectionString))
                     {
                         await server.Ready(token);
@@ -153,29 +146,7 @@ internal static class Program
                         await HttpCases.Restart(restart.Address!, database, receipt, token);
                     }
                     await database.TypedValues(token);
-                    var childReport = Path.Combine(report, "deliberate-failure");
-                    Directory.CreateDirectory(childReport);
-                    await using (var child = ApplicationProcess.FailureChild(receipt, report, childReport))
-                    {
-                        var exit = await child.Wait(token);
-                        var childReceipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(childReport, "fixture.json"))).RootElement;
-                        var childDatabase = childReceipt.GetProperty("databases").EnumerateArray().Single();
-                        var name = childDatabase.GetProperty("name").GetString()!;
-                        receipt.Check("PG01-09", "deliberate-failure", exit != 0 && childReceipt.GetProperty("status").GetString() == "FAIL" &&
-                            receipt.HasSameExecutionIdentity(childReceipt) && child.Fact.ExecutionIdentity == receipt.ExecutionIdentity &&
-                            childReceipt.GetProperty("primaryFailure").GetProperty("sqlState").GetString() == "42703" &&
-                            childDatabase.GetProperty("created").GetBoolean() && childDatabase.GetProperty("cleanupAttempted").GetBoolean() && childDatabase.GetProperty("removed").GetBoolean() &&
-                            !await database.Exists(name, token) && File.ReadAllText(child.Fact.Stderr).Contains("42703", StringComparison.Ordinal),
-                            "Nonzero fixture, retained parent run identity and 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
-                    }
-                    var small = new Dictionary<string, string[]> { ["CASE"] = ["one", "two"] };
-                    var complete = new[] { new Receipt.Assertion("CASE", "one", true), new Receipt.Assertion("CASE", "two", true) };
-                    receipt.Check("PG01-09", "receipt-completeness", Receipt.Validate(complete, small).Count == 0 &&
-                        Receipt.Validate(complete[..1], small).Any(x => x.StartsWith("missing:")) &&
-                        Receipt.Validate([.. complete, complete[0]], small).Any(x => x.StartsWith("duplicate:")) &&
-                        Receipt.Validate([.. complete, new("EXTRA", "case", true)], small).Any(x => x.StartsWith("unexpected:")) &&
-                        Receipt.Validate([complete[0], new("CASE", "two", false)], small).Any(x => x.StartsWith("failed:")),
-                        "Missing, duplicate, unexpected and failed required entries all reject; exact complete vector admits");
+                    await CheckFailureProbes(database, receipt, report, token);
                 }
                 await FixtureRegressionCases.ProcessCleanup(database, receipt, report, token);
             }
@@ -197,16 +168,31 @@ internal static class Program
                     // try/finally. Reconcile facts for every actual owner, not list scope.
                     var allOwned = receipt.Databases.Count == purposes.Length &&
                         databases.All(owned => receipt.Databases.Count(fact => fact.Name == owned.Name && fact.Purpose == owned.Purpose) == 1) &&
-                        receipt.Databases.Select(x => x.Purpose).Order(StringComparer.Ordinal).SequenceEqual(purposes.Order(StringComparer.Ordinal)) &&
-                        receipt.Databases.All(x => x.Created && x.CleanupAttempted && x.Removed);
-                    var cleanupCase = receipt.Stage == PostgresStage.PG02 && receipt.Focused ? "PG02-14" : "PG01-09";
-                    receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "cleanup-main" : "all-owned-databases", allOwned,
-                        new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
-                    receipt.Check(cleanupCase, cleanupCase == "PG01-09" ? "processes-stopped" : "all-owned-processes", receipt.Processes.All(x => x.ExitCode.HasValue && x.StreamsDrained),
-                        "Every created process has a retained artifact identity, exit code and drained logs", receipt.Processes);
-                    if (receipt.Stage == PostgresStage.PG02 && (receipt.CheckSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog or PostgresCheckSet.Http or PostgresCheckSet.Browser) &&
-                        receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0)
-                        FocusedHarnessCases.Complete(receipt);
+                        receipt.Databases.Select(x => x.Name).Distinct(StringComparer.Ordinal).Count() == purposes.Length &&
+                        receipt.Databases.Select(x => x.Purpose).SequenceEqual(purposes, StringComparer.Ordinal) &&
+                        receipt.Databases.All(x => x.Created && x.CleanupAttempted && x.Removed && x.CleanupFailure == null);
+                    var stopped = receipt.Processes.All(x => x.Id.HasValue && x.ExitCode.HasValue && x.CleanupAttempted &&
+                        x.StreamsDrained && x.CleanupFailures.Count == 0);
+                    void Owners(string group, string db, string processes)
+                    {
+                        receipt.Check(group, db, allOwned, new { purposes, successfulCreationAndRemoval = true }, receipt.Databases);
+                        receipt.Check(group, processes, stopped, "Every owned process exited and both streams drained", receipt.Processes);
+                    }
+                    if (receipt.Stage == PostgresStage.PG01 || !receipt.Focused)
+                        Owners("PG01-09", "cleanup-main", "processes-stopped");
+                    if (receipt.Stage == PostgresStage.PG02)
+                    {
+                        Owners("PG02-14", "all-owned-databases", "all-owned-processes");
+                        // A failed terminal browser observation must remain visible. Still reconcile
+                        // independent source, ownership and ledger facts when all business rows exist.
+                        var pending = receipt.Required.Where(x => x.Key != "PG02-14")
+                            .SelectMany(x => x.Value.Select(id => x.Key + "/" + id)).Except(receipt.CheckedVector, StringComparer.Ordinal);
+                        if (!pending.Any() && receipt.CleanupFailures.Count == 0)
+                        {
+                            if (receipt.Focused) FocusedHarnessCases.Complete(receipt);
+                            else FocusedHarnessCases.CompleteFull(receipt);
+                        }
+                    }
                 }
                 catch (Exception ex) { receipt.CleanupFailures.Add(Receipt.Failure.From(ex)); }
                 receipt.CompletenessErrors = Receipt.Validate(receipt.Assertions, receipt.Required);
@@ -228,111 +214,147 @@ internal static class Program
         return receipt.Status is "PASS" or "FOCUSED_PASS" ? 0 : 1;
     }
 
-    // Each owner replaces only its named dispatcher branch. A declared vector is never an implemented test.
+    private static async Task CheckCommandFailure(PostgresDatabase database, ArtifactPlan artifacts, Receipt receipt,
+        string report, string snapshot, CancellationToken token)
+    {
+        await using (var mismatch = ApplicationProcess.Migration(receipt, report, "migrate-rejected", artifacts.Current, database.ConnectionString, "SqlServer2012"))
+        {
+            var exit = await mismatch.Wait(token);
+            var stderr = File.ReadAllText(mismatch.Fact.Stderr);
+            var stdout = File.ReadAllText(mismatch.Fact.Stdout);
+            receipt.Check("PG01-09", "command-failure", exit == 1 && mismatch.Fact.Artifact == artifacts.Current && mismatch.Fact.StreamsDrained &&
+                stderr.Contains("Migration failed: Unsupported migration provider or dialect", StringComparison.Ordinal) &&
+                mismatch.SelectedVersions().Length == 0 && snapshot == await database.Snapshot(token),
+                "Nonzero real migrate, original provider error, zero selected migrations and preserved database", new { exit, original = stderr, stdout });
+        }
+    }
+
+    private static async Task CheckFailureProbes(PostgresDatabase database, Receipt receipt, string report, CancellationToken token)
+    {
+        var childReport = Path.Combine(report, "deliberate-failure");
+        Directory.CreateDirectory(childReport);
+        await using (var child = ApplicationProcess.FailureChild(receipt, report, childReport))
+        {
+            var exit = await child.Wait(token);
+            var childReceipt = JsonDocument.Parse(File.ReadAllText(Path.Combine(childReport, "fixture.json"))).RootElement;
+            var childDatabase = childReceipt.GetProperty("databases").EnumerateArray().Single();
+            var name = childDatabase.GetProperty("name").GetString()!;
+            receipt.Check("PG01-09", "deliberate-failure", exit != 0 && childReceipt.GetProperty("status").GetString() == "FAIL" &&
+                receipt.HasSameExecutionIdentity(childReceipt) && child.Fact.ExecutionIdentity == receipt.ExecutionIdentity &&
+                childReceipt.GetProperty("primaryFailure").GetProperty("sqlState").GetString() == "42703" &&
+                childDatabase.GetProperty("created").GetBoolean() && childDatabase.GetProperty("cleanupAttempted").GetBoolean() && childDatabase.GetProperty("removed").GetBoolean() &&
+                !await database.Exists(name, token) && File.ReadAllText(child.Fact.Stderr).Contains("42703", StringComparison.Ordinal),
+                "Nonzero fixture, retained parent run identity and 42703/streams, cleanup attempted and removed owned child DB", new { exit, childReceipt });
+        }
+        var small = new Dictionary<string, string[]> { ["CASE"] = ["one", "two"] };
+        var complete = new[] { new Receipt.Assertion("CASE", "one", true), new Receipt.Assertion("CASE", "two", true) };
+        receipt.Check("PG01-09", "receipt-completeness", Receipt.Validate(complete, small).Count == 0 &&
+            Receipt.Validate(complete[..1], small).Any(x => x.StartsWith("missing:")) &&
+            Receipt.Validate([.. complete, complete[0]], small).Any(x => x.StartsWith("duplicate:")) &&
+            Receipt.Validate([.. complete, new("EXTRA", "case", true)], small).Any(x => x.StartsWith("unexpected:")) &&
+            Receipt.Validate([complete[0], new("CASE", "two", false)], small).Any(x => x.StartsWith("failed:")),
+            "Missing, duplicate, unexpected and failed required entries all reject; exact complete vector admits");
+    }
+
     private static async Task RunCatalogStage(PostgresCheckSet checkSet, ArtifactPlan artifacts, Receipt receipt,
         List<PostgresDatabase> databases, string report, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (checkSet is PostgresCheckSet.Schema or PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog or PostgresCheckSet.Http or PostgresCheckSet.Browser)
+        if (checkSet != PostgresCheckSet.Full)
         {
             var database = new PostgresDatabase(receipt, disposable: true, failureProbe: false);
             databases.Add(database);
-            Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
-            Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
-            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
-            Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
-            using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
-            await database.Create(token);
-            if (checkSet == PostgresCheckSet.Schema)
-                await CatalogSchemaCases.Run(host.Services, database, receipt, artifacts.Current,
-                    artifacts.Baseline ?? throw new InvalidOperationException("Schema requires its separately verified baseline."), report, token);
-            else if (checkSet == PostgresCheckSet.Names)
+            await RunGroup(checkSet, database, artifacts, receipt, report, token);
+            return;
+        }
+
+        if (!CatalogFullPlan.Closed()) throw new InvalidOperationException("The Full plan must partition exactly 591 required checks.");
+        List<CatalogFullPlan.Phase> phases = [];
+        receipt.Facts["fullPhases"] = phases;
+        foreach (var group in CatalogFullPlan.Groups)
+        {
+            token.ThrowIfCancellationRequested();
+            var phase = new CatalogFullPlan.Phase(group, receipt);
+            phases.Add(phase);
+            receipt.Save();
+            PostgresDatabase? database = null;
+            bool returned = false;
+            try
             {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-names", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token);
-                    var selected = migrate.SelectedVersions();
-                    receipt.Facts["namesMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
-                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact Names schema.");
-                }
-                await CatalogNameCases.Run(host.Services, database, receipt, token);
+                database = new(receipt, disposable: true, failureProbe: false, purpose: group.Purpose);
+                databases.Add(database);
+                await RunGroup(group.Selector, database, artifacts, receipt, report, token);
+                token.ThrowIfCancellationRequested();
+                returned = true;
             }
-            else if (checkSet == PostgresCheckSet.Uom)
+            finally
             {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-uom", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token);
-                    var selected = migrate.SelectedVersions();
-                    receipt.Facts["uomMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
-                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact Uom schema.");
-                }
-                await CatalogUnitCases.Run(host.Services, database, receipt, token);
+                // The group host has been disposed. Schema also owns a nested upgrade database.
+                if (database != null) await database.Cleanup();
+                phase.Finish(returned);
             }
-            else if (checkSet == PostgresCheckSet.Catalog)
+            if (phase.Status != "PASS")
+                throw new InvalidOperationException($"Incomplete {group.Selector} ledger or unreleased resources: {string.Join(", ", phase.Errors)}");
+        }
+    }
+
+    private static async Task RunGroup(PostgresCheckSet selector, PostgresDatabase database, ArtifactPlan artifacts,
+        Receipt receipt, string report, CancellationToken token)
+    {
+        Environment.SetEnvironmentVariable("Data__Default__ProviderName", "Npgsql");
+        Environment.SetEnvironmentVariable("Data__Default__ConnectionString", database.ConnectionString);
+        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
+        Environment.SetEnvironmentVariable("DataProtection__FolderPath", Path.Combine(Directory.GetCurrentDirectory(), "pg-fixture-keys"));
+        using var host = MyWHMS.Program.CreateHostBuilder(["--contentRoot", Directory.GetCurrentDirectory()]).Build();
+        await database.Create(token);
+        if (selector == PostgresCheckSet.Schema)
+        {
+            if (!receipt.Focused) await database.CleanupGuard(token);
+            await CatalogSchemaCases.Run(host.Services, database, receipt, artifacts.Current,
+                artifacts.Baseline ?? throw new InvalidOperationException("Schema requires its separately verified baseline."), report, token);
+            if (!receipt.Focused)
             {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-catalog", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token);
-                    var selected = migrate.SelectedVersions();
-                    receipt.Facts["catalogMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
-                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact Catalog schema.");
-                }
-                await CatalogCrudCases.Run(host.Services, database, receipt, token);
-                await CatalogNumberCases.Run(host.Services, database, receipt, token);
-            }
-            else if (checkSet == PostgresCheckSet.Http)
-            {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-http", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token); var selected = migrate.SelectedVersions();
-                    receipt.Facts["httpMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) || migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact HTTP schema.");
-                }
-                await CatalogHttpCases.Run(host.Services, database, receipt, artifacts.Current, report, token);
-            }
-            else if (checkSet == PostgresCheckSet.Browser)
-            {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-browser", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token);
-                    var selected = migrate.SelectedVersions();
-                    receipt.Facts["browserMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
-                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact Browser schema.");
-                }
-                await CatalogBrowserCases.Run(database, receipt, artifacts.Current, report, token);
-            }
-            else
-            {
-                await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-scope", artifacts.Current, database.ConnectionString))
-                {
-                    var exit = await migrate.Wait(token);
-                    var selected = migrate.SelectedVersions();
-                    receipt.Facts["scopeMigration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
-                    receipt.Save();
-                    if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) ||
-                        migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
-                        throw new InvalidOperationException("The verified current application did not establish the exact Scope schema.");
-                }
-                await WarehouseScopeCases.Run(host.Services, database, receipt, token);
+                await CheckCommandFailure(database, artifacts, receipt, report, await database.Snapshot(token), token);
+                await CheckFailureProbes(database, receipt, report, token);
+                await FixtureRegressionCases.ProcessCleanup(database, receipt, report, token);
             }
             return;
         }
-        receipt.Facts["unimplementedCheckSet"] = checkSet.ToString();
-        throw new NotSupportedException($"PG02/{checkSet} is incomplete: runtime cases have not been implemented. " +
-            "The committed required vector and its outstanding Full obligations remain required.");
+
+        var name = selector.ToString().ToLowerInvariant();
+        await using (var migrate = ApplicationProcess.Migration(receipt, report, "migrate-" + name, artifacts.Current, database.ConnectionString))
+        {
+            var exit = await migrate.Wait(token);
+            var selected = migrate.SelectedVersions();
+            receipt.Facts[name + "Migration"] = new { exit, selected, expected = CatalogContract.Versions, process = migrate.Fact };
+            receipt.Save();
+            if (exit != 0 || !selected.SequenceEqual(CatalogContract.Versions) || migrate.Fact.Artifact != artifacts.Current || !migrate.Fact.StreamsDrained)
+                throw new InvalidOperationException($"The verified current application did not establish the exact {selector} schema.");
+        }
+        switch (selector)
+        {
+            case PostgresCheckSet.Scope:
+                if (!receipt.Focused) await database.TypedValues(token);
+                await WarehouseScopeCases.Run(host.Services, database, receipt, token);
+                break;
+            case PostgresCheckSet.Names:
+                await CatalogNameCases.Run(host.Services, database, receipt, token);
+                break;
+            case PostgresCheckSet.Uom:
+                await CatalogUnitCases.Run(host.Services, database, receipt, token);
+                break;
+            case PostgresCheckSet.Catalog:
+                await CatalogCrudCases.Run(host.Services, database, receipt, token);
+                await CatalogNumberCases.Run(host.Services, database, receipt, token);
+                break;
+            case PostgresCheckSet.Http:
+                await CatalogHttpCases.Run(host.Services, database, receipt, artifacts.Current, report, token);
+                break;
+            case PostgresCheckSet.Browser:
+                await CatalogBrowserCases.Run(database, receipt, artifacts.Current, report, token);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(selector));
+        }
     }
 }

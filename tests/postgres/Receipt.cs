@@ -49,8 +49,16 @@ internal sealed class Receipt
     public Dictionary<string, string[]> Required => Clone(required);
     public string[] RequiredVector => Vector(required);
     public string[] CheckedVector => Assertions.Select(x => x.Case + "/" + x.Id).ToArray();
-    public string[] OutstandingFull => Vector(Stage == PostgresStage.PG02 ? CatalogContract.Required(PostgresCheckSet.Full) : FoundationContract.Required)
-        .Where(key => Assertions.Count(x => x.Case + "/" + x.Id == key) != 1 || !Assertions.Single(x => x.Case + "/" + x.Id == key).Passed).ToArray();
+    public string[] OutstandingFull
+    {
+        get
+        {
+            var passed = Assertions.GroupBy(x => x.Case + "/" + x.Id, StringComparer.Ordinal)
+                .Where(g => g.Count() == 1 && g.Single().Passed).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+            return Vector(Stage == PostgresStage.PG02 ? CatalogContract.Required(PostgresCheckSet.Full) : FoundationContract.Required)
+                .Where(key => !passed.Contains(key)).ToArray();
+        }
+    }
     public Dictionary<string, string[]> HostedRequired => Stage == PostgresStage.PG02 ? CatalogContract.HostedRequired : new()
         { ["PG01-10"] = ["hosted-postgres"], ["PG01-11"] = ["hosted-sqlserver"], ["PG01-12"] = ["composite"] };
     public Dictionary<string, string> Hosted => HostedRequired.ToDictionary(x => x.Key, x => x.Key is "PG01-12" or "PG02-14" ? "PENDING_COMPOSITE" : "PENDING");
@@ -88,12 +96,19 @@ internal sealed class Receipt
     }
     public void Check(string @case, string id, bool passed, object? expected = null, object? actual = null)
     {
+        Record(@case, id, passed, expected, actual);
+        if (!passed) throw new InvalidOperationException("Required assertion failed: " + @case + "/" + id);
+    }
+    // The terminal row is a verdict. Preserve the original failed assertion and keep cleanup errors separate.
+    public void RecordVector(bool passed, object actual) => Record("PG02-14", "checked-vector", passed,
+        "Exactly one successful observation per required row, complete ordered phases and no primary or cleanup failure", actual);
+    private void Record(string @case, string id, bool passed, object? expected, object? actual)
+    {
         if (!required.TryGetValue(@case, out var ids) || !ids.Contains(id) || Assertions.Any(a => a.Case == @case && a.Id == id))
             throw new InvalidOperationException("Unexpected or duplicate required assertion: " + @case + "/" + id);
         Assertions.Add(new(@case, id, passed, expected, actual));
         Save();
         Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {@case}/{id}");
-        if (!passed) throw new InvalidOperationException("Required assertion failed: " + @case + "/" + id);
     }
     public void Save()
     {

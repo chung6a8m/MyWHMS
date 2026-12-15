@@ -28,7 +28,9 @@ internal sealed class PostgresDatabase
     {
         this.receipt = receipt;
         Password = receipt.Stage == PostgresStage.PG02 ? Guid.NewGuid().ToString("N") : "Pg01!" + Guid.NewGuid().ToString("N");
-        if (purpose is not ("fresh" or "upgrade")) throw new ArgumentException("Only independently generated fresh/upgrade fixture databases are admitted.", nameof(purpose));
+        if (receipt.Stage == PostgresStage.PG01 || failureProbe ? purpose != "fresh" :
+            !CatalogContract.DatabasePurposes(receipt.CheckSet).Contains(purpose, StringComparer.Ordinal))
+            throw new ArgumentException("Database purpose is outside the selected fixture contract.", nameof(purpose));
         Purpose = failureProbe ? "failure" : purpose;
         if (!disposable) throw new InvalidOperationException("Explicit disposable-server mode is required.");
         maintenance = new(Environment.GetEnvironmentVariable("WHMS_PG_ADMIN_CONNECTION") ??

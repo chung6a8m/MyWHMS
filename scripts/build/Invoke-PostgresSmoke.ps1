@@ -90,7 +90,14 @@ $receipt = [ordered]@{
 }
 function Save-PostgresReceipt {
     $temporary = "$receiptPath.tmp"
-    $receipt | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $temporary -Encoding utf8
+    $json = $receipt | ConvertTo-Json -Depth 100
+    if ($receipt.fixture) {
+        # Preserve the exact inner JSON number tokens, including numeric(19,6) and numeric(28,6).
+        $outer = [System.Text.Json.Nodes.JsonNode]::Parse($json)
+        $outer['fixture'] = [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText((Join-Path $report 'fixture.json')))
+        $json = $outer.ToJsonString([System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
+    }
+    [IO.File]::WriteAllText($temporary, $json)
     Move-Item -LiteralPath $temporary -Destination $receiptPath -Force
 }
 $scratch = $null
@@ -162,6 +169,10 @@ try {
     Save-PostgresReceipt
     Push-Location $app
     try {
+        if ($Stage -ceq 'PG02' -and $CheckSet -ceq 'Full') {
+            & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll --contract-probe 1> (Join-Path $report 'contract-probe.json') 2> (Join-Path $report 'contract-probe.stderr.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Full ledger, purpose or artifact contract probe failed.' }
+        }
         & $dotnet exec --depsfile ./MyWHMS.Web.deps.json --runtimeconfig ./MyWHMS.Web.runtimeconfig.json ./PostgresFixture.dll $report $ExpectedPublishHead $head --disposable --stage $Stage --check-set $CheckSet --artifacts $artifactPlanPath 1> (Join-Path $report 'fixture.stdout.log') 2> (Join-Path $report 'fixture.stderr.log')
         $receipt.fixtureExit = $LASTEXITCODE
     } finally { Pop-Location }

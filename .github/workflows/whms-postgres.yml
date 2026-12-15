@@ -1,7 +1,7 @@
 name: WHMS PostgreSQL foundation
-# Interim focused diagnostics; Task 8 Browser is an incomplete candidate until all 26 rows pass.
-# Task 9 still owns the Full hosted gate.
-run-name: PostgreSQL PG02/Http and Browser diagnostics (not Full)
+# Task 8 integration. Full follows Browser even on a failed Browser observation.
+# Both outcomes remain required. Task 9 owns the external qualification ledger.
+run-name: PostgreSQL PG02/Http, Browser and Full diagnostics
 
 on:
   pull_request:
@@ -18,10 +18,14 @@ concurrency:
 
 jobs:
   postgres-foundation:
-    name: PostgreSQL PG02/Http and Browser diagnostics (ubuntu-24.04)
+    name: PostgreSQL PG02/Http, Browser and Full diagnostics (ubuntu-24.04)
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: current
     env:
+      PG01_SOURCE: '65cc659bf12c3a7572edf8b119c77ca340890e1e'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       POWERSHELL_TELEMETRY_OPTOUT: '1'
     services:
@@ -42,13 +46,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: current
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
-          global-json-file: global.json
+          global-json-file: current/global.json
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version-file: .node-version
+          node-version-file: current/.node-version
       - name: Record service and source identity
         shell: pwsh
         env:
@@ -121,7 +126,8 @@ jobs:
           @{ chrome = $chrome; node = $node; npm = $npm; playwright = $playwright.version;
              packageLockSha256 = (Get-FileHash (Join-Path $packages 'package-lock.json')).Hash.ToLowerInvariant() } |
             ConvertTo-Json | Set-Content (Join-Path $root 'browser-toolchain.json')
-      - name: Run PG02 Browser candidate (incomplete until all 26 required rows pass)
+      - name: Run PG02 Browser (26 required rows)
+        id: browser
         shell: pwsh
         env:
           EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -135,6 +141,53 @@ jobs:
           $hash = (Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
           $env:MYWHMS_BROWSER_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'mywhms-pg-browser-packages/node_modules/playwright/index.mjs'
           & ./scripts/build/Invoke-PostgresSmoke.ps1 -PublishDirectory $publish -ReportDirectory (Join-Path $root 'runtime-browser') -ExpectedPublishHead $head -ExpectedPublishAssemblySha256 $hash -DisposableServer -Stage PG02 -CheckSet Browser
+      - name: Check out the exact PG01 baseline beside the candidate
+        id: baseline
+        if: ${{ !cancelled() && (steps.browser.outcome == 'success' || steps.browser.outcome == 'failure') }}
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: pg01-source
+          ref: ${{ env.PG01_SOURCE }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Rebuild the separate PG01 Default publication
+        id: rebuild
+        if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
+        shell: pwsh
+        working-directory: pg01-source
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          $baseline = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $baseline -cne $env:PG01_SOURCE) { throw 'PG01 source mismatch.' }
+          & ./scripts/build/Invoke-BuildSmoke.ps1 -Qualification -BuildProfile Default -BaselineRef $baseline -ToolchainSourceRef $baseline -ReportDirectory (Join-Path $root 'baseline') 1> (Join-Path $root 'baseline.stdout.log') 2> (Join-Path $root 'baseline.stderr.log')
+          if ($LASTEXITCODE -ne 0) { throw "PG01 rebuild exited $LASTEXITCODE." }
+      - name: Run PG02 Full (591 required rows)
+        if: ${{ !cancelled() && steps.rebuild.outcome == 'success' }}
+        shell: pwsh
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          WHMS_PG_ADMIN_CONNECTION: Host=127.0.0.1;Port=55432;Database=postgres;Username=whms_pg_ci;Password=pg01-disposable-ci-only;Search Path=dbo
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          $publish = Join-Path $root 'build/published'
+          $baseline = Join-Path $root 'baseline/published'
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:EXPECTED_SOURCE_SHA) { throw 'Full checkout differs from requested source.' }
+          $env:MYWHMS_BROWSER_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'mywhms-pg-browser-packages/node_modules/playwright/index.mjs'
+          $arguments = @{
+            PublishDirectory = $publish
+            ReportDirectory = Join-Path $root 'runtime-full'
+            ExpectedPublishHead = $head
+            ExpectedPublishAssemblySha256 = (Get-FileHash (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
+            BaselineSourceRepository = Join-Path $env:GITHUB_WORKSPACE 'pg01-source'
+            BaselinePublishDirectory = $baseline
+            ExpectedBaselineHead = $env:PG01_SOURCE
+            ExpectedBaselineAssemblySha256 = (Get-FileHash (Join-Path $baseline 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
+            BaselineToolchainSourceRef = $env:PG01_SOURCE
+          }
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 @arguments -DisposableServer -Stage PG02 -CheckSet Full
       - name: Retain service logs
         if: always()
         shell: pwsh
@@ -149,7 +202,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: postgres-pg02-http-browser-focused-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: postgres-pg02-http-browser-full-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/mywhms-postgres/*.json
             ${{ runner.temp }}/mywhms-postgres/*.log
@@ -164,5 +217,8 @@ jobs:
             ${{ runner.temp }}/mywhms-postgres/runtime-browser/**/*.log
             ${{ runner.temp }}/mywhms-postgres/runtime-browser/**/*.png
             ${{ runner.temp }}/mywhms-postgres/runtime-browser/**/*.xlsx
+            ${{ runner.temp }}/mywhms-postgres/baseline/*.json
+            ${{ runner.temp }}/mywhms-postgres/baseline/*.txt
+            ${{ runner.temp }}/mywhms-postgres/runtime-full/**
           if-no-files-found: error
           retention-days: 14

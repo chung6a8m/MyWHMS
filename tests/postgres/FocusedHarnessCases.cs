@@ -3,7 +3,7 @@ using MyWHMS.AppServices;
 
 namespace PostgresFixture;
 
-// Finalization for implemented closed diagnostic sets. Program owns the two
+// Common evidence checks for focused diagnostics and one independent Full execution. Program owns the two
 // database/process cleanup assertions; this helper never repeats those rows.
 internal static class FocusedHarnessCases
 {
@@ -20,7 +20,19 @@ internal static class FocusedHarnessCases
             PostgresCheckSet.Browser => 26,
             _ => throw new NotSupportedException("This focused check set has no implemented finalizer.")
         };
-        var baselineRequired = receipt.CheckSet == PostgresCheckSet.Schema;
+        CompleteCore(receipt, expectedCount);
+    }
+
+    public static void CompleteFull(Receipt receipt)
+    {
+        if (receipt.Stage != PostgresStage.PG02 || receipt.Focused)
+            throw new InvalidOperationException("Expected a PG02 Full execution.");
+        CompleteCore(receipt, 591);
+    }
+
+    private static void CompleteCore(Receipt receipt, int expectedCount)
+    {
+        var baselineRequired = CatalogContract.NeedsBaseline(receipt.Stage, receipt.CheckSet);
         var planPath = receipt.ArtifactPlanPath ?? throw new InvalidOperationException("Missing artifact plan.");
         var plan = JsonSerializer.Deserialize<ArtifactPlan>(File.ReadAllText(planPath), Receipt.Json)
             ?? throw new InvalidOperationException("Missing artifact plan content.");
@@ -64,7 +76,7 @@ internal static class FocusedHarnessCases
             libraries.TryGetProperty("Npgsql/10.0.3", out _) && libraries.TryGetProperty("FluentMigrator.Runner.Postgres/8.0.1", out _) &&
             libraries.TryGetProperty("Serenity.Net.Web/10.12.1", out _) &&
             browser.RootElement.GetProperty("dependencies").GetProperty("playwright").GetString() == "1.65.1",
-            "Exact declared/effective toolchain, actual dependency graph and locked restore; Schema also compares original baseline lock blobs",
+            "Exact declared/effective toolchain, actual dependency graph and locked restore; Schema and Full also compare original baseline lock blobs",
             new { currentPins = currentInputs.GetProperty("pins").Clone(), baselinePins = baselineInputs?.GetProperty("pins").Clone(), locks, priorLocks });
 
         using var adapter = JsonDocument.Parse(File.ReadAllText(Path.Combine(report, "postgres-smoke.json")));
@@ -76,22 +88,34 @@ internal static class FocusedHarnessCases
             path = "tests/postgres/" + Path.GetFileName(path), source = Receipt.Hash(path),
             copied = Receipt.Hash(Path.Combine(plan.ScratchPath, "compile", Path.GetFileName(path)))
         }).ToArray();
-        receipt.Check("PG02-14", "fixture-input-hashes", actualInputs.Length == declared.Count &&
+        var browserInputs = receipt.Facts.GetValueOrDefault("browserSourceInputs") as Dictionary<string, string>;
+        var browserBound = receipt.CheckSet is not (PostgresCheckSet.Full or PostgresCheckSet.Browser) ||
+            (browserInputs is { Count: 6 } && browserInputs.All(x => Receipt.Hash(Path.Combine(plan.SourceRepository, x.Key)) == x.Value));
+        receipt.Check("PG02-14", "fixture-input-hashes", browserBound && actualInputs.Length == declared.Count &&
             actualInputs.All(x => declared.TryGetValue(x.path, out var hash) && x.source == hash && x.copied == hash) &&
             plan.FixtureAssemblySha256 == Receipt.Hash(typeof(Program).Assembly.Location) &&
             adapter.RootElement.GetProperty("fixtureSourceSha").GetString() == receipt.FixtureSourceSha,
-            "Every copied fixture source and loaded fixture assembly matches the adapter's retained input identities", new { actualInputs, plan.FixtureAssemblySha256 });
+            "Every copied fixture source and loaded fixture assembly matches the adapter's retained input identities", new { actualInputs, browserInputs, plan.FixtureAssemblySha256 });
         var expected = Receipt.Vector(CatalogContract.Required(receipt.CheckSet));
         var full = Receipt.Vector(CatalogContract.Required(PostgresCheckSet.Full));
         receipt.Check("PG02-14", "closed-required-ledger", receipt.RequiredVector.SequenceEqual(expected) && expected.Length == expectedCount &&
             expected.Distinct(StringComparer.Ordinal).Count() == expected.Length && expected.All(x => full.Contains(x, StringComparer.Ordinal)) &&
             !receipt.Required.ContainsKey("PG02-12") && !receipt.Required.ContainsKey("PG02-13") &&
-            (receipt.CheckSet != PostgresCheckSet.Http || CatalogHttpCaseBook.CompletenessGuards()),
+            (receipt.CheckSet is not (PostgresCheckSet.Http or PostgresCheckSet.Full) || CatalogHttpCaseBook.CompletenessGuards()) &&
+            (receipt.Focused || (CatalogFullPlan.Closed() && Receipt.Vector(CatalogContract.Required(PostgresCheckSet.Browser)).Length == 26)),
             $"Exact independently declared {expectedCount}-row {receipt.CheckSet} vector; external obligations remain separate", expected);
-        receipt.Check("PG02-14", "focused-ineligible", receipt.Focused &&
-            !receipt.QualificationEligible && !receipt.CompositeQualificationEligible && receipt.OutstandingFull.Length > 0,
-            $"A focused {receipt.CheckSet} diagnostic cannot qualify Full/hosted/composite acceptance",
-            new { receipt.Scope, receipt.QualificationEligible, receipt.CompositeQualificationEligible, receipt.OutstandingFull });
+        if (receipt.Focused)
+            receipt.Check("PG02-14", "focused-ineligible", !receipt.QualificationEligible &&
+                !receipt.CompositeQualificationEligible && receipt.OutstandingFull.Length > 0,
+                $"A focused {receipt.CheckSet} diagnostic cannot qualify Full/hosted/composite acceptance",
+                new { receipt.Scope, receipt.QualificationEligible, receipt.CompositeQualificationEligible, receipt.OutstandingFull });
+        else
+        {
+            Dictionary<string, bool> probes = new(StringComparer.Ordinal);
+            FixtureRegressionCases.VerifyFocused(probes.Add);
+            receipt.Check("PG02-14", "focused-ineligible", probes.Count > 0 && probes.Values.All(result => result),
+                "Every standalone diagnostic remains ineligible even with its complete required vector", probes);
+        }
         var marker = Path.Combine(plan.ScratchPath, ".qualification-scratch");
         receipt.Check("PG02-14", "scratch-ownership", File.ReadAllText(marker) == plan.ScratchToken &&
             ArtifactPreflight.Same(Path.GetDirectoryName(plan.ScratchPath)!, plan.ScratchRoot) &&
@@ -101,9 +125,9 @@ internal static class FocusedHarnessCases
             new { plan.ScratchRoot, plan.ScratchPath, baselineRequired, originalTokenMatched = File.ReadAllText(marker) == plan.ScratchToken });
         var withThisCheck = receipt.Assertions.Append(new Receipt.Assertion("PG02-14", "checked-vector", true)).ToArray();
         var errors = Receipt.Validate(withThisCheck, receipt.Required);
-        receipt.Check("PG02-14", "checked-vector", errors.Count == 0 && withThisCheck.Length == expectedCount &&
+        var phasesComplete = receipt.Focused || CatalogFullPlan.Complete(receipt);
+        receipt.RecordVector(errors.Count == 0 && withThisCheck.Length == expectedCount && phasesComplete &&
             receipt.PrimaryFailure == null && receipt.CleanupFailures.Count == 0,
-            "Exactly one successful observation per required row, no missing/duplicate/extra/failed row and no primary/cleanup failure",
-            new { checkedCount = withThisCheck.Length, errors });
+            new { checkedCount = withThisCheck.Length, errors, phasesComplete });
     }
 }

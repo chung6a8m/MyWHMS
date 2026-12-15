@@ -13,6 +13,26 @@ internal static class FixtureRegressionCases
     private const int ControlledStallMilliseconds = 5000;
     private const int SchedulingToleranceMilliseconds = 1500;
 
+    public static void VerifyFocused(Action<string, bool> Assert)
+    {
+        var fullVector = Receipt.Vector(CatalogContract.Required(PostgresCheckSet.Full));
+        foreach (var set in Enum.GetValues<PostgresCheckSet>().Where(x => x != PostgresCheckSet.Full))
+        {
+            var receipt = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
+            var required = receipt.Required;
+            receipt.Assertions.AddRange(required.SelectMany(x => x.Value.Select(id => new Receipt.Assertion(x.Key, id, true))));
+            Assert(set + "/closed-subset", receipt.RequiredVector.Length > 0 && !receipt.RequiredVector.Except(fullVector, StringComparer.Ordinal).Any());
+            Assert(set + "/focused-ineligible", receipt.Complete() == "FOCUSED_PASS" && !receipt.QualificationEligible && !receipt.CompositeQualificationEligible);
+            Assert(set + "/outstanding-full", receipt.OutstandingFull.SequenceEqual(fullVector.Except(receipt.CheckedVector, StringComparer.Ordinal)) && receipt.OutstandingFull.Length > 0);
+            required.Clear();
+            Assert(set + "/immutable-receipt-ledger", receipt.RequiredVector.Length > 0);
+            receipt.Assertions.RemoveAt(0);
+            Assert(set + "/missing-cannot-pass", receipt.Complete() == "FAIL" && !receipt.QualificationEligible);
+            var incomplete = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
+            Assert(set + "/unimplemented-incomplete", incomplete.Complete() == "FAIL" && incomplete.CompletenessErrors.Count == incomplete.RequiredVector.Length);
+        }
+    }
+
     public static int ContractProbe()
     {
         // Pure in-memory contract/admission tests. No receipt is saved and no database/host/process is constructed.
@@ -66,21 +86,14 @@ internal static class FixtureRegressionCases
             }
             externalRequired["PG02-13"][0] = "tampered";
             Assert("hosted-ledger-immutable", CatalogContract.HostedRequired["PG02-13"][0] == "sqlserver-windows-runtime");
-            foreach (var set in Enum.GetValues<PostgresCheckSet>().Where(x => x != PostgresCheckSet.Full))
-            {
-                var receipt = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
-                var required = receipt.Required;
-                receipt.Assertions.AddRange(required.SelectMany(x => x.Value.Select(id => new Receipt.Assertion(x.Key, id, true))));
-                Assert(set + "/closed-subset", receipt.RequiredVector.Length > 0 && !receipt.RequiredVector.Except(fullVector, StringComparer.Ordinal).Any());
-                Assert(set + "/focused-ineligible", receipt.Complete() == "FOCUSED_PASS" && !receipt.QualificationEligible && !receipt.CompositeQualificationEligible);
-                Assert(set + "/outstanding-full", receipt.OutstandingFull.SequenceEqual(fullVector.Except(receipt.CheckedVector, StringComparer.Ordinal)) && receipt.OutstandingFull.Length > 0);
-                required.Clear();
-                Assert(set + "/immutable-receipt-ledger", receipt.RequiredVector.Length > 0);
-                receipt.Assertions.RemoveAt(0);
-                Assert(set + "/missing-cannot-pass", receipt.Complete() == "FAIL" && !receipt.QualificationEligible);
-                var incomplete = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
-                Assert(set + "/unimplemented-incomplete", incomplete.Complete() == "FAIL" && incomplete.CompletenessErrors.Count == incomplete.RequiredVector.Length);
-            }
+            VerifyFocused(Assert);
+            var purposes = CatalogContract.DatabasePurposes(PostgresCheckSet.Full);
+            Assert("full-plan-partition", CatalogFullPlan.Closed() && fullVector.Length == 591);
+            Assert("full-owner-order", CatalogFullPlan.ExactPurposes(purposes) &&
+                !CatalogFullPlan.ExactPurposes(purposes[..^1]) &&
+                !CatalogFullPlan.ExactPurposes([.. purposes[..^1], "http"]) &&
+                !CatalogFullPlan.ExactPurposes(purposes.Reverse()) &&
+                !CatalogFullPlan.ExactPurposes([.. purposes, "browser"]));
             var changed = CatalogContract.Required(PostgresCheckSet.Full);
             changed["PG02-01"][0] = "tampered";
             Assert("immutable-source-ledger", CatalogContract.Required(PostgresCheckSet.Full)["PG02-01"][0] == "selected-types");
@@ -366,7 +379,7 @@ internal static class FixtureRegressionCases
         var partial = File.ReadAllText(failed.GetProperty("stdout").GetString()!);
         var undrained = result.GetProperty("undrainedLogs").EnumerateArray().Select(x => x.GetString()).ToArray();
         receipt.UndrainedLogs.AddRange(undrained.Select(x => Path.GetRelativePath(report, Path.Combine(childReport, x!))));
-        receipt.Check("PG01-09", "primary-process-cleanup", exit == 1 && result.GetProperty("status").GetString() == "FAIL" &&
+        var preserved = exit == 1 && result.GetProperty("status").GetString() == "FAIL" &&
             receipt.HasSameExecutionIdentity(result) && child.Fact.ExecutionIdentity == receipt.ExecutionIdentity &&
             primary.GetProperty("type").GetString() == "Npgsql.PostgresException" && primary.GetProperty("sqlState").GetString() == "42703" &&
             primary.GetProperty("message").GetString()!.Contains("pg01_deliberate_missing_column", StringComparison.Ordinal) &&
@@ -378,16 +391,29 @@ internal static class FixtureRegressionCases
             File.ReadAllText(failed.GetProperty("stderr").GetString()!).Contains(ErrorOutput, StringComparison.Ordinal) &&
             undrained.Contains("failed-drain.stdout.log") && undrained.Contains("stalled-drain.stdout.log") &&
             !result.GetProperty("logHashes").TryGetProperty("failed-drain.stdout.log", out _) &&
-            !result.GetProperty("logHashes").TryGetProperty("stalled-drain.stdout.log", out _),
+            !result.GetProperty("logHashes").TryGetProperty("stalled-drain.stdout.log", out _);
+        receipt.Check("PG01-09", "primary-process-cleanup", preserved,
             "Original SQLSTATE 42703 survives separate failed/stalled process drains; parent run identity, partial logs, actual exits and owned DB cleanup retained", new { exit, childReceipt = result });
         var elapsed = stalled.GetProperty("cleanupElapsedMilliseconds").GetDouble();
         var bound = stalled.GetProperty("cleanupTimeoutMilliseconds").GetDouble();
-        receipt.Check("PG01-09", "stalled-drain-bound", bound == CleanupBound.TotalMilliseconds && elapsed >= bound * 0.75 &&
+        var bounded = bound == CleanupBound.TotalMilliseconds && elapsed >= bound * 0.75 &&
             elapsed < bound + SchedulingToleranceMilliseconds && !stalled.GetProperty("stdoutDrained").GetBoolean() &&
             stalled.GetProperty("stderrDrained").GetBoolean() && stalled.GetProperty("exitCode").GetInt32() == 0 &&
             stalled.GetProperty("cleanupFailures").EnumerateArray().Any(x => HasFailure(x, "System.TimeoutException")) &&
-            result.GetProperty("facts").GetProperty("controlledDrainStallMilliseconds").GetInt32() == ControlledStallMilliseconds,
+            result.GetProperty("facts").GetProperty("controlledDrainStallMilliseconds").GetInt32() == ControlledStallMilliseconds;
+        receipt.Check("PG01-09", "stalled-drain-bound", bounded,
             new { cleanupBoundMilliseconds = bound, schedulingToleranceMilliseconds = SchedulingToleranceMilliseconds, controlledStallMilliseconds = ControlledStallMilliseconds },
             new { elapsedMilliseconds = elapsed, process = stalled, markedUndrained = undrained });
+        if (receipt.Stage == PostgresStage.PG02 && !receipt.Focused)
+        {
+            var path = Path.Combine(childReport, "fixture.json");
+            var source = new { path = Path.GetRelativePath(report, path), sha256 = Receipt.Hash(path) };
+            receipt.Check("PG02-14", "original-primary-error", preserved && processes.Length == 2 &&
+                undrained.Length == 2 && !failed.GetProperty("stdoutDrained").GetBoolean() && failed.GetProperty("stderrDrained").GetBoolean(),
+                "Real SQLSTATE 42703, independent IO and timeout failures, partial streams and owned database removal",
+                new { source, exit, primary, cleanup, undrained });
+            receipt.Check("PG02-14", "bounded-process-drain", bounded && !stalled.GetProperty("streamsDrained").GetBoolean(),
+                "500 ms bounded drain with scheduling tolerance and a real 5000 ms stall", new { source, stalled, bound, elapsed });
+        }
     }
 }

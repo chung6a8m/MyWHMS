@@ -353,6 +353,13 @@ internal static class CatalogContract
         selected.Add("PG02-14", [.. FocusedHarnessChecks, .. (set == PostgresCheckSet.Schema ? new[] { "baseline-source-artifact" } : [])]);
         return selected;
     }
-    public static string[] DatabasePurposes(PostgresCheckSet set) => set is PostgresCheckSet.Full or PostgresCheckSet.Schema ? ["fresh", "upgrade"] : ["fresh"];
+    public static string[] DatabasePurposes(PostgresCheckSet set) => set switch
+    {
+        PostgresCheckSet.Full => ["fresh", "upgrade", "scope", "names", "uom", "catalog", "http", "browser"],
+        PostgresCheckSet.Schema => ["fresh", "upgrade"],
+        PostgresCheckSet.Scope or PostgresCheckSet.Names or PostgresCheckSet.Uom or PostgresCheckSet.Catalog or
+            PostgresCheckSet.Http or PostgresCheckSet.Browser => ["fresh"],
+        _ => throw new ArgumentOutOfRangeException(nameof(set))
+    };
     public static bool NeedsBaseline(PostgresStage stage, PostgresCheckSet set) => stage == PostgresStage.PG02 && set is PostgresCheckSet.Full or PostgresCheckSet.Schema;
 }
