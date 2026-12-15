@@ -10,6 +10,8 @@ Qualify the transaction primitives needed by inventory. Maintain one caller-owne
 
 ## Source anchors and audit
 
+[Task 1 source audit](WHMS-PG-03A-SOURCE-AUDIT.md) records the observed resource and composed-order matrix, native boundaries and remaining proof obligations. [Task 1 entry evidence](../acceptance/evidence/WHMS-PG-03A-TASK1-ENTRY.md) records implementation progress without a runtime claim.
+
 | Existing source (under src/MyWHMS.Web/Modules) | Observed concern / requirement |
 |---|---|
 | [Common/BusinessUnitOfWork.cs](../../src/MyWHMS.Web/Modules/Common/BusinessUnitOfWork.cs), [BusinessServiceEndpoint.cs](../../src/MyWHMS.Web/Modules/Common/BusinessServiceEndpoint.cs) | Creation-bound captured transaction, completed marker before consumer callbacks, native endpoint owns commit/dispose. Preserve stale-owner and Npgsql reuse protection; no late binding or new generic UOW. |

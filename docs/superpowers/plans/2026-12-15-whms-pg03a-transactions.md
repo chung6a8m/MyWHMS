@@ -2,6 +2,8 @@
 
 **Entry started 2026-12-15 (UTC+07).** Start from current v2 after the PG02 documentation closeout, verify ancestry of `40d41f9da5cedc38451eb6f4f3d3ffebab248494` and `bcf12a6fd94920bc2efe583c96533bc34247969b`. This is a planned implementation sequence, not completed tasks. Read root/scoped AGENTS, Owner decisions, approved PG roadmap, [engineering entry](../../engineering/WHMS-PG-03A.md), [acceptance](../../acceptance/WHMS-PG-03A.md), [PG02 closeout](../../acceptance/evidence/WHMS-PG-02-CLOSEOUT.md) and incremental requalification. Do not modify main or enable unported capabilities.
 
+Task 1 candidate: [source audit](../../engineering/WHMS-PG-03A-SOURCE-AUDIT.md), [entry evidence](../../acceptance/evidence/WHMS-PG-03A-TASK1-ENTRY.md) and [planned vector / pure probes](../../../tests/postgres/TransactionContract.cs). Independent review, complete key/constraint/transitive call-site mapping and actual CI execution remain outstanding. Do not mark Task 1 CLOSED or begin real runtime admission from this partial evidence alone.
+
 | Task | Deliverable | Required evidence before advancing |
 |---|---|---|
 | 1 — contract and source audit | Full call-site/lock-order matrix including existing PG scope locks, nested InventoryWrites and outer transaction owners, provider admission, known constraints/error paths; independent frozen subassertion vectors, explicit diagnostic set, new impact plan/CI routing design | Review source, verify exact baseline, pure oracle/receipt rejection tests; retain actual initial RED and planned unexecuted rows |
