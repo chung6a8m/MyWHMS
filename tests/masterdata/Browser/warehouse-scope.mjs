@@ -156,7 +156,14 @@ async function createClient(key, name) {
     context.on("page", p => {
         p.on("pageerror", e => receipt.pageErrors.push({ actor: key, check: currentCheck, text: redact(e.message) }));
         p.on("console", m => {
-            if (m.type() === "error") receipt.consoleErrors.push({ actor: key, check: currentCheck, text: redact(m.text()) });
+            if (m.type() === "error") {
+                // Always append the event. Attribute the resource independently from the active check.
+                const event = { actor: key, check: currentCheck, text: redact(m.text()), actorPage: p === c.page };
+                receipt.consoleErrors.push(event);
+                const url = URL.parse(m.location().url);
+                // Keep query strings, fragments, credentials and non-application URLs out of the receipt.
+                event.resourcePath = url?.origin === base.origin ? redact(url.pathname) : null;
+            }
             if (m.type() === "warning") receipt.consoleWarnings.push({ actor: key, text: redact(m.text()) });
         });
         p.on("response", r => {
@@ -357,6 +364,8 @@ async function staleSave(c, edit, kind) {
             attempts.push(request);
     };
     c.page.on("request", listener);
+    const errorCounts = () => ({ console: receipt.consoleErrors.length, page: receipt.pageErrors.length });
+    const beforeClick = errorCounts();
     try {
         let response, lock, visibleError;
         if (kind === "inactive") {
@@ -374,6 +383,7 @@ async function staleSave(c, edit, kind) {
             assert.equal(attempts.length, 1);
             const body = await response.json();
             const request = response.request();
+            assert.equal(request, attempts[0], "The response belongs to this dialog's only native Update");
             const headers = await request.allHeaders();
             const payload = request.postDataJSON();
             assert.equal(asId(payload.EntityId), edit.id);
@@ -405,6 +415,7 @@ async function staleSave(c, edit, kind) {
         await c.page.screenshot({ path: join(directory, currentCheck + "-after.png") });
         const after = await authCookie(c);
         return { kind, edit, action: "native-save-and-close-click", requestCount: attempts.length, network,
+            errors: { beforeClick, afterOutcome: errorCounts() },
             visibleError: visibleError ?? null, lock: lock ?? null, cookieBeforeInitial: before === c.initialCookie,
             cookieAfterPresent: after !== undefined, cookieChanged: before !== after };
     } finally { c.page.off("request", listener); }

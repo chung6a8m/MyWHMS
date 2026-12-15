@@ -25,7 +25,9 @@ internal static class CatalogHttpCases
                     login = login.Observation, database.AdminId, f.Admin.LoginCalls, f.Admin.AuthenticatedCookie,
                     authBodiesRetained = false, pg01SetupPreserved = true
                 };
-                receipt.Facts["taskStatus"] = "Task7 and PG02 remain incomplete; this is one closed diagnostic fixture.";
+                receipt.Facts["taskStatus"] = receipt.Focused
+                    ? "PG02/Http diagnostic. Full and external qualification are separate."
+                    : "HTTP group within PG02/Full. External qualification is separate.";
                 receipt.Save();
                 if (!login.Success || !f.Admin.AuthenticatedCookie || f.Admin.Csrf == null)
                     throw new InvalidOperationException("Assertion-free PG02 native authentication setup failed.");
