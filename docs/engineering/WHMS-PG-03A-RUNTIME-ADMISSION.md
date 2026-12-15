@@ -1,6 +1,6 @@
 # WHMS-PG-03A — Runtime admission and initial executable RED
 
-**Task 1 candidate design. No PG03A runtime admission or PASS.** Based on source `293a88b85a1fb95b9a5654cb095e5c4d7d3301f0` and [source audit](WHMS-PG-03A-SOURCE-AUDIT.md). Preserve historical PG02 evidence and current runtime selection semantics.
+**Current status:** PG03A/Locks admitted and focused Task 2 CI_VERIFIED at `073a728a1dfcf1c8e2b5644482e41b4608bf6910`; independent exit review and Owner acceptance PENDING. Other PG03A selections remain withheld. Earlier design statements below are historical Task 1 context. Based on source `293a88b85a1fb95b9a5654cb095e5c4d7d3301f0` and [source audit](WHMS-PG-03A-SOURCE-AUDIT.md). Preserve historical PG02 evidence and current runtime selection semantics.
 
 ## Closed stage and selections
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | PG01 | Full | Existing 140 rows, unchanged. |
 | PG02 | Schema, Names, Catalog, Uom, Scope, Http, Browser, Full | Existing closed selection, 591 Full, unchanged. Baseline required exactly for Schema/Full. |
-| PG03A (future) | Locks | 38 rows PG03A-01–05; Task 2 only after reviewed initial RED and real fixture. |
+| PG03A | Locks | 38 rows PG03A-01–05; FOCUSED_PASS observed at the tested Task 2 SHA. |
 | PG03A (future) | Savepoints | 14 rows PG03A-06/07; Task 3 only after real fixture. |
 | PG03A (future) | ErrorsRetry | 21 rows PG03A-08/09; Task 4 only after real fixture. |
 | PG03A (future) | Regression | 9 rows PG03A-10/11; Task 5 after source/artifact and affected PG02 regressions integrated. |
@@ -47,3 +47,7 @@ Actual initial RED and six hosted jobs verified at `3807d7eb767186897027c14d5769
 ## Task 2 implementation candidate — closed Locks selection
 
 The initial RED and 73-row partial diagnostic remain historical evidence at their original SHAs. Current source admits only `-Stage PG03A -CheckSet Locks -DisposableServer` on exact current source/fixture SHA (no baseline arguments). Fixture parser, ArtifactPlan and Receipt validate the same closed pair; all other PG03A selections and PG02/Locks reject. PG03A Full remains withheld. The separate `whms-pg03a-fixture-v1` / `whms-pg03a-adapter-v1` receipts bind the 38 frozen rows to a source-authored explicit map of 98 named observations, require actual native and child-process evidence, exact required and checked vectors, no failed/duplicate/unexpected rows, provider identity and owned cleanup. No synthetic rows count as runtime. A successful focused execution leaves 44 fixture and 9 external obligations outstanding and is ineligible for Full/composite qualification. The PG02 Full/Http/Browser and SQL Server regressions remain independent required executions using existing CI jobs; the Locks step uses the same current publication, no separate baseline. No PG03A result is claimed until actual hosted receipts are inspected.
+
+## Task 2 hosted qualification disposition
+
+Actual [Task 2 evidence reconciliation](../acceptance/evidence/WHMS-PG-03A-TASK2-CANDIDATE.md#task-2-actual-hosted-qualification-and-coordinator-reconciliation--2026-12-15) establishes 38/38 formal Locks obligations and 98/98 underlying observations at `073a728a1dfcf1c8e2b5644482e41b4608bf6910`, with six required jobs and separate affected PG02/SQL Server regressions. Locks remains ineligible for Full/composite. Independent Task 2 exit review and Owner acceptance remain pending. No new stage or consumer capability is admitted by this documentation follow-up.
