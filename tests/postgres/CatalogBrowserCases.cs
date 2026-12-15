@@ -4,8 +4,7 @@ using System.Text.Json;
 
 namespace PostgresFixture;
 
-// Task 8 executable decimal, lookup and native scope slices. The Browser selection remains the closed 26-row
-// contract; the unimplemented parents are not replaced with passing placeholders.
+// Task 8 uses one isolated publication and database for the four serial native journeys.
 internal static partial class CatalogBrowserCases
 {
     private sealed record DecimalCase(string Key, string Table, string Field, string Minimum, string Maximum, string Exact);
@@ -136,11 +135,9 @@ internal static partial class CatalogBrowserCases
         await RunWarehouseScope(database, receipt, artifact, report, Path.Combine(plan.SourceRepository, browserInputs[3]),
             playwright, server.Address!, root.GetProperty("chrome").GetString()!, token);
 
-        // Deliberately keep the remaining original vector unverified. The health
-        // of the decimal, lookup and scope journeys is not the health of the entire Browser suite.
-        receipt.Facts["browserOutstanding"] = receipt.Required["PG02-11"].Except(receipt.Assertions.Where(x => x.Case == "PG02-11").Select(x => x.Id)).ToArray();
-        receipt.Save();
-        throw new NotSupportedException("Task 8 decimal, lookup and native scope slices finished; XLSX and whole-suite browser health remain mandatory and unimplemented.");
+        await RunWorkbooks(database, receipt, artifact, report, Path.Combine(plan.SourceRepository, browserInputs[1]),
+            playwright, server.Address!, root.GetProperty("chrome").GetString()!, token);
+        CheckBrowserHealth(receipt, report);
     }
 
     private sealed record LookupSlot(string Table, string Field, string Lookup);
@@ -270,7 +267,7 @@ internal static partial class CatalogBrowserCases
 
     private static async Task RunBrowser(Receipt receipt, ApplicationArtifact artifact, string report, string browserReport,
         string script, string playwright, Uri address, string password, Func<JsonElement, Task> observe, CancellationToken token,
-        string label = "browser-exact-decimal")
+        string label = "browser-exact-decimal", object? fixture = null)
     {
         ArtifactPreflight.PlainFile(script);
         var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
@@ -281,6 +278,7 @@ internal static partial class CatalogBrowserCases
         start.Environment["MYWHMS_BROWSER_REPORT"] = browserReport;
         start.Environment["MYWHMS_BROWSER_PLAYWRIGHT"] = playwright;
         start.Environment["MYWHMS_PG02_SQL_OBSERVE"] = "1";
+        if (fixture != null) start.Environment["MYWHMS_PG02_BROWSER"] = "1";
         start.ArgumentList.Add(script);
         var cleanupTimeout = TimeSpan.FromSeconds(10);
         var fact = new ProcessFact(label, Path.Combine(report, label + ".stdout.log"),
@@ -299,8 +297,11 @@ internal static partial class CatalogBrowserCases
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         try
         {
-            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { address, password }));
+            await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { address, password, fixture }));
             await process.StandardInput.FlushAsync();
+            // The shared workbook driver consumes its fixed fixture to EOF.
+            // Interactive SQL observers keep the pipe open for acknowledgements.
+            if (fixture != null) process.StandardInput.Close();
             await process.WaitForExitAsync(token);
             await drains.WaitAsync(token);
             if (process.ExitCode != 0 || observationFailure != null)
@@ -340,7 +341,7 @@ internal static partial class CatalogBrowserCases
             receipt.Save();
         }
 
-        // Only a successfully completed, bounded cleanup may support the decimal
+        // Only a successfully completed, bounded cleanup may support the browser
         // parents. On an earlier runtime exception the original failure remains
         // primary; cleanup failures are recorded separately in the receipt.
         if (fact.CleanupFailures.Count != 0 || fact.ExitCode != 0 || !fact.StreamsDrained)
