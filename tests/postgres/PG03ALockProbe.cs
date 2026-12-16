@@ -787,8 +787,9 @@ internal static class PG03ALockProbe
             }
             await ClearProbe();
 
-            // Numeric order is intentionally different from ordinal resource
-            // string order and signed hash order. Frozen independently in Python.
+            // Mixed-mode and nested cases use the following independently
+            // frozen keys. Separate contention cases below distinguish numeric
+            // ordering from both ordinal resource strings and signed hashes.
             const long lower = -7218201831759015982L; // Inventory:Balance:2:1
             const long higher = OtherKey;            // Inventory:Balance:12:3
             const string lowerResource = "Inventory:Balance:2:1";
@@ -806,41 +807,71 @@ internal static class PG03ALockProbe
                     await AllAdvisory(observer, pid, token) == 2);
             }
 
-            using (var cc = connections.NewByKey("Default"))
-            using (var ca = connections.NewByKey("Default"))
-            using (var cb = connections.NewByKey("Default"))
-            using (var blocker = BusinessUnitOfWork.Begin(cc, IsolationLevel.ReadCommitted))
-            using (var a = BusinessUnitOfWork.Begin(ca, IsolationLevel.ReadCommitted))
-            using (var b = BusinessUnitOfWork.Begin(cb, IsolationLevel.ReadCommitted))
-            using (var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(token))
+            // Each pair reverses both ordinal string order and signed hash order
+            // relative to numeric domain order. Exercise warehouse and product
+            // precedence separately; expected bigint literals are independent.
+            var orderCases = new[] {
+                (Name: "warehouse", LowWarehouse: 1, LowProduct: 23, HighWarehouse: 12, HighProduct: 3,
+                    LowResource: Resource, HighResource: Other, LowKey: Key, HighKey: OtherKey),
+                (Name: "product", LowWarehouse: 1, LowProduct: 3, HighWarehouse: 1, HighProduct: 23,
+                    LowResource: "Inventory:Balance:1:3", HighResource: Resource,
+                    LowKey: 1876409506258086711L, HighKey: Key)
+            };
+            var orderResults = new List<(bool Reversed, bool Forward, bool Progress, object Actual)>();
+            foreach (var item in orderCases)
             {
+                if ((item.LowWarehouse, item.LowProduct).CompareTo((item.HighWarehouse, item.HighProduct)) >= 0 ||
+                    string.CompareOrdinal(item.LowResource, item.HighResource) <= 0 || item.LowKey <= item.HighKey)
+                    throw new InvalidOperationException("Lock-order oracle does not distinguish numeric, ordinal and signed hash order.");
+
+                using var cc = connections.NewByKey("Default");
+                using var ca = connections.NewByKey("Default");
+                using var cb = connections.NewByKey("Default");
+                using var blocker = BusinessUnitOfWork.Begin(cc, IsolationLevel.ReadCommitted);
+                using var a = BusinessUnitOfWork.Begin(ca, IsolationLevel.ReadCommitted);
+                using var b = BusinessUnitOfWork.Begin(cb, IsolationLevel.ReadCommitted);
+                using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
                 Task? pendingA = null, pendingB = null;
                 try
                 {
                     var pc = Pid(cc); var pa = Pid(ca); var pb = Pid(cb);
-                    await Acquire(blocker, lowerResource, false, token);
-                    pendingA = AcquireOrdered(a, waitCancellation.Token, (12, 3, false), (2, 1, false));
-                    Check("order/reversed-wait", new[] { pc, pa, pb }.Distinct().Count() == 3 &&
-                        await WaitObserved(observer, pa, false, pendingA, token, lower) &&
-                        await Held(observer, pa, higher, "ExclusiveLock", true, token) == 0,
-                        new { pc, pa, pb, expectedFirst = lower });
+                    var low = (item.LowWarehouse, item.LowProduct, false);
+                    var high = (item.HighWarehouse, item.HighProduct, false);
+                    await Acquire(blocker, item.LowResource, false, token);
+                    pendingA = AcquireOrdered(a, waitCancellation.Token, high, low);
+                    var reversed = new[] { pc, pa, pb }.Distinct().Count() == 3 &&
+                        await WaitObserved(observer, pa, false, pendingA, token, item.LowKey) &&
+                        await Held(observer, pa, item.HighKey, "ExclusiveLock", true, token) == 0;
                     blocker.Commit();
                     await pendingA; pendingA = null;
-                    pendingB = AcquireOrdered(b, waitCancellation.Token, (2, 1, false), (12, 3, false));
-                    Check("order/forward-wait", await WaitObserved(observer, pb, false, pendingB, token, lower) &&
-                        await Held(observer, pb, higher, "ExclusiveLock", true, token) == 0 &&
-                        await AllAdvisory(observer, pa, token) == 2, new { pa, pb, expectedFirst = lower });
+                    pendingB = AcquireOrdered(b, waitCancellation.Token, low, high);
+                    var forward = await WaitObserved(observer, pb, false, pendingB, token, item.LowKey) &&
+                        await Held(observer, pb, item.HighKey, "ExclusiveLock", true, token) == 0 &&
+                        await Held(observer, pa, item.LowKey, "ExclusiveLock", true, token) == 1 &&
+                        await Held(observer, pa, item.HighKey, "ExclusiveLock", true, token) == 1 &&
+                        await AllAdvisory(observer, pa, token) == 2;
                     a.Commit();
                     await pendingB; pendingB = null;
                     var bHeld = await AllAdvisory(observer, pb, token);
+                    var bothKeysHeld = await Held(observer, pb, item.LowKey, "ExclusiveLock", true, token) == 1 &&
+                        await Held(observer, pb, item.HighKey, "ExclusiveLock", true, token) == 1;
                     b.Commit();
-                    Check("order/both-progress", bHeld == 2 &&
+                    var progress = bHeld == 2 && bothKeysHeld &&
                         await AllAdvisory(observer, pc, token) == 0 &&
                         await AllAdvisory(observer, pa, token) == 0 &&
-                        await AllAdvisory(observer, pb, token) == 0, new { pc, pa, pb, bHeld });
+                        await AllAdvisory(observer, pb, token) == 0;
+                    orderResults.Add((reversed, forward, progress, new { item.Name, pc, pa, pb,
+                        expectedFirst = item.LowKey, expectedSecond = item.HighKey, item.LowResource, item.HighResource,
+                        reversed, forward, progress, bHeld, bothKeysHeld }));
                 }
                 finally { await Drain(pendingA, waitCancellation); await Drain(pendingB, waitCancellation); }
             }
+            Check("order/reversed-wait", orderResults.Count == 2 && orderResults.All(x => x.Reversed),
+                orderResults.Select(x => x.Actual).ToArray());
+            Check("order/forward-wait", orderResults.Count == 2 && orderResults.All(x => x.Forward),
+                orderResults.Select(x => x.Actual).ToArray());
+            Check("order/both-progress", orderResults.Count == 2 && orderResults.All(x => x.Progress),
+                orderResults.Select(x => x.Actual).ToArray());
 
             async Task<bool> RejectOrdered(IUnitOfWork owner, params (int, int, bool)[] keys)
             {
@@ -969,6 +1000,14 @@ internal static class PG03ALockProbe
                     bool bShared = scenario == "exclusive-shared";
                     await Native(cb, "SELECT set_config('lock_timeout','3s',true)", token);
                     var previous = Timeout(cb);
+                    var recovering = scenario is "timeout" or "cancellation";
+                    if (recovering)
+                    {
+                        // Work and a caller-owned lock established before the
+                        // helper's private savepoint must survive recovery.
+                        await Acquire(b, Other, false, token);
+                        await WriteValue(cb, 17, token);
+                    }
                     await Acquire(a, Resource, aShared, token);
                     var clock = Stopwatch.StartNew();
                     pending = Acquire(b, Resource, bShared, waitCancellation.Token);
@@ -990,11 +1029,16 @@ internal static class PG03ALockProbe
                             new { state, elapsed, failure = error == null ? null : Receipt.Failure.From(error),
                                 recovery = error?.Data["MyWHMS.InventoryLock.RecoveryFailure"] is Exception recoveryError ?
                                     Receipt.Failure.From(recoveryError) : null });
+                        var retainedValue = await ReadValue(cb, token);
+                        var retainedLock = await Held(observer, pb, OtherKey, "ExclusiveLock", true, token);
+                        var failedLock = await Held(observer, pb, Key, "ExclusiveLock", true, token);
+                        var durableBeforeCommit = await DurableValue();
                         Check(scenario + "/restored", Timeout(cb) == previous &&
                             SqlHelper.ExecuteScalar(cb, "SELECT 1") is 1 &&
-                            await AllAdvisory(observer, pb, token) == 0 &&
+                            retainedValue == 17 && retainedLock == 1 && failedLock == 0 &&
+                            durableBeforeCommit == 0 && await AllAdvisory(observer, pb, token) == 1 &&
                             await Held(observer, pa, Key, aShared ? "ShareLock" : "ExclusiveLock", true, token) == 1,
-                            new { previous, after = Timeout(cb) });
+                            new { previous, after = Timeout(cb), retainedValue, retainedLock, failedLock, durableBeforeCommit });
                     }
                     else
                     {
@@ -1016,8 +1060,10 @@ internal static class PG03ALockProbe
                             await Held(observer, pb, Key, bShared ? "ShareLock" : "ExclusiveLock", true, token) == 1);
                     }
                     b.Commit();
+                    var durableAfterCommit = await DurableValue();
                     Check(scenario + "/waiter-release", await AllAdvisory(observer, pb, token) == 0 &&
-                        await DurableValue() == 0, new { pb, durable = await DurableValue() });
+                        durableAfterCommit == (recovering ? 17 : 0), new { pb, durable = durableAfterCommit });
+                    if (recovering) await ClearProbe();
                 }
                 finally { await Drain(pending, waitCancellation); }
             }
