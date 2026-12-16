@@ -102,6 +102,7 @@ jobs:
              observedImageId = $image; observedRepoDigests = ($digests | ConvertFrom-Json); health = $health } |
             ConvertTo-Json -Depth 8 | Set-Content (Join-Path $report 'service-identity.json')
       - name: Publish one qualified Default candidate
+        id: candidate
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -215,9 +216,21 @@ jobs:
             ExpectedBaselineAssemblySha256 = (Get-FileHash (Join-Path $baseline 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
             BaselineToolchainSourceRef = $env:PG01_SOURCE
           }
-          # Temporary test-first Task 1 baseline. Remove this switch when Task 2
-          # changes InventoryLocks; retain the separate exact-SHA RED artifact.
-          & ./scripts/build/Invoke-PostgresSmoke.ps1 @arguments -DisposableServer -Stage PG02 -CheckSet Full -PG03AInitialRed
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 @arguments -DisposableServer -Stage PG02 -CheckSet Full
+      - name: Run PG03A Locks (38 required rows)
+        if: ${{ !cancelled() && steps.candidate.outcome == 'success' }}
+        shell: pwsh
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          WHMS_PG_ADMIN_CONNECTION: Host=127.0.0.1;Port=55432;Database=postgres;Username=whms_pg_ci;Password=pg01-disposable-ci-only;Search Path=dbo
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'mywhms-postgres'
+          $publish = Join-Path $root 'build/published'
+          $head = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:EXPECTED_SOURCE_SHA) { throw 'Locks checkout differs from requested source.' }
+          $hash = (Get-FileHash -LiteralPath (Join-Path $publish 'MyWHMS.Web.dll') -Algorithm SHA256).Hash
+          & ./scripts/build/Invoke-PostgresSmoke.ps1 -PublishDirectory $publish -ReportDirectory (Join-Path $root 'runtime-locks') -ExpectedPublishHead $head -ExpectedPublishAssemblySha256 $hash -DisposableServer -Stage PG03A -CheckSet Locks
       - name: Retain service logs
         if: always()
         shell: pwsh
@@ -250,6 +263,7 @@ jobs:
             ${{ runner.temp }}/mywhms-postgres/baseline/*.json
             ${{ runner.temp }}/mywhms-postgres/baseline/*.txt
             ${{ runner.temp }}/mywhms-postgres/runtime-full/**
+            ${{ runner.temp }}/mywhms-postgres/runtime-locks/**
           if-no-files-found: error
           retention-days: 14
 

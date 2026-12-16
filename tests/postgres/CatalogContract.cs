@@ -2,8 +2,24 @@ using System.Collections.ObjectModel;
 
 namespace PostgresFixture;
 
-internal enum PostgresStage { PG01, PG02 }
-internal enum PostgresCheckSet { Full, Schema, Names, Catalog, Uom, Scope, Http, Browser }
+internal enum PostgresStage { PG01, PG02, PG03A }
+internal enum PostgresCheckSet { Full, Schema, Names, Catalog, Uom, Scope, Http, Browser, Locks }
+
+internal static class PostgresSelections
+{
+    internal static PostgresCheckSet[] CatalogSets =>
+        [PostgresCheckSet.Full, PostgresCheckSet.Schema, PostgresCheckSet.Names,
+            PostgresCheckSet.Catalog, PostgresCheckSet.Uom, PostgresCheckSet.Scope,
+            PostgresCheckSet.Http, PostgresCheckSet.Browser];
+
+    internal static bool Admitted(PostgresStage stage, PostgresCheckSet set) => stage switch
+    {
+        PostgresStage.PG01 => set == PostgresCheckSet.Full,
+        PostgresStage.PG02 => CatalogSets.Contains(set),
+        PostgresStage.PG03A => set == PostgresCheckSet.Locks,
+        _ => false
+    };
+}
 
 // Independent expectations transcribed from docs/engineering/WHMS-PG-02.md §§2–5.
 // Constructors below expand fixed source literals; they never discover candidate metadata.

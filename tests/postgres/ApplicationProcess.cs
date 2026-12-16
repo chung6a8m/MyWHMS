@@ -52,7 +52,7 @@ internal sealed record ArtifactPlan(ApplicationArtifact Current, ApplicationArti
 {
     internal void ValidateSelection(PostgresStage stage, PostgresCheckSet set)
     {
-        if (!Enum.IsDefined(stage) || !Enum.IsDefined(set) || (stage == PostgresStage.PG01 && set != PostgresCheckSet.Full))
+        if (!PostgresSelections.Admitted(stage, set))
             throw new InvalidOperationException("Unknown artifact stage/check-set selection.");
         var needsBaseline = CatalogContract.NeedsBaseline(stage, set);
         if (needsBaseline != (Baseline != null) || needsBaseline != (BaselineSourceRepository != null) ||
@@ -229,6 +229,11 @@ internal sealed class ApplicationProcess : IAsyncDisposable
             typeof(Program).Assembly.Location, childReport, receipt.ArtifactSourceSha, receipt.FixtureSourceSha, "--disposable", "--failure-probe",
             "--stage", receipt.Stage.ToString(), "--check-set", receipt.CheckSet.ToString(), "--artifacts", receipt.ArtifactPlanPath!,
             .. (cleanupFailure ? new[] { "--process-cleanup-failure" } : [])], null, child: true);
+    internal static ApplicationProcess KeyChild(Receipt receipt, string report, string culture) =>
+        new(receipt, report, "lock-key-" + culture,
+            ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",
+            typeof(Program).Assembly.Location, "--pg03a-key-probe", culture], null);
+
     internal static ApplicationProcess Probe(Receipt receipt, string report, string label,
         Func<StreamReader, string, CancellationToken, Task> drain, TimeSpan cleanupTimeout) =>
         new(receipt, report, label, ["exec", "--depsfile", "MyWHMS.Web.deps.json", "--runtimeconfig", "MyWHMS.Web.runtimeconfig.json",

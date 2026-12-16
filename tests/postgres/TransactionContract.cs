@@ -202,6 +202,26 @@ internal static class TransactionContract
             Check("malformed-utf16-rejected", false);
         }
         catch (EncoderFallbackException) { Check("malformed-utf16-rejected", true); }
+        // Candidate comparison against the frozen independent literal vector.
+        // This executes application encoding code, not a native lock acquisition.
+        var candidateKey = typeof(MyWHMS.Inventory.QuantityPosting).Assembly
+            .GetType("MyWHMS.Inventory.InventoryLocks", throwOnError: true)!
+            .GetMethod("CanonicalPostgresKey", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic) ??
+            throw new InvalidOperationException("PG03A candidate key method missing.");
+        foreach (var sample in keys.Concat(postingKeys).Select((value, index) => (value, index)))
+            Check("candidate-key/" + sample.index,
+                candidateKey.Invoke(null, [sample.value.Resource]) is long candidate &&
+                candidate == sample.value.Key);
+        try
+        {
+            _ = candidateKey.Invoke(null, ["\uD800"]);
+            Check("candidate-malformed-utf16-rejected", false);
+        }
+        catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is EncoderFallbackException)
+        {
+            Check("candidate-malformed-utf16-rejected", true);
+        }
         Check("reviewed-vector-fingerprint", MatchesReviewedVector(obligations));
         Check("reviewed-vector-omission-rejected", !MatchesReviewedVector(obligations.Skip(1)));
         Check("reviewed-vector-route-change-rejected", !MatchesReviewedVector(

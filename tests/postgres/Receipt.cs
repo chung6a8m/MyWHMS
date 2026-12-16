@@ -12,8 +12,7 @@ internal sealed class Receipt
     public Receipt(string path, string sourceSha, string fixtureSha, bool reviewFixesOnly = false,
         PostgresStage stage = PostgresStage.PG01, PostgresCheckSet checkSet = PostgresCheckSet.Full)
     {
-        if (!Enum.IsDefined(stage) || !Enum.IsDefined(checkSet) ||
-            (stage == PostgresStage.PG01 && checkSet != PostgresCheckSet.Full) || (reviewFixesOnly && stage != PostgresStage.PG01))
+        if (!PostgresSelections.Admitted(stage, checkSet) || (reviewFixesOnly && stage != PostgresStage.PG01))
             throw new ArgumentException("Unsupported stage/check-set admission.");
         this.path = path;
         this.reviewFixesOnly = reviewFixesOnly;
@@ -22,12 +21,21 @@ internal sealed class Receipt
         ArtifactSourceSha = sourceSha;
         FixtureSourceSha = fixtureSha;
         ExecutionIdentity = FixtureExecutionIdentity.Capture(Environment.GetEnvironmentVariable);
-        required = Clone(stage == PostgresStage.PG02 ? CatalogContract.Required(checkSet) :
-            reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required);
+        required = Clone(stage switch
+        {
+            PostgresStage.PG03A => TransactionContract.Required(TransactionSelection.Locks),
+            PostgresStage.PG02 => CatalogContract.Required(checkSet),
+            _ => reviewFixesOnly ? FoundationContract.ReviewFixesRequired : FoundationContract.Required
+        });
     }
     public PostgresStage Stage { get; }
     public PostgresCheckSet CheckSet { get; }
-    public string SchemaVersion => Stage == PostgresStage.PG02 ? "whms-pg02-fixture-v1" : "whms-pg01-local-v1";
+    public string SchemaVersion => Stage switch
+    {
+        PostgresStage.PG03A => "whms-pg03a-fixture-v1",
+        PostgresStage.PG02 => "whms-pg02-fixture-v1",
+        _ => "whms-pg01-local-v1"
+    };
     public string Status { get; set; } = "RUNNING";
     public bool Focused => reviewFixesOnly || CheckSet != PostgresCheckSet.Full;
     public bool QualificationEligible => !Focused && Status == "PASS" && PrimaryFailure == null && CleanupFailures.Count == 0 &&
@@ -35,9 +43,14 @@ internal sealed class Receipt
     public bool CompositeQualificationEligible => false; // Joined external receipts are owned by the coordinator, not this executable.
     public FixtureExecutionIdentity ExecutionIdentity { get; }
     public string ExecutionEnvironment => ExecutionIdentity.Environment;
-    public string Scope => Stage == PostgresStage.PG02
-        ? Focused ? $"PG02/{CheckSet} closed diagnostic; ineligible for Full qualification" : "PG02 Full fixture obligations in the recorded environment; hosted/composite obligations separate"
-        : reviewFixesOnly ? "Closed migration/schema/process review regressions; ineligible for Full foundation qualification" : "PG01-01..09 foundation in the recorded environment; hosted PG01-10..12 separate";
+    public string Scope => Stage switch
+    {
+        PostgresStage.PG03A => "PG03A/Locks closed Task 2 selection; ineligible for PG03A Full and hosted/composite qualification",
+        PostgresStage.PG02 => Focused ? $"PG02/{CheckSet} closed diagnostic; ineligible for Full qualification" :
+            "PG02 Full fixture obligations in the recorded environment; hosted/composite obligations separate",
+        _ => reviewFixesOnly ? "Closed migration/schema/process review regressions; ineligible for Full foundation qualification" :
+            "PG01-01..09 foundation in the recorded environment; hosted PG01-10..12 separate"
+    };
     public string ArtifactSourceSha { get; }
     public string FixtureSourceSha { get; }
     public ApplicationArtifact? CurrentArtifact { get; set; }
@@ -55,13 +68,22 @@ internal sealed class Receipt
         {
             var passed = Assertions.GroupBy(x => x.Case + "/" + x.Id, StringComparer.Ordinal)
                 .Where(g => g.Count() == 1 && g.Single().Passed).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-            return Vector(Stage == PostgresStage.PG02 ? CatalogContract.Required(PostgresCheckSet.Full) : FoundationContract.Required)
+            return Vector(Stage switch
+            {
+                PostgresStage.PG03A => TransactionContract.Required(TransactionSelection.Full),
+                PostgresStage.PG02 => CatalogContract.Required(PostgresCheckSet.Full),
+                _ => FoundationContract.Required
+            })
                 .Where(key => !passed.Contains(key)).ToArray();
         }
     }
-    public Dictionary<string, string[]> HostedRequired => Stage == PostgresStage.PG02 ? CatalogContract.HostedRequired : new()
-        { ["PG01-10"] = ["hosted-postgres"], ["PG01-11"] = ["hosted-sqlserver"], ["PG01-12"] = ["composite"] };
-    public Dictionary<string, string> Hosted => HostedRequired.ToDictionary(x => x.Key, x => x.Key is "PG01-12" or "PG02-14" ? "PENDING_COMPOSITE" : "PENDING");
+    public Dictionary<string, string[]> HostedRequired => Stage switch
+    {
+        PostgresStage.PG03A => TransactionContract.Required(TransactionSelection.Hosted),
+        PostgresStage.PG02 => CatalogContract.HostedRequired,
+        _ => new() { ["PG01-10"] = ["hosted-postgres"], ["PG01-11"] = ["hosted-sqlserver"], ["PG01-12"] = ["composite"] }
+    };
+    public Dictionary<string, string> Hosted => HostedRequired.ToDictionary(x => x.Key, x => x.Key is "PG01-12" or "PG02-14" or "PG03A-12" ? "PENDING_COMPOSITE" : "PENDING");
     public List<Assertion> Assertions { get; } = [];
     public List<ProcessFact> Processes { get; } = [];
     public List<DatabaseOwnership> Databases { get; } = [];

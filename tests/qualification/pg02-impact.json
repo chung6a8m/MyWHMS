@@ -11,8 +11,8 @@
   },
   "workload": {},
   "review": {
-    "reviewer": "PG03A Task 1 coordinator evidence reconciliation (independent exit approval pending)",
-    "rationale": "Retain original tested SHA 3807d7eb and exact historical-base path/status inventory; documentation/raw evidence follow-up, existing SQL suites still EXECUTE when CI runs. No PG03A runtime qualification."
+    "reviewer": "PG03A Task 2 candidate coordinator (independent review pending)",
+    "rationale": "Renewed historical path/status inventory (182 paths, two shared owner/endpoint paths added over round 2); both current SQL Server suites EXECUTE, PG02 Full/Http/Browser and PG03A Locks separate exact-candidate execution; retain all six jobs. No inherited runtime PASS or independent exit approval."
   },
   "requiredCiJobs": [
     "Build and runtime (ubuntu-24.04)",
@@ -84,7 +84,7 @@
           "path": ".github/workflows/whms-postgres.yml",
           "status": "M",
           "category": "ci",
-          "rationale": "Retains both selected SQL Server suites and mandatory PG02 Full; temporary explicit initial RED invocation and raw receipts confined to PostgreSQL job.",
+          "rationale": "Retain existing six jobs and independent PG02 Full/Http/Browser; run exact PG03A/Locks selection from same candidate Default publication, separate report, no PG01 baseline for Locks.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"
@@ -631,6 +631,17 @@
           ]
         },
         {
+          "path": "docs/acceptance/evidence/WHMS-PG-03A-TASK2-CANDIDATE.md",
+          "status": "A",
+          "category": "documentation",
+          "rationale": "Task 2 scope and limitations, no executable selected SQL input.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
           "path": "docs/acceptance/evidence/raw/WHMS-PG-02-RECOVERY-PG01-CI-6e9fd681.zip",
           "status": "A",
           "category": "generated",
@@ -1085,7 +1096,7 @@
           "path": "docs/superpowers/plans/2026-12-15-whms-pg03a-transactions.md",
           "status": "A",
           "category": "documentation",
-          "rationale": "PG02 Owner closeout and PG03A entry documentation; not loaded by either selected SQL suite.",
+          "rationale": "Task 2 scope and limitations, no executable selected SQL input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1096,7 +1107,7 @@
           "path": "scripts/build/Invoke-PostgresSmoke.ps1",
           "status": "M",
           "category": "build",
-          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1214,10 +1225,43 @@
           "unaffectedEvidenceIds": []
         },
         {
+          "path": "src/MyWHMS.Web/Modules/Common/BusinessServiceEndpoint.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared business owner/endpoint completion; both current SQL suites execute; PG02 permission lifecycle/HTTP/Browser and PG03A native sync/async callback/poison regressions execute.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Common/BusinessUnitOfWork.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared business owner/endpoint completion; both current SQL suites execute; PG02 permission lifecycle/HTTP/Browser and PG03A native sync/async callback/poison regressions execute.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
           "path": "src/MyWHMS.Web/Modules/Common/Dashboard/DashboardIndex.cshtml",
           "status": "M",
           "category": "application",
           "rationale": "Shared dashboard rendering affects the SQL Server login landing page.",
+          "affectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ],
+          "unaffectedEvidenceIds": []
+        },
+        {
+          "path": "src/MyWHMS.Web/Modules/Inventory/Services/InventoryLocks.cs",
+          "status": "M",
+          "category": "application",
+          "rationale": "Shared InventoryLocks source plus typed invariant resource format, ordered numeric balance batch and rollback latch; both selected SQL suites EXECUTE; no consumer admitted.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"
@@ -1542,7 +1586,7 @@
           "path": "tests/postgres/ApplicationProcess.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1619,7 +1663,7 @@
           "path": "tests/postgres/CatalogContract.cs",
           "status": "A",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1861,7 +1905,7 @@
           "path": "tests/postgres/FixtureRegressionCases.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1913,10 +1957,21 @@
           ]
         },
         {
+          "path": "tests/postgres/PG03ALockProbe.cs",
+          "status": "A",
+          "category": "harness",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
+          "affectedEvidenceIds": [],
+          "unaffectedEvidenceIds": [
+            "pg02-sql-inventory-current",
+            "pg02-sql-masterdata-current-browser"
+          ]
+        },
+        {
           "path": "tests/postgres/PostgresDatabase.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1938,7 +1993,7 @@
           "path": "tests/postgres/Program.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PG-only fixture/adapter initial RED and source scan; neither selected SQL Server suite loads it. Executed separately in PG CI.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1971,7 +2026,7 @@
           "path": "tests/postgres/Receipt.cs",
           "status": "M",
           "category": "harness",
-          "rationale": "PostgreSQL-only fixture, probe or adapter. Independently verified in the Linux job and never loaded by either selected SQL Server suite.",
+          "rationale": "PG-only closed PG03A/Locks admission, frozen map, source/provider/cleanup receipt validation; run separate Locks and retained PG02 selections. No selected SQL suite runtime dependency.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -1982,7 +2037,7 @@
           "path": "tests/postgres/TransactionContract.cs",
           "status": "A",
           "category": "harness",
-          "rationale": "PG-only pure contract/harness; no application input or selected SQL suite dependency.",
+          "rationale": "PostgreSQL-only diagnostic/fixture/adapter changes; execute separately in PostgreSQL CI, no selected SQL Server runtime input.",
           "affectedEvidenceIds": [],
           "unaffectedEvidenceIds": [
             "pg02-sql-inventory-current",
@@ -2026,7 +2081,7 @@
           "path": "tests/qualification/pg02-impact.json",
           "status": "A",
           "category": "harness",
-          "rationale": "Binds the candidate, impact partition and shared Default preparation for both executions.",
+          "rationale": "Renew exact historical path inventory; both SQL Server suites execute.",
           "affectedEvidenceIds": [
             "pg02-sql-inventory-current",
             "pg02-sql-masterdata-current-browser"

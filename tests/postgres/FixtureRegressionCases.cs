@@ -16,7 +16,7 @@ internal static class FixtureRegressionCases
     public static void VerifyFocused(Action<string, bool> Assert)
     {
         var fullVector = Receipt.Vector(CatalogContract.Required(PostgresCheckSet.Full));
-        foreach (var set in Enum.GetValues<PostgresCheckSet>().Where(x => x != PostgresCheckSet.Full))
+        foreach (var set in PostgresSelections.CatalogSets.Where(x => x != PostgresCheckSet.Full))
         {
             var receipt = new Receipt("contract-probe-never-written.json", new('a', 40), new('b', 40), stage: PostgresStage.PG02, checkSet: set);
             var required = receipt.Required;
@@ -99,7 +99,7 @@ internal static class FixtureRegressionCases
             var changed = CatalogContract.Required(PostgresCheckSet.Full);
             changed["PG02-01"][0] = "tampered";
             Assert("immutable-source-ledger", CatalogContract.Required(PostgresCheckSet.Full)["PG02-01"][0] == "selected-types");
-            var diagnosticUnion = Enum.GetValues<PostgresCheckSet>().Where(x => x != PostgresCheckSet.Full)
+            var diagnosticUnion = PostgresSelections.CatalogSets.Where(x => x != PostgresCheckSet.Full)
                 .SelectMany(x => Receipt.Vector(CatalogContract.Required(x))).ToHashSet(StringComparer.Ordinal);
             Assert("diagnostic-business-union-complete", fullVector.Where(x => x.StartsWith("PG02-", StringComparison.Ordinal) && !x.StartsWith("PG02-14/", StringComparison.Ordinal)).All(diagnosticUnion.Contains));
             Assert("pg01-original-count", FoundationContract.Required.Sum(x => x.Value.Length) == 140);
@@ -143,7 +143,7 @@ internal static class FixtureRegressionCases
             Assert("named-catalog-scope", CatalogContract.NamedTables.SequenceEqual(new[] { "Warehouse", "UnitMeasure", "ProductGroup", "CustomerGroup", "CustomerCategory", "VendorGroup", "VendorCategory", "Tax" }));
             Assert("closed-capability-expectations", CatalogContract.FormColumns.Length == 17 && CatalogContract.LookupScripts.Length == 13 && CatalogContract.AdminPermissions.Length == 12 &&
                 CatalogContract.OrdinaryPermissions.Contains("Warehouse:View") && !CatalogContract.LookupScripts.Contains("Lookup.MasterData.Warehouse"));
-            foreach (var set in Enum.GetValues<PostgresCheckSet>())
+            foreach (var set in PostgresSelections.CatalogSets)
                 Assert(set + "/baseline-admission", CatalogContract.NeedsBaseline(PostgresStage.PG02, set) == (set is PostgresCheckSet.Full or PostgresCheckSet.Schema) &&
                     !CatalogContract.NeedsBaseline(PostgresStage.PG01, set));
 
@@ -240,7 +240,29 @@ internal static class FixtureRegressionCases
             Assert("cli-pg01-default", FixtureOptions.Parse(BaseArgs()).Stage == PostgresStage.PG01);
             Assert("cli-pg02-closed-set", FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG02", "--check-set", "Names"]).CheckSet == PostgresCheckSet.Names);
             Assert("cli-unknown-stage", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG03"])));
-            Assert("cli-pg03a-runtime-not-admitted", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG03A", "--check-set", "Full"])));
+            string[] LockArgs() => [P("report"), new('a', 40), new('a', 40), "--disposable", "--artifacts", P("artifacts.json")];
+            var locks = FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", "Locks"]);
+            Assert("cli-pg03a-locks-exact", locks.Stage == PostgresStage.PG03A && locks.CheckSet == PostgresCheckSet.Locks);
+            Assert("cli-pg03a-full-withheld", Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", "Full"])));
+            Assert("cli-pg03a-missing-set", Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A"])));
+            Assert("cli-pg03a-missing-stage", Reject(() => FixtureOptions.Parse([.. LockArgs(), "--check-set", "Locks"])));
+            Assert("cli-pg03a-case", Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "pg03a", "--check-set", "Locks"])) &&
+                Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", "locks"])));
+            Assert("cli-pg03a-unimplemented", new[] { "Savepoints", "ErrorsRetry", "Regression", "Hosted" }
+                .All(set => Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", set]))));
+            Assert("cli-pg03a-exact-sha", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG03A", "--check-set", "Locks"])));
+            Assert("cli-pg03a-no-failure-route", new[] { "--failure-probe", "--process-cleanup-failure", "--review-fixes" }
+                .All(flag => Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", "Locks", flag]))));
+            Assert("cli-pg03a-no-catalog-alias", Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG03A", "--check-set", "Names"])) &&
+                Reject(() => FixtureOptions.Parse([.. LockArgs(), "--stage", "PG02", "--check-set", "Locks"])));
+            Assert("artifact-pg03a-no-baseline", !Reject(() => plan.ValidateSelection(PostgresStage.PG03A, PostgresCheckSet.Locks)) &&
+                Reject(() => baselinePlan.ValidateSelection(PostgresStage.PG03A, PostgresCheckSet.Locks)));
+            var locksReceipt = new Receipt("contract-probe-never-written.json", new('a', 40), new('a', 40),
+                stage: PostgresStage.PG03A, checkSet: PostgresCheckSet.Locks);
+            Assert("pg03a-receipt-exact-initial", locksReceipt.Focused && !locksReceipt.QualificationEligible &&
+                locksReceipt.RequiredVector.Length == 38 && locksReceipt.OutstandingFull.Length == 82 &&
+                Receipt.Vector(locksReceipt.HostedRequired).Length == 9 && locksReceipt.SchemaVersion == "whms-pg03a-fixture-v1");
+            Assert("pg03a-formal-map-exact", PG03ALockProbe.HasExactFormalMap());
             Assert("cli-numeric-stage", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "1"])));
             Assert("cli-arbitrary-case-filter", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--case", "PG02-01"])));
             Assert("cli-duplicate-set", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--check-set", "Full", "--check-set", "Full"])));
@@ -248,7 +270,7 @@ internal static class FixtureRegressionCases
             Assert("cli-pg02-review-fixes-rejected", Reject(() => FixtureOptions.Parse([.. BaseArgs(), "--stage", "PG02", "--review-fixes"])));
             Console.WriteLine(JsonSerializer.Serialize(new { schemaVersion = "whms-pg02-contract-probe-v1", status = "PASS", checks,
                 scope = "Pure synthetic ledger/path/artifact/child-context contract checks; no database, application host or child process launched; synthetic hosted context is not hosted execution",
-                fixtureRequiredCounts = Enum.GetValues<PostgresCheckSet>().ToDictionary(x => x.ToString(), x => CatalogContract.Required(x).Sum(y => y.Value.Length)),
+                fixtureRequiredCounts = PostgresSelections.CatalogSets.ToDictionary(x => x.ToString(), x => CatalogContract.Required(x).Sum(y => y.Value.Length)),
                 hostedRequired = CatalogContract.HostedRequired, hostedHistoryEvidence = CatalogContract.HostedHistoryEvidence, qualificationEligible = false }, Receipt.Json));
             return 0;
         }

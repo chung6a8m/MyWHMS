@@ -26,8 +26,11 @@ internal sealed record FixtureOptions(string Report, string SourceSha, string Fi
         var stage = Selection<PostgresStage>(flags.GetValueOrDefault("--stage"), "PG01");
         var set = Selection<PostgresCheckSet>(flags.GetValueOrDefault("--check-set"), "Full");
         if (!flags.ContainsKey("--disposable") || !flags.TryGetValue("--artifacts", out var artifacts) || string.IsNullOrWhiteSpace(artifacts) ||
-            (stage == PostgresStage.PG01 && set != PostgresCheckSet.Full) || (flags.ContainsKey("--review-fixes") && stage != PostgresStage.PG01) ||
-            (flags.ContainsKey("--process-cleanup-failure") && !flags.ContainsKey("--failure-probe")))
+            !PostgresSelections.Admitted(stage, set) || (flags.ContainsKey("--review-fixes") && stage != PostgresStage.PG01) ||
+            (flags.ContainsKey("--process-cleanup-failure") && !flags.ContainsKey("--failure-probe")) ||
+            (stage == PostgresStage.PG03A && (!flags.ContainsKey("--stage") || !flags.ContainsKey("--check-set") ||
+                flags.ContainsKey("--failure-probe") || flags.ContainsKey("--process-cleanup-failure") ||
+                args[1] != args[2])))
             throw new ArgumentException("Invalid fixture stage, baseline or disposable/failure-probe admission.");
         return new(Path.GetFullPath(args[0]), args[1], args[2], true, flags.ContainsKey("--failure-probe"), flags.ContainsKey("--process-cleanup-failure"),
             flags.ContainsKey("--review-fixes"), stage, set, Path.GetFullPath(artifacts));
@@ -40,6 +43,7 @@ internal static class Program
     {
         if (args is ["--process-probe"]) return FixtureRegressionCases.ProcessProbe();
         if (args is ["--contract-probe"]) return FixtureRegressionCases.ContractProbe();
+        if (args.Length > 0 && args[0] == "--pg03a-key-probe") return PG03ALockProbe.KeyProcess(args[1..]);
         if (args.Length > 0 && args[0] == "--pg03a-initial-red") return await PG03AInitialRed.Run(args[1..]);
         FixtureOptions options;
         ArtifactPlan artifacts;
@@ -54,6 +58,8 @@ internal static class Program
             if (File.Exists(Path.Combine(options.Report, "fixture.json"))) throw new InvalidOperationException("A fresh fixture receipt path is required.");
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 2; }
+        if (options.Stage == PostgresStage.PG03A)
+            return await PG03ALockProbe.Run(options, artifacts);
         var report = options.Report;
         Directory.CreateDirectory(report);
         Directory.SetCurrentDirectory(artifacts.Current.Directory);
